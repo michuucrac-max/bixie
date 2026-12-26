@@ -1,4 +1,4 @@
-import { findAvailableBlockLayout } from "/builder-layout.js?v=0.55.0";
+import { findAvailableBlockLayout } from "/builder-layout.js?v=0.56.0";
 
 (() => {
 "use strict";
