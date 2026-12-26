@@ -18,7 +18,7 @@ const PAGE_EXTENSION_MARKETPLACE_KEY = "bixie-page-extension-marketplace.json";
 const VALID_BLOCK_TYPES = new Set([
   "hero", "heading", "text", "image", "button", "cards", "divider", "spacer",
   "footer", "video", "quote", "list", "faq", "notice", "pageLink", "gallery",
-  "columns", "accordion", "cta", "stat"
+  "columns", "accordion", "cta", "stat", "timeline", "testimonials"
 ]);
 const VALID_FONT_FAMILIES = new Set([
   "Inter, ui-sans-serif, system-ui, sans-serif",
@@ -30,7 +30,7 @@ const VALID_FONT_FAMILIES = new Set([
 const BLOCK_TEXT_KEYS = [
   "title", "subtitle", "text", "label", "url", "src", "alt", "caption",
   "buttonText", "buttonUrl", "eyebrow", "level", "align", "theme", "author",
-  "poster", "variant", "pageId", "category", "value"
+  "poster", "variant", "pageId", "category", "value", "date", "role"
 ];
 let discordClient = null;
 let pageBuilderInviteCounter = () => 0;
@@ -515,7 +515,10 @@ function sanitizeBlock(value) {
       src: safeHttpUrl(item?.src),
       alt: plainText(item?.alt, 180),
       pageId: plainText(item?.pageId, 80),
-      value: plainText(item?.value, 80)
+      value: plainText(item?.value, 80),
+      date: plainText(item?.date, 60),
+      role: plainText(item?.role, 80),
+      description: plainText(item?.description, 800)
     }));
   }
   if (value.layout && typeof value.layout === "object") {
@@ -967,6 +970,21 @@ export function buildBlockPage(blocks = [], context = {}) {
           '">' + esc(value.buttonText) + '</a>' : "") + '</section>';
       case "stat":
         return '<div class="builder-stat"><strong>' + esc(value.value || "0") + '</strong><span>' + esc(value.label || "Dato destacado") + '</span></div>';
+      case "timeline": {
+        const items = (value.items || []).map(item =>
+          '<li><time>' + esc(item.date || "") + '</time><div><h3>' + esc(item.title || "Hito") + '</h3><p>' + esc(item.text || "") + '</p></div></li>'
+        ).join("");
+        return '<section class="builder-section builder-timeline"><h2>' + esc(value.title || "Línea de tiempo") + '</h2><ol>' + items + '</ol></section>';
+      }
+      case "testimonials": {
+        const items = (value.items || []).map(item =>
+          '<figure><blockquote>' + esc(item.text || "") + '</blockquote><figcaption>' +
+          (safeHttpUrl(item.src) ? '<img loading="lazy" src="' + esc(safeHttpUrl(item.src)) + '" alt="">' : "") +
+          '<span><strong>' + esc(item.author || item.title || "Persona") + '</strong>' +
+          (item.role ? '<small>' + esc(item.role) + '</small>' : "") + '</span></figcaption></figure>'
+        ).join("");
+        return '<section class="builder-section builder-testimonials"><h2>' + esc(value.title || "Testimonios") + '</h2><div>' + items + '</div></section>';
+      }
       case "divider": return '<hr class="builder-divider">';
       case "spacer": return '<div class="builder-spacer" aria-hidden="true"></div>';
       case "footer": return '<footer class="builder-footer">' + esc(value.text || "Hecho con Bixie") + '</footer>';
@@ -994,6 +1012,8 @@ export function buildBlockPage(blocks = [], context = {}) {
     ".builder-divider{border:0;border-top:1px solid #ffffff28;margin:28px 0}.builder-spacer{height:64px}.builder-footer{padding:28px 0 44px;border-top:1px solid #ffffff25;color:#bcaec9}",
     ".builder-quote,.builder-notice{margin:26px 0;padding:22px 25px;border-left:3px solid #9d9bff;background:#25244c88;border-radius:0 14px 14px 0}.builder-quote p{font-size:1.2rem}.builder-quote cite{color:#c7c4e7}.builder-list{padding-left:1.4rem;color:#d8d6f0}.builder-faq{display:grid;gap:9px}.builder-faq-item{padding:14px 17px;border:1px solid #ffffff22;border-radius:12px;background:#24234b80}.builder-faq-item summary{cursor:pointer;font-weight:800}.builder-faq-item p{margin-bottom:0}",
     ".builder-page-link{padding:14px 0}.builder-page-link a{font-weight:800}.builder-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:24px 0;padding:24px;border:1px solid #ffffff24;border-radius:16px;background:#24234b80}.builder-stat{display:grid;gap:5px;padding:18px;border:1px solid #ffffff24;border-radius:14px;background:#24234b80}.builder-stat strong{font-size:2.5rem}.builder-stat span{color:#c8c8e3}",
+    ".builder-timeline ol{list-style:none;margin:22px 0;padding:0;border-left:2px solid #8880cf55}.builder-timeline li{position:relative;display:grid;grid-template-columns:minmax(70px,110px) 1fr;gap:18px;padding:0 0 26px 22px}.builder-timeline li:before{content:'';position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#aaa1ff;box-shadow:0 0 0 5px #aaa1ff22}.builder-timeline time{color:#b7afe9;font-size:.85rem}.builder-timeline h3{margin:0 0 4px}.builder-timeline p{margin:0;color:#cecae8}",
+    ".builder-testimonials>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.builder-testimonials figure{margin:0;padding:22px;border:1px solid #ffffff22;border-radius:16px;background:#24234b80}.builder-testimonials blockquote{margin:0 0 18px;line-height:1.7}.builder-testimonials figcaption{display:flex;align-items:center;gap:10px;color:#f5f4ff}.builder-testimonials figcaption img{width:36px;height:36px;object-fit:cover;border-radius:50%}.builder-testimonials figcaption span{display:grid;gap:2px}.builder-testimonials figcaption small{color:#bdb8db}",
     "a:focus-visible{outline:2px solid #c6b6ff;outline-offset:4px}@media(max-width:600px){main{width:min(100% - 26px,1080px)}.builder-hero{min-height:280px}.builder-cta{align-items:flex-start;flex-direction:column}}"
   ].join("\n");
   return { html: '<main' + (hasFreeLayout ? ' class="bixie-free-canvas"' : '') + '>' + markup + "</main>", css, js: "" };

@@ -7,7 +7,7 @@
   <title>Bixie Studio · Creador web</title>
   <meta name="description" content="Construye sitios web con objetos independientes, un lienzo visual y un entorno propio.">
   <link rel="stylesheet" href="/site-minimal.css?v=0.54.0">
-  <link rel="stylesheet" href="/builder-studio.css?v=0.55.0">
+  <link rel="stylesheet" href="/builder-studio.css?v=0.54.0">
 </head>
 <body class="builder-page">
   <header class="studio-topbar">
@@ -60,6 +60,7 @@
     <aside class="toolbox">
       <div class="panel-label"><span>01</span> OBJETOS</div>
       <p class="toolbox-hint">Cada pieza es independiente. Añade una y colócala en el lienzo.</p>
+      <div id="block-tools">
       <div class="tool-group">
         <span class="tool-group-title">Básicos</span>
         <button class="tool-item" type="button" data-add="heading"><span class="tool-icon violet">T</span><span><strong>Título</strong><small>Texto principal</small></span><span class="tool-plus">＋</span></button>
@@ -67,6 +68,9 @@
         <button class="tool-item" type="button" data-add="button"><span class="tool-icon pink">↗</span><span><strong>Botón</strong><small>Acción o enlace</small></span><span class="tool-plus">＋</span></button>
         <button class="tool-item" type="button" data-add="image"><span class="tool-icon orange">▧</span><span><strong>Imagen</strong><small>Imagen o ilustración</small></span><span class="tool-plus">＋</span></button>
         <button class="tool-item" type="button" data-add="divider"><span class="tool-icon gray">―</span><span><strong>Separador</strong><small>Línea visual</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="video"><span class="tool-icon orange">▶</span><span><strong>Vídeo</strong><small>Vídeo HTTPS</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="list"><span class="tool-icon blue">☷</span><span><strong>Lista</strong><small>Pasos y puntos</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="spacer"><span class="tool-icon gray">↕</span><span><strong>Espaciador</strong><small>Espacio vertical</small></span><span class="tool-plus">＋</span></button>
       </div>
       <div class="tool-group">
         <span class="tool-group-title">Componentes</span>
@@ -74,6 +78,17 @@
         <button class="tool-item" type="button" data-add="quote"><span class="tool-icon green">“</span><span><strong>Cita</strong><small>Texto resaltado</small></span><span class="tool-plus">＋</span></button>
         <button class="tool-item" type="button" data-add="faq"><span class="tool-icon cyan">?</span><span><strong>Preguntas</strong><small>Lista desplegable</small></span><span class="tool-plus">＋</span></button>
         <button class="tool-item" type="button" data-add="hero"><span class="tool-icon violet">✦</span><span><strong>Portada</strong><small>Sección completa</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="cards"><span class="tool-icon pink">▦</span><span><strong>Tarjetas</strong><small>Tarjetas enlazadas</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="gallery"><span class="tool-icon orange">▧</span><span><strong>Galería</strong><small>Varias imágenes</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="columns"><span class="tool-icon cyan">▥</span><span><strong>Columnas</strong><small>Contenido paralelo</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="accordion"><span class="tool-icon blue">☰</span><span><strong>Acordeón</strong><small>Secciones plegables</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="cta"><span class="tool-icon green">↗</span><span><strong>Llamada a la acción</strong><small>Texto y botón</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="stat"><span class="tool-icon yellow">#</span><span><strong>Estadística</strong><small>Dato destacado</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="pageLink"><span class="tool-icon violet">⌁</span><span><strong>Enlace interno</strong><small>Otra página del sitio</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="timeline"><span class="tool-icon cyan">◷</span><span><strong>Línea de tiempo</strong><small>Fechas y etapas</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="testimonials"><span class="tool-icon pink">❞</span><span><strong>Testimonios</strong><small>Opiniones y autores</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="footer"><span class="tool-icon gray">▰</span><span><strong>Pie de página</strong><small>Cierre del sitio</small></span><span class="tool-plus">＋</span></button>
+      </div>
       </div>
       <div class="tool-divider"></div>
       <div class="panel-label"><span>02</span> PÁGINAS</div>
@@ -93,9 +108,17 @@
 
     <section class="stage">
       <div class="stage-toolbar">
-        <div><div class="panel-label"><span>03</span> LIENZO</div><p id="stage-title">Inicio · arrastra los objetos para colocarlos</p></div>
+        <div><div class="panel-label"><span>03</span> EDITOR</div><p id="stage-title">Inicio · selecciona un modo de edición</p></div>
+        <div class="stage-controls"><label class="mode-select">Modo<select id="page-mode" aria-label="Modo de edición"><option value="blocks">Visual</option><option value="html">Código</option></select></label>
         <div class="device-switch"><button type="button" class="active" data-device="desktop">Escritorio</button><button type="button" data-device="tablet">Tablet</button><button type="button" data-device="mobile">Móvil</button></div>
+        </div>
       </div>
+      <section id="code-editor" class="code-editor" hidden aria-label="Editor de código">
+        <div class="code-editor-heading"><div><strong>Editor de código</strong><p>HTML, CSS y JavaScript de esta página. Los tres se guardan con el proyecto.</p></div><span class="code-safety-note">Vista previa aislada</span></div>
+        <label class="code-field">HTML<textarea id="code-html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" placeholder="&lt;!doctype html&gt;\n&lt;html lang=&quot;es&quot;&gt;\n  &lt;body&gt;\n    &lt;main&gt;&lt;h1&gt;Mi sitio&lt;/h1&gt;&lt;/main&gt;\n  &lt;/body&gt;\n&lt;/html&gt;"></textarea></label>
+        <label class="code-field">CSS<textarea id="code-css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="12" placeholder="body { font-family: system-ui, sans-serif; }"></textarea></label>
+        <label class="code-field">JavaScript<textarea id="code-js" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="12" placeholder="document.querySelector('main')?.classList.add('ready');"></textarea></label>
+      </section>
       <div id="preview-frame-wrap" data-device="desktop">
         <iframe id="page-preview" title="Vista previa y lienzo de Bixie Studio" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
       </div>
@@ -162,7 +185,7 @@
       </details>
     </section>
   </main>
-  <script type="module" src="/builder-extensions.js?v=0.55.0"></script>
-  <script type="module" src="/builder-studio.js?v=0.55.0"></script>
+  <script type="module" src="/builder-extensions.js?v=0.54.0"></script>
+  <script type="module" src="/builder-studio.js?v=0.54.0"></script>
 </body>
 </html>

@@ -27,6 +27,11 @@ test("official server structure includes public help, security, support, communi
   for (const key of ["verification", "help", "create-channel", "choose-roles", "tickets", "report"]) {
     assert.equal(channels.find(channel => channel.key === key)?.access, "read-only", key + " should be read-only for members");
   }
+  for (const key of ["bixie", "community", "support", "voice"]) {
+    assert.equal(categories.find(category => category.key === key)?.access, "verified", key + " stays closed until CAPTCHA succeeds");
+  }
+  assert.equal(channels.find(channel => channel.key === "general")?.access, "public");
+  assert.equal(channels.find(channel => channel.key === "voice-general")?.access, "voice");
 });
 
 test("administrator role exists but setup does not grant it automatically", () => {

@@ -93,28 +93,50 @@ export async function applyGlobalBixieBranding(client) {
   const state = await loadAppliedState();
   state.assets ||= {};
   const results = {};
+  let remoteUser = null;
+  try {
+    remoteUser = await client.user.fetch(true);
+  } catch (error) {
+    console.warn("[BIXIE][BRANDING] No se pudo leer el perfil global antes de actualizarlo:", error.message);
+  }
 
   for (const name of ["avatar", "banner"]) {
-    const envKey = name === "avatar" ? "BIXIE_PROFILE_AVATAR_URL" : "BIXIE_PROFILE_BANNER_URL";
     const sourceUrl = getBixieBrandingSource(name);
     const sourceHash = sha256(sourceUrl);
-    if (state.assets[name]?.sourceHash === sourceHash && state.assets[name]?.applied === true) {
-      results[name] = "already-applied";
+    const remoteHash = remoteUser?.[name] || "";
+    const previous = state.assets[name];
+    if (previous?.sourceHash === sourceHash && previous?.applied === true &&
+        previous?.discordHash && previous.discordHash === remoteHash) {
+      results[name] = { status: "already-applied", discordHash: remoteHash };
       continue;
     }
     try {
       const { buffer, dimensions } = await downloadBixieGif(sourceUrl, name);
       if (name === "avatar") await client.user.setAvatar(buffer);
       else await client.user.setBanner(buffer);
-      state.assets[name] = { sourceHash, applied: true, appliedAt: Date.now(), width: dimensions.width, height: dimensions.height };
+
+      remoteUser = await client.user.fetch(true);
+      const discordHash = remoteUser?.[name] || "";
+      if (!discordHash) {
+        throw new Error("Discord no devolvió el campo " + name + " después de la subida; no se marcará como aplicado.");
+      }
+      state.assets[name] = {
+        sourceHash, discordHash, applied: true, appliedAt: Date.now(),
+        width: dimensions.width, height: dimensions.height
+      };
       await persistAppliedState(state);
-      results[name] = "applied";
-      console.info("[BIXIE][BRANDING] GIF global de " + name + " actualizado (" + dimensions.width + "×" + dimensions.height + ").");
+      results[name] = { status: "applied", discordHash, width: dimensions.width, height: dimensions.height };
+      console.info("[BIXIE][BRANDING] GIF global de " + name + " verificado en el perfil (" + dimensions.width + "×" + dimensions.height + ", hash " + discordHash + ").");
     } catch (error) {
-      results[name] = "failed";
-      console.warn("[BIXIE][BRANDING] No se pudo actualizar el GIF global de " + name + ":", error.message);
-      // Do not mark a failed or expired URL as applied. A replacement link can
-      // be supplied through the matching environment variable.
+      results[name] = {
+        status: "failed",
+        message: String(error?.message || error).slice(0, 500),
+        code: error?.code ?? null,
+        httpStatus: error?.status ?? error?.httpStatus ?? null
+      };
+      console.warn("[BIXIE][BRANDING] No se pudo actualizar/verificar el GIF global de " + name + ":", {
+        message: error?.message || String(error), code: error?.code ?? null, status: error?.status ?? error?.httpStatus ?? null
+      });
     }
   }
 

@@ -58,6 +58,12 @@ test("HTML and block projects normalize content, SEO metadata and size", () => {
   assert.equal(blocks.blocks[0].buttonUrl, "");
   assert.equal(blocks.blocks[1].src, "https://cdn.example/video.mp4");
   assert.equal(blocks.blocks[1].poster, "");
+  const rich = sanitizePageBuilderProject({ title: "Sitio de bloques", mode: "blocks", blocks: [
+    { type: "timeline", title: "Etapas", items: [{ date: "2026", title: "Hito", text: "Detalle" }] },
+    { type: "testimonials", title: "Opiniones", items: [{ author: "A", role: "Miembro", src: "javascript:alert(1)", text: "Texto" }] }
+  ] });
+  assert.equal(rich.blocks[0].items[0].date, "2026");
+  assert.equal(rich.blocks[1].items[0].src, "");
   assert.throws(() => sanitizePageBuilderProject({ title: "", mode: "html" }), /nombre/);
   assert.throws(() => sanitizePageBuilderProject({ title: "Vacía", mode: "blocks", blocks: [] }), /bloque/);
 });
@@ -72,7 +78,9 @@ test("visual blocks escape text and render the expanded site components safely",
     { type: "quote", text: "Una cita", author: "Autora" },
     { type: "list", title: "Pasos", items: [{ text: "Uno" }, { text: "Dos" }] },
     { type: "faq", title: "Dudas", items: [{ title: "Pregunta", text: "Respuesta" }] },
-    { type: "notice", title: "Aviso", text: "Información" }
+    { type: "notice", title: "Aviso", text: "Información" },
+    { type: "timeline", title: "Historia", items: [{ date: "2025", title: "Inicio", text: "Primera etapa" }] },
+    { type: "testimonials", title: "Opiniones", items: [{ text: "Muy útil", author: "Alex", role: "Miembro", src: "https://example.com/avatar.png" }] }
   ]);
   assert.ok(result.html.includes("&lt;script&gt;"));
   assert.ok(!result.html.includes("javascript:"));
@@ -83,6 +91,10 @@ test("visual blocks escape text and render the expanded site components safely",
   assert.ok(result.html.includes("<ul"));
   assert.ok(result.html.includes("<details"));
   assert.ok(result.html.includes("builder-notice"));
+  assert.ok(result.html.includes("builder-timeline"));
+  assert.ok(result.html.includes("builder-testimonials"));
+  assert.ok(result.html.includes("Primera etapa"));
+  assert.ok(result.html.includes("https://example.com/avatar.png"));
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {

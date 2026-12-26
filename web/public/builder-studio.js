@@ -12,8 +12,8 @@ const state = {
   dirty:false, previewTimer:0, previewSequence:0, assistantReady:false, assistantStep:0, assistantPurpose:"", assistantGoal:""
 };
 const pageLabels = {home:"Inicio"};
-const labels = {hero:"Portada",heading:"Título",text:"Texto",button:"Botón",image:"Imagen",divider:"Separador",notice:"Aviso",quote:"Cita",faq:"Preguntas",video:"Vídeo",list:"Lista",cards:"Tarjetas",footer:"Pie"};
-const heightDefaults = {hero:280,heading:100,text:130,button:72,image:210,divider:44,notice:120,quote:120,faq:260,video:220,list:180,cards:260,footer:90};
+const labels = {hero:"Portada",heading:"Título",text:"Texto",button:"Botón",image:"Imagen",divider:"Separador",notice:"Aviso",quote:"Cita",faq:"Preguntas",video:"Vídeo",list:"Lista",cards:"Tarjetas",footer:"Pie",gallery:"Galería",columns:"Columnas",accordion:"Acordeón",cta:"Llamada a la acción",stat:"Estadística",pageLink:"Enlace interno",spacer:"Espaciador",timeline:"Línea de tiempo",testimonials:"Testimonios"};
+const heightDefaults = {hero:280,heading:100,text:130,button:72,image:210,divider:44,notice:120,quote:120,faq:260,video:220,list:180,cards:260,footer:90,gallery:250,columns:220,accordion:230,cta:170,stat:100,pageLink:70,spacer:90,timeline:300,testimonials:280};
 const $api = async (url, options={}) => {
   const headers = {...(options.headers||{})};
   if (options.body) headers["Content-Type"]="application/json";
@@ -53,7 +53,10 @@ function createBlock(type,index=0) {
     hero:{x:8,width:84,height:280},heading:{x:10,width:76,height:100},text:{x:10,width:62,height:130},
     button:{x:12,width:20,height:72},image:{x:12,width:46,height:210},divider:{x:8,width:84,height:44},
     notice:{x:10,width:62,height:120},quote:{x:10,width:65,height:120},faq:{x:10,width:70,height:260},
-    video:{x:10,width:70,height:220},list:{x:10,width:56,height:180},cards:{x:8,width:84,height:260},footer:{x:8,width:84,height:90}
+    video:{x:10,width:70,height:220},list:{x:10,width:56,height:180},cards:{x:8,width:84,height:260},footer:{x:8,width:84,height:90},
+    gallery:{x:8,width:84,height:250},columns:{x:8,width:84,height:220},accordion:{x:10,width:70,height:230},
+    cta:{x:8,width:84,height:170},stat:{x:10,width:32,height:100},pageLink:{x:10,width:40,height:70},
+    spacer:{x:8,width:84,height:90},timeline:{x:10,width:72,height:300},testimonials:{x:8,width:84,height:280}
   };
   const preset = presets[type] || {x:10,width:70,height:heightDefaults[type]||120};
   const layout = findAvailableBlockLayout(blocks,{
@@ -70,7 +73,20 @@ function createBlock(type,index=0) {
     notice:{id,type,title:"Un aviso importante",text:"Añade los detalles.",layout},
     quote:{id,type,text:"Una frase para destacar.",author:"",layout},
     faq:{id,type,title:"Preguntas frecuentes",items:[{title:"¿Cómo funciona?",text:"Escribe una respuesta."}],layout:{...layout,height:260}},
-    hero:{id,type,eyebrow:"BIENVENIDO",title:"Tu sitio empieza aquí",text:"Presenta tu proyecto.",buttonText:"Conocer más",buttonUrl:"https://example.com",layout:{...layout,height:280}}
+    accordion:{id,type,title:"Más información",items:[{title:"Apartado uno",text:"Explica este punto."},{title:"Apartado dos",text:"Añade más detalles."}],layout:{...layout,height:230}},
+    list:{id,type,title:"Puntos importantes",items:[{text:"Primer punto"},{text:"Segundo punto"}],layout},
+    cards:{id,type,title:"Descubre más",items:[{title:"Primera tarjeta",text:"Una descripción breve."},{title:"Segunda tarjeta",text:"Otra idea."}],layout:{...layout,height:260}},
+    gallery:{id,type,title:"Galería",items:[{title:"Imagen uno",src:"",alt:""},{title:"Imagen dos",src:"",alt:""}],layout:{...layout,height:250}},
+    columns:{id,type,title:"En dos columnas",items:[{title:"Columna uno",text:"Contenido."},{title:"Columna dos",text:"Contenido."}],layout:{...layout,height:220}},
+    video:{id,type,src:"",poster:"",caption:"",layout:{...layout,height:220}},
+    cta:{id,type,title:"¿Empezamos?",text:"Invita a dar el siguiente paso.",buttonText:"Contactar",buttonUrl:"",layout:{...layout,height:170}},
+    stat:{id,type,value:"100+",label:"Dato destacado",layout:{...layout,width:32,height:100}},
+    pageLink:{id,type,label:"Visitar otra página",pageId:state.pages[0]?.id||"",layout:{...layout,width:40,height:70}},
+    spacer:{id,type,layout:{...layout,height:90}},
+    footer:{id,type,text:"© 2026 · Mi sitio",layout:{...layout,height:90}},
+    timeline:{id,type,title:"Nuestro recorrido",items:[{date:"2024",title:"Primer paso",text:"Comenzó el proyecto."},{date:"2025",title:"Crecimiento",text:"Llegamos más lejos."}],layout:{...layout,height:300}},
+    testimonials:{id,type,title:"Lo que dice la comunidad",items:[{text:"Me ayudó a organizar mis ideas.",author:"Alex",role:"Miembro",src:""}],layout:{...layout,height:280}},
+    hero:{id,type,eyebrow:"BIENVENIDO",title:"Tu sitio empieza aquí",text:"Presenta tu proyecto.",buttonText:"Conocer más",buttonUrl:"",layout:{...layout,height:280}}
   };
   return defaults[type]||defaults.text;
 }
@@ -108,22 +124,13 @@ function ensureLayouts(page) {
   });
 }
 function projectPayload() {
-  const active=activePage();
-  if(active) active.blocks=stateBlocks();
+  const active=activePage();if(active)active.blocks=stateBlocks();
+  const pagePayload=page=>({...page,mode:page.mode==="html"?"html":"blocks",html:String(page.html||""),css:String(page.css||""),js:String(page.js||""),blocks:Array.isArray(page.blocks)?page.blocks:[],extensions:Array.isArray(page.extensions)?page.extensions:[]});
+  const home=pagePayload(state.home);
   return {
-    title:$("project-title").value.trim()||"Mi sitio",
-    slug:cleanSlug($("project-slug").value)||"mi-sitio",
-    description:$("project-description").value.trim(),
-    faviconUrl:"",
-    homePageTitle:state.home.title||"Inicio",
-    mode:"blocks",html:"",css:state.home.css||"",js:state.home.js||"",
-    blocks:state.home.blocks,
-    extensions:state.home.extensions||[],
-    pages:state.pages.map(page=>({...page,mode:"blocks",blocks:page.blocks,extensions:page.extensions||[]})),
-    categories:[{id:"general",name:"General",slug:"general"}],
-    theme:state.theme,
-    environment:state.environment,
-    database:state.database
+    title:$("project-title").value.trim()||"Mi sitio",slug:cleanSlug($("project-slug").value)||"mi-sitio",description:$("project-description").value.trim(),faviconUrl:"",
+    homePageTitle:state.home.title||"Inicio",mode:home.mode,html:home.html,css:home.css,js:home.js,blocks:home.blocks,extensions:home.extensions,
+    pages:state.pages.map(pagePayload),categories:[{id:"general",name:"General",slug:"general"}],theme:state.theme,environment:state.environment,database:state.database
   };
 }
 async function initialize() {
@@ -316,10 +323,11 @@ function importedHtmlScripts(doc) {
 }
 function setProject(project) {
   state.projectId=project.id;
-  const homeBlocks=Array.isArray(project.blocks)&&project.blocks.length?structuredClone(project.blocks):(project.mode==="html"?htmlToBlocks(project.html):starterBlocks());
-  state.home={id:"home",title:project.homePageTitle||"Inicio",slug:project.slug||"",categoryId:"general",mode:"blocks",html:"",css:project.css||"",js:project.js||"",blocks:homeBlocks,extensions:structuredClone(project.extensions||[])};
+  const homeMode=project.mode==="html"?"html":"blocks";
+  const homeBlocks=Array.isArray(project.blocks)&&project.blocks.length?structuredClone(project.blocks):(homeMode==="html"?htmlToBlocks(project.html):starterBlocks());
+  state.home={id:"home",title:project.homePageTitle||"Inicio",slug:project.slug||"",categoryId:"general",mode:homeMode,html:project.html||"",css:project.css||"",js:project.js||"",blocks:homeBlocks,extensions:structuredClone(project.extensions||[])};
   state.pages=Array.isArray(project.pages)?structuredClone(project.pages):[];
-  for(const page of state.pages)if((!Array.isArray(page.blocks)||!page.blocks.length)&&page.mode==="html")page.blocks=htmlToBlocks(page.html);
+  for(const page of state.pages){page.mode=page.mode==="html"?"html":"blocks";if(!Array.isArray(page.blocks))page.blocks=[];if(!page.blocks.length&&page.mode==="html")page.blocks=htmlToBlocks(page.html);}
   state.activePageId="home";state.selectedBlock=-1;state.canvasTarget=null;
   state.theme={...state.theme,...(project.theme||{})};
   state.environment=project.environment||{public:{},private:{}};
@@ -337,19 +345,69 @@ function refreshPages() {
   for(const page of state.pages){const option=document.createElement("option");option.value=page.id;option.textContent=page.title+" · /"+page.slug;select.append(option);}
   select.value=state.activePageId;
 }
+function blocksToHtml(blocks,title="Mi página") {
+  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const safeUrl=value=>{try{const url=new URL(String(value||""));return url.protocol==="https:"?url.href:"";}catch{return "";}};
+  const render=block=>{
+    const t=esc(block.text||"");
+    if(block.type==="heading")return "<h2>"+esc(block.title)+"</h2>";
+    if(block.type==="text")return "<p>"+t+"</p>";
+    if(block.type==="hero")return "<header><small>"+esc(block.eyebrow)+"</small><h1>"+esc(block.title)+"</h1><p>"+t+"</p></header>";
+    if(block.type==="button"&&safeUrl(block.url))return "<p><a href=\""+esc(safeUrl(block.url))+"\">"+esc(block.label)+"</a></p>";
+    if(block.type==="image"&&safeUrl(block.src))return "<figure><img src=\""+esc(safeUrl(block.src))+"\" alt=\""+esc(block.alt)+"\"><figcaption>"+esc(block.caption)+"</figcaption></figure>";
+    if(block.type==="video"&&safeUrl(block.src))return "<video controls src=\""+esc(safeUrl(block.src))+"\"></video>";
+    if(block.type==="notice")return "<aside><strong>"+esc(block.title)+"</strong><p>"+t+"</p></aside>";
+    if(block.type==="quote")return "<blockquote><p>"+t+"</p><cite>"+esc(block.author)+"</cite></blockquote>";
+    if(block.type==="list")return "<section><h2>"+esc(block.title)+"</h2><ul>"+(block.items||[]).map(x=>"<li>"+esc(x.text||x.title)+"</li>").join("")+"</ul></section>";
+    if(["faq","accordion"].includes(block.type))return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<details><summary>"+esc(x.title)+"</summary><p>"+esc(x.text)+"</p></details>").join("")+"</section>";
+    if(["cards","columns"].includes(block.type))return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<article><h3>"+esc(x.title)+"</h3><p>"+esc(x.text)+"</p></article>").join("")+"</section>";
+    if(block.type==="gallery")return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).filter(x=>safeUrl(x.src)).map(x=>"<img src=\""+esc(safeUrl(x.src))+"\" alt=\""+esc(x.alt)+"\">").join("")+"</section>";
+    if(block.type==="cta")return "<section><h2>"+esc(block.title)+"</h2><p>"+t+"</p></section>";
+    if(block.type==="stat")return "<p><strong>"+esc(block.value)+"</strong> "+esc(block.label)+"</p>";
+    if(block.type==="pageLink")return "<p><a href=\"#"+esc(block.pageId)+"\">"+esc(block.label)+"</a></p>";
+    if(block.type==="timeline")return "<section><h2>"+esc(block.title)+"</h2><ol>"+(block.items||[]).map(x=>"<li>"+esc(x.date)+" · "+esc(x.title)+" · "+esc(x.text)+"</li>").join("")+"</ol></section>";
+    if(block.type==="testimonials")return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<blockquote>"+esc(x.text)+"<cite>"+esc(x.author)+" · "+esc(x.role)+"</cite></blockquote>").join("")+"</section>";
+    if(block.type==="footer")return "<footer>"+t+"</footer>";
+    if(block.type==="divider")return "<hr>";
+    if(block.type==="spacer")return "<div style=\"height:64px\"></div>";
+    return "";
+  };
+  return "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+esc(title)+"</title></head><body><main>"+(blocks||[]).map(render).join("\n")+"</main></body></html>";
+}
+function renderModeUI() {
+  const page=activePage(),codeMode=page?.mode==="html";
+  $("page-mode").value=codeMode?"html":"blocks";
+  $("block-tools").hidden=codeMode;$("object-list").hidden=codeMode;
+  $("preview-frame-wrap").hidden=false;$("code-editor").hidden=!codeMode;
+  $("inspector-empty").hidden=codeMode||state.selectedBlock>=0;
+  $("inspector-fields").hidden=codeMode||state.selectedBlock<0;
+}
 function loadEditor() {
-  refreshPages();$("stage-title").textContent=(activePage()?.title||"Inicio")+" · arrastra los objetos para colocarlos";
-  renderObjects();renderInspector();renderInstalledExtensions();renderEnvironment();schedulePreview();
+  refreshPages();const page=activePage();
+  $("stage-title").textContent=(page?.title||"Inicio")+(page?.mode==="html"?" · editando código":" · arrastra los objetos para colocarlos");
+  $("code-html").value=page?.html||"";$("code-css").value=page?.css||"";$("code-js").value=page?.js||"";
+  renderObjects();renderInspector();renderModeUI();renderInstalledExtensions();renderEnvironment();schedulePreview();
   $("project-save").disabled=false;$("project-publish").disabled=!state.projectId;
 }
 function changePage(id) {
   if(id!=="home"&&!state.pages.some(page=>page.id===id))return;
   state.activePageId=id;state.selectedBlock=-1;state.canvasTarget=null;refreshPages();loadEditor();
 }
+function changePageMode(mode) {
+  const page=activePage();if(!page)return;
+  if(mode==="html"&&page.mode!=="html"){page.html=blocksToHtml(page.blocks||[],page.title||$("project-title").value||"Mi página");page.mode="html";}
+  else if(mode==="blocks"&&page.mode!=="blocks"){
+    const parsed=htmlToBlocks(page.html||"");if(!parsed.length){$("page-mode").value="html";status("No encontré contenido que pueda convertirse a bloques. El código se conservó.",true);return;}
+    page.blocks=parsed;page.mode="blocks";ensureLayouts(page);
+  }
+  state.selectedBlock=-1;loadEditor();markDirty();status(mode==="html"?"Editor de código activado. Los bloques anteriores siguen guardados.":"Editor visual activado. El HTML original se conserva en el proyecto.");
+}
+function bindCodeEditor(){for(const [id,key] of [["code-html","html"],["code-css","css"],["code-js","js"]])$(id).addEventListener("input",()=>{const page=activePage();if(!page)return;page[key]=$(id).value;markDirty();schedulePreview();});}
 function addObject(type) {
+  if(activePage()?.mode==="html"){status("Cambia el modo de esta página a Visual para añadir bloques.",true);return;}
   const blocks=stateBlocks();if(blocks.length>=80){status("Esta página ya tiene 80 objetos.",true);return;}
   const block=createBlock(type,blocks.length);blocks.push(block);state.selectedBlock=blocks.length-1;
-  renderObjects();renderInspector();markDirty();schedulePreview();status(labels[type]+" añadido. Arrástralo en el lienzo para colocarlo.");
+  renderObjects();renderInspector();renderModeUI();markDirty();schedulePreview();status(labels[type]+" añadido. Arrástralo en el lienzo para colocarlo.");
 }
 function renderObjects() {
   const host=$("object-list");host.replaceChildren();
@@ -385,22 +443,28 @@ function addProperty(host,label,key,value,{multiline=false,url=false,select=null
   wrap.append(input);host.append(wrap);
 }
 function renderInspector() {
-  const block=stateBlocks()[state.selectedBlock],empty=$("inspector-empty"),fields=$("inspector-fields");
-  empty.hidden=Boolean(block);fields.hidden=!block;if(!block)return;
+  const block=stateBlocks()[state.selectedBlock],empty=$("inspector-empty"),fields=$("inspector-fields"),codeMode=activePage()?.mode==="html";
+  empty.hidden=codeMode||Boolean(block);fields.hidden=codeMode||!block;if(codeMode||!block)return;
   $("selected-type").textContent=(labels[block.type]||"OBJETO").toUpperCase();$("selected-name").textContent=summary(block);
   const host=$("content-properties");host.replaceChildren();
-  if(block.type==="heading"){addProperty(host,"Texto del título","title",block.title);addProperty(host,"Nivel","level",block.level,{select:[["h1","Grande"],["h2","Mediano"],["h3","Pequeño"]]});}
-  else if(block.type==="text")addProperty(host,"Contenido","text",block.text,{multiline:true});
+  if(block.type==="heading"){addProperty(host,"Texto del título","title",block.title);addProperty(host,"Nivel","level",block.level,{select:[["h1","Grande"],["h2","Mediano"],["h3","Pequeño"],["h4","Muy pequeño"]]});}
+  else if(block.type==="text"){addProperty(host,"Subtítulo opcional","title",block.title);addProperty(host,"Contenido","text",block.text,{multiline:true});}
   else if(block.type==="button"){addProperty(host,"Texto del botón","label",block.label);addProperty(host,"Enlace HTTPS","url",block.url,{url:true});}
   else if(block.type==="image"){addProperty(host,"URL de la imagen","src",block.src,{url:true});addProperty(host,"Texto alternativo","alt",block.alt);addProperty(host,"Descripción","caption",block.caption);}
+  else if(block.type==="video"){addProperty(host,"URL del vídeo HTTPS","src",block.src,{url:true});addProperty(host,"Imagen de portada HTTPS","poster",block.poster,{url:true});addProperty(host,"Descripción","caption",block.caption);}
   else if(block.type==="hero"){addProperty(host,"Texto pequeño","eyebrow",block.eyebrow);addProperty(host,"Título","title",block.title);addProperty(host,"Descripción","text",block.text,{multiline:true});addProperty(host,"Texto del botón","buttonText",block.buttonText);addProperty(host,"Enlace","buttonUrl",block.buttonUrl,{url:true});}
-  else if(["notice","quote"].includes(block.type)){addProperty(host,block.type==="quote"?"Cita":"Título","title",block.title);addProperty(host,"Texto","text",block.text,{multiline:true});if(block.type==="quote")addProperty(host,"Autor","author",block.author);}
-  else if(block.type==="faq"){addProperty(host,"Título","title",block.title);addProperty(host,"Preguntas (JSON)","items",JSON.stringify(block.items||[],null,2),{multiline:true});}
-  else {const note=document.createElement("p");note.className="muted";note.textContent="Este objeto mantiene sus propiedades básicas.";host.append(note);}
+  else if(block.type==="notice"){addProperty(host,"Título","title",block.title);addProperty(host,"Texto","text",block.text,{multiline:true});}
+  else if(block.type==="quote"){addProperty(host,"Cita","text",block.text,{multiline:true});addProperty(host,"Autor","author",block.author);}
+  else if(["faq","accordion","list","cards","gallery","columns","timeline","testimonials"].includes(block.type)){addProperty(host,"Título","title",block.title);addProperty(host,"Elementos (JSON)","items",JSON.stringify(block.items||[],null,2),{multiline:true});}
+  else if(block.type==="cta"){addProperty(host,"Título","title",block.title);addProperty(host,"Descripción","text",block.text,{multiline:true});addProperty(host,"Texto del botón","buttonText",block.buttonText);addProperty(host,"Enlace HTTPS","buttonUrl",block.buttonUrl,{url:true});}
+  else if(block.type==="stat"){addProperty(host,"Valor","value",block.value);addProperty(host,"Etiqueta","label",block.label);}
+  else if(block.type==="pageLink"){addProperty(host,"Texto del enlace","label",block.label);addProperty(host,"Página de destino","pageId",block.pageId,{select:[["","Elige una página"],...state.pages.map(page=>[page.id,page.title])]});}
+  else if(block.type==="footer"){addProperty(host,"Texto del pie","text",block.text,{multiline:true});}
+  else {const note=document.createElement("p");note.className="muted";note.textContent="Ajusta su posición y tamaño desde el panel inferior.";host.append(note);}
   const layout=block.layout||{x:8,y:40,width:84,height:120};
   for(const [id,key] of [["object-x","x"],["object-y","y"],["object-width","width"],["object-height","height"]])$(id).value=layout[key];
 }
-function summary(block){return block.title||block.text||block.label||block.value||labels[block.type]||"Objeto";}
+function summary(block){return block.title||block.text||block.label||block.value||block.author||labels[block.type]||"Objeto";}
 function bindGeometry() {
   for(const [id,key] of [["object-x","x"],["object-y","y"],["object-width","width"],["object-height","height"]]){
     $(id).addEventListener("change",()=>{
@@ -605,13 +669,12 @@ async function importHtml(file) {
     const doc=new DOMParser().parseFromString(source,"text/html");
     if(doc.querySelector("parsererror"))throw new Error("No se pudo interpretar el documento HTML.");
     const blocks=htmlToBlocks(source);
-    if(!blocks.length)throw new Error("El archivo no contiene texto ni elementos que se puedan importar.");
-    const page=activePage();
-    if(!page)throw new Error("Selecciona primero una página del proyecto.");
-    page.blocks=blocks;
-    page.mode="blocks";
-    page.css=importedHtmlStyles(doc);
-    page.js=importedHtmlScripts(doc);
+    // Raw HTML mode can hold pages that have no block-convertible content (forms, canvases, layouts, etc.).
+    const page=activePage();if(!page)throw new Error("Selecciona primero una página del proyecto.");
+    const externalScripts=doc.querySelectorAll("script[src]").length,externalStyles=doc.querySelectorAll("link[rel~='stylesheet']").length;
+    page.blocks=blocks;page.mode="html";page.css=importedHtmlStyles(doc);page.js=importedHtmlScripts(doc);
+    doc.querySelectorAll("style,script:not([src]),script[src],link[rel~='stylesheet'],base").forEach(node=>node.remove());
+    page.html="<!doctype html>\n"+doc.documentElement.outerHTML;
     const importedTitle=importedHtmlText(doc.querySelector("title"),70);
     if(importedTitle){
       if(state.activePageId==="home"&&(!state.home.title||state.home.title==="Inicio"))state.home.title=importedTitle;
@@ -626,17 +689,17 @@ async function importHtml(file) {
     }
     state.selectedBlock=-1;
     loadEditor();markDirty();
-    const externalScripts=doc.querySelectorAll("script[src]").length;
-    const externalStyles=doc.querySelectorAll('link[rel~="stylesheet"]').length;
     const notes=[];
-    if(externalScripts)notes.push(externalScripts+" scripts externos omitidos");
+    if(externalScripts)notes.push(externalScripts+" scripts externos omitidos por seguridad");
     if(externalStyles)notes.push(externalStyles+" hojas CSS externas no incluidas");
-    status("Importación lista: "+blocks.length+" objetos. Se conservaron estilos y scripts internos."+(notes.length?" Atención: "+notes.join("; ")+".":""));
+    status("HTML importado en modo Código: se conservó la estructura y se separaron los estilos y scripts internos. Se detectaron "+blocks.length+" bloques para una conversión visual opcional."+(notes.length?" Atención: "+notes.join("; ")+".":""));
     const input=$("html-file");if(input)input.value="";
   }catch(error){status(error.message||"No se pudo importar el HTML.",true);}
 }
 function bindEvents() {
   $("server-select").addEventListener("change",updateServerChoice);
+  $("page-mode").addEventListener("change",event=>changePageMode(event.target.value));
+  bindCodeEditor();
   $("connect-server").addEventListener("click",()=>openGuild($("server-select").value));
   $("invite-refresh").addEventListener("click",refreshInviteGate);
   $("project-list").addEventListener("change",()=>{const id=$("project-list").value;const project=state.projects.find(item=>item.id===id);if(project)setProject(project);else newProject();});

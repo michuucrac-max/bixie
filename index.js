@@ -117,7 +117,7 @@ import { applyGlobalBixieBranding } from "./bixieBranding.js";
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-community-security-branding-tower-progress-0.53.0-2026-12-26";
+const BUILD_MARKER = "bixie-studio-code-import-interactive-server-setup-branding-0.54.0-2026-12-26";
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -612,7 +612,11 @@ client.once(
         }
 
         await initializeDatabase();
-        await applyGlobalBixieBranding(readyClient).catch(error => console.warn("[BIXIE][BRANDING] No se pudo preparar la identidad animada:", error.message));
+        const brandingResult = await applyGlobalBixieBranding(readyClient).catch(error => ({
+            skipped: true,
+            reason: String(error?.message || error).slice(0, 500)
+        }));
+        console.info("[BIXIE][BRANDING] Diagnóstico de avatar y banner:", brandingResult);
         const discordImport = await importLegacyJsonFilesToDiscord().catch(error => {
             console.error("[BIXIE][DISCORD-DB] No se pudo completar la migración inicial de documentos:", error.message);
             return { failed: 1 };

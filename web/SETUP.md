@@ -147,3 +147,35 @@ El portal se encuentra dentro de `web/`:
 - `web/README.md`: mapa breve de los archivos y reglas de edición.
 
 El punto de entrada general sigue siendo `index.js`, que importa `web/portal.js`. Las rutas públicas conservan sus direcciones actuales; solo cambió la ubicación física de los archivos. No vuelvas a crear una carpeta `public/` en la raíz.
+
+## 6. Bixie Studio: editor visual, HTML y código
+
+Bixie Studio ofrece dos modos por página:
+- **Visual:** añade y posiciona bloques en el lienzo; ajusta su tamaño y contenido desde el inspector.
+- **Código:** edita HTML, CSS y JavaScript por separado. Los tres campos se guardan dentro de la página y la vista previa se mantiene disponible.
+
+El catálogo visual incluye 22 bloques: títulos, texto, botones, imágenes, separadores, vídeo, listas, espaciadores, avisos, citas, preguntas, portadas, tarjetas, galerías, columnas, acordeones, llamadas a la acción, estadísticas, enlaces internos, líneas de tiempo, testimonios y pie de página.
+
+La importación de HTML conserva la estructura del documento y cambia la página al modo Código; los estilos y scripts internos se extraen a sus campos. Las hojas de estilo y scripts externos se omiten durante la importación para que sus dependencias se añadan de forma deliberada. Una página importada puede permanecer en modo Código aunque no contenga elementos que se puedan convertir a bloques. Convertirla al modo Visual crea una versión basada en los bloques que el analizador reconoce.
+
+La vista previa se sirve en un iframe aislado con política de contenido. Esto limita formularios, marcos y conexiones externas; revisa dependencias y recursos antes de publicar páginas importadas.
+
+## 7. Sincronización funcional del servidor oficial
+
+Después de desplegar la versión actualizada, una cuenta de desarrollador verificada debe ejecutar **`/bixie-setup` dentro del servidor oficial**. El comando es repetible y conecta módulos reales de Bixie:
+- Bienvenida y despedida públicas y privadas (modo `both` por defecto). Los mensajes privados dependen de que la persona permita recibir mensajes directos.
+- CAPTCHA de entrada con botón interactivo; al completarlo se asigna el rol Verificado.
+- Panel de tickets y botón de reporte rápido conectados al sistema existente de soporte.
+- Botones de navegación hacia reglas, ayuda, dashboard, Bixie Studio, Torre de Babel y canales relacionados.
+- Reglas iniciales de AutoMod, sujetas a los permisos y límites que Discord permita.
+
+El comando no elimina canales ajenos. Solo puede retirar canales de texto antiguos que tengan una marca de propiedad `[BIXIE-SETUP:clave]`, cuya clave ya no figure en el plan actual y cuyo historial esté vacío. Si existe contenido, no se puede consultar el historial o falta la marca inequívoca, el canal se conserva. Los paneles informativos CAPTCHA y tickets anteriores solo se sustituyen si fueron publicados por Bixie y conservan su marca. Una categoría solo se sincroniza cuando todos sus canales de texto hijos se reconocen como gestionados por Bixie; los canales de voz sin marca no se reclaman por su nombre.
+
+Las categorías de Bixie, comunidad, soporte y voz se mantienen ocultas para `@everyone` hasta que el miembro reciba el rol Verificado; el área de inicio y el canal de CAPTCHA permanecen visibles. Comprueba que el rol de Bixie esté por encima del rol Verificado y que tenga permisos para gestionar roles y canales.
+
+Discord no permite que el bot active por API todas las opciones de Community, Rules Screening y Onboarding como si fuera el propietario del servidor. El propietario debe revisar esos ajustes desde **Ajustes del servidor → Community / Seguridad / Onboarding** y habilitar manualmente las funciones compatibles.
+
+## 8. Diagnóstico del avatar y banner globales
+
+Al iniciar, Bixie descarga cada GIF, lo aplica y vuelve a consultar el perfil de la aplicación para comprobar que Discord devolvió un avatar o banner. El estado se almacena junto con el hash remoto; si el banner falta o ha cambiado, Bixie puede volver a intentarlo. Los errores de avatar y banner se registran de forma independiente con mensaje, código y estado HTTP. Si una URL firmada de Discord CDN ya caducó, sustitúyela con una URL actual mediante `BIXIE_PROFILE_BANNER_URL` o `BIXIE_PROFILE_AVATAR_URL`.
+

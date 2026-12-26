@@ -43,3 +43,19 @@
 @media(max-width:620px){.invite-gate-card{margin:20px auto;padding:21px}.invite-progress-label{font-size:.7rem}}
 
 .published-url{display:inline-flex;align-items:center;max-width:min(100%,420px);padding:6px 8px;border:1px solid #a895f544;border-radius:7px;background:#a895f510;color:#c7bbff;font-size:.68rem;text-decoration:none;overflow-wrap:anywhere}.published-url:hover{border-color:#a895f5;color:#fff;text-decoration:underline}.environment-actions #copy-published-url{font-size:.66rem;padding:7px 10px}
+
+/* Bixie Studio · edición visual y de código */
+.stage-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mode-select{display:grid;gap:5px;color:var(--muted,#c0c3e4);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.mode-select select{min-width:116px;padding:9px 12px;border:1px solid #ffffff24;border-radius:10px;background:#1d1c3a;color:#f5f4ff;font:inherit;text-transform:none;letter-spacing:normal}
+.code-editor{height:100%;min-height:480px;overflow:auto;padding:22px;display:grid;align-content:start;gap:18px;background:linear-gradient(180deg,#17162e,#101021);color:#f5f4ff}
+.code-editor[hidden]{display:none!important}
+.code-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.code-editor-heading strong{font-size:16px}
+.code-editor-heading p{margin:5px 0 0;color:#aaa8ca;font-size:12px;line-height:1.5}
+.code-safety-note{padding:7px 10px;border:1px solid #7c78bd55;border-radius:999px;color:#c9c2ff;font-size:11px}
+.code-field{display:grid;gap:8px;color:#cbc8e4;font-size:12px;font-weight:800}
+.code-field textarea{width:100%;min-height:180px;resize:vertical;padding:16px;border:1px solid #ffffff24;border-radius:12px;background:#0b0c1b;color:#e8e5ff;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+.code-field textarea:focus{outline:2px solid #8f83db;outline-offset:2px}
+.tool-item small{line-height:1.35}
+@media(max-width:760px){.code-editor{padding:14px}.stage-controls{width:100%}.mode-select{flex:1}.mode-select select{width:100%}}
