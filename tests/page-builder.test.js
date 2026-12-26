@@ -599,6 +599,9 @@ test("visual blocks save safe independent design values and clamp out-of-range s
     ...project, guildId: "123456789012345678", ownerId: "123456789012345679"
   }, "home");
   assert.match(document, /background-color:#123abc/);
+  assert.match(document, /--bixie-block-accent:#/);
+  assert.match(document, /--bixie-block-accent/);
+  assert.match(document, /\.bixie-canvas-block\[style\*='--bixie-block-accent'\] \.builder-button/);
   assert.match(document, /text-align:center/);
   assert.match(document, /padding:80px/);
   assert.match(document, /border:10px solid #aabbcc/);
