@@ -145,34 +145,34 @@ test("Babel numbering migration is idempotent after its version marker is stored
 
 
 
-test("Babel masonry builds a narrow staggered tower with four modular units", () => {
+test("Babel masonry builds compact staggered courses with ten modular units", () => {
   const base = getBabelMasonryPattern(0);
   const alternate = getBabelMasonryPattern(1);
-  assert.deepEqual(base, [2, 2, 2, 2]);
-  assert.deepEqual(alternate, [1, 2, 2, 2, 1]);
-  assert.equal(base.reduce((sum, span) => sum + span, 0), 8);
-  assert.equal(alternate.reduce((sum, span) => sum + span, 0), 8);
+  assert.deepEqual(base, [2, 2, 2, 2, 2]);
+  assert.deepEqual(alternate, [1, 2, 2, 2, 2, 1]);
+  assert.equal(base.reduce((sum, span) => sum + span, 0), 10);
+  assert.equal(alternate.reduce((sum, span) => sum + span, 0), 10);
   const joints = pattern => pattern.slice(0, -1).reduce((out, span) => {
     out.push((out.at(-1) || 0) + span);
     return out;
   }, []);
   assert.deepEqual(joints(base).filter(value => joints(alternate).includes(value)), [],
     "Vertical joints must not align in adjacent courses.");
-  assert.equal(getBabelMasonryUnitCount(1440), 8);
-  assert.equal(getBabelMasonryUnitCount(390), 8);
+  assert.equal(getBabelMasonryUnitCount(1440), 10);
+  assert.equal(getBabelMasonryUnitCount(390), 10);
 });
 
-test("Babel masonry alternates four-brick and five-brick courses", () => {
+test("Babel masonry alternates five-brick and six-brick courses", () => {
   const blocks = Array.from({ length: 13 }, (_, index) => ({ number: index + 1 }));
   const courses = buildBabelMasonryCourses(blocks);
   assert.equal(courses.length, 3);
-  assert.deepEqual(courses[0].spans, [2, 2, 2, 2]);
-  assert.deepEqual(courses[1].spans, [1, 2, 2, 2, 1]);
-  assert.deepEqual(courses[2].spans, [2, 2, 2, 2]);
-  assert.equal(courses[0].unitCount, 8);
+  assert.deepEqual(courses[0].spans, [2, 2, 2, 2, 2]);
+  assert.deepEqual(courses[1].spans, [1, 2, 2, 2, 2, 1]);
+  assert.deepEqual(courses[2].spans, [2, 2]);
+  assert.equal(courses[0].unitCount, 10);
   assert.equal(courses[1].isComplete, true);
   assert.deepEqual(courses[1].bricks.map(brick => brick.kind),
-    ["closure", "stretcher", "stretcher", "stretcher", "closure"]);
+    ["closure", "stretcher", "stretcher", "stretcher", "stretcher", "closure"]);
   assert.deepEqual(courses.flatMap(course => course.bricks).map(brick => brick.block.number),
     blocks.map(block => block.number));
 });
