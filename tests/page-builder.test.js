@@ -14,6 +14,14 @@ import { sanitizePageExtensions, buildPageExtensionRuntime } from "../pageBuilde
 import { findAvailableBlockLayout } from "../web/public/builder-layout.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "../bixieDevelopers.js";
 
+test("Bixie Studio access is permanently free and never requires invite counts", () => {
+  const source = fs.readFileSync(new URL("../pageBuilderFeatures.js", import.meta.url), "utf8");
+  assert.match(source, /const PAGE_BUILDER_REQUIRED_INVITES = 0;/);
+  assert.match(source, /if \(PAGE_BUILDER_REQUIRED_INVITES <= 0\)/);
+  assert.match(source, /enabled: false, unlocked: true/);
+  assert.match(source, /Bixie Studio está disponible sin cuotas de invitaciones/);
+});
+
 test("only verified IDs in developers.json receive the Bixie Studio invite bypass", () => {
   const developerIds = getBixieDeveloperIds();
   assert.ok(developerIds.length > 0);
