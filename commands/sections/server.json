@@ -7,7 +7,8 @@
     "multiServerFeatures.js",
     "communityFeatures.js",
     "botProfileFeatures.js",
-    "temporaryVoiceFeatures.js"
+    "temporaryVoiceFeatures.js",
+    "bixieServerSetup.js"
   ],
   "commands": {
     "dashboardRoutes": [
@@ -17,7 +18,8 @@
       "server",
       "bump-reminder",
       "botprofile",
-      "voice-rooms"
+      "voice-rooms",
+      "bixie-setup"
     ],
     "personalModules": []
   }
