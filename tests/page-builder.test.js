@@ -502,6 +502,8 @@ test("Studio code editor tabs, line numbers, preview controls and keyboard short
   const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
   const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
   const css = fs.readFileSync(new URL("../web/public/builder-studio.css", import.meta.url), "utf8");
+  assert.match(html, /<section id="stage" class="stage">/);
+  assert.match(studio, /\$\("stage"\)\.classList\.toggle\("code-mode"/);
   for (const id of ["code-html", "code-css", "code-js", "code-preview-update", "code-caret-status", "code-preview-status"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
