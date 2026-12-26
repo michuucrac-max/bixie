@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder,
-  ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder
+  ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder,
+  FileUploadBuilder, LabelBuilder
 } from "discord.js";
 import { getSavedEmbed, getSavedEmbeds } from "./embedStorage.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -145,6 +146,7 @@ export function getTicketDashboardSettings(guildId) {
     panelChannelId: cfg.panelChannelId || "",
     categoryId: cfg.categoryId || "",
     logsChannelId: cfg.logsChannelId || "",
+    reportChannelId: cfg.reportChannelId || cfg.logsChannelId || "",
     supportRoleIds: rolesOf(cfg),
     nameFormat: cfg.nameFormat || "number_username",
     panelEmbedKey: cfg.panelEmbedKey || "",
@@ -155,7 +157,7 @@ export function getTicketDashboardSettings(guildId) {
 
 export async function updateTicketDashboardSettings(guildId, patch = {}) {
   const cfg = cfgFor(String(guildId));
-  for (const key of ["panelChannelId", "categoryId", "logsChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
+  for (const key of ["panelChannelId", "categoryId", "logsChannelId", "reportChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
   if (patch.supportRoleIds !== undefined) cfg.supportRoleIds = [...new Set(patch.supportRoleIds.map(String))].slice(0, 5);
   if (patch.nameFormat !== undefined) cfg.nameFormat = patch.nameFormat;
   if (patch.panelEmbedKey !== undefined) cfg.panelEmbedKey = patch.panelEmbedKey || null;
@@ -179,12 +181,127 @@ export async function publishTicketDashboardPanel(guild) {
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
   const bot = await guild.members.fetchMe();
   if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie necesita ver el canal, enviar mensajes e insertar enlaces.");
-  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] };
+  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg), quickReportButtonRow()] };
   let message = cfg.panelMessageId ? await channel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
   if (message) await message.edit(payload);
   else { message = await channel.send(payload); cfg.panelMessageId = message.id; }
   if (!await save()) throw new Error("El panel se publicó, pero no pude guardar su referencia.");
   return { channelId: channel.id, messageId: message.id };
+}
+function quickReportButtonRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("bixie_quick_report")
+      .setLabel("Reporte rápido")
+      .setEmoji("🚩")
+      .setStyle(ButtonStyle.Secondary)
+  );
+}
+async function showQuickReportModal(interaction) {
+  if (!interaction.guild) {
+    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", ephemeral: true });
+    return true;
+  }
+  const cfg = cfgFor(interaction.guild.id);
+  const reportChannelId = String(cfg.reportChannelId || cfg.logsChannelId || "");
+  const channel = reportChannelId ? await interaction.guild.channels.fetch(reportChannelId).catch(() => null) : null;
+  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
+    await interaction.reply({ content: "El equipo todavía no ha configurado el canal de recepción de reportes.", ephemeral: true });
+    return true;
+  }
+  const bot = await interaction.guild.members.fetchMe().catch(() => null);
+  if (!bot || !channel.permissionsFor(bot)?.has([
+    PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages,
+    PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles
+  ])) {
+    await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", ephemeral: true });
+    return true;
+  }
+  const description = new TextInputBuilder()
+    .setCustomId("description")
+    .setStyle(TextInputStyle.Paragraph)
+    .setPlaceholder("Explica qué ha ocurrido, cuándo y dónde. No incluyas contraseñas ni datos privados.")
+    .setMinLength(10)
+    .setMaxLength(1800)
+    .setRequired(true);
+  const attachments = new FileUploadBuilder()
+    .setCustomId("attachments")
+    .setMinValues(0)
+    .setMaxValues(5)
+    .setRequired(false);
+  const modal = new ModalBuilder()
+    .setCustomId("bixie_quick_report_submit")
+    .setTitle("Enviar un reporte")
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel("¿Qué ha ocurrido?")
+        .setDescription("Describe la situación de forma clara.")
+        .setTextInputComponent(description),
+      new LabelBuilder()
+        .setLabel("Archivos de prueba")
+        .setDescription("Puedes adjuntar hasta cinco capturas o documentos.")
+        .setFileUploadComponent(attachments)
+    );
+  await interaction.showModal(modal);
+  return true;
+}
+async function submitQuickReport(interaction) {
+  if (!interaction.guild) {
+    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", ephemeral: true });
+    return true;
+  }
+  const cfg = cfgFor(interaction.guild.id);
+  const targetId = String(cfg.reportChannelId || cfg.logsChannelId || "");
+  const channel = targetId ? await interaction.guild.channels.fetch(targetId).catch(() => null) : null;
+  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
+    await interaction.reply({ content: "El canal de reportes ya no está disponible. Avisa a la administración.", ephemeral: true });
+    return true;
+  }
+  const description = interaction.fields.getTextInputValue("description").trim();
+  if (description.length < 10) {
+    await interaction.reply({ content: "Añade un poco más de información para que el equipo pueda revisar el reporte.", ephemeral: true });
+    return true;
+  }
+  const uploaded = [...(interaction.fields.getUploadedFiles("attachments")?.values?.() || [])].slice(0, 5);
+  const accepted = [];
+  for (const file of uploaded) {
+    let host = "";
+    try { host = new URL(String(file.url || "")).hostname.toLowerCase(); } catch {}
+    if (!["cdn.discordapp.com", "media.discordapp.net"].includes(host)) continue;
+    if (!Number.isFinite(Number(file.size)) || Number(file.size) <= 0 || Number(file.size) > 25 * 1024 * 1024) continue;
+    const name = String(file.name || "adjunto").replace(/[\\/\\r\\n\\0]/g, "_").slice(0, 90);
+    accepted.push({ attachment: file.url, name });
+  }
+  const bot = await interaction.guild.members.fetchMe().catch(() => null);
+  const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
+  if (accepted.length) required.push(PermissionFlagsBits.AttachFiles);
+  if (!bot || !channel.permissionsFor(bot)?.has(required)) {
+    await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", ephemeral: true });
+    return true;
+  }
+  await interaction.deferReply({ ephemeral: true });
+  const report = new EmbedBuilder()
+    .setColor(BIXIE_COLORS.warning)
+    .setTitle("🚩 Nuevo reporte rápido")
+    .setDescription(description.slice(0, 4096))
+    .addFields(
+      { name: "Persona que informa", value: "<@" + interaction.user.id + ">", inline: true },
+      { name: "Servidor", value: String(interaction.guild.name || "Servidor").slice(0, 100), inline: true },
+      { name: "Archivos recibidos", value: String(accepted.length), inline: true }
+    )
+    .setTimestamp(new Date());
+  try {
+    await channel.send({
+      embeds: [report],
+      ...(accepted.length ? { files: accepted } : {}),
+      allowedMentions: { parse: [] }
+    });
+    await interaction.editReply("Tu reporte se ha enviado al equipo de moderación. No se ha creado ningún ticket.");
+  } catch (error) {
+    console.error("[BIXIE][QUICK-REPORT] No se pudo publicar el reporte:", error.message);
+    await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
+  }
+  return true;
 }
 function panelRow(cfg) {
   const options = Object.entries(cfg.types).filter(([, v]) => v?.enabled !== false).slice(0, 25).map(([key, v]) => ({
@@ -805,6 +922,12 @@ export async function handleTicketsInteraction(interaction) {
     }
   }
 
+  if (interaction.isButton() && interaction.customId === "bixie_quick_report") {
+    return showQuickReportModal(interaction);
+  }
+  if (interaction.isModalSubmit() && interaction.customId === "bixie_quick_report_submit") {
+    return submitQuickReport(interaction);
+  }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_open") {
     if (!interaction.guild) { await interaction.reply({ content: "Este panel solo funciona en un servidor.", ephemeral: true }); return true; }
     const cfg = cfgFor(interaction.guild.id), key = interaction.values[0], item = cfg.types[key];
