@@ -225,9 +225,14 @@ function scheduleMirrorRetry() {
 }
 
 async function writeMirrorDocument(channel, key, snapshot) {
-  const encrypted = encrypt(key, snapshot);
   const digest = sha256(Buffer.from(JSON.stringify(snapshot), "utf8"));
   const previous = await findRecords(channel, key);
+  // A document can be mirrored by several startup and feature paths. If its
+  // authenticated digest is already current, skip the PATCH entirely.
+  if (previous[0]?.marker?.digest === digest && previous[0]?.message?.attachments?.first?.()) {
+    return { unchanged: true };
+  }
+  const encrypted = encrypt(key, snapshot);
   const payload = {
     content: MARKER + "|" + keyOf(key) + "|" + digest,
     files: [{ attachment: encrypted, name: "bixie-runtime-" + sha256(key).slice(0, 16) + ".bjson" }],
