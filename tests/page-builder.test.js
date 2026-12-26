@@ -152,8 +152,10 @@ test("HTML importer exposes grouped grid and role conversion and keeps source in
 
 test("Studio mode changes never overwrite an existing HTML source with a block approximation", () => {
   const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
-  assert.match(studio, /if\(!hadSourceHtml\)page\.html=blocksToHtml/);
-  assert.match(studio, /El documento HTML original se mantiene guardado/);
+  assert.match(studio, /page\.htmlOrigin!==\"imported\"\|\|!hasSourceHtml/);
+  assert.match(studio, /page\.html=blocksToHtml/);
+  assert.match(studio, /page\.htmlOrigin=\"imported\"/);
+  assert.match(studio, /El documento HTML importado original se conserva/);
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {
@@ -187,7 +189,8 @@ test("large imported HTML, CSS and JavaScript fit the advertised Studio project 
   const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
   assert.match(source, /const MAX_PROJECT_BYTES_PER_USER = 10_000_000;/);
   assert.match(source, /const MAX_PROJECT_BYTES = 2_000_000;/);
-  assert.match(source, /html: plainText\(input\?\.html, 1_200_000\)/);
+  assert.match(source, /const html = plainText\(input\.html, 1_200_000\)/);
+  assert.match(source, /const htmlOrigin = input\.htmlOrigin === \"generated\"/);
   assert.match(source, /css: plainText\(input\?\.css, 220_000\)/);
   assert.match(source, /js: plainText\(input\?\.js, 220_000\)/);
   assert.match(studio, /file\.size>1200000/);
@@ -492,4 +495,66 @@ test("a small Studio button fits beside the starter paragraph when that space is
   });
   assert.equal(layout.x, 78);
   assert.equal(layout.y, 192);
+});
+
+
+test("Studio code editor tabs, line numbers, preview controls and keyboard shortcuts are connected", () => {
+  const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../web/public/builder-studio.css", import.meta.url), "utf8");
+  for (const id of ["code-html", "code-css", "code-js", "code-preview-update", "code-caret-status", "code-preview-status"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  for (const tab of ["html", "css", "js"]) assert.match(html, new RegExp('data-code-tab="' + tab + '"'));
+  assert.match(studio, /function activateCodeTab/);
+  assert.match(studio, /function updateCodeGutter/);
+  assert.match(studio, /insertCodeText\(editor,"  "\)/);
+  assert.match(studio, /event\.key\.toLowerCase\(\)==="s"/);
+  assert.match(studio, /event\.key==="Enter"&&activePage\(\)\?\.mode==="html"/);
+  assert.match(css, /\.stage\.code-mode #preview-frame-wrap/);
+  assert.match(css, /\.code-line-numbers/);
+});
+
+test("Studio custom themes, page groups and page management are wired to project persistence", () => {
+  const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  for (const id of ["theme-background-type", "theme-background-secondary", "theme-background-image", "theme-overlay-opacity", "theme-muted-color", "theme-surface-color", "theme-font-family", "theme-content-width", "theme-radius", "project-favicon", "page-category", "page-duplicate", "page-delete", "category-add", "category-rename", "category-delete"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(studio, /categories:structuredClone\(state\.categories\)/);
+  assert.match(studio, /state\.theme\.backgroundImage/);
+  assert.match(studio, /function duplicatePage/);
+  assert.match(studio, /function deletePage/);
+  assert.match(studio, /function addPageCategory/);
+  assert.match(studio, /function renamePageCategory/);
+  assert.match(studio, /function deletePageCategory/);
+});
+
+test("Bixie Studio uses a renewable mascot image endpoint with a visible fallback", () => {
+  const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
+  const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
+  assert.match(html, /src="\/api\/public-assets\/bixie-avatar"/);
+  assert.match(html, /class="assistant-avatar-fallback"/);
+  assert.match(portal, /app\.get\("\/api\/public-assets\/bixie-avatar"/);
+  assert.match(portal, /resolveBixieImageAsset\(client, "profileAvatar"\)/);
+});
+
+test("imported HTML pages remember their origin separately from generated visual HTML", () => {
+  const imported = sanitizePageBuilderProject({
+    title: "Importada",
+    mode: "html",
+    html: "<main><h1>Original</h1></main>",
+    htmlOrigin: "imported",
+    pages: [{ title: "Otra", slug: "otra", mode: "html", html: "<main>Secundaria</main>", htmlOrigin: "imported" }]
+  });
+  const generated = sanitizePageBuilderProject({
+    title: "Visual",
+    mode: "blocks",
+    blocks: [{ type: "heading", title: "Visual" }],
+    html: "<main><h1>Generado</h1></main>",
+    htmlOrigin: "generated"
+  });
+  assert.equal(imported.htmlOrigin, "imported");
+  assert.equal(imported.pages[0].htmlOrigin, "imported");
+  assert.equal(generated.htmlOrigin, "generated");
 });
