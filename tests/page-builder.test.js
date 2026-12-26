@@ -10,6 +10,7 @@ import {
   getPageBuilderShortUrl
 } from "../pageBuilderFeatures.js";
 import { sanitizePageExtensions, buildPageExtensionRuntime } from "../pageBuilderExtensions.js";
+import { findAvailableBlockLayout } from "../web/public/builder-layout.js";
 
 test("page slugs are stable, readable and bounded", () => {
   assert.equal(normalizePageSlug("Mi Página Súper Genial!"), "mi-pagina-super-genial");
@@ -332,4 +333,32 @@ test("page short links use a readable fallback and an optional wildcard domain",
   assert.equal(getPageBuilderShortUrl("Mi Página"), "https://bixie.go.altare.global/s/mi-pagina");
   if (original === undefined) delete process.env.BIXIE_SHORT_DOMAIN;
   else process.env.BIXIE_SHORT_DOMAIN = original;
+});
+
+
+test("Bixie Studio chooses a free nearby position instead of overlapping existing objects", () => {
+  const blocks = [
+    { layout: { x: 8, y: 54, width: 84, height: 120 } },
+    { layout: { x: 10, y: 190, width: 68, height: 110 } },
+    { layout: { x: 8, y: 330, width: 28, height: 72 } }
+  ];
+  const layout = findAvailableBlockLayout(blocks, {
+    x: 12, width: 28, height: 72, selectedIndex: 1
+  });
+  assert.ok(layout.x >= 0 && layout.x + layout.width <= 100);
+  assert.ok(layout.y >= 0);
+  for (const item of blocks) {
+    const overlaps = layout.x < item.layout.x + item.layout.width + 2.2 &&
+      layout.x + layout.width + 2.2 > item.layout.x &&
+      layout.y < item.layout.y + item.layout.height + 14 &&
+      layout.y + layout.height + 14 > item.layout.y;
+    assert.equal(overlaps, false, "new objects must not cover existing content");
+  }
+});
+
+test("Bixie Studio can place a new object at the top of an empty canvas", () => {
+  assert.deepEqual(
+    findAvailableBlockLayout([], { x: 8, width: 42, height: 90 }),
+    { x: 8, y: 0, width: 42, height: 90 }
+  );
 });
