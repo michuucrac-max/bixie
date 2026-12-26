@@ -961,10 +961,14 @@ export function buildBlockPage(blocks = [], context = {}) {
       case "button":
         return '<div class="builder-action"><a class="builder-button" href="' + link(value.url) + '">' + esc(value.label || "Abrir enlace") + '</a></div>';
       case "cards": {
-        const cards = (value.items || []).map(item =>
-          '<article><h3>' + esc(item.title || "Tarjeta") + '</h3><p>' + esc(item.text || "") + '</p>' +
-          (item.url ? '<a href="' + link(item.url) + '">' + esc("Ver más") + ' ↗</a>' : "") + '</article>'
-        ).join("");
+        const cards = (value.items || []).map(item => {
+          const image = safeHttpUrl(item.src)
+            ? '<img class="builder-card-image" loading="lazy" decoding="async" src="' + esc(safeHttpUrl(item.src)) +
+              '" alt="' + esc(item.alt || item.title || "") + '">'
+            : "";
+          return '<article>' + image + '<h3>' + esc(item.title || "Tarjeta") + '</h3><p>' + esc(item.text || "") + '</p>' +
+            (item.url ? '<a href="' + link(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc("Ver más") + ' ↗</a>' : "") + '</article>';
+        }).join("");
         return '<section class="builder-section"><h2>' + esc(value.title || "Descubre más") + '</h2><div class="builder-cards">' + cards + '</div></section>';
       }
       case "quote":
@@ -1045,6 +1049,7 @@ export function buildBlockPage(blocks = [], context = {}) {
     "*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#111026 0%,#172344 52%,#24143a 100%);color:#f5f1fb}",
     "a{color:#c6b6ff}main{width:min(1080px,calc(100% - 36px));margin:auto}",
     ".builder-hero{min-height:340px;padding:clamp(44px,9vw,110px) 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:15px}",
+    ".builder-card-image{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin:0 0 14px}",
     ".builder-eyebrow{color:#b8adff;font-size:.75rem;letter-spacing:.18em;font-weight:800}.builder-hero h1{font-size:clamp(2.6rem,7vw,5.8rem);line-height:.98;letter-spacing:-.06em;margin:0;max-width:900px}.builder-hero p{color:#c8c8e3;font-size:1.12rem;line-height:1.7;max-width:680px}",
     ".builder-button{display:inline-flex;padding:13px 19px;border:1px solid #9f9cff;border-radius:999px;color:#fff;text-decoration:none;font-weight:800;background:linear-gradient(115deg,#536ec2,#7650ad)}.builder-section{padding:22px 0 30px;line-height:1.7}.builder-section h2{font-size:clamp(1.5rem,4vw,2.5rem);letter-spacing:-.04em}.builder-section p{color:#d0cfea;max-width:760px}",
     ".builder-image,.builder-video{margin:34px 0}.builder-image img,.builder-video video{max-width:100%;width:auto;height:auto;max-height:620px;object-fit:cover;border-radius:18px}.builder-image figcaption,.builder-video figcaption{color:#b9b7d7;margin-top:8px}",
