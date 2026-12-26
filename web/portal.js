@@ -20,7 +20,7 @@ import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettin
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl } from "../pageBuilderFeatures.js";
+import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
@@ -577,7 +577,8 @@ export function mountWebPortal(app, client) {
       const project = await savePageBuilderProject(req.mollySession.user.id, guildId, req.body?.project || req.body || {});
       return res.status(201).json({
         ok: true, project,
-        url: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
+        url: project.published ? getPageBuilderShortUrl(project.slug) : null,
+        canonicalUrl: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
       });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo guardar el proyecto." });
@@ -592,7 +593,8 @@ export function mountWebPortal(app, client) {
       const project = await savePageBuilderProject(req.mollySession.user.id, guildId, req.body?.project || req.body || {}, req.params.projectId);
       return res.json({
         ok: true, project,
-        url: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
+        url: project.published ? getPageBuilderShortUrl(project.slug) : null,
+        canonicalUrl: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
       });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo actualizar el proyecto." });
@@ -619,7 +621,8 @@ export function mountWebPortal(app, client) {
       const project = await setPageBuilderProjectPublished(req.mollySession.user.id, guildId, req.params.projectId, true);
       return res.json({
         ok: true, project,
-        url: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug)
+        url: getPageBuilderShortUrl(project.slug),
+        canonicalUrl: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug)
       });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo publicar la página." });
@@ -635,6 +638,18 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, project, url: null });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo retirar la página." });
+    }
+  });
+
+  app.get("/s/:shortSlug", async (req, res) => {
+    try {
+      const destination = await getPublishedPageByShortSlug(req.params.shortSlug);
+      if (!destination) return res.status(404).send("Este enlace corto no existe o su página ya no está publicada.");
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      return res.redirect(302, destination.url);
+    } catch (error) {
+      console.error("[BIXIE][PAGE-BUILDER][SHORT-LINK]", error.message);
+      return res.status(503).send("No se pudo resolver este enlace corto.");
     }
   });
 
