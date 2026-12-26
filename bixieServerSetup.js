@@ -710,7 +710,10 @@ export async function setupOfficialBixieServer(guild) {
   }
 
   try {
-    await configureOfficialTemporaryVoice(guild, channels["voice-create"], categories["temporary-rooms"], roles.verified);
+    await configureOfficialTemporaryVoice(
+      guild, channels["voice-create"], categories["temporary-rooms"], roles.verified,
+      [roles.developer, roles.administrator, roles.moderator, roles.support]
+    );
     results.voiceConnected++;
   } catch (error) {
     results.warnings.push("Voz temporal: " + String(error.message || error).slice(0, 180));
