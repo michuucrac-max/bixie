@@ -145,6 +145,20 @@ test("Babel numbering migration is idempotent after its version marker is stored
 
 
 
+test("Babel Tower exposes a live progress bar for each 180-block stage", () => {
+  const page = fs.readFileSync("web/public/babel.html", "utf8");
+  const script = fs.readFileSync("web/public/babel.js", "utf8");
+  const styles = fs.readFileSync("web/public/babel.css", "utf8");
+  assert.ok(page.includes('id="tower-progress"'));
+  assert.ok(page.includes('id="tower-progress-fill"'));
+  assert.ok(page.includes('id="tower-progress-label"'));
+  assert.ok(script.includes("PROGRESS_BLOCKS_PER_STAGE = 180"));
+  assert.ok(script.includes('progressBar.setAttribute("aria-valuenow"'));
+  assert.ok(script.includes('progressFill.style.width = percentage.toFixed(2) + "%"'));
+  assert.ok(styles.includes("body.babel-page .height-card .tower-progress"));
+  assert.ok(styles.includes("body.babel-page .tower-progress-track span"));
+});
+
 test("Babel masonry builds compact staggered courses with ten modular units", () => {
   const base = getBabelMasonryPattern(0);
   const alternate = getBabelMasonryPattern(1);
