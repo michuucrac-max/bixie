@@ -27,7 +27,7 @@ Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, role
 **Novedades 0.44.59:** se sustituye el fondo equivocado por mar abierto, sin el observatorio. La superficie, las aguas medias, la zona profunda y el abismo vuelven a diferenciarse; los peces bioluminiscentes y los eventos aleatorios se mantienen dentro de la escena ligada al documento.
 **Novedades 0.44.58:** el mar se oscurece y permanece unido al documento, con peces bioluminiscentes en la zona abisal y peces de superficie tenues. No fija el escenario a la ventana.
 
-**Novedades 0.44.57:** la portada deja de cargar el sprite y el globo de Molly; la imagen propia de Bixie recibe únicamente un movimiento muy leve. Se definen franjas de superficie, aguas medias y abismo, con fauna distribuida por profundidad.
+**Novedades 0.44.57:** la portada deja de cargar los recursos gráficos anteriores; Bixie utiliza su propia ilustración con un movimiento muy leve. Se definen franjas de superficie, aguas medias y abismo, con fauna distribuida por profundidad.
 
 **Novedades 0.44.56:** la web recupera eventos oceánicos aleatorios (ballenas, bancos de peces y mantarrayas), corrige la orientación y la posición de los peces. Los botones vuelven a mostrar su texto completo y los emojis de la interfaz se convierten en iconos SVG transparentes con temática marina y astronómica. También se corrigen unidades tipográficas defectuosas en la documentación.
 
@@ -62,7 +62,7 @@ Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, role
 
 **Novedades 0.44.23:** /invites incorpora seguimiento real, un aviso predeterminado en texto normal, contador acumulado por invitador y placeholders propios. También se habilitan /invites panel, /invites configure y /invites status.
 
-Bixie es un bot de Discord con herramientas de comunidad, seguridad y moderación, roles, perfiles, Social, economía, tickets y un dashboard web. La interfaz, las descripciones, las opciones visibles y la documentación están en español. Los identificadores de comandos Slash se mantienen en inglés. En los comandos de texto, el prefijo predeterminado es `b;` y también puedes usar `b!`, `bix` o `bixie`; el prefijo se puede personalizar por servidor. `m;` y `molly` ya no son alias de invocación. Las menciones directas a Bixie siguen funcionando.
+Bixie es un bot de Discord con herramientas de comunidad, seguridad y moderación, roles, perfiles, Social, economía, tickets y un dashboard web. La interfaz, las descripciones, las opciones visibles y la documentación están en español. Los identificadores de comandos Slash se mantienen en inglés. En los comandos de texto, el prefijo predeterminado es `b;` y también puedes usar `b!`, `bix` o `bixie`; el prefijo se puede personalizar por servidor. `m;` y los prefijos heredados ya no son alias de invocación. Las menciones directas a Bixie siguen funcionando.
 
 
 ## Paneles unificados de Discord y web
