@@ -1,21 +1,21 @@
 const COURSE_PATTERNS = Object.freeze({
-  8: Object.freeze([
-    Object.freeze([2, 2, 2, 2]),
-    Object.freeze([1, 2, 2, 2, 1])
+  10: Object.freeze([
+    Object.freeze([2, 2, 2, 2, 2]),
+    Object.freeze([1, 2, 2, 2, 2, 1])
   ])
 });
 
 export function getBabelMasonryUnitCount() {
-  return 8;
+  return 10;
 }
 
 export function getBabelMasonryPattern(courseIndex = 0) {
-  return [...COURSE_PATTERNS[8][Math.abs(Math.floor(Number(courseIndex) || 0)) % 2]];
+  return [...COURSE_PATTERNS[10][Math.abs(Math.floor(Number(courseIndex) || 0)) % 2]];
 }
 
 /**
- * Builds a narrow, alternating tower: two broad bricks, then a centered
- * stretcher with small closures. Oldest courses form the wider foundation.
+ * Builds compact alternating ten-unit courses. Offset joints keep each
+ * level interlocked while older courses form the wider foundation.
  */
 export function buildBabelMasonryCourses(oldestFirstBlocks) {
   const source = Array.isArray(oldestFirstBlocks) ? oldestFirstBlocks : [];
@@ -33,7 +33,7 @@ export function buildBabelMasonryCourses(oldestFirstBlocks) {
     }));
     courses.push({
       index: courseIndex,
-      unitCount: 8,
+      unitCount: 10,
       spans: pattern.slice(0, courseBlocks.length),
       bricks,
       isComplete: courseBlocks.length === pattern.length
