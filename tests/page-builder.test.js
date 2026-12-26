@@ -645,5 +645,5 @@ test("Bixie Studio offers editable multi-page starter templates and independent 
   assert.match(studio, /function createSiteTemplate/);
   assert.match(studio, /function applySiteTemplate/);
   assert.match(studio, /function updateActivePageSlug/);
-  assert.match(studio, /categories:template\.categories/);
+  assert.match(studio, /state\.categories=template\.categories/);
 });
