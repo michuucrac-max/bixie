@@ -163,12 +163,13 @@ test("Babel masonry builds a narrow staggered tower with four modular units", ()
 });
 
 test("Babel masonry alternates two broad bricks and a centered three-brick course", () => {
-  const blocks = Array.from({ length: 5 }, (_, index) => ({ number: index + 1 }));
+  const blocks = Array.from({ length: 6 }, (_, index) => ({ number: index + 1 }));
   const courses = buildBabelMasonryCourses(blocks);
   assert.equal(courses.length, 3);
   assert.deepEqual(courses[0].spans, [2, 2]);
   assert.deepEqual(courses[1].spans, [1, 2, 1]);
   assert.deepEqual(courses[2].spans, [2]);
+  assert.equal(courses[2].isComplete, false);
   assert.deepEqual(courses[1].bricks.map(brick => brick.kind), ["closure", "stretcher", "closure"]);
   assert.deepEqual(courses.flatMap(course => course.bricks).map(brick => brick.block.number),
     blocks.map(block => block.number));
