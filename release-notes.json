@@ -1,7 +1,7 @@
 {
   "0.52.0": {
-    "title": "Asistente de extensiones para Bixie Studio y nueva Torre de Babel",
-    "description": "• Bixie Studio incorpora un asistente local que relaciona respuestas libres con el contenido del proyecto y recomienda extensiones manuales, sin usar una IA externa.\\n• Se añaden extensiones curadas de animaciones, páginas, textos, optimización de medios, emojis, stickers y enlaces externos seguros.\\n• Puedes seleccionar elementos directamente en el lienzo y pedir a Bixie que coloque una extensión en ese destino; las extensiones se guardan junto a cada página.\\n• La Torre de Babel ahora tiene fondo blanco, elimina las criaturas marinas y mejora las transiciones y la animación de los bloques."
+    "title": "Bixie Studio: asistente y extensiones",
+    "description": "• Bixie Studio incorpora un asistente local que entiende lo que quieres construir, relaciona tus indicaciones con el contenido del proyecto y recomienda extensiones, sin depender de servicios de IA externos.\\n• Añade extensiones listas para usar en animaciones, páginas, textos, optimización de medios, emojis, stickers y enlaces externos seguros.\\n• Selecciona un elemento en el lienzo y pide a Bixie que coloque una extensión en esa zona; las extensiones se guardan de forma independiente en cada página."
   },
 "0.44.97": {
     "title": "Panel público para crear salas de voz temporales",
