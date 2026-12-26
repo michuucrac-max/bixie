@@ -8,6 +8,8 @@ test("Bixie bump and honeypot image assets use the newly supplied attachments", 
   assert.equal(BIXIE_IMAGE_ASSETS.bumpThanks.attachmentId, "1585747732310659153");
   assert.equal(BIXIE_IMAGE_ASSETS.honeypot.attachmentId, "1585747732692467753");
   assert.ok(BIXIE_IMAGE_ASSETS.bumpReminder.fallbackUrl.includes("/1578097808995782769/1585747731933307062/"));
+  assert.equal(BIXIE_IMAGE_ASSETS.profileAvatar.attachmentId, "1586470260763005029");
+  assert.equal(BIXIE_IMAGE_ASSETS.profileBanner.attachmentId, "1586470292425806035");
   assert.ok(BIXIE_IMAGE_ASSETS.bumpThanks.fallbackUrl.includes("/1578097808995782769/1585747732310659153/"));
   assert.ok(BIXIE_IMAGE_ASSETS.honeypot.fallbackUrl.includes("/1578097808995782769/1585747732692467753/"));
   assert.deepEqual(BIXIE_IMAGE_ASSETS.honeypot.legacyAttachmentIds, ["1585645749721505974", "1585057676994412644"]);
