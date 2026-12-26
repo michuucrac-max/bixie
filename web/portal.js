@@ -22,6 +22,7 @@ import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationFor
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
 import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter, getPageBuilderExtensionMarketplace, publishPageBuilderExtension, installPageBuilderExtension, deletePageBuilderExtension } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
+import { resolveBixieImageAsset } from "../discordImageAssets.js";
 
 // ─────────────────────────────────────────────────────────────
 // WEB FILES · El portal sirve desde web/public, sin depender del cwd.
@@ -465,6 +466,24 @@ export function mountWebPortal(app, client) {
   configurePageBuilder(client);
   configurePageBuilderInviteCounter(getUniqueInviteCount);
   app.use("/api", webApiRateLimit);
+
+  // Serve a freshly resolved Discord attachment URL instead of embedding an
+  // expiring signed CDN URL in the static Studio HTML.
+  app.get("/api/public-assets/bixie-avatar", async (_req, res) => {
+    try {
+      if (!client?.isReady?.()) return res.status(503).end();
+      const assetUrl = await resolveBixieImageAsset(client, "profileAvatar");
+      const parsed = new URL(String(assetUrl || ""));
+      if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.discordapp.com") {
+        return res.status(503).end();
+      }
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=60");
+      return res.redirect(302, parsed.href);
+    } catch (error) {
+      console.warn("[BIXIE][STUDIO][AVATAR] No se pudo renovar el avatar:", error?.message || error);
+      return res.status(503).end();
+    }
+  });
 
   const resolvePageBuilderGuild = async (req, res, guildId) => {
     const id = String(guildId || "");
