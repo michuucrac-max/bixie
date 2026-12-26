@@ -102,7 +102,7 @@ function projectPayload() {
     description:$("project-description").value.trim(),
     faviconUrl:"",
     homePageTitle:state.home.title||"Inicio",
-    mode:"blocks",html:"",css:"",js:"",
+    mode:"blocks",html:"",css:state.home.css||"",js:state.home.js||"",
     blocks:state.home.blocks,
     extensions:state.home.extensions||[],
     pages:state.pages.map(page=>({...page,mode:"blocks",blocks:page.blocks,extensions:page.extensions||[]})),
@@ -158,26 +158,73 @@ async function loadProjects(preferredId="") {
   if(choice){list.value=choice.id;setProject(choice);}
   else{list.value="";newProject();}
 }
+function importedHtmlText(element,max=1400) {
+  return String(element?.textContent||"").replace(/\s+/g," ").trim().slice(0,max);
+}
+function importedHtmlUrl(raw) {
+  try {
+    const value=String(raw||"").trim();
+    if(!value)return "";
+    const url=new URL(value,"https://bixie-import.invalid/");
+    return url.protocol==="https:"&&url.hostname!=="bixie-import.invalid"&&!url.username&&!url.password?url.href:"";
+  } catch { return ""; }
+}
 function htmlToBlocks(source) {
   const doc=new DOMParser().parseFromString(String(source||""),"text/html");
+  const selector="h1,h2,h3,h4,p,a[href],button,img[src],hr,blockquote,ul,ol";
+  const elements=[...doc.body.querySelectorAll(selector)].filter(element=>{
+    if(element.closest("script,style,template,noscript,[hidden],[aria-hidden='true']"))return false;
+    if(element.matches("a")&&element.closest("p,h1,h2,h3,h4,li,blockquote"))return false;
+    return true;
+  }).slice(0,80);
   const blocks=[];
-  for(const element of [...doc.body.querySelectorAll("h1,h2,h3,h4,p,a,img,hr")].slice(0,80)){
+  for(const element of elements){
+    const text=importedHtmlText(element);
     let block=null;
-    if(/^H[1-4]$/.test(element.tagName))block={id:uuid(),type:"heading",title:element.textContent.trim().slice(0,300),level:element.tagName.toLowerCase()};
-    else if(element.tagName==="P"&&element.textContent.trim())block={id:uuid(),type:"text",text:element.textContent.trim().slice(0,1500)};
-    else if(element.tagName==="A"&&element.textContent.trim())block={id:uuid(),type:"button",label:element.textContent.trim().slice(0,90),url:/^https:\/\//i.test(element.href)?element.href:""};
-    else if(element.tagName==="IMG"&&/^https:\/\//i.test(element.src))block={id:uuid(),type:"image",src:element.src,alt:element.alt||""};
-    else if(element.tagName==="HR")block={id:uuid(),type:"divider"};
+    if(/^H[1-4]$/.test(element.tagName)&&text){
+      block={id:uuid(),type:"heading",title:text.slice(0,300),level:element.tagName.toLowerCase()};
+    }else if(element.tagName==="P"&&text){
+      block={id:uuid(),type:"text",text};
+    }else if(element.tagName==="A"&&text){
+      block={id:uuid(),type:"button",label:text.slice(0,90),url:importedHtmlUrl(element.getAttribute("href"))};
+    }else if(element.tagName==="BUTTON"&&text){
+      block={id:uuid(),type:"button",label:text.slice(0,90),url:""};
+    }else if(element.tagName==="IMG"){
+      const src=importedHtmlUrl(element.getAttribute("src"));
+      if(src)block={id:uuid(),type:"image",src,alt:String(element.getAttribute("alt")||"").slice(0,180)};
+    }else if(element.tagName==="HR"){
+      block={id:uuid(),type:"divider"};
+    }else if(element.tagName==="BLOCKQUOTE"&&text){
+      block={id:uuid(),type:"quote",text,author:String(element.getAttribute("cite")||"").slice(0,120)};
+    }else if(element.tagName==="UL"||element.tagName==="OL"){
+      const items=[...element.querySelectorAll(":scope > li")].slice(0,16).map(item=>({text:importedHtmlText(item,700)})).filter(item=>item.text);
+      if(items.length)block={id:uuid(),type:"list",title:"",items};
+    }
     if(block)blocks.push(block);
   }
   let y=48;
-  for(const block of blocks){const height=heightDefaults[block.type]||120;block.layout={x:8,y,width:84,height};y+=height+24;}
-  return blocks.length?blocks:starterBlocks();
+  for(const block of blocks){
+    const height=heightDefaults[block.type]||120;
+    block.layout={x:8,y,width:84,height};
+    y+=height+18;
+  }
+  return blocks;
+}
+function importedHtmlStyles(doc) {
+  return [...doc.querySelectorAll("style")].map(node=>node.textContent||"").join("\n")
+    .replace(/@import\s+[^;]+;?/gi,"")
+    .replace(/expression\s*\([^)]*\)/gi,"")
+    .replace(/url\(\s*(['"]?)\s*javascript:[^)]*\)/gi,"url('')")
+    .slice(0,40000);
+}
+function importedHtmlScripts(doc) {
+  return [...doc.querySelectorAll("script:not([src])")].map(node=>node.textContent||"")
+    .filter(Boolean).join("\n;\n").slice(0,40000);
 }
 function setProject(project) {
   state.projectId=project.id;
   const homeBlocks=Array.isArray(project.blocks)&&project.blocks.length?structuredClone(project.blocks):(project.mode==="html"?htmlToBlocks(project.html):starterBlocks());
-  state.home={id:"home",title:project.homePageTitle||"Inicio",slug:project.slug||"",categoryId:"general",mode:"blocks",html:"",css:"",js:"",blocks:homeBlocks,extensions:structuredClone(project.extensions||[])};
+  state.home={id:"home",title:project.homePageTitle||"Inicio",slug:project.slug||"",categoryId:"general",mode:"blocks",html:"",css:project.css||"",js:project.js||"",blocks:homeBlocks,extensions:structuredClone(project.extensions||[])};
   state.pages=Array.isArray(project.pages)?structuredClone(project.pages):[];
   for(const page of state.pages)if((!Array.isArray(page.blocks)||!page.blocks.length)&&page.mode==="html")page.blocks=htmlToBlocks(page.html);
   state.activePageId="home";state.selectedBlock=-1;state.canvasTarget=null;
@@ -453,19 +500,35 @@ function sendAssistantMessage() {
   bixiReply("No encontré una acción exacta, pero sí algunas extensiones relacionadas:",()=>addRecommendationCards(suggestions));
 }
 async function importHtml(file) {
-  if(!file)return;if(file.size>500000){status("El HTML supera 500 KB.",true);return;}
+  if(!file)return;
+  const filename=String(file.name||"").toLowerCase();
+  if(!/\.x?html?$/.test(filename)&&!["text/html","application/xhtml+xml"].includes(String(file.type||"").toLowerCase())){
+    status("Selecciona un archivo HTML (.html o .htm).",true);return;
+  }
+  if(file.size>500000){status("El HTML supera 500 KB.",true);return;}
   try{
-    const source=await file.text(),doc=new DOMParser().parseFromString(source,"text/html");
-    const body=[...doc.body.children];const blocks=[];
-    for(const element of body){
-      if(["H1","H2","H3","H4"].includes(element.tagName))blocks.push({id:uuid(),type:"heading",title:element.textContent.trim().slice(0,100),level:element.tagName.toLowerCase()});
-      else if(element.tagName==="P")blocks.push({id:uuid(),type:"text",text:element.textContent.trim().slice(0,1000)});
-      else if(element.tagName==="A")blocks.push({id:uuid(),type:"button",label:element.textContent.trim().slice(0,90),url:element.href});
+    const source=await file.text();
+    if(!source.trim())throw new Error("El archivo está vacío.");
+    const doc=new DOMParser().parseFromString(source,"text/html");
+    if(doc.querySelector("parsererror"))throw new Error("No se pudo interpretar el documento HTML.");
+    const blocks=htmlToBlocks(source);
+    if(!blocks.length)throw new Error("No encontré títulos, párrafos, listas, botones o imágenes que pueda convertir en objetos.");
+    const page=activePage();
+    if(!page)throw new Error("Selecciona primero una página del proyecto.");
+    page.blocks=blocks;
+    page.mode="blocks";
+    page.css=importedHtmlStyles(doc);
+    page.js=importedHtmlScripts(doc);
+    if(!$("project-description").value.trim()){
+      const description=doc.querySelector('meta[name="description"]')?.getAttribute("content")||"";
+      if(description)$("project-description").value=description.slice(0,180);
     }
-    if(!blocks.length)throw new Error("No encontré títulos, párrafos o enlaces que pueda convertir en objetos.");
-    let y=40;for(const block of blocks){block.layout={x:8,y,width:84,height:heightDefaults[block.type]||120};y+=block.layout.height+20;}
-    const page=activePage();page.blocks=blocks;state.selectedBlock=-1;loadEditor();markDirty();status("Importé "+blocks.length+" objetos básicos. Revisa el diseño y las imágenes.");
-  }catch(error){status(error.message,true);}
+    state.selectedBlock=-1;
+    loadEditor();markDirty();
+    const scripts=doc.querySelectorAll("script[src]").length;
+    status("Importación completada: "+blocks.length+" objetos, estilos internos y "+(page.js?"JavaScript interno":"sin JavaScript")+(scripts?" (se omitieron "+scripts+" scripts externos)":"")+".");
+    const input=$("html-file");if(input)input.value="";
+  }catch(error){status(error.message||"No se pudo importar el HTML.",true);}
 }
 function bindEvents() {
   $("server-select").addEventListener("change",updateServerChoice);
