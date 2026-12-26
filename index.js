@@ -312,7 +312,7 @@ app.use((req, _res, next) => {
 // Wildcard subdomains for published Bixie pages. DNS and TLS must point to this service.
 app.use(async (req, res, next) => {
     if (req.method !== "GET" || req.path !== "/") return next();
-    const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\\.+|\\.+$/g, "");
+    const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
     if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
     const host = String(req.hostname || "").trim().toLowerCase();
     if (!host.endsWith("." + domain)) return next();
