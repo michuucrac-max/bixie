@@ -233,8 +233,8 @@ function importedDirectText(element,max=1400) {
 function htmlToBlocks(source) {
   const doc=new DOMParser().parseFromString(String(source||""),"text/html");
   const baseUrl=doc.querySelector("base[href]")?.getAttribute("href")||"";
-  const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video[src],table,main,section,article,header,footer,div";
-  const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video[src],table";
+  const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table,main,section,article,header,footer,div";
+  const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table";
   const elements=[...doc.body.querySelectorAll(selector)].filter(element=>{
     if(element.closest("script,style,template,noscript,[hidden],[aria-hidden='true']"))return false;
     if(element.matches("a")&&element.closest("p,h1,h2,h3,h4,h5,h6,li,blockquote"))return false;
