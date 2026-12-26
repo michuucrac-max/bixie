@@ -498,7 +498,7 @@ async function ensureBixieGuildRole(guild) {
     });
     if (!roles) return false;
 
-    // Solo reutilizamos un rol Bixie sin permisos propios: no elevamos al bot
+    // Solo reutilizamos un rol Bixie sin permieres propios: no elevamos al bot
     // mediante un rol preexistente que alguien haya configurado con privilegios.
     let role = roles.find(item =>
         !item.managed &&
@@ -615,9 +615,9 @@ client.once(
             const requiredPermissions = ["ViewChannel", "ReadMessageHistory", "SendMessages"];
             const missingPermissions = requiredPermissions.filter(permission => !permissions?.has(permission));
             if (missingPermissions.length) {
-                console.warn("[BIXIE][GIF] Faltan permisos en el canal de biblioteca:", missingPermissions.join(", "));
+                console.warn("[BIXIE][GIF] Faltan permieres en el canal de biblioteca:", missingPermissions.join(", "));
             } else {
-                console.info("[BIXIE][GIF] Permisos del canal verificados.");
+                console.info("[BIXIE][GIF] Permieres del canal verificados.");
             }
             const result = await backfillInteractionLibrary(gifLibraryChannel);
             console.info("[BIXIE][GIF] Historial revisado:", result.scanned, "mensajes;", result.added, "GIF nuevos.");
@@ -741,7 +741,7 @@ client.on(
                 attachments: message.attachments?.size || 0
             });
             try { if (await handleInteractionLibraryMessage(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar esos GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
+            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar eeres GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
         }
 
         // Active bulk-edit sessions take priority over AutoMod and other message
@@ -882,11 +882,11 @@ client.on(
                 if (result.ok) {
                     await message.reply("🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.");
                 } else if (result.remainingMs) {
-                    await message.reply("⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
+                    await message.reply("⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
                 } else if (result.error === "not_registered") {
-                    await message.reply("🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usá el bump.");
+                    await message.reply("🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump.");
                 } else {
-                    await message.reply("Ups, no pude registrar el bump. Intentá de nuevo en un momento.");
+                    await message.reply("Ups, no pude registrar el bump. Intenta de nuevo en un momento.");
                 }
                 return;
             }
@@ -962,7 +962,7 @@ client.on(
             if (await handleInteractionPrefix(message, commandName, args)) return;
         } catch (error) {
             console.error("[BIXIE][PREFIX] Error ejecutando interacción o gestión de roles:", error);
-            await message.reply("No pude completar ese comando. Revisa los permisos e inténtalo de nuevo.").catch(() => {});
+            await message.reply("No pude completar ese comando. Revisa los permieres e inténtalo de nuevo.").catch(() => {});
             return;
         }
         if (!message.guild) {
@@ -985,7 +985,7 @@ client.on(
                 await handleCommand(message, commandName, args);
             } catch (error) {
                 console.error("[BIXIE][DM][PREFIX] Error ejecutando comando:", error);
-                await message.reply("No pude completar ese comando. Probá b;ayuda para ver las opciones disponibles.").catch(() => {});
+                await message.reply("No pude completar ese comando. Prueba b;ayuda para ver las opciones disponibles.").catch(() => {});
             }
             return;
         }
@@ -1136,14 +1136,14 @@ client.on(
                 }
                 const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.guild.ownerId === interaction.user.id;
                 if (!canManage) {
-                    await interaction.reply({ content: "Necesitás el permiso **Administrar servidor** para añadirlo a Bixie Servers.", ephemeral: true });
+                    await interaction.reply({ content: "Necesitas el permiso **Administrar servidor** para añadirlo a Bixie Servers.", ephemeral: true });
                     return;
                 }
                 const result = await recordServerRegistration(interaction.guild.id, interaction.user.id);
                 if (result.ok) {
-                    await interaction.reply({ content: result.alreadyRegistered ? "Este servidor ya estaba registrado en **Bixie Servers**. Abrí el dashboard web de Bixie para personalizar su ficha." : "🌷 ¡Servidor añadido a **Bixie Servers**! Abrí el dashboard web de Bixie para completar su información y personalizar la página.", ephemeral: true });
+                    await interaction.reply({ content: result.alreadyRegistered ? "Este servidor ya estaba registrado en **Bixie Servers**. Abre el dashboard web de Bixie para personalizar su ficha." : "🌷 ¡Servidor añadido a **Bixie Servers**! Abre el dashboard web de Bixie para completar su información y personalizar la página.", ephemeral: true });
                 } else {
-                    const message = result.error === "bot_not_in_server" ? "Bixie no está disponible en este servidor." : result.error === "database_unavailable" ? "El directorio no está disponible temporalmente. Intentá más tarde." : "No se pudo registrar el servidor. Intentá de nuevo.";
+                    const message = result.error === "bot_not_in_server" ? "Bixie no está disponible en este servidor." : result.error === "database_unavailable" ? "El directorio no está disponible temporalmente. Intenta más tarde." : "No se pudo registrar el servidor. Intenta de nuevo.";
                     await interaction.reply({ content: message, ephemeral: true });
                 }
                 return;
@@ -1173,17 +1173,17 @@ client.on(
                 if (result.ok) {
                     await interaction.reply({ content: "🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.", ephemeral: false });
                 } else if (result.remainingMs) {
-                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", ephemeral: false });
+                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", ephemeral: false });
                 } else if (result.error === "not_registered") {
-                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usá el bump.", ephemeral: false });
+                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump.", ephemeral: false });
                 } else {
-                    await interaction.reply({ content: "Ups, no pudimos registrar el bump. Intentá de nuevo en un momento.", ephemeral: true });
+                    await interaction.reply({ content: "Ups, no pudimos registrar el bump. Intenta de nuevo en un momento.", ephemeral: true });
                 }
                 return;
             }
         } catch (error) {
             console.error("[BIXIE] Error en comando bump/recordatorio:", error);
-            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Ups, parece que hubo algunos fallos. Intentá de nuevo.", ephemeral: true }).catch(() => {});
+            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Ups, parece que hubo algunos fallos. Intenta de nuevo.", ephemeral: true }).catch(() => {});
             return;
         }
 
@@ -1201,7 +1201,7 @@ client.on(
                         title: getBixieSystemEmoji("error", "🙈") + " No pude terminar esta vez",
                         description: "Algo se trabó mientras preparaba esto. Puedes volver a intentarlo; ya dejé el error registrado para revisarlo.",
                         color: BIXIE_COLORS.error,
-                        footer: "Bixie · Revisa los permisos si vuelve a pasar"
+                        footer: "Bixie · Revisa los permieres si vuelve a pasar"
                     });
                     await interaction.editReply({
                         embeds: [failed],
@@ -1267,7 +1267,7 @@ client.on(
             (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu() || interaction.isModalSubmit()) &&
             (customId.startsWith("molly_dash_") || customId.startsWith("molly_dashboard_") ||
              customId.startsWith("molly_security_view:") || (interaction.isButton() && customId.startsWith("molly:embed:")));
-        // Los accesos generales abren el dashboard al principio. Los comandos
+        // Los acceeres generales abren el dashboard al principio. Los comandos
         // agrupados y las acciones con subcomandos pasan primero por su controlador
         // funcional y solo después llegan al enrutador de categorías del dashboard.
         const isDashboardCommand = isDashboardEntryCommand(interaction);
