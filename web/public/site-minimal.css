@@ -74,3 +74,38 @@ body:not(.babel-page):not(.builder-page) ::selection{background:#8091ff55;color:
   html{scroll-behavior:auto}
   body:not(.babel-page):not(.builder-page) *{transition:none!important;animation:none!important}
 }
+
+
+/* Separación y jerarquía visual para que las páginas no queden apelmazadas. */
+body:not(.babel-page):not(.builder-page) main,
+body:not(.babel-page):not(.builder-page) .page-shell,
+body:not(.babel-page):not(.builder-page) .content-shell{
+  gap:clamp(18px,2.4vw,30px);
+}
+body:not(.babel-page):not(.builder-page) main>section+section,
+body:not(.babel-page):not(.builder-page) main>article+section,
+body:not(.babel-page):not(.builder-page) .page-shell>section+section,
+body:not(.babel-page):not(.builder-page) .content-shell>section+section{
+  margin-top:clamp(22px,3vw,36px);
+}
+body:not(.babel-page):not(.builder-page) .page-head,
+body:not(.babel-page):not(.builder-page) .section-head{
+  margin-bottom:clamp(16px,2vw,24px);
+}
+body:not(.babel-page):not(.builder-page) .form-grid{
+  gap:clamp(14px,1.8vw,20px);
+}
+body:not(.babel-page):not(.builder-page) :where(p,.muted,.description){
+  line-height:1.65;
+}
+body:not(.babel-page):not(.builder-page) :where(.card,.panel,.surface,.content-card){
+  padding:clamp(16px,2vw,24px);
+}
+body:not(.babel-page):not(.builder-page) :where(.tiles,.grid,.feature-grid){
+  gap:clamp(12px,1.6vw,18px);
+}
+@media(max-width:760px){
+  body:not(.babel-page):not(.builder-page) main>section+section,
+  body:not(.babel-page):not(.builder-page) .page-shell>section+section,
+  body:not(.babel-page):not(.builder-page) .content-shell>section+section{margin-top:18px}
+}
