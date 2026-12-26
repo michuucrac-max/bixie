@@ -104,6 +104,7 @@ import { attachDiscordRestDiagnostics } from "./discordRestDiagnostics.js";
 // Multi-server community systems: anonymous messages, exact auto replies, museum and persistent roles.
 import { handleMultiServerInteraction, handleMultiServerPrefix, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove, initializeMultiServerStorage } from "./multiServerFeatures.js";
 import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfileFeatures.js";
+import { handleBixieServerMemberAdd } from "./bixieServerSetup.js";
 import { startDiscordStorageGuard } from "./discordStorageGuard.js";
 import { configureDiscordJsonStorage, getDiscordJsonStorageStatus, readDiscordStoredJson } from "./discordJsonStorage.js";
 import { runBixieMessageVisualMigration } from "./bixieMessageVisualMigration.js";
@@ -1060,6 +1061,7 @@ client.on(Events.GuildMemberAdd, async member => {
     // Cada módulo se ejecuta de forma independiente: un fallo en seguridad,
     // engagement o funciones multiservidor no debe impedir la bienvenida.
     const handlers = [
+        ["roles automáticos del servidor", handleBixieServerMemberAdd],
         ["bienvenida", handleGuildMemberAdd],
         ["herramientas del servidor", handleServerToolsMemberAdd],
         ["engagement", handleEngagementMemberAdd],
