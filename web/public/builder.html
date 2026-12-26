@@ -44,15 +44,15 @@
   <section id="invite-gate" class="gate-card invite-gate-card" hidden>
     <div class="gate-icon">Gratis</div><p class="eyebrow">ACCESO A LOS EDITORES</p>
     <h1>Abre el espacio de creación.</h1>
-    <p>Bixie Studio es gratuito y está disponible sin cuotas de invitaciones. Solo necesitas pertenecer a un servidor donde Bixie esté instalada. Solo necesitas pertenecer a un servidor donde Bixie esté instalada.</p>
+    <p>Bixie Studio es gratuito y no requiere invitaciones. Solo necesitas pertenecer a un servidor donde Bixie esté instalada; cada cuenta guarda sus proyectos en el servidor que elija.</p>
     <div class="invite-progress-wrap">
       <div class="invite-progress-label"><strong id="invite-progress">Acceso gratuito</strong><span id="invite-remaining">Sin cuota</span></div>
       <div class="invite-progress-track"><span id="invite-progress-fill"></span></div>
     </div>
-    <p id="invite-gate-detail" class="muted">El almacenamiento continúa separado por cuenta y servidor de Discord.</p>
+    <p id="invite-gate-detail" class="muted">No se requiere invitar a otras personas para usar el editor.</p>
     <a id="invite-server-link" class="primary-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Entrar al servidor oficial <span>↗</span></a>
-    <p id="invite-server-help" class="muted">Dentro del servidor oficial, usa la opción Crear invitación de un canal y comparte tu propio enlace con cinco personas.</p>
-    <button id="invite-refresh" class="secondary-link" type="button">Comprobar progreso</button>
+    <p id="invite-server-help" class="muted">Agrega Bixie a un servidor donde tengas permiso para hacerlo y selecciónalo en el paso anterior.</p>
+    <button id="invite-refresh" class="secondary-link" type="button">Reintentar acceso</button>
     <p id="invite-status" class="status-line" aria-live="polite"></p>
   </section>
 
@@ -94,6 +94,8 @@
       <div class="panel-label"><span>02</span> PÁGINAS</div>
       <label class="mini-field">Página activa<select id="page-list"><option value="home">Inicio</option></select></label>
       <button id="page-add" class="wide-button" type="button">＋ Nueva página</button>
+      <button id="import-html" class="wide-button" type="button">Importar HTML o XHTML</button>
+      <input id="html-file" type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" hidden>
       <div id="object-list" class="object-list"></div>
       <div class="extensions-panel">
   <div class="extensions-heading">EXTENSIONES DE ESTA PÁGINA</div>
@@ -119,8 +121,6 @@
         <label class="mini-field">Dirección<input id="project-slug" maxlength="48" value="mi-primer-sitio"></label>
         <label class="mini-field">Descripción<input id="project-description" maxlength="180" placeholder="Describe tu web"></label>
         <label class="mini-field">URL base del HTML (opcional)<input id="html-base-url" type="url" placeholder="https://ejemplo.com/"></label>
-        <button id="import-html" class="wide-button" type="button">Importar HTML</button>
-        <input id="html-file" type="file" accept=".html,.htm,text/html" hidden>
       </details>
     </aside>
 
