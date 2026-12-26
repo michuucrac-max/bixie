@@ -568,13 +568,16 @@ function sanitizePageRecord(input, categories, index) {
   const categoryId = categories.some(item => item.id === String(input?.categoryId))
     ? String(input.categoryId) : categories[0].id;
   const blocks = Array.isArray(input?.blocks) ? input.blocks.map(sanitizeBlock).filter(Boolean).slice(0, 80) : [];
+  const html = plainText(input?.html, 1_200_000);
+  const htmlOrigin = input?.htmlOrigin === "generated" ? "generated" : (html ? "imported" : "generated");
   return {
     id,
     title,
     slug: normalizePageSlug(input?.slug || title) || ("pagina-" + (index + 2)),
     categoryId,
     mode,
-    html: plainText(input?.html, 1_200_000),
+    html,
+    htmlOrigin,
     css: plainText(input?.css, 220_000),
     js: plainText(input?.js, 220_000),
     blocks,
@@ -589,6 +592,7 @@ export function sanitizePageBuilderProject(input = {}) {
   if (!slug) throw new Error("El enlace debe contener al menos una letra o un número.");
   const mode = input.mode === "blocks" ? "blocks" : "html";
   const html = plainText(input.html, 1_200_000);
+  const htmlOrigin = input.htmlOrigin === "generated" ? "generated" : (html ? "imported" : "generated");
   const css = plainText(input.css, 220_000);
   const js = plainText(input.js, 220_000);
   const description = plainText(input.description, 180);
@@ -611,7 +615,7 @@ export function sanitizePageBuilderProject(input = {}) {
     pages.push(page);
   }
   const project = {
-    title, slug, description, faviconUrl, mode, html, css, js, blocks,
+    title, slug, description, faviconUrl, mode, html, htmlOrigin, css, js, blocks,
     extensions: sanitizePageExtensions(input.extensions),
     homePageTitle: plainText(input.homePageTitle, 70) || "Inicio",
     pages, categories,
