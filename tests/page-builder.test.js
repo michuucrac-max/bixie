@@ -206,18 +206,34 @@ test("visual canvas previews expose selectable blocks and keep internal routes i
 
 test("manual page extensions are allowlisted, sanitized and rendered without arbitrary scripts", () => {
   const extensions = sanitizePageExtensions([
-    { id:"faq-section", selector:"body > main > section:nth-of-type(2)", position:"after", settings:{title:"Ayuda",text:"Respuesta"} },
+    { id:"faq-section", selector:"body > main > section:nth-of-type(2)", position:"after", settings:{title:"Ayuda",items:[{title:"¿Cómo creo una cuenta?",text:"Usa Discord."},{title:"<script>",text:"Texto seguro"}]} },
     { id:"sticker-gallery", position:"page-end", settings:{stickers:["https://cdn.example/sticker.webp","javascript:alert(1)"]} },
     { id:"unknown-plugin", position:"page-end", settings:{html:"<script>alert(1)</script>"} },
+    { id:"announcement-banner", position:"page-start", settings:{title:"Aviso",text:"Volvemos pronto"} },
+    { id:"table-of-contents", position:"page-start" },
+    { id:"back-to-top", position:"page-end" },
+    { id:"copy-page-link", position:"page-end" },
     { id:"motion-reveal", selector:"body > main > section;body", position:"after" }
   ]);
-  assert.equal(extensions.length, 2);
+  assert.equal(extensions.length, 6);
   assert.equal(extensions[0].selector, "body > main > section:nth-of-type(2)");
   assert.equal(extensions[0].settings.title, "Ayuda");
+  assert.deepEqual(extensions[0].settings.items, [
+    {title:"¿Cómo creo una cuenta?",text:"Usa Discord."},
+    {title:"<script>",text:"Texto seguro"}
+  ]);
   assert.deepEqual(extensions[1].settings.stickers, ["https://cdn.example/sticker.webp"]);
   const runtime = buildPageExtensionRuntime(extensions);
   assert.ok(runtime.css.includes("bixie-ext-faq"));
+  assert.ok(runtime.css.includes("bixie-ext-toc"));
   assert.ok(runtime.script.includes("bixie-ext-stickers"));
+  assert.ok(runtime.script.includes("bixie-ext-announcement"));
+  assert.ok(runtime.script.includes("bixie-ext-top"));
+  assert.ok(runtime.script.includes("bixie-ext-copy-link"));
+  assert.ok(runtime.script.includes("IntersectionObserver"));
+  assert.ok(runtime.script.includes("scrollTo"));
+  assert.ok(runtime.script.includes("clipboard"));
+  assert.ok(runtime.script.includes("document.execCommand"));
   assert.ok(!runtime.script.includes("alert(1)"));
 });
 
@@ -235,4 +251,56 @@ test("page extensions persist on home and subpages and render in published docum
   const subpage=buildPageDocument({...project,guildId:"123456789012345678",ownerId:"123456789012345679"},"faq");
   assert.ok(home.includes("bixie-ext-gradient-heading"));
   assert.ok(subpage.includes("bixie-ext-faq"));
+});
+
+
+test("Studio objects keep individual geometry and the private environment never reaches published HTML", () => {
+  const project = sanitizePageBuilderProject({
+    title: "Lienzo",
+    mode: "blocks",
+    blocks: [{
+      id: "heading-1", type: "heading", title: "Un título",
+      layout: { x: 12, y: 240, width: 44, height: 96 }
+    }],
+    environment: {
+      public: { SITE_NAME: "Mi sitio", "bad-key": "ignored" },
+      private: { API_SECRET: "do-not-publish" }
+    },
+    database: {
+      enabled: true,
+      collections: [{
+        name: "posts", publicRead: true,
+        records: [{ id: "first", value: { title: "Hola" }, updatedAt: 10 }]
+      }]
+    }
+  });
+  assert.deepEqual(project.blocks[0].layout, { x: 12, y: 240, width: 44, height: 96 });
+  assert.deepEqual(project.environment.public, { SITE_NAME: "Mi sitio" });
+  assert.deepEqual(project.environment.private, { API_SECRET: "do-not-publish" });
+  assert.equal(project.database.enabled, true);
+  assert.equal(project.database.collections[0].publicRead, true);
+  const document = buildPageDocument({
+    ...project, guildId: "123456789012345678", ownerId: "123456789012345679"
+  }, "home");
+  assert.match(document, /bixie-free-canvas/);
+  assert.match(document, /left:12%;top:240px;width:44%;height:96px/);
+  assert.match(document, /window\.BIXIE_ENV=Object\.freeze/);
+  assert.match(document, /window\.BIXIE_DB=Object\.freeze/);
+  assert.match(document, /api\/public-sites\/123456789012345678\/123456789012345679\/lienzo\/data\//);
+  assert.match(document, /SITE_NAME/);
+  assert.doesNotMatch(document, /do-not-publish|API_SECRET/);
+});
+
+
+test("FAQ entries are escaped and new extensions expose working interactions", () => {
+  const runtime = buildPageExtensionRuntime([
+    { id:"faq-section", settings:{title:"Preguntas",items:[{title:"<img src=x>",text:"<script>alert(1)</script>"}]} },
+    { id:"announcement-banner" },
+    { id:"table-of-contents" },
+    { id:"back-to-top" },
+    { id:"copy-page-link" }
+  ]);
+  assert.ok(runtime.script.includes("&lt;img src=x&gt;"));
+  assert.ok(runtime.script.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(!runtime.script.includes("<script>alert(1)</script>"));
 });

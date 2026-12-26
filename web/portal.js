@@ -20,7 +20,8 @@ import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettin
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl } from "../pageBuilderFeatures.js";
+import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl } from "../pageBuilderFeatures.js";
+import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
 // WEB FILES · El portal sirve desde web/public, sin depender del cwd.
@@ -667,6 +668,52 @@ export function mountWebPortal(app, client) {
     }
   });
 
+  app.get("/api/public-sites/:guildId/:userId/:slug/data/:collection", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+    try {
+      const records = await getPublicPageBuilderCollection(
+        req.params.guildId, req.params.userId, req.params.slug, req.params.collection
+      );
+      if (!records) return res.status(404).json({ error: "La colección no existe o no tiene lectura pública habilitada." });
+      return res.json({ records });
+    } catch (error) {
+      console.error("[BIXIE][PAGE-BUILDER][PUBLIC-DATA]", error.message);
+      return res.status(503).json({ error: "No se pudo consultar la colección pública." });
+    }
+  });
+
+  app.get("/api/donate/messages", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
+    try {
+      return res.json({ messages: await getDonationMessages(18) });
+    } catch (error) {
+      console.error("[BIXIE][DONATE][MESSAGES]", error.message);
+      return res.status(503).json({ error: "No se pudieron cargar los mensajes de apoyo." });
+    }
+  });
+
+  app.post("/api/donate/messages", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const result = await addDonationMessage({
+        userId: req.mollySession.user.id,
+        username: req.mollySession.user.globalName || req.mollySession.user.username,
+        message: req.body?.message
+      });
+      if (!result.ok && result.error === "cooldown") {
+        return res.status(429).json({ error: "Ya dejaste un mensaje recientemente. Puedes volver a escribir dentro de un rato.", remainingMs: result.remainingMs });
+      }
+      if (!result.ok) return res.status(400).json({ error: "Escribe un mensaje de apoyo de hasta 180 caracteres." });
+      return res.status(201).json({ ok: true, message: result.message });
+    } catch (error) {
+      console.error("[BIXIE][DONATE][MESSAGE]", error.message);
+      return res.status(503).json({ error: "No se pudo guardar el mensaje. Inténtalo más tarde." });
+    }
+  });
+
   app.get("/babel", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.sendFile("babel.html", { root: WEB_PUBLIC_DIR });
@@ -1218,7 +1265,7 @@ export function mountWebPortal(app, client) {
     const requestedNext = String(req.query.next || "");
     const requestedVerifier=String(req.query.verifier||"");
     const verifierQuery=/^[a-f0-9]{16}$/.test(requestedVerifier)?"&verifier="+requestedVerifier:"";
-    const next=requestedNext==="babel"?"/babel":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["servers","bots","dashboard","builder"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
+    const next=requestedNext==="babel"?"/babel":requestedNext==="donate"?"/donate":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["servers","bots","dashboard","builder"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
     res.setHeader("Set-Cookie", [
       "bixie_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""),
       "bixie_oauth_next=" + encodeURIComponent(next) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : "")
@@ -1232,7 +1279,7 @@ export function mountWebPortal(app, client) {
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "bixie_oauth_state");
     const savedNext = cookieValue(req, "bixie_oauth_next");
-    const oauthNext=["/servers","/bots","/dashboard","/babel","/builder"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
+    const oauthNext=["/servers","/bots","/dashboard","/babel","/builder","/donate"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
     res.append("Set-Cookie", "bixie_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     res.append("Set-Cookie", "bixie_oauth_next=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     if (error || !code || !state || !expectedState || String(state) !== expectedState) {

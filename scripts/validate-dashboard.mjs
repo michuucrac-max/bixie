@@ -7,8 +7,10 @@ const portal = fs.readFileSync("web/portal.js", "utf8");
 const index = fs.readFileSync("index.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const builder = fs.readFileSync("web/public/builder.html", "utf8");
-const builderJs = fs.readFileSync("web/public/builder.js", "utf8");
-const builderCss = fs.readFileSync("web/public/builder.css", "utf8");
+const builderJs = fs.readFileSync("web/public/builder-studio.js", "utf8");
+const builderCss = fs.readFileSync("web/public/builder-studio.css", "utf8");
+const builderExtensions = fs.readFileSync("web/public/builder-extensions.js", "utf8");
+const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
 const nav = fs.readFileSync("web/public/global-nav.js", "utf8");
@@ -53,18 +55,24 @@ for (const route of [
   'app.get("/p/:guildId/:userId/:slug/:pageSlug"'
 ]) assert.ok(portal.includes(route), "Falta una ruta de Bixie Studio: " + route);
 assert.ok(nav.includes('href="/builder"') && nav.includes('data-section="builder"'), "La navegación global debe enlazar al creador web.");
-assert.ok(builder.includes("/builder.js?v=0.52.0") && builder.includes("/builder.css?v=0.52.0") && builder.includes("/builder-extensions.js?v=0.52.0"), "Bixie Studio debe cargar sus recursos versionados y el catálogo local de extensiones.");
-assert.ok(builder.includes('id="page-add"') && builder.includes('id="active-page-category"') && builder.includes('id="theme-background-type"') && builder.includes('id="import-html"'), "El estudio debe ofrecer páginas, categorías, personalización del tema e importación HTML.");
-assert.ok(builder.includes('id="code-html"') && builder.includes('id="code-css"') && builder.includes('id="code-js"') && builder.includes('id="blocks-editor"'), "El editor debe ofrecer HTML, CSS, JavaScript y bloques visuales.");
-assert.ok(builder.includes("canvas-layout") && builder.includes('id="block-properties"') && builder.includes('id="page-preview"') && builder.includes('id="canvas-home"'), "El creador debe tener panel de elementos, lienzo, propiedades y acceso a Inicio.");
-assert.ok(builder.includes("/site-minimal.css?v=0.52.0"), "Bixie Studio debe cargar el sistema visual minimalista compartido.");
+assert.ok(builder.includes("/builder-studio.js?v=0.54.0") && builder.includes("/builder-studio.css?v=0.54.0") && builder.includes("/builder-extensions.js?v=0.54.0"), "Bixie Studio debe cargar el editor visual y su catálogo de extensiones con recursos versionados.");
+assert.ok(builder.includes('id="page-add"') && builder.includes('id="project-title"') && builder.includes('id="project-slug"') && builder.includes('id="import-html"'), "El estudio debe permitir crear páginas, nombrar el sitio, asignar su URL e importar HTML.");
+assert.ok(builder.includes('id="object-list"') && builder.includes('data-add="heading"') && builder.includes('data-add="text"') && builder.includes('data-add="button"') && builder.includes('data-add="image"'), "El editor debe ofrecer objetos independientes para títulos, texto, botones e imágenes.");
+assert.ok(builder.includes('id="page-preview"') && builder.includes('id="content-properties"') && builder.includes('id="object-x"') && builder.includes('id="object-y"') && builder.includes('id="object-width"') && builder.includes('id="object-height"'), "El lienzo debe permitir seleccionar, mover y dimensionar objetos.");
+assert.ok(builder.includes('id="env-public"') && builder.includes('id="env-private"') && builder.includes('id="database-enabled"') && builder.includes('id="database-collections"'), "Cada proyecto debe tener su entorno y su configuración de base de datos.");
+assert.ok(builder.includes('id="installed-extensions"') && builder.includes('id="assistant-messages"') && builder.includes('id="assistant-input"'), "El Studio debe incluir un asistente conversacional y gestión de extensiones instaladas.");
+assert.ok(!builder.includes('id="code-html"') && !builder.includes('id="code-css"') && !builder.includes('id="code-js"'), "El editor visual simplificado no debe depender de paneles de código como flujo principal.");
+assert.ok(builder.includes("/site-minimal.css?v=0.54.0"), "Bixie Studio debe cargar el sistema visual minimalista compartido.");
 assert.ok(builder.includes('id="server-gate"') && builder.includes('id="server-select"') && builder.includes('id="add-bixie"') && !builder.includes("invite-progress") && !builder.includes("10 personas distintas"), "Bixie Studio debe seleccionar un servidor e instalar Bixie sin cuotas de invitaciones.");
-assert.ok(builderJs.includes("/api/page-builder/preview") && builderJs.includes("/api/page-builder/projects") && builderJs.includes("function addPage") && builderJs.includes("function createBotDemoPage") && builderJs.includes("async function importHtmlFile") && builderJs.includes("publishProject"), "El editor debe soportar sitios multipágina, demo simulada, importación HTML y publicación.");
-assert.ok(builderJs.includes("bixie-canvas-select") && builderJs.includes("bixie-preview-navigate") && builderJs.includes("row.draggable=true"), "El lienzo debe seleccionar bloques, resolver rutas internas y permitir arrastrar el orden.");
+assert.ok(builderJs.includes("/api/page-builder/preview") && builderJs.includes("/api/page-builder/projects") && builderJs.includes("function addPage") && builderJs.includes("async function importHtml") && builderJs.includes("publishProject"), "El editor debe soportar sitios multipágina, importación HTML y publicación.");
+assert.ok(builderJs.includes("bixie-canvas-select") && builderJs.includes("bixie-canvas-layout") && builderJs.includes("pointerdown") && builderJs.includes("function bindGeometry"), "El lienzo debe seleccionar, mover y redimensionar objetos mediante controles visuales.");
+assert.ok(builderJs.includes("BIXIE_ENV") || builder.includes("id=\"env-public\""), "El entorno de cada sitio debe estar conectado al editor.");
+assert.ok(builderExtensions.includes("announcement-banner") && builderExtensions.includes("table-of-contents") && builderExtensions.includes("back-to-top") && builderExtensions.includes("copy-page-link"), "El catálogo debe exponer las nuevas extensiones funcionales.");
+assert.ok(serverExtensions.includes("IntersectionObserver") && serverExtensions.includes("document.execCommand") && serverExtensions.includes("scrollTo") && serverExtensions.includes("data-bixie-extension"), "Las extensiones deben ejecutar interacciones reales y no ser solo etiquetas visuales.");
 assert.ok(pageBuilder.includes("STORAGE_TOPIC_PREFIX") && pageBuilder.includes("BIXIE_PAGE_BUILDER_V1") && pageBuilder.includes("aes-256-gcm") && pageBuilder.includes("PermissionFlagsBits.ManageChannels") && pageBuilder.includes("MAX_SITE_PAGES") && pageBuilder.includes("sanitizeTheme") && pageBuilder.includes("buildSiteNavigation") && pageBuilder.includes("bixie-preview-navigate") && !pageBuilder.includes("getStoredJson") && !pageBuilder.includes("setStoredJson"), "Bixie Studio debe cifrar proyectos multipágina y mantener la navegación del lienzo aislada en la vista previa.");
 assert.ok(pageBuilder.includes("createIfMissing = true") && pageBuilder.includes("resolveStorageChannel(guild, false)") && pageBuilder.includes("if (!channel) return null"), "Las páginas públicas no deben crear canales de almacenamiento al recibir visitas anónimas.");
 assert.ok(pageBuilder.includes('sandbox="allow-scripts allow-forms allow-popups"') && !pageBuilder.includes("allow-same-origin"), "Las páginas publicadas deben usar un iframe aislado sin acceso same-origin.");
-assert.ok(builderCss.includes(".editor-layout") && builderCss.includes(".block-row") && builderCss.includes(".preview-panel"), "El estudio debe incluir estilos para el editor de bloques y la vista previa.");
+assert.ok(builderCss.includes(".tool-item") && builderCss.includes(".stage") && builderCss.includes(".assistant") && builderCss.includes(".geometry-grid"), "El estudio debe incluir estilos para la caja de objetos, el lienzo, el chat y el inspector de propiedades.");
 
 
 assert.ok(releases[pkg.version], "La versión del paquete debe tener una entrada de novedades.");
@@ -83,7 +91,7 @@ assert.ok(portal.includes('scope: "identify guilds guilds.join"'), "OAuth debe p
 assert.ok(portal.includes("guilds: guilds.map(g =>"), "La sesión debe conservar todos los servidores del usuario.");
 assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir permisos para invitar bots.");
 assert.ok(portal.includes("canManage,") && portal.includes("canInvite,"), "La API debe exponer ambos estados de permiso.");
-assert.ok(portal.includes('["servers","bots","dashboard","builder"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/builder"].includes(savedNext)'), "OAuth debe permitir volver a todas las secciones autenticadas, incluido Bixie Studio.");
+assert.ok(portal.includes('["servers","bots","dashboard","builder"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/builder","/donate"].includes(savedNext)'), "OAuth debe permitir volver a las secciones autenticadas y conservar el retorno de la página de donaciones.");
 for (const id of ["guilds-installed","guilds-missing","guild-search","guild-filter","guild-sort"]) assert.ok(dashboard.includes(id), "Falta control del selector: "+id);
 assert.ok(dashboard.includes("Actualizar lista desde Discord"), "El usuario debe poder renovar los permisos de Discord.");
 assert.ok(dashboard.includes("dashboard-tool-search") && dashboard.includes("recent-dashboard-tools"), "Falta el buscador global o accesos recientes.");
@@ -122,6 +130,7 @@ assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes(
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "El catálogo original de eventos estacionales debe permanecer disponible aunque esté desactivado visualmente.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
 assert.ok(home.includes('rel="stylesheet" href="/seasonal.css'), "La portada debe conservar la hoja global de fondo.");
+assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.54.0"') && home.includes('class="home-hero-grid"') && home.includes('class="home-status-layout"') && home.includes('class="home-feature-grid"'), "La portada debe usar la nueva estructura minimalista de presentación, estado y herramientas.");
 assert.ok(home.includes('src="/seasonal.js'), "La portada debe cargar el controlador minimalista de fondo.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
@@ -141,5 +150,5 @@ console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal 
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const name of publicHtmlPages) {
   const html = fs.readFileSync("web/public/" + name, "utf8");
-  assert.ok(html.includes("/site-minimal.css?v=0.51.0") || html.includes("/site-minimal.css?v=0.52.0"), "La página pública " + name + " debe cargar el estilo minimalista global.");
+  assert.ok(/\/site-minimal\.css\?v=[A-Za-z0-9._-]+/.test(html), "La página pública " + name + " debe cargar el estilo minimalista global.");
 }

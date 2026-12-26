@@ -1,6 +1,7 @@
 const VALID_EXTENSION_IDS = new Set([
   "motion-reveal", "gradient-heading", "faq-section", "media-optimizer",
-  "emoji-divider", "sticker-gallery", "safe-external-links", "reading-progress"
+  "emoji-divider", "sticker-gallery", "safe-external-links", "reading-progress",
+  "back-to-top", "table-of-contents", "announcement-banner", "copy-page-link"
 ]);
 const VALID_POSITIONS = new Set(["before", "after", "inside-start", "inside-end", "page-start", "page-end"]);
 const cleanText = (value, max = 240) => String(value ?? "")
@@ -34,7 +35,12 @@ export function sanitizePageExtensions(input) {
       text: cleanText(raw.text, 700),
       emoji: cleanText(raw.emoji, 16) || "✨",
       stickers: (Array.isArray(raw.stickers) ? raw.stickers : [])
-        .slice(0, 8).map(safeImageUrl).filter(Boolean)
+        .slice(0, 8).map(safeImageUrl).filter(Boolean),
+      items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 16).map(item => ({
+        title: cleanText(item?.title, 120),
+        text: cleanText(item?.text, 700)
+      })).filter(item => item.title || item.text),
+      buttonText: cleanText(raw.buttonText, 40)
     };
     result.push({ id, selector, position, settings });
     seen.add(placementKey);
@@ -46,9 +52,15 @@ function extensionMarkup(item) {
   const title = escapeHtml(item.settings.title || "Preguntas frecuentes");
   const text = escapeHtml(item.settings.text || "Consulta las respuestas a las dudas más habituales.");
   if (item.id === "faq-section") {
-    return '<section class="bixie-ext-faq" data-bixie-extension="faq-section"><h2>' + title +
-      '</h2><details><summary>¿Cómo funciona este sitio?</summary><p>' + text +
-      '</p></details><details><summary>¿Dónde puedo obtener más información?</summary><p>Actualiza esta respuesta desde la configuración de la extensión.</p></details></section>';
+    const entries = item.settings.items.length ? item.settings.items : [
+      { title: "¿Cómo funciona este sitio?", text },
+      { title: "¿Dónde puedo obtener más información?", text: "Actualiza esta respuesta desde la configuración de la extensión." }
+    ];
+    const questions = entries.map(entry =>
+      '<details><summary>' + escapeHtml(entry.title || "Pregunta") + '</summary><p>' +
+      escapeHtml(entry.text || "") + '</p></details>'
+    ).join("");
+    return '<section class="bixie-ext-faq" data-bixie-extension="faq-section"><h2>' + title + '</h2>' + questions + '</section>';
   }
   if (item.id === "emoji-divider") {
     return '<div class="bixie-ext-emoji-divider" data-bixie-extension="emoji-divider" aria-label="Separador decorativo"><span>' +
@@ -66,6 +78,22 @@ function extensionMarkup(item) {
   if (item.id === "reading-progress") {
     return '<div class="bixie-ext-reading-progress" data-bixie-extension="reading-progress" role="progressbar" aria-label="Progreso de lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>';
   }
+  if (item.id === "announcement-banner") {
+    return '<aside class="bixie-ext-announcement" data-bixie-extension="announcement-banner" role="status"><div><strong>' +
+      escapeHtml(item.settings.title || "Aviso") + '</strong><p>' + text + '</p></div><button type="button" aria-label="Cerrar aviso">×</button></aside>';
+  }
+  if (item.id === "table-of-contents") {
+    return '<nav class="bixie-ext-toc" data-bixie-extension="table-of-contents" aria-label="Índice de contenidos"><h2>' +
+      escapeHtml(item.settings.title || "En esta página") + '</h2><ol></ol></nav>';
+  }
+  if (item.id === "back-to-top") {
+    return '<button type="button" class="bixie-ext-top" data-bixie-extension="back-to-top" aria-label="Volver arriba">↑ <span>' +
+      escapeHtml(item.settings.buttonText || "Volver arriba") + '</span></button>';
+  }
+  if (item.id === "copy-page-link") {
+    return '<button type="button" class="bixie-ext-copy-link" data-bixie-extension="copy-page-link">' +
+      escapeHtml(item.settings.buttonText || "Copiar enlace") + '</button>';
+  }
   return "";
 }
 
@@ -82,6 +110,9 @@ export function buildPageExtensionRuntime(input) {
     ".bixie-ext-emoji-divider{display:flex;align-items:center;gap:14px;margin:28px 0;color:inherit}.bixie-ext-emoji-divider:before,.bixie-ext-emoji-divider:after{content:'';height:1px;flex:1;background:currentColor;opacity:.2}.bixie-ext-emoji-divider span{font-size:1.4rem}",
     ".bixie-ext-stickers>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.bixie-ext-stickers figure{margin:0;width:clamp(76px,13vw,128px);height:clamp(76px,13vw,128px);display:grid;place-items:center}.bixie-ext-stickers img{max-width:100%;max-height:100%;object-fit:contain}.bixie-ext-sticker-placeholder{display:grid;place-items:center;width:86px;height:86px;border-radius:22px;background:#8c95b31c;font-size:2.5rem}",
     ".bixie-ext-reading-progress{position:fixed;z-index:2147483000;inset:0 0 auto;height:4px;background:transparent;pointer-events:none}.bixie-ext-reading-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#6b87e8,#bc8de0);transition:width .12s linear}",
+    ".bixie-ext-announcement{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:16px 0;padding:15px 18px;border:1px solid #9786d855;border-left:3px solid #9e8ae9;border-radius:10px;background:#9380d51a}.bixie-ext-announcement strong{display:block;margin-bottom:5px}.bixie-ext-announcement p{margin:0;line-height:1.55}.bixie-ext-announcement button{border:0;background:transparent;color:inherit;font-size:1.2rem;cursor:pointer}",
+    ".bixie-ext-toc{margin:20px 0;padding:17px 19px;border:1px solid #8b91b633;border-radius:12px;background:#8994b00c}.bixie-ext-toc h2{margin:0 0 9px;font-size:1rem}.bixie-ext-toc ol{margin:0;padding-left:1.35rem;display:grid;gap:6px}.bixie-ext-toc a{color:inherit;text-decoration:none}.bixie-ext-toc a:hover{text-decoration:underline}.bixie-ext-toc .is-subheading{margin-left:13px;font-size:.92em}",
+    ".bixie-ext-top{position:fixed;right:20px;bottom:20px;z-index:1000;display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #ffffff28;border-radius:999px;background:#29263def;color:#fff;box-shadow:0 5px 20px #0003;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}.bixie-ext-top.is-visible{opacity:1;visibility:visible;transform:translateY(0)}.bixie-ext-copy-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border:1px solid #9585d855;border-radius:9px;background:#9380d51a;color:inherit;font:inherit;font-weight:750;cursor:pointer}",
     "@media(prefers-reduced-motion:reduce){.bixie-ext-motion{opacity:1;transform:none;transition:none}}"
   ].join("\n");
   const entries = extensions.map(item => ({ ...item, html: extensionMarkup(item) }));
@@ -112,13 +143,63 @@ export function buildPageExtensionRuntime(input) {
         };
         window.addEventListener("scroll", update, { passive: true });
         window.addEventListener("resize", update, { passive: true });
+        if ("ResizeObserver" in window) new ResizeObserver(update).observe(document.documentElement);
         update();
+      }
+      if (item.id === "announcement-banner") {
+        node.querySelector("button")?.addEventListener("click", () => node.remove());
+      }
+      if (item.id === "table-of-contents") {
+        const list = node.querySelector("ol");
+        const headings = [...document.querySelectorAll("main h1,main h2,main h3")]
+          .filter(heading => !heading.closest("[data-bixie-extension]"));
+        const used = new Set();
+        headings.forEach(heading => {
+          let id = heading.id || heading.textContent.trim().toLowerCase()
+            .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "seccion";
+          const base = id; let suffix = 2;
+          while (used.has(id) || (document.getElementById(id) && document.getElementById(id) !== heading)) id = base + "-" + suffix++;
+          used.add(id); heading.id = id;
+          const entry = document.createElement("li");
+          if (heading.tagName === "H3") entry.className = "is-subheading";
+          const anchor = document.createElement("a");
+          anchor.href = "#" + id;
+          anchor.textContent = heading.textContent.trim().slice(0, 100);
+          entry.append(anchor); list.append(entry);
+        });
+        if (!headings.length) node.remove();
+      }
+      if (item.id === "back-to-top") {
+        const update = () => node.classList.toggle("is-visible", window.scrollY > 320);
+        node.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+        window.addEventListener("scroll", update, { passive: true });
+        update();
+      }
+      if (item.id === "copy-page-link") {
+        const button = node;
+        button.addEventListener("click", async () => {
+          const label = button.textContent;
+          const shareUrl = document.querySelector("base")?.href || location.href;
+          try {
+            if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(shareUrl);
+            else {
+              const field = document.createElement("textarea");
+              field.value = shareUrl; field.style.position = "fixed"; field.style.opacity = "0";
+              document.body.append(field); field.select();
+              const ok = document.execCommand("copy"); field.remove();
+              if (!ok) throw new Error("copy-unavailable");
+            }
+            button.textContent = "Enlace copiado";
+          } catch { button.textContent = "No se pudo copiar"; }
+          window.setTimeout(() => { button.textContent = label; }, 2200);
+        });
       }
     };
     for (const item of items) {
       if (item.id === "motion-reveal") {
         const nodes = item.selector ? [query(item.selector)].filter(Boolean)
-          : [...document.querySelectorAll("main > header, main > section, main > article")];
+          : [...document.querySelectorAll(".bixie-canvas-block, main > header, main > section, main > article")];
         if (reduced || !("IntersectionObserver" in window)) nodes.forEach(node => node.classList.add("is-visible"));
         else {
           const observer = new IntersectionObserver(records => records.forEach(record => {

@@ -318,6 +318,53 @@ function normalizeHexColor(value, fallback) {
   return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color.toLowerCase() : fallback;
 }
 
+function sanitizeEnvironment(input = {}) {
+  const sanitizeMap = value => {
+    const output = {};
+    for (const [rawKey, rawValue] of Object.entries(value && typeof value === "object" && !Array.isArray(value) ? value : {}).slice(0, 24)) {
+      const key = String(rawKey || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{0,47}$/.test(key)) continue;
+      output[key] = plainText(rawValue, 1200);
+    }
+    return output;
+  };
+  return { public: sanitizeMap(input.public), private: sanitizeMap(input.private) };
+}
+
+function sanitizeJsonValue(value, depth = 0) {
+  if (depth > 6) return null;
+  if (value === null || typeof value === "boolean") return value;
+  if (typeof value === "string") return value.slice(0, 5000);
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (Array.isArray(value)) return value.slice(0, 80).map(item => sanitizeJsonValue(item, depth + 1));
+  if (value && typeof value === "object") {
+    const result = {};
+    for (const [key, item] of Object.entries(value).slice(0, 60)) {
+      const safeKey = plainText(key, 64);
+      if (safeKey) result[safeKey] = sanitizeJsonValue(item, depth + 1);
+    }
+    return result;
+  }
+  return null;
+}
+
+function sanitizeProjectDatabase(input = {}) {
+  const collections = [];
+  const seen = new Set();
+  for (const item of (Array.isArray(input.collections) ? input.collections : []).slice(0, 24)) {
+    const name = plainText(item?.name, 32).replace(/[^a-zA-Z0-9_]/g, "");
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/.test(name) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    const records = (Array.isArray(item.records) ? item.records : []).slice(0, 300).map((record, index) => ({
+      id: plainText(record?.id, 80) || ("record-" + (index + 1)),
+      value: sanitizeJsonValue(record?.value ?? record),
+      updatedAt: Math.max(0, Number(record?.updatedAt) || 0)
+    }));
+    collections.push({ name, publicRead: Boolean(item.publicRead), records });
+  }
+  return { enabled: Boolean(input.enabled), provider: "discord-json", collections };
+}
+
 function sanitizeTheme(input = {}) {
   const backgroundType = ["solid", "gradient", "image"].includes(input.backgroundType)
     ? input.backgroundType : "gradient";
@@ -362,6 +409,19 @@ function sanitizeBlock(value) {
       pageId: plainText(item?.pageId, 80),
       value: plainText(item?.value, 80)
     }));
+  }
+  if (value.layout && typeof value.layout === "object") {
+    const number = (raw, fallback, min, max) => {
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : fallback;
+    };
+    const width = number(value.layout.width, 84, 5, 100);
+    block.layout = {
+      x: Math.min(number(value.layout.x, 8, 0, 100), 100 - width),
+      y: number(value.layout.y, 40, 0, 30000),
+      width,
+      height: number(value.layout.height, 120, 30, 2400)
+    };
   }
   return block;
 }
@@ -437,7 +497,9 @@ export function sanitizePageBuilderProject(input = {}) {
     extensions: sanitizePageExtensions(input.extensions),
     homePageTitle: plainText(input.homePageTitle, 70) || "Inicio",
     pages, categories,
-    theme: sanitizeTheme(input.theme)
+    theme: sanitizeTheme(input.theme),
+    environment: sanitizeEnvironment(input.environment),
+    database: sanitizeProjectDatabase(input.database)
   };
   if (Buffer.byteLength(JSON.stringify(project), "utf8") > MAX_PROJECT_BYTES) {
     throw new Error("El sitio supera el tamaño máximo permitido. Reduce imágenes incrustadas, código o páginas.");
@@ -563,6 +625,16 @@ export async function getPublishedPage(guildId, ownerId, slug, pageSlug = "") {
   return page ? { ...clone(project), activePageId: page.id } : null;
 }
 
+
+export async function getPublicPageBuilderCollection(guildId, ownerId, slug, collectionName) {
+  const project = await getPublishedPage(guildId, ownerId, slug);
+  if (!project || !project.database?.enabled) return null;
+  const name = plainText(collectionName, 32);
+  const collection = project.database.collections?.find(item => item.name === name && item.publicRead);
+  if (!collection) return null;
+  return clone(collection.records || []);
+}
+
 export function buildBlockPage(blocks = [], context = {}) {
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -572,9 +644,16 @@ export function buildBlockPage(blocks = [], context = {}) {
     return safe ? esc(safe) : "#";
   };
   const pageUrl = pageId => context.pages?.find(page => page.id === String(pageId))?.url || "";
-  const markup = blocks.map((block, index) => {
-    const value = sanitizeBlock(block);
-    if (!value) return "";
+  const normalizedBlocks = (Array.isArray(blocks) ? blocks : []).map(sanitizeBlock).filter(Boolean);
+  const hasFreeLayout = normalizedBlocks.some(block => Boolean(block.layout));
+  const positionedBlocks = hasFreeLayout ? normalizedBlocks.map((block, index) => ({
+    ...block,
+    layout: block.layout || { x: 8, y: 40 + index * 160, width: 84, height: 120 }
+  })) : normalizedBlocks;
+  const canvasHeight = hasFreeLayout
+    ? Math.max(720, ...positionedBlocks.map(block => block.layout.y + block.layout.height + 100))
+    : 0;
+  const markup = positionedBlocks.map((value, index) => {
     const rendered = (() => {
       switch (value.type) {
       case "hero":
@@ -658,9 +737,16 @@ export function buildBlockPage(blocks = [], context = {}) {
       default: return "";
       }
     })();
-    return rendered ? '<div class="bixie-canvas-block" data-bixie-block="' + index + '">' + rendered + '</div>' : "";
+    const layoutStyle = value.layout
+      ? ' data-bixie-layout="true" style="left:' + value.layout.x + '%;top:' + value.layout.y +
+        'px;width:' + value.layout.width + '%;height:' + value.layout.height + 'px"'
+      : "";
+    return rendered ? '<div class="bixie-canvas-block" data-bixie-block="' + index + '"' + layoutStyle + '>' + rendered + '</div>' : "";
   }).join("\n");
   const css = [
+    hasFreeLayout
+      ? ".bixie-free-canvas{position:relative!important;min-height:" + canvasHeight + "px!important;padding-top:24px!important;padding-bottom:40px!important}.bixie-free-canvas>.bixie-canvas-block[data-bixie-layout]{position:absolute;box-sizing:border-box;min-width:0;min-height:0;margin:0!important}.bixie-canvas-block[data-bixie-layout]>*{max-width:100%}"
+      : "",
     ":root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#111026;color:#f5f1fb}",
     "*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#111026 0%,#172344 52%,#24143a 100%);color:#f5f1fb}",
     "a{color:#c6b6ff}main{width:min(1080px,calc(100% - 36px));margin:auto}",
@@ -674,7 +760,7 @@ export function buildBlockPage(blocks = [], context = {}) {
     ".builder-page-link{padding:14px 0}.builder-page-link a{font-weight:800}.builder-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:24px 0;padding:24px;border:1px solid #ffffff24;border-radius:16px;background:#24234b80}.builder-stat{display:grid;gap:5px;padding:18px;border:1px solid #ffffff24;border-radius:14px;background:#24234b80}.builder-stat strong{font-size:2.5rem}.builder-stat span{color:#c8c8e3}",
     "a:focus-visible{outline:2px solid #c6b6ff;outline-offset:4px}@media(max-width:600px){main{width:min(100% - 26px,1080px)}.builder-hero{min-height:280px}.builder-cta{align-items:flex-start;flex-direction:column}}"
   ].join("\n");
-  return { html: "<main>" + markup + "</main>", css, js: "" };
+  return { html: '<main' + (hasFreeLayout ? ' class="bixie-free-canvas"' : '') + '>' + markup + "</main>", css, js: "" };
 }
 
 function buildSiteNavigation(project, activePageId = "home") {
@@ -741,7 +827,9 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
   const title = plainText(active.title || project?.title, 70) || "Mi página";
   const description = plainText(project?.description, 180);
   const favicon = safeHttpUrl(project?.faviconUrl);
-  const policy = "default-src 'none'; img-src https: data: blob:; media-src https: data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src https: data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri https:; object-src 'none'";
+  let dataOrigin = "https://bixie.go.altare.global";
+  try { dataOrigin = new URL(String(process.env.PUBLIC_BASE_URL || dataOrigin)).origin; } catch {}
+  const policy = "default-src 'none'; img-src https: data: blob:; media-src https: data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src https: data:; connect-src 'self' " + dataOrigin + "; frame-src 'none'; form-action 'none'; base-uri https:; object-src 'none'";
   const publicBase = project?.guildId && project?.ownerId
     ? getPageBuilderPublicUrl(project.guildId, project.ownerId, project.slug) + "/"
     : "";
@@ -763,7 +851,7 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
     const parentWindow = window.parent;
     const notify = data => parentWindow.postMessage(data, "*");
     const style = document.createElement("style");
-    style.textContent = ".bixie-canvas-block{min-height:1px;cursor:pointer}.bixie-canvas-block:hover{outline:1px dashed #a7b2ff88;outline-offset:3px}.bixie-canvas-picked{outline:2px solid #9baeff!important;outline-offset:4px!important;border-radius:3px}";
+    style.textContent = ".bixie-canvas-block{min-height:1px}.bixie-canvas-block:hover{outline:1px dashed #a7b2ff88;outline-offset:3px}.bixie-canvas-picked{outline:2px solid #9baeff!important;outline-offset:4px!important;border-radius:3px}.bixie-canvas-move{position:absolute;left:-7px;top:-7px;width:19px;height:19px;padding:0;border:2px solid white;border-radius:5px;background:#8b79f6;color:white;font-size:12px;line-height:14px;cursor:grab;z-index:20;box-shadow:0 1px 4px #0008}.bixie-canvas-resize{position:absolute;right:-7px;bottom:-7px;width:15px;height:15px;padding:0;border:2px solid white;border-radius:4px;background:#8b79f6;cursor:nwse-resize;z-index:20;box-shadow:0 1px 4px #0008}.bixie-canvas-block:not(.bixie-canvas-picked) .bixie-canvas-resize,.bixie-canvas-block:not(.bixie-canvas-picked) .bixie-canvas-move{opacity:0;pointer-events:none}.bixie-canvas-block.bixie-canvas-picked .bixie-canvas-resize,.bixie-canvas-block.bixie-canvas-picked .bixie-canvas-move{opacity:1;pointer-events:auto}.bixie-free-canvas .bixie-canvas-block{touch-action:auto}";
     document.head.append(style);
     const highlight = index => {
       document.querySelectorAll(".bixie-canvas-picked").forEach(node => node.classList.remove("bixie-canvas-picked"));
@@ -786,8 +874,78 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
       }
       return "body" + (parts.length ? " > " + parts.join(" > ") : "");
     };
+    const canvas = document.querySelector(".bixie-free-canvas");
+    let gesture = null;
+    if (canvas) {
+      const ensureHandle = block => {
+        if (block.querySelector(".bixie-canvas-resize")) return;
+        const move = document.createElement("button");
+        move.type = "button";
+        move.className = "bixie-canvas-move";
+        move.setAttribute("aria-label", "Mover objeto");
+        move.textContent = "✥";
+        move.tabIndex = -1;
+        block.prepend(move);
+        const handle = document.createElement("button");
+        handle.type = "button";
+        handle.className = "bixie-canvas-resize";
+        handle.setAttribute("aria-label", "Cambiar tamaño del objeto");
+        handle.tabIndex = -1;
+        block.append(handle);
+      };
+      canvas.querySelectorAll("[data-bixie-layout]").forEach(ensureHandle);
+      const toLayout = block => ({
+        x: Math.max(0, Math.min(100, Number.parseFloat(block.style.left) || 0)),
+        y: Math.max(0, Math.round(Number.parseFloat(block.style.top) || 0)),
+        width: Math.max(5, Math.min(100, Number.parseFloat(block.style.width) || 84)),
+        height: Math.max(30, Math.round(Number.parseFloat(block.style.height) || 120))
+      });
+      document.addEventListener("pointerdown", event => {
+        const block = event.target.closest?.(".bixie-canvas-block[data-bixie-layout]");
+        if (!block || event.button !== 0) return;
+        const resize = Boolean(event.target.closest(".bixie-canvas-resize"));
+        const move = Boolean(event.target.closest(".bixie-canvas-move"));
+        if (!resize && !move) return;
+        const bounds = canvas.getBoundingClientRect();
+        block.setPointerCapture?.(event.pointerId);
+        gesture = {
+          block, pointerId: event.pointerId,
+          startX: event.clientX, startY: event.clientY,
+          start: toLayout(block),
+          canvasWidth: Math.max(1, bounds.width), resize
+        };
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+      document.addEventListener("pointermove", event => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const dx = event.clientX - gesture.startX;
+        const dy = event.clientY - gesture.startY;
+        const next = { ...gesture.start };
+        if (gesture.resize) {
+          next.width = Math.max(5, Math.min(100 - next.x, gesture.start.width + dx / gesture.canvasWidth * 100));
+          next.height = Math.max(30, Math.min(2400, gesture.start.height + dy));
+        } else {
+          next.x = Math.max(0, Math.min(100 - next.width, gesture.start.x + dx / gesture.canvasWidth * 100));
+          next.y = Math.max(0, Math.min(30000, gesture.start.y + dy));
+        }
+        gesture.block.style.left = next.x + "%";
+        gesture.block.style.top = Math.round(next.y) + "px";
+        gesture.block.style.width = next.width + "%";
+        gesture.block.style.height = Math.round(next.height) + "px";
+      }, true);
+      const finishGesture = event => {
+        if (!gesture || (event.pointerId !== undefined && event.pointerId !== gesture.pointerId)) return;
+        const current = gesture;
+        gesture = null;
+        notify({ type: "bixie-canvas-layout", blockIndex: Number(current.block.dataset.bixieBlock), layout: toLayout(current.block) });
+      };
+      document.addEventListener("pointerup", finishGesture, true);
+      document.addEventListener("pointercancel", finishGesture, true);
+    }
     document.addEventListener("click", event => {
       const clicked = event.target instanceof Element ? event.target : null;
+      if (clicked?.closest(".bixie-canvas-resize, .bixie-canvas-move")) { event.preventDefault(); event.stopPropagation(); return; }
       if (!clicked || clicked.closest("[data-bixie-extension]")) return;
       const block = clicked.closest("[data-bixie-block]");
       const selected = block || clicked.closest("h1,h2,h3,h4,section,article,header,footer,p,button,a,figure,main,div") || clicked;
@@ -816,7 +974,20 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
       highlight(event.data.blockIndex);
     });
   })();` : "";
-  const scripts = [generated.js, canvasPreviewScript, extensionRuntime.script].filter(Boolean).map(code =>
+  const publicEnvironment = JSON.stringify(active.environment?.public || project?.environment?.public || {})
+    .replace(/</g, "\\u003c");
+  const environmentRuntime = "window.BIXIE_ENV=Object.freeze(" + publicEnvironment + ");";
+  const databaseEndpoint = project?.database?.enabled && validSnowflake(project.guildId) && validSnowflake(project.ownerId)
+    ? dataOrigin + "/api/public-sites/" + encodeURIComponent(project.guildId) + "/" +
+      encodeURIComponent(project.ownerId) + "/" + encodeURIComponent(normalizePageSlug(project.slug)) + "/data/"
+    : "";
+  const databaseRuntime = databaseEndpoint
+    ? "window.BIXIE_DB=Object.freeze({collection:async function(name){const url=" +
+      JSON.stringify(databaseEndpoint) + "+encodeURIComponent(String(name||''));const response=await fetch(url,{mode:'cors',credentials:'omit'});" +
+      "if(!response.ok)throw new Error('No se pudo consultar esta colección.');const data=await response.json();" +
+      "return Array.isArray(data.records)?data.records:[];}});"
+    : "window.BIXIE_DB=Object.freeze({collection:async function(){throw new Error('Activa la base de datos de este sitio y publica una colección.');}});";
+  const scripts = [environmentRuntime, databaseRuntime, generated.js, canvasPreviewScript, extensionRuntime.script].filter(Boolean).map(code =>
     "<script>" + code.replace(/<\/script/gi, "<\\/script") + "</script>"
   ).join("");
   if (/<\/body>/i.test(source)) source = source.replace(/<\/body>/i, scripts + "</body>");

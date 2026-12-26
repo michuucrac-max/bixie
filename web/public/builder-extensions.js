@@ -8,7 +8,11 @@
     { id:"emoji-divider", name:"Separador con emojis", category:"Emojis", description:"Coloca un separador decorativo con el emoji que elijas.", keywords:["emoji","emojis","separador","iconos","decoracion","decorar","simbolos"] },
     { id:"sticker-gallery", name:"Galería de stickers", category:"Stickers", description:"Añade una pequeña galería de stickers desde enlaces HTTPS.", keywords:["sticker","stickers","pegatinas","calcomanias","galeria"] },
     { id:"safe-external-links", name:"Enlaces externos seguros", category:"Seguridad", description:"Refuerza los enlaces que abren pestañas externas con atributos de aislamiento.", keywords:["seguridad","seguro","seguros","proteccion","privacidad","enlaces","externos","aislamiento"] },
-    { id:"reading-progress", name:"Progreso de lectura", category:"Animaciones", description:"Muestra una línea discreta que indica cuánto se ha recorrido la página.", keywords:["lectura","progreso","barra","desplazamiento","scroll","indicador","animacion"] }
+    { id:"reading-progress", name:"Progreso de lectura", category:"Animaciones", description:"Muestra una línea discreta que indica cuánto se ha recorrido la página.", keywords:["lectura","progreso","barra","desplazamiento","scroll","indicador","animacion"] },
+    { id:"announcement-banner", name:"Aviso cerrable", category:"Contenido", description:"Publica un aviso destacado que cada visitante puede cerrar.", keywords:["aviso","anuncio","banner","noticia","alerta","mensaje","novedad"] },
+    { id:"table-of-contents", name:"Tabla de contenidos", category:"Navegación", description:"Genera un índice que enlaza automáticamente con los títulos de la página.", keywords:["indice","indices","contenido","secciones","navegacion","tabla","apartados"] },
+    { id:"back-to-top", name:"Volver arriba", category:"Navegación", description:"Añade un botón flotante que aparece al bajar y vuelve al inicio al pulsarlo.", keywords:["volver","arriba","subir","inicio","top","boton","desplazamiento"] },
+    { id:"copy-page-link", name:"Copiar enlace", category:"Compartir", description:"Añade un botón para copiar la dirección de la página y compartirla.", keywords:["copiar","enlace","link","compartir","url","direccion"] }
   ];
   const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const words = value => normalize(value).match(/[a-z0-9]+/g) || [];
@@ -49,6 +53,17 @@
     const result={}, source=String(text||"");
     const emojis=source.match(/\p{Extended_Pictographic}/gu)||[];
     if(emojis.length)result.emoji=emojis.slice(0,3).join(" ");
+    const titleMatch=source.match(/(?:t[ií]tulo|heading)\s*[:=]\s*([^\n;]+)/i);
+    const textMatch=source.match(/(?:texto|contenido|descripci[oó]n)\s*[:=]\s*([^\n;]+)/i);
+    if(titleMatch)result.title=titleMatch[1].trim().slice(0,90);
+    if(textMatch)result.text=textMatch[1].trim().slice(0,700);
+    if(id==="faq-section"){
+      const items=source.split(/\r?\n/).map(line=>{
+        const match=line.match(/^\s*(?:[-*]\s*)?(.{4,120}\?)\s*[:=–-]\s*(.{1,700})\s*$/);
+        return match?{title:match[1].trim(),text:match[2].trim()}:null;
+      }).filter(Boolean).slice(0,16);
+      if(items.length)result.items=items;
+    }
     if(id==="sticker-gallery"){
       result.stickers=(source.match(/https:\/\/[^\s<>"')]+/g)||[])
         .filter(url=>/\.(?:png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i.test(url)).slice(0,8);

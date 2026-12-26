@@ -2,211 +2,152 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11132e">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171629">
   <title>Bixie Studio · Creador web</title>
-  <meta name="description" content="Crea sitios multipágina con Bixie Studio, personaliza su diseño e importa HTML.">
-  <link rel="stylesheet" href="/seasonal.css?v=0.53.0">
-  <link rel="stylesheet" href="/builder.css?v=0.53.0">
-  <link rel="stylesheet" href="/site-minimal.css?v=0.53.0">
+  <meta name="description" content="Construye sitios web con objetos independientes, un lienzo visual y un entorno propio.">
+  <link rel="stylesheet" href="/site-minimal.css?v=0.54.0">
+  <link rel="stylesheet" href="/builder-studio.css?v=0.54.0">
 </head>
 <body class="builder-page">
-<main class="builder-shell">
-  <header class="studio-top">
-    <div class="studio-mark"><span>BIXIE</span><span>STUDIO</span></div>
-    <div class="studio-intro">
-      <p class="eyebrow">CREACIÓN WEB</p>
-      <h1>Tu sitio, <span>a tu manera.</span></h1>
-      <p>Construye un sitio completo: páginas conectadas, categorías, diseño propio, plantillas e importación HTML.</p>
+  <header class="studio-topbar">
+    <a class="studio-brand" href="/" aria-label="Volver a Bixie"><span class="brand-mark">b.</span><span>Bixie <small>STUDIO</small></span></a>
+    <div class="top-project">
+      <label for="project-list">Proyecto</label>
+      <select id="project-list"><option value="">Nuevo sitio</option></select>
+      <button id="project-new" class="icon-button" type="button" title="Crear sitio nuevo" aria-label="Crear sitio nuevo">＋</button>
+    </div>
+    <div class="top-actions">
+      <span id="save-state" class="save-state">Sin cambios</span>
+      <button id="project-save" class="top-button" type="button" disabled>Guardar</button>
+      <button id="project-publish" class="top-button primary" type="button" disabled>Publicar</button>
     </div>
   </header>
 
   <section id="login-gate" class="gate-card" hidden>
-    <p class="eyebrow">BIXIE STUDIO</p><h2>Conecta Discord</h2>
-    <p>Inicia sesión para identificar tu cuenta y seleccionar un servidor donde guardar tus proyectos.</p>
-    <a class="studio-button primary" href="/auth/discord?next=builder">Continuar con Discord</a>
+    <div class="gate-icon">b.</div><p class="eyebrow">BIXIE STUDIO</p>
+    <h1>Tu espacio para crear.</h1>
+    <p>Conecta tu cuenta de Discord para guardar tus proyectos de forma privada en un servidor donde esté instalada Bixie.</p>
+    <a class="primary-link" href="/auth/discord?next=builder">Continuar con Discord <span>↗</span></a>
   </section>
 
   <section id="server-gate" class="gate-card" hidden>
-    <p class="eyebrow">ALMACENAMIENTO PRIVADO</p><h2>Elige tu servidor</h2>
-    <p>Los proyectos se guardan cifrados en un canal privado del servidor que elijas.</p>
+    <div class="gate-icon">⌂</div><p class="eyebrow">ALMACENAMIENTO DEL PROYECTO</p>
+    <h1>Elige dónde guardar.</h1>
+    <p>Bixie crea un espacio privado en el servidor seleccionado. Tus sitios y su entorno quedan separados por cuenta y servidor.</p>
     <label class="field">Servidor de Discord<select id="server-select"><option value="">Cargando servidores…</option></select></label>
-    <p id="server-hint" class="muted">Selecciona un servidor donde Bixie ya esté instalada.</p>
-    <div class="actions">
-      <a id="add-bixie" class="studio-button primary" href="#" target="_blank" rel="noopener noreferrer" hidden>Agregar Bixie</a>
-      <button id="connect-server" class="studio-button primary" type="button" disabled>Abrir servidor</button>
-      <a class="studio-button subtle" href="/auth/discord?next=builder">Actualizar servidores</a>
-    </div>
+    <p id="server-hint" class="muted">Elige un servidor donde Bixie ya esté instalada.</p>
+    <div class="gate-actions"><a id="add-bixie" class="secondary-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Agregar Bixie</a><button id="connect-server" class="primary-link" type="button" disabled>Abrir Studio <span>→</span></button></div>
     <p id="server-status" class="status-line" aria-live="polite"></p>
   </section>
 
-  <section id="studio" hidden>
-    <div class="workspace-head">
-      <div><p class="eyebrow">TU ESPACIO</p><h2>Editor de sitios</h2><p class="muted">Hasta cinco sitios por servidor. Cada uno puede tener hasta treinta páginas.</p></div>
-      <div class="session-user"><span class="online-dot"></span><span id="studio-user">Cuenta conectada</span></div>
-    </div>
-    <div class="active-server-row"><span>Guardando en</span><strong id="active-server-name">Servidor</strong><button id="change-server" class="text-button" type="button">Cambiar</button></div>
-
-    <section class="bixie-assistant-dock" aria-labelledby="assistant-heading">
-      <div class="assistant-heading-row"><div><p class="eyebrow">ASISTENTE LOCAL · EXTENSIONES</p><h3 id="assistant-heading">Bixie te ayuda a mejorar tu web</h3><p class="muted">Describe tu idea. Bixie revisa el contenido del editor y recomienda extensiones preparadas por el equipo.</p></div><button id="assistant-open" class="studio-button subtle" type="button">Responder preguntas</button></div>
-      <div class="assistant-command-row"><label class="field" for="assistant-command">Pide una mejora o indica dónde colocarla<textarea id="assistant-command" rows="2" maxlength="700" placeholder="Ejemplo: añade una sección de preguntas frecuentes al final, o pon una animación en este título…"></textarea></label><button id="assistant-apply" class="studio-button primary" type="button">Aplicar indicación</button></div>
-      <p class="assistant-target" id="assistant-target">Destino: haz clic en un título, sección o bloque del lienzo para elegir dónde colocar la extensión.</p>
-      <h4 class="assistant-subheading">Extensiones en esta página</h4><div id="assistant-installed" class="assistant-catalog-list" aria-live="polite"></div>
-      <div id="assistant-recommendations" class="assistant-recommendations" aria-live="polite"><p class="muted">Cuando respondas las preguntas iniciales, aparecerán aquí las extensiones recomendadas.</p></div>
-      <details class="assistant-catalog"><summary>Explorar todas las extensiones</summary><div id="assistant-catalog-list" class="assistant-catalog-list"></div></details>
-    </section>
-    <section class="site-toolbar">
-      <label class="field">Sitio<select id="project-list"><option value="">Sitio nuevo</option></select></label>
-      <button id="project-new" class="studio-button subtle" type="button">Nuevo sitio</button>
-      <button id="project-save" class="studio-button primary" type="button">Guardar</button>
-      <button id="project-delete" class="studio-button subtle" type="button" disabled>Eliminar</button>
-    </section>
-
-    <section class="site-settings">
-      <div class="section-title"><div><p class="eyebrow">IDENTIDAD</p><h3>Tu sitio web</h3></div></div>
-      <div class="settings-grid">
-        <label class="field">Nombre del sitio<input id="project-title" maxlength="70" value="Mi sitio"></label>
-        <label class="field">URL principal<input id="project-slug" maxlength="48" value="mi-sitio" spellcheck="false"></label>
-        <label class="field wide">Descripción<input id="project-description" maxlength="180" placeholder="Una breve descripción para buscadores."></label>
-        <label class="field wide">Icono (URL HTTPS)<input id="project-favicon" type="url" placeholder="https://ejemplo.com/icono.png"></label>
+  <main id="studio" class="studio-workspace" hidden>
+    <aside class="toolbox">
+      <div class="panel-label"><span>01</span> OBJETOS</div>
+      <p class="toolbox-hint">Cada pieza es independiente. Añade una y colócala en el lienzo.</p>
+      <div class="tool-group">
+        <span class="tool-group-title">Básicos</span>
+        <button class="tool-item" type="button" data-add="heading"><span class="tool-icon violet">T</span><span><strong>Título</strong><small>Texto principal</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="text"><span class="tool-icon blue">¶</span><span><strong>Texto</strong><small>Párrafo independiente</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="button"><span class="tool-icon pink">↗</span><span><strong>Botón</strong><small>Acción o enlace</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="image"><span class="tool-icon orange">▧</span><span><strong>Imagen</strong><small>Imagen o ilustración</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="divider"><span class="tool-icon gray">―</span><span><strong>Separador</strong><small>Línea visual</small></span><span class="tool-plus">＋</span></button>
       </div>
-      <div class="publish-row">
-        <button id="project-publish" class="studio-button primary" type="button" disabled>Publicar</button>
-        <button id="project-unpublish" class="studio-button subtle" type="button" disabled>Retirar publicación</button>
-        <span id="publish-status" class="muted"></span>
+      <div class="tool-group">
+        <span class="tool-group-title">Componentes</span>
+        <button class="tool-item" type="button" data-add="notice"><span class="tool-icon yellow">!</span><span><strong>Aviso</strong><small>Mensaje destacado</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="quote"><span class="tool-icon green">“</span><span><strong>Cita</strong><small>Texto resaltado</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="faq"><span class="tool-icon cyan">?</span><span><strong>Preguntas</strong><small>Lista desplegable</small></span><span class="tool-plus">＋</span></button>
+        <button class="tool-item" type="button" data-add="hero"><span class="tool-icon violet">✦</span><span><strong>Portada</strong><small>Sección completa</small></span><span class="tool-plus">＋</span></button>
       </div>
-      <div id="published-share" class="published-share" hidden><span><strong>Publicado</strong><small id="published-url"></small></span><button id="copy-published-url" class="text-button" type="button">Copiar enlace</button></div>
-    </section>
-
-    <section class="site-settings">
-      <div class="section-title"><div><p class="eyebrow">ESTRUCTURA</p><h3>Páginas y categorías</h3></div><span id="page-count" class="muted">1 / 30</span></div>
-      <div class="page-manager">
-        <label class="field">Página activa<select id="page-list"></select></label>
-        <button id="page-add" class="studio-button subtle" type="button">Añadir página +</button>
-        <button id="page-duplicate" class="studio-button subtle" type="button">Duplicar</button>
-        <button id="page-delete" class="studio-button subtle" type="button" disabled>Eliminar página</button>
-        <button id="bot-demo-add" class="studio-button subtle" type="button">Crear demo del bot</button>
-      </div>
-      <div class="page-details">
-        <label class="field">Nombre de esta página<input id="active-page-title" maxlength="70"></label>
-        <label class="field" id="active-page-slug-wrap">URL de esta página<input id="active-page-slug" maxlength="48" spellcheck="false"></label>
-        <label class="field">Categoría<select id="active-page-category"></select></label>
-        <button id="category-add" class="text-button" type="button">+ Crear categoría</button>
-      </div>
-      <p class="helper">Todas las páginas comparten la misma navegación. Los enlaces de categorías llevan directamente a cada URL, y el botón de inicio siempre vuelve a la portada.</p>
-    </section>
-
-    <section class="site-settings">
-      <div class="section-title"><div><p class="eyebrow">APARIENCIA</p><h3>Diseño y fondo del sitio</h3></div></div>
-      <div class="theme-grid">
-        <label class="field">Tipo de fondo<select id="theme-background-type"><option value="gradient">Degradado</option><option value="solid">Color uniforme</option><option value="image">Imagen de fondo</option></select></label>
-        <label class="field">Color principal<input id="theme-background-color" type="color" value="#11132e"></label>
-        <label class="field">Segundo color<input id="theme-background-secondary" type="color" value="#2b1947"></label>
-        <label class="field wide">Imagen de fondo (URL HTTPS)<input id="theme-background-image" type="url" placeholder="https://ejemplo.com/fondo.webp"></label>
-        <label class="field">Opacidad de la capa<input id="theme-overlay" type="range" min="0" max="90" step="5" value="35"><small id="theme-overlay-value">35%</small></label>
-        <label class="field">Color del texto<input id="theme-text-color" type="color" value="#f5f4ff"></label>
-        <label class="field">Texto secundario<input id="theme-muted-color" type="color" value="#c0c3e4"></label>
-        <label class="field">Color de acento<input id="theme-accent-color" type="color" value="#a99af3"></label>
-        <label class="field">Paneles<input id="theme-surface-color" type="color" value="#20264b"></label>
-        <label class="field">Tipografía<select id="theme-font"><option value="Inter, ui-sans-serif, system-ui, sans-serif">Inter / sistema</option><option value="system-ui, sans-serif">Sistema</option><option value="Georgia, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="ui-monospace, SFMono-Regular, Consolas, monospace">Monoespaciada</option></select></label>
-        <label class="field">Ancho del contenido<select id="theme-width"><option value="narrow">Estrecho</option><option value="standard" selected>Estándar</option><option value="wide">Amplio</option></select></label>
-        <label class="field">Redondeado de paneles<input id="theme-radius" type="range" min="0" max="32" value="16"><small id="theme-radius-value">16 px</small></label>
-      </div>
-    </section>
-
-    <section class="site-settings">
-      <div class="section-title"><div><p class="eyebrow">PLANTILLAS Y ARCHIVOS</p><h3>Empieza con una base</h3></div></div>
-      <div class="template-row">
-        <label class="field">Plantilla<select id="starter-template">
-          <option value="portfolio">Portafolio</option><option value="landing">Presentación</option>
-          <option value="business">Negocio / servicios</option><option value="blog">Blog / noticias</option>
-          <option value="documentation">Documentación</option><option value="community">Comunidad</option>
-          <option value="botDemo">Sitio con demo del bot</option>
-        </select></label>
-        <button id="apply-template" class="studio-button subtle" type="button">Aplicar plantilla</button>
-        <button id="import-html" class="studio-button subtle" type="button">Importar HTML</button>
+      <div class="tool-divider"></div>
+      <div class="panel-label"><span>02</span> PÁGINAS</div>
+      <label class="mini-field">Página activa<select id="page-list"><option value="home">Inicio</option></select></label>
+      <button id="page-add" class="wide-button" type="button">＋ Nueva página</button>
+      <div id="object-list" class="object-list"></div>
+      <div class="extensions-panel"><div class="extensions-heading">EXTENSIONES ACTIVAS</div><div id="installed-extensions" class="installed-extensions"><p class="extension-empty">No hay extensiones en esta página.</p></div></div>
+      <details class="advanced-box">
+        <summary>Avanzado</summary>
+        <label class="mini-field">Nombre del sitio<input id="project-title" maxlength="70" value="Mi primer sitio"></label>
+        <label class="mini-field">Dirección<input id="project-slug" maxlength="48" value="mi-primer-sitio"></label>
+        <label class="mini-field">Descripción<input id="project-description" maxlength="180" placeholder="Describe tu web"></label>
+        <button id="import-html" class="wide-button" type="button">Importar HTML</button>
         <input id="html-file" type="file" accept=".html,.htm,text/html" hidden>
-        <button id="download-html" class="studio-button subtle" type="button">Exportar HTML</button>
+      </details>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-toolbar">
+        <div><div class="panel-label"><span>03</span> LIENZO</div><p id="stage-title">Inicio · arrastra los objetos para colocarlos</p></div>
+        <div class="device-switch"><button type="button" class="active" data-device="desktop">Escritorio</button><button type="button" data-device="tablet">Tablet</button><button type="button" data-device="mobile">Móvil</button></div>
       </div>
-      <p id="import-status" class="helper" aria-live="polite">La importación extrae HTML, CSS y JavaScript integrado. Los enlaces externos de scripts y hojas de estilo se omiten.</p>
+      <div id="preview-frame-wrap" data-device="desktop">
+        <iframe id="page-preview" title="Vista previa y lienzo de Bixie Studio" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
+      </div>
+      <div class="stage-footer"><span id="editor-status" aria-live="polite">Selecciona un objeto para editarlo.</span><span class="stage-tip">Arrastra para mover · esquina para cambiar tamaño</span></div>
     </section>
 
-    <div class="editor-mode-row">
-      <div><p class="eyebrow">CONTENIDO</p><h3>Edita la página seleccionada</h3><p class="muted">Puedes usar bloques visuales o importar y escribir código HTML, CSS y JavaScript.</p></div>
-      <div class="mode-switch"><button class="mode-option active" data-mode="blocks" type="button">Visual</button><button class="mode-option" data-mode="html" type="button">Código</button></div>
-    </div>
-
-    <div class="canvas-toolbar">
-      <div class="canvas-mode-copy">
-        <p class="eyebrow">LIENZO DE EDICIÓN</p>
-        <strong>Selecciona un elemento en la página para modificarlo</strong>
-        <span>Arrastra elementos en la lista para cambiar su orden.</span>
-      </div>
-      <div class="canvas-quick-actions">
-        <button id="preview-update" class="studio-button subtle" type="button">Actualizar lienzo</button>
-        <button id="canvas-home" class="studio-button subtle" type="button">← Ver inicio</button>
-      </div>
-    </div>
-    <div class="editor-layout canvas-layout">
-      <aside class="editor-panel canvas-elements-panel">
-        <div class="canvas-panel-heading">
-          <span class="eyebrow">01 · ELEMENTOS</span>
-          <h3>Contenido</h3>
-          <p class="muted">Añade secciones y ordénalas como quieras.</p>
+    <aside class="inspector">
+      <div class="panel-label"><span>04</span> PROPIEDADES</div>
+      <div id="inspector-empty" class="inspector-empty"><span>✦</span><strong>Selecciona una pieza</strong><p>Elige un objeto en el lienzo o en la lista para cambiar su contenido, posición y tamaño.</p></div>
+      <div id="inspector-fields" hidden>
+        <div class="selected-heading"><span id="selected-type">OBJETO</span><strong id="selected-name">Título</strong></div>
+        <div id="content-properties" class="property-stack"></div>
+        <div class="property-separator"></div>
+        <div class="property-section-title">Posición y tamaño</div>
+        <div class="geometry-grid">
+          <label class="mini-field">X · %<input id="object-x" type="number" min="0" max="100" step="1"></label>
+          <label class="mini-field">Y · px<input id="object-y" type="number" min="0" max="30000" step="1"></label>
+          <label class="mini-field">Ancho · %<input id="object-width" type="number" min="5" max="100" step="1"></label>
+          <label class="mini-field">Alto · px<input id="object-height" type="number" min="30" max="2400" step="1"></label>
         </div>
-        <div id="blocks-editor" class="mode-panel">
-          <div class="block-add-row">
-            <label class="field">Añadir elemento<select id="block-type">
-              <optgroup label="Estructura"><option value="hero">Portada</option><option value="heading">Título</option><option value="text">Texto</option><option value="columns">Columnas</option><option value="divider">Separador</option><option value="spacer">Espaciado</option><option value="footer">Pie de página</option></optgroup>
-              <optgroup label="Contenido"><option value="image">Imagen</option><option value="gallery">Galería</option><option value="video">Vídeo</option><option value="cards">Tarjetas</option><option value="quote">Cita</option><option value="list">Lista</option><option value="faq">Preguntas frecuentes</option><option value="accordion">Acordeón</option><option value="notice">Aviso</option><option value="stat">Dato destacado</option></optgroup>
-              <optgroup label="Navegación y acción"><option value="button">Botón / enlace</option><option value="pageLink">Enlace a otra página</option><option value="cta">Llamada a la acción</option></optgroup>
-            </select></label>
-            <button id="block-add" class="studio-button primary" type="button">+ Añadir</button>
+        <div class="inspector-actions"><button id="object-duplicate" type="button">Duplicar</button><button id="object-delete" class="danger" type="button">Eliminar</button></div>
+      </div>
+
+      <div class="assistant" aria-label="Chat de Bixie">
+        <div class="assistant-head"><div class="assistant-avatar"><img src="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png" alt="Bixie"></div><div><strong>Bixie</strong><small><span class="online-dot"></span> Asistente del Studio</small></div><span class="assistant-spark">✦</span></div>
+        <div id="assistant-messages" class="assistant-messages" aria-live="polite">
+          <div class="chat-message bix"><p>¡Hellows! Soy Bixie. Te acompaño mientras construyes tu sitio, paso a paso. ✨</p></div>
+        </div>
+        <div class="assistant-composer"><input id="assistant-input" type="text" maxlength="700" placeholder="Escribe a Bixie…"><button id="assistant-send" type="button" aria-label="Enviar">↑</button></div>
+        <p class="assistant-note">Asistente local · sin servicios de IA externos</p>
+      </div>
+    </aside>
+
+    <section class="environment-panel">
+      <details>
+        <summary><span class="env-summary-icon">⌘</span><span><strong>Entorno y base de datos</strong><small>Configuración independiente de este sitio</small></span><span class="env-summary-arrow">⌄</span></summary>
+        <div class="environment-content">
+          <div class="environment-column">
+            <h3>Variables públicas</h3>
+            <p>Disponibles en el sitio como <code>window.BIXIE_ENV</code>. No guardes contraseñas aquí.</p>
+            <textarea id="env-public" rows="4" spellcheck="false" placeholder="SITE_NAME=Mi sitio&#10;THEME=violet"></textarea>
           </div>
-          <div id="block-list" class="block-list"></div>
+          <div class="environment-column">
+            <h3>Variables privadas</h3>
+            <p>Se guardan cifradas junto al proyecto y nunca se insertan en el HTML público.</p>
+            <textarea id="env-private" rows="4" spellcheck="false" placeholder="API_SECRET=..."></textarea>
+          </div>
+          <div class="environment-column database-column">
+            <div class="database-heading"><div><h3>Base de datos del sitio</h3><p>Almacenamiento JSON cifrado en el espacio privado de Bixie. En tu JavaScript puedes leer solo colecciones públicas con <code>await BIXIE_DB.collection("posts")</code>.</p></div><label class="toggle"><input id="database-enabled" type="checkbox"><span></span></label></div>
+            <p class="database-recommendation">Recomendación: usa la base integrada para sitios pequeños. Para proyectos con muchas consultas o relaciones complejas, planifica una base PostgreSQL externa. Nunca pongas claves privadas en el navegador.</p>
+            <div id="database-collections" class="database-collections"></div>
+            <button id="database-add-collection" class="wide-button" type="button">＋ Crear colección</button>
+          </div>
+          <div class="environment-column theme-column">
+            <h3>Apariencia global</h3>
+            <div class="theme-controls">
+              <label class="mini-field">Fondo<input id="theme-background-color" type="color" value="#11132e"></label>
+              <label class="mini-field">Acento<input id="theme-accent-color" type="color" value="#a99af3"></label>
+              <label class="mini-field">Texto<input id="theme-text-color" type="color" value="#f5f4ff"></label>
+            </div>
+          </div>
+          <div class="environment-actions"><button id="project-settings-save" class="top-button" type="button">Guardar configuración</button><button id="project-unpublish" class="quiet-button" type="button" disabled>Retirar publicación</button><span id="publish-status"></span><small id="published-url"></small></div>
         </div>
-        <div id="code-editor" class="mode-panel" hidden>
-          <label class="code-field">HTML<textarea id="code-html" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
-          <label class="code-field">CSS<textarea id="code-css" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
-          <label class="code-field">JavaScript<textarea id="code-js" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
-        </div>
-      </aside>
-
-      <section class="preview-panel canvas-stage">
-        <div class="preview-head">
-          <div><p class="eyebrow">02 · LIENZO</p><h3>Tu página</h3><p class="muted">Haz clic sobre cualquier bloque para seleccionarlo.</p></div>
-          <div class="device-switch"><button class="active" data-device="desktop" type="button">PC</button><button data-device="tablet" type="button">Tablet</button><button data-device="mobile" type="button">Móvil</button></div>
-        </div>
-        <div id="preview-frame-wrap" data-device="desktop"><iframe id="page-preview" title="Lienzo visual de tu sitio" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>
-        <div class="canvas-status"><span id="editor-status" class="status-line" aria-live="polite">Selecciona un bloque para editar sus propiedades.</span></div>
-      </section>
-
-      <aside class="properties-panel">
-        <div class="canvas-panel-heading">
-          <span class="eyebrow">03 · PROPIEDADES</span>
-          <h3>Editar selección</h3>
-          <p class="muted">Los cambios se reflejan en el lienzo.</p>
-        </div>
-        <div id="block-properties" class="block-properties"><p class="muted">Selecciona un elemento en el lienzo o en la lista.</p></div>
-        <div id="code-hint" class="code-hint" hidden><strong>Edición por código</strong><p class="muted">Los archivos importados pueden editarse en las pestañas HTML, CSS y JavaScript del panel Elementos.</p></div>
-      </aside>
-    </div>
-    <footer class="studio-footnote">Bixie Studio · Los proyectos se guardan cifrados en Discord. Puedes publicar el sitio cuando esté listo.</footer>
-  </section>
-</main>
-<dialog id="bixie-assistant-dialog" class="bixie-assistant-dialog" aria-labelledby="assistant-dialog-title">
-  <form method="dialog" class="assistant-dialog-card">
-    <p class="eyebrow">BIENVENIDO/A A BIXIE STUDIO</p>
-    <h2 id="assistant-dialog-title">Cuéntame qué quieres construir.</h2>
-    <p class="muted">No soy una IA externa: relaciono tus respuestas con un catálogo de extensiones creadas manualmente y reviso el proyecto que tienes abierto.</p>
-    <label class="field">¿Qué tipo de sitio estás creando y para quién?<textarea id="assistant-purpose" rows="3" maxlength="500" placeholder="Ejemplo: una web para mi comunidad, donde presentar el servidor y sus novedades…"></textarea></label>
-    <label class="field">¿Qué te gustaría que pudiera hacer o qué quieres mejorar?<textarea id="assistant-goal" rows="3" maxlength="700" placeholder="Ejemplo: animaciones suaves, preguntas frecuentes, stickers y mejores medidas de seguridad…"></textarea></label>
-    <div class="assistant-dialog-actions"><button id="assistant-skip" class="studio-button subtle" type="button">Ahora no</button><button id="assistant-analyze" class="studio-button primary" type="button">Analizar mi proyecto</button></div>
-  </form>
-</dialog>
-<script src="/seasonal.js?v=0.53.0" defer></script>
-<script src="/global-nav.js?v=0.53.0" defer></script>
-<script src="/builder-extensions.js?v=0.53.0" defer></script>
-<script src="/builder.js?v=0.53.0" defer></script>
+      </details>
+    </section>
+  </main>
+  <script defer src="/builder-extensions.js?v=0.54.0"></script>
+  <script defer src="/builder-studio.js?v=0.54.0"></script>
 </body>
 </html>

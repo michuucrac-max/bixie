@@ -145,48 +145,34 @@ test("Babel numbering migration is idempotent after its version marker is stored
 
 
 
-test("Babel masonry uses twelve modular units and alternating real running-bond courses", () => {
-  const base = getBabelMasonryPattern(0, 12);
-  const alternate = getBabelMasonryPattern(1, 12);
-  assert.deepEqual(base, [2, 3, 2, 3, 2]);
-  assert.deepEqual(alternate, [1, 2, 3, 2, 3, 1]);
-  assert.equal(base.reduce((sum, span) => sum + span, 0), 12);
-  assert.equal(alternate.reduce((sum, span) => sum + span, 0), 12);
+test("Babel masonry builds a narrow staggered tower with four modular units", () => {
+  const base = getBabelMasonryPattern(0);
+  const alternate = getBabelMasonryPattern(1);
+  assert.deepEqual(base, [2, 2]);
+  assert.deepEqual(alternate, [1, 2, 1]);
+  assert.equal(base.reduce((sum, span) => sum + span, 0), 4);
+  assert.equal(alternate.reduce((sum, span) => sum + span, 0), 4);
   const joints = pattern => pattern.slice(0, -1).reduce((out, span) => {
     out.push((out.at(-1) || 0) + span);
     return out;
   }, []);
   assert.deepEqual(joints(base).filter(value => joints(alternate).includes(value)), [],
     "Vertical joints must not align in adjacent courses.");
+  assert.equal(getBabelMasonryUnitCount(1440), 4);
+  assert.equal(getBabelMasonryUnitCount(390), 4);
 });
 
-test("Babel masonry builds five full bricks then four stretchers and two small closures", () => {
-  const blocks = Array.from({ length: 11 }, (_, index) => ({ number: index + 1 }));
-  const courses = buildBabelMasonryCourses(blocks, 12);
-  assert.equal(courses.length, 2);
-  assert.equal(courses[0].bricks.length, 5);
-  assert.equal(courses[1].bricks.length, 6);
-  assert.deepEqual(courses[0].spans, [2, 3, 2, 3, 2]);
-  assert.deepEqual(courses[1].bricks.map(brick => brick.kind),
-    ["closure", "stretcher", "stretcher", "stretcher", "stretcher", "closure"]);
+test("Babel masonry alternates two broad bricks and a centered three-brick course", () => {
+  const blocks = Array.from({ length: 5 }, (_, index) => ({ number: index + 1 }));
+  const courses = buildBabelMasonryCourses(blocks);
+  assert.equal(courses.length, 3);
+  assert.deepEqual(courses[0].spans, [2, 2]);
+  assert.deepEqual(courses[1].spans, [1, 2, 1]);
+  assert.deepEqual(courses[2].spans, [2]);
+  assert.deepEqual(courses[1].bricks.map(brick => brick.kind), ["closure", "stretcher", "closure"]);
   assert.deepEqual(courses.flatMap(course => course.bricks).map(brick => brick.block.number),
     blocks.map(block => block.number));
 });
-
-test("Babel masonry has a compact ten-unit mobile bond and keeps the top course partial", () => {
-  assert.equal(getBabelMasonryUnitCount(760), 10);
-  assert.equal(getBabelMasonryUnitCount(761), 12);
-  assert.deepEqual(getBabelMasonryPattern(0, 10), [2, 2, 2, 2, 2]);
-  assert.deepEqual(getBabelMasonryPattern(1, 10), [1, 2, 2, 2, 2, 1]);
-  const courses = buildBabelMasonryCourses(
-    Array.from({ length: 7 }, (_, index) => ({ number: index + 1 })), 10
-  );
-  assert.equal(courses[0].isComplete, true);
-  assert.equal(courses[1].isComplete, false);
-  assert.deepEqual(courses[1].spans, [1, 2]);
-});
-
-
 test("Babel letter animations dismiss the envelope and fold the letter before closing", () => {
   const script = fs.readFileSync("web/public/babel.js", "utf8");
   const styles = fs.readFileSync("web/public/babel.css", "utf8");

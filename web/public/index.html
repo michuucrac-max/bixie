@@ -218,75 +218,118 @@
 </style>
 
 
-<link rel="stylesheet" href="/seasonal.css?v=0.53.0">
-  <link rel="stylesheet" href="/site-minimal.css?v=0.53.0">
+<link rel="stylesheet" href="/seasonal.css?v=0.54.0">
+  <link rel="stylesheet" href="/site-minimal.css?v=0.54.0">
+  <link rel="stylesheet" href="/homepage-redesign.css?v=0.54.0">
 </head>
 <body>
-<header>
-  <nav class="wrap"><a class="molly-global-brand" href="/">♡ Bixie</a><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><a class="btn secondary" href="/dashboard">Dashboard</a><a class="btn secondary" href="/servers">Servidores</a><a class="btn secondary" href="/help">Documentación</a><a class="btn secondary" href="/privacy">Privacidad</a><a class="btn secondary" href="#novedades" id="molly-open-news">Novedades</a></div></nav>
+<header class="home-header">
+  <nav class="wrap home-nav" aria-label="Navegación principal">
+    <a class="molly-global-brand" href="/" aria-label="Bixie, inicio">♡ Bixie</a>
+    <div class="home-nav-links">
+      <a href="#funciones">Funciones</a>
+      <a href="#estado">Estado</a>
+      <a href="#equipo">Equipo</a>
+      <a href="#novedades" id="molly-open-news">Novedades</a>
+    </div>
+    <div class="home-nav-actions">
+      <a class="home-nav-help" href="/help">Ayuda</a>
+      <a class="btn primary" href="/dashboard">Dashboard <span aria-hidden="true">↗</span></a>
+    </div>
+  </nav>
 </header>
-<main><section class="hero" id="inicio">
-    
-    <div class="wrap hero-grid">
-      <div class="reveal">
-        <div class="eyebrow"><i></i> Tu gatita favorita para tu comunidad</div>
-        <h1>Tu comunidad.<br><span class="gradient-text">Mejor organizada.</span></h1>
-        <p class="lead">Soy Bixie, tu gatita favorita en Discord. Te acompaño con herramientas para cuidar, organizar y hacer crecer tu comunidad: moderación, seguridad, automatizaciones, economía y mucho más.</p>
-        <div class="actions"><a class="btn primary" href="/dashboard">Abrir dashboard <span>↗</span></a><a class="btn secondary" id="molly-invite-button" href="#" hidden>Invitar a Bixie</a><a class="btn secondary" id="molly-user-install-button" href="#" hidden>Añadir a mi cuenta</a><a class="btn secondary" href="/help">Documentación</a><a class="btn secondary" href="/donate">Apoyar a Bixie ♡</a><a class="btn secondary" href="#funciones">Descubrir funciones</a></div>
-        <div class="hero-note">Siempre lista para echarte una patita con las tareas de tu servidor.</div>
-</div>
-      <div class="showcase reveal">
-        
-        <img class="bot-art bixie-main-portrait" src="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png?ex=6b2af439&is=6b29a2b9&hm=1e58ab2e66a4e80faf6a79eedc15a6f593c5ce2271b0cef87de005e71c44cc94&" alt="Bixie, tu gatita favorita" loading="eager" decoding="async">
-        
+
+<main class="home-main">
+  <section class="home-hero" id="inicio">
+    <div class="wrap home-hero-grid">
+      <div class="home-hero-copy">
+        <p class="home-kicker"><span></span> UNA GATITA PARA TU COMUNIDAD</p>
+        <h1>Tu comunidad.<br><span>Más fácil de cuidar.</span></h1>
+        <p class="home-lead">Soy Bixie, una asistente para Discord que reúne herramientas de moderación, seguridad, automatización y organización en un mismo lugar.</p>
+        <div class="home-hero-actions">
+          <a class="home-primary" href="/dashboard">Abrir dashboard <span aria-hidden="true">↗</span></a>
+          <a class="home-secondary" id="molly-invite-button" href="#" hidden>Invitar a Bixie</a>
+          <a class="home-secondary" id="molly-user-install-button" href="#" hidden>Añadir a mi cuenta</a>
+          <a class="home-secondary" href="/donate">Apoyar el proyecto ♡</a>
+        </div>
+        <p class="home-hero-footnote">Herramientas claras para que administrar tu servidor sea más sencillo.</p>
+      </div>
+      <div class="home-portrait-column">
+        <div class="home-portrait-frame">
+          <img class="home-portrait" src="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png?ex=6b2af439&is=6b29a2b9&hm=1e58ab2e66a4e80faf6a79eedc15a6f593c5ce2271b0cef87de005e71c44cc94&" alt="Bixie, gatita morada con campanita" loading="eager" decoding="async">
+        </div>
+        <div class="home-portrait-caption"><strong>Bixie</strong><span>Tu asistente de comunidad</span><i>hellows</i></div>
       </div>
     </div>
   </section>
 
-  <section id="funciones">
+  <section class="home-status-section" id="estado">
     <div class="wrap">
-      <div class="section-head reveal"><div class="kicker">Funciones principales</div><h2>Herramientas para tu comunidad</h2><p>Cada herramienta es una pequeña estrella del mapa: juntas ayudan a mantener tu servidor organizado, activo y lleno de vida.</p></div>
-      <div class="features">
-        <article class="feature reveal"><div class="feature-icon">🛡️</div><h3>Moderación y seguridad</h3><p>Herramientas de administración, moderación y compatibilidad con los eventos de AutoMod de Discord.</p><div class="badges"><span class="badge">Slash Commands</span><span class="badge">AutoMod compatible</span></div></article>
-        <article class="feature reveal"><div class="feature-icon">🎟️</div><h3>Sistema de tickets</h3><p>Organizá consultas y solicitudes mediante un sistema de soporte con interacciones.</p></article>
-        <article class="feature reveal"><div class="feature-icon">💜</div><h3>Economía y trabajos</h3><p>Una experiencia de economía con saldo, trabajos y opciones para participar.</p></article>
-        <article class="feature reveal"><div class="feature-icon">✦</div><h3>Comunidad y niveles</h3><p>Herramientas para mantener tu servidor organizado y acompañar la actividad de sus miembros.</p></article>
-        <article class="feature reveal"><div class="feature-icon">⚙️</div><h3>Dashboard interactivo</h3><p>Un panel de configuración con controles para que el equipo administre las funciones disponibles.</p></article>
-        <article class="feature reveal"><div class="feature-icon">↗</div><h3>Automatizaciones</h3><p>Configura mensajes, roles y utilidades desde un solo panel.</p></article>
+      <div class="home-section-intro">
+        <p class="home-kicker">ESTADO DEL SERVICIO</p>
+        <h2>Todo en un mismo lugar.</h2>
+        <p>Comprueba el estado de Bixie y sus conexiones actuales.</p>
+      </div>
+      <div class="home-status-layout">
+        <div class="home-live-card">
+          <div class="home-live-top"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div>
+          <p id="status-detail">Conectando con el servicio</p>
+          <button class="home-refresh" id="refresh" type="button"><span aria-hidden="true">↻</span> Actualizar estado</button>
+        </div>
+        <div class="home-metrics">
+          <div><small>Latencia</small><strong id="latency-value">—</strong></div>
+          <div><small>Servidores</small><strong id="guild-count-value">—</strong></div>
+          <div><small>Usuarios asistidos*</small><strong id="member-count-value">—</strong></div>
+          <div><small>Tiempo en línea</small><strong id="uptime-value">—</strong></div>
+        </div>
+      </div>
+      <div class="home-status-foot"><img id="bot-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Foto de perfil de Bixie"><span>Estado consultado directamente desde el servicio de Bixie.</span><small>*El total de usuarios es aproximado y puede contar una misma persona en distintos servidores.</small></div>
+    </div>
+  </section>
+
+  <section class="home-features-section" id="funciones">
+    <div class="wrap">
+      <div class="home-section-intro">
+        <p class="home-kicker">HERRAMIENTAS</p>
+        <h2>Una comunidad bien organizada.</h2>
+        <p>Configura lo que necesitas y deja que Bixie se encargue de las tareas repetitivas.</p>
+      </div>
+      <div class="home-feature-grid">
+        <article class="home-feature"><span>01</span><div><h3>Moderación y seguridad</h3><p>Herramientas para administrar el servidor, cuidar sus espacios y acompañar la moderación de Discord.</p></div></article>
+        <article class="home-feature"><span>02</span><div><h3>Tickets y soporte</h3><p>Organiza consultas y solicitudes con paneles de soporte y flujos de atención.</p></div></article>
+        <article class="home-feature"><span>03</span><div><h3>Economía y trabajos</h3><p>Una experiencia comunitaria con saldo, trabajos y actividades para participar.</p></div></article>
+        <article class="home-feature"><span>04</span><div><h3>Roles y automatizaciones</h3><p>Configura roles, mensajes y tareas automáticas desde un mismo panel.</p></div></article>
+        <article class="home-feature"><span>05</span><div><h3>Bixie Studio</h3><p>Construye páginas web con un editor visual de objetos y guarda tus proyectos en tu servidor de Discord.</p><a href="/builder">Abrir Studio ↗</a></div></article>
+        <article class="home-feature"><span>06</span><div><h3>Torre de Babel</h3><p>Una torre global que crece con mensajes de la comunidad, bloque a bloque.</p><a href="/babel">Visitar la torre ↗</a></div></article>
       </div>
     </div>
   </section>
 
-  
-
-  
-
-  <section class="status-section" id="estado">
+  <section class="home-team-section" id="equipo">
     <div class="wrap">
-      <div class="section-head reveal"><div class="kicker">Todo en orden</div><h2>Estado del servicio</h2><p>Consultá el estado del servicio, su alcance y las funciones que mantienen a Bixie en marcha.</p></div>
-      <div class="status-panel reveal">
-        <div class="status-identity"><img id="bot-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Foto de perfil de Bixie"><div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con el servicio</div></div></div>
-        <div class="status-metrics"><span><strong id="latency-value">—</strong><small>Latencia</small></span><span><strong id="guild-count-value">—</strong><small>Servidores</small></span><span><strong id="member-count-value">—</strong><small>Usuarios asistidos*</small></span><span><strong id="uptime-value">—</strong><small>Tiempo en línea</small></span></div>
-        <button class="btn secondary" id="refresh" type="button">↻ Actualizar estado</button>
+      <div class="home-team-heading">
+        <div><p class="home-kicker">EL EQUIPO</p><h2>Personas detrás del proyecto.</h2></div>
+        <p>Quienes ayudan a mantener y mejorar Bixie, día a día.</p>
       </div>
-      <p class="status-footnote">*Suma aproximada de miembros de los servidores donde Bixie está presente; una misma persona puede contarse en más de un servidor.</p>
+      <div class="home-team-grid" id="developers"><div class="home-team-loading">Cargando equipo…</div></div>
     </div>
   </section>
 
-  <section id="equipo">
-    <div class="wrap">
-      <div class="section-head reveal"><div class="kicker">Las personas detrás del proyecto</div><h2>Quienes mantienen vivo el proyecto</h2><p>Cada avance deja una señal. Este espacio reconoce a quienes ayudan a construir y mejorar Bixie.</p></div>
-      <div class="team" id="developers"><div class="dev">Cargando equipo…</div></div>
-      <p class="team-note">☑️ Verificado · 🛠️ Desarrollador · 🛡️ Seguridad · 🌸 Trabajador de Bixie — insignias oficiales del equipo de Bixie.</p>
+  <section class="home-closing">
+    <div class="wrap home-closing-inner">
+      <div><p class="home-kicker">BIXIE · DISCORD</p><h2>Tu servidor, con más espacio para crecer.</h2><p>Empieza con las herramientas que necesitas y configura el resto a tu ritmo.</p></div>
+      <a class="home-primary" href="/dashboard">Entrar al dashboard <span aria-hidden="true">↗</span></a>
     </div>
   </section>
+</main>
 
-  <section class="closing">
-    <div class="wrap"><div class="closing-card reveal"><div class="kicker">Gracias por estar acá</div><h2>Que tu comunidad siga brillando <span class="gradient-text">cada noche.</span></h2><p>Bixie sigue trazando nuevos caminos. Gracias a quienes forman parte de esta comunidad y ayudan a que el proyecto siga creciendo.</p><a class="btn primary" href="#inicio">Volver al inicio ↑</a></div></div>
-  </section>
-
-  </main>
-<footer><div class="wrap foot"><span>♡ <strong>Bixie</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a> · <a href="/terms">Términos</a> · <a href="/privacy">Privacidad y cookies</a> · <a href="/privacy#cookies">Cookies</a> · <a href="#novedades" id="molly-open-news">📌 Novedades</a></span><span>© <span id="year"></span> Bixie. Hecha con dedicación.</span></div></footer>
+<footer class="home-footer">
+  <div class="wrap home-footer-inner">
+    <a class="molly-global-brand" href="/">♡ Bixie</a>
+    <div><a href="/help">Ayuda</a><a href="/donate">Donaciones</a><a href="/terms">Términos</a><a href="/privacy">Privacidad</a><a href="#novedades" id="molly-open-news-footer">Novedades</a></div>
+    <span>© <span id="year"></span> Bixie · Hecha con dedicación.</span>
+  </div>
+</footer>
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -356,10 +399,10 @@
 </script>
 <div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">Aviso de cookies y almacenamiento</h2><p>Bixie utiliza cookies técnicas para mantener tu sesión e iniciar sesión con Discord. También guarda preferencias de apariencia y avisos en el almacenamiento local del navegador. </p><p style="margin-top:12px">Este aviso es informativo: «Entendido» solo lo cierra. Para conocer qué datos se utilizan, consulta los documentos oficiales.</p><p style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap"><a href="/terms">Términos de servicio</a><a href="/privacy#cookies">Política de cookies</a><a href="/privacy">Política de privacidad</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Entendido</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v2";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script>
-<script defer src="/site-effects.js?v=0.53.0"></script>
- <script defer src="/release-popup.js?v=0.53.0"></script>
-<script src="/seasonal.js?v=0.53.0" defer></script>
-<script defer src="/global-nav.js?v=0.53.0"></script>
+<script defer src="/site-effects.js?v=0.54.0"></script>
+ <script defer src="/release-popup.js?v=0.54.0"></script>
+<script src="/seasonal.js?v=0.54.0" defer></script>
+<script defer src="/global-nav.js?v=0.54.0"></script>
 
 </body>
 </html>

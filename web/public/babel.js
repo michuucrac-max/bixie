@@ -219,7 +219,13 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     const marker = document.createElement("span");
     marker.className = "block-index";
     marker.textContent = "#" + formatNumber(block.number);
-    article.append(marker);
+    const author = document.createElement("span");
+    author.className = "block-author";
+    author.textContent = String(block.username || "Comunidad").slice(0, 28);
+    const preview = document.createElement("span");
+    preview.className = "block-message";
+    preview.textContent = String(block.message || "").slice(0, 72);
+    article.append(marker, author, preview);
     return article;
   }
 
@@ -274,10 +280,16 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
       const oldestFirst = state.blocks.slice(0, 80).slice().reverse();
       const unitCount = getBabelMasonryUnitCount(window.innerWidth);
       const courses = buildBabelMasonryCourses(oldestFirst, unitCount);
+      const crown = document.createElement("div");
+      crown.className = "tower-crown";
+      crown.setAttribute("aria-hidden", "true");
+      stack.append(crown);
       for (const course of courses.slice().reverse()) {
         const row = document.createElement("div");
         row.className = "tower-course";
         row.dataset.courseIndex = String(course.index);
+        const progress = courses.length > 1 ? course.index / (courses.length - 1) : 0;
+        row.style.width = (100 - progress * 35).toFixed(1) + "%";
         row.setAttribute("role", "group");
         row.setAttribute("aria-label", "Hilada " + (course.index + 1));
         for (const brick of course.bricks) {
