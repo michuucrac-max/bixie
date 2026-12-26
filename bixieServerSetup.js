@@ -467,9 +467,28 @@ async function cleanupDuplicateManagedCategories(guild, categories, results) {
   }
 }
 
+async function canSafelyRemoveManagedTextChannel(channel, guild, results, label) {
+  const messages = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  if (!messages) {
+    results.warnings.push("No se pudo revisar " + label + " " + channel.name + "; se conservó por seguridad.");
+    return false;
+  }
+  if (messages.size >= 100) {
+    results.warnings.push("Se conservó " + label + " " + channel.name + " porque su historial supera la revisión segura de 100 mensajes.");
+    return false;
+  }
+  const botId = guild.client.user.id;
+  const hasMemberMessages = messages.some(message => message.author?.id !== botId);
+  if (hasMemberMessages) {
+    results.warnings.push("Se conservó " + label + " " + channel.name + " porque contiene mensajes de miembros.");
+    return false;
+  }
+  return true;
+}
+
 async function cleanupLegacyManagedChannels(guild, results) {
   const validKeys = new Set(BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels.map(channel => channel.key)));
-  for (const channel of guild.channels.cache.values()) {
+  for (const channel of [...guild.channels.cache.values()]) {
     if (channel.type !== ChannelType.GuildText) continue;
     const match = String(channel.topic || "").match(/\[BIXIE-SETUP:([a-z0-9_-]+)\]/i);
     if (!match || validKeys.has(match[1])) continue;
@@ -477,20 +496,46 @@ async function cleanupLegacyManagedChannels(guild, results) {
       results.legacyChannelsPreserved++;
       continue;
     }
-    const messages = await channel.messages.fetch({ limit: 1 }).catch(() => null);
-    if (!messages) {
+    const safe = await canSafelyRemoveManagedTextChannel(channel, guild, results, "canal antiguo");
+    if (!safe) {
       results.legacyChannelsPreserved++;
-      results.warnings.push("No se pudo revisar el canal antiguo " + channel.name + "; se conservó por seguridad.");
-    } else if (messages.size > 0) {
+      continue;
+    }
+    try {
+      await channel.delete("Bixie · retirar canal propio, antiguo y con historial exclusivo del bot");
+      results.deletedLegacyChannels++;
+    } catch (error) {
       results.legacyChannelsPreserved++;
-      results.warnings.push("Se conservó el canal antiguo " + channel.name + " porque todavía tiene mensajes.");
-    } else {
-      try {
-        await channel.delete("Bixie · retirar canal propio, antiguo y vacío");
-        results.deletedLegacyChannels++;
-      } catch (error) {
-        results.legacyChannelsPreserved++;
-        results.warnings.push("No se pudo eliminar el canal antiguo " + channel.name + ": " + String(error.message || error).slice(0, 100));
+      results.warnings.push("No se pudo eliminar el canal antiguo " + channel.name + ": " + String(error.message || error).slice(0, 100));
+    }
+  }
+}
+
+async function cleanupDuplicateManagedChannels(guild, channels, results) {
+  for (const category of BIXIE_SERVER_SETUP_PLAN.categories) {
+    for (const definition of category.channels) {
+      if (definition.access === "voice") continue;
+      const canonical = channels[definition.key];
+      if (!canonical) continue;
+      const names = new Set([definition.name, ...(definition.legacyNames || [])]);
+      const marker = "[BIXIE-SETUP:" + definition.key + "]";
+      const duplicates = [...guild.channels.cache.values()].filter(channel =>
+        channel.type === ChannelType.GuildText &&
+        channel.id !== canonical.id &&
+        (names.has(channel.name) || String(channel.topic || "").includes(marker))
+      );
+      for (const duplicate of duplicates) {
+        if (!await canSafelyRemoveManagedTextChannel(duplicate, guild, results, "canal duplicado")) {
+          results.preservedDuplicateChannels++;
+          continue;
+        }
+        try {
+          await duplicate.delete("Bixie · retirar canal de texto duplicado sin mensajes de miembros");
+          results.deletedDuplicateChannels++;
+        } catch (error) {
+          results.preservedDuplicateChannels++;
+          results.warnings.push("No se pudo eliminar el canal duplicado " + duplicate.name + ": " + String(error.message || error).slice(0, 100));
+        }
       }
     }
   }
@@ -686,6 +731,7 @@ export async function setupOfficialBixieServer(guild) {
     createdChannels: 0, reusedChannels: 0, syncedChannels: 0, syncedCategories: 0, assignedDevelopers: 0,
     createdPanels: 0, updatedPanels: 0, deletedPanels: 0, autoModCreated: 0,
     deletedLegacyChannels: 0, legacyChannelsPreserved: 0, securedLegacyDeveloperChannels: 0,
+    deletedDuplicateChannels: 0, preservedDuplicateChannels: 0,
     deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
@@ -730,6 +776,7 @@ export async function setupOfficialBixieServer(guild) {
   await cleanupDuplicateManagedRoles(guild, roles, botMember, results);
 
   await cleanupLegacyManagedChannels(guild, results);
+  await cleanupDuplicateManagedChannels(guild, channels, results);
   await cleanupDuplicateManagedCategories(guild, categories, results);
   await secureLegacyDeveloperChannels(guild, categories, roles, results);
   await syncManagedCategories(guild, categories, roles, results);
@@ -964,7 +1011,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Roles", value: item.createdRoles + " creados · " + item.reusedRoles + " reutilizados", inline: true },
         { name: "Categorías", value: item.createdCategories + " creadas · " + item.reusedCategories + " reutilizadas", inline: true },
         { name: "Canales", value: item.createdChannels + " creados · " + item.reusedChannels + " reutilizados · " + item.syncedChannels + " canales · " + item.syncedCategories + " categorías sincronizadas", inline: true },
-        { name: "Limpieza", value: item.deletedLegacyChannels + " canales antiguos retirados · " + item.deletedDuplicateCategories + " categorías vacías retiradas · " + item.securedLegacyDeveloperChannels + " canales internos restringidos · " + item.legacyChannelsPreserved + " canales y " + item.preservedDuplicateCategories + " categorías conservados", inline: true },
+        { name: "Limpieza", value: item.deletedLegacyChannels + " canales antiguos · " + item.deletedDuplicateChannels + " duplicados · " + item.deletedDuplicateCategories + " categorías vacías retiradas · " + item.securedLegacyDeveloperChannels + " internos restringidos. Conservados: " + item.legacyChannelsPreserved + " antiguos, " + item.preservedDuplicateChannels + " duplicados y " + item.preservedDuplicateCategories + " categorías.", inline: true },
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
