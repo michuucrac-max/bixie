@@ -689,7 +689,7 @@ export async function setupOfficialBixieServer(guild) {
     deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
-    descriptionUpdated: 0,
+    descriptionUpdated: 0, welcomeScreenUpdated: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
     countersCreated: 0, countersUpdated: 0, voiceConnected: 0, warnings: []
   };
@@ -733,6 +733,25 @@ export async function setupOfficialBixieServer(guild) {
   await cleanupDuplicateManagedCategories(guild, categories, results);
   await secureLegacyDeveloperChannels(guild, categories, roles, results);
   await syncManagedCategories(guild, categories, roles, results);
+
+  try {
+    if (typeof guild.editWelcomeScreen === "function") {
+      await guild.editWelcomeScreen({
+        enabled: true,
+        description: "¡Hellows! Lee las reglas, verifica tu cuenta y descubre la comunidad de Bixie.",
+        welcomeChannels: [
+          { channel: channels.welcome.id, description: "Conoce la comunidad y sus primeros pasos." },
+          { channel: channels.rules.id, description: "Consulta las normas de convivencia." },
+          { channel: channels.guide.id, description: "Sigue la guía para empezar." },
+          { channel: channels.verification.id, description: "Completa el CAPTCHA de entrada." },
+          { channel: channels.announcements.id, description: "Novedades y avisos oficiales." }
+        ]
+      });
+      results.welcomeScreenUpdated++;
+    }
+  } catch (error) {
+    results.warnings.push("Pantalla de bienvenida de Discord: " + String(error.message || error).slice(0, 160) + ". Comprueba que Comunidad esté activada.");
+  }
 
   try {
     await updateWebGuildEventSettings(guild.id, {
@@ -931,7 +950,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
-        { name: "Descripción", value: item.descriptionUpdated ? "Descripción del servidor actualizada" : "Descripción sin cambios", inline: true },
+        { name: "Descripción y entrada", value: (item.descriptionUpdated ? "Descripción actualizada" : "Descripción sin cambios") + " · " + (item.welcomeScreenUpdated ? "pantalla de bienvenida lista" : "pantalla nativa no modificada"), inline: true },
         { name: "Roles duplicados", value: item.migratedDuplicateRoleMembers + " miembros migrados · " + item.deletedDuplicateRoles + " roles retirados · " + item.preservedDuplicateRoles + " conservados", inline: true },
         { name: "Funciones", value: item.voiceConnected + " voz temporal · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
       );
