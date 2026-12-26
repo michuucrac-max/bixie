@@ -19,6 +19,7 @@ const DEFAULT_CONFIG = Object.freeze({
   panelChannelId: "",
   panelMessageId: "",
   categoryId: "",
+  verifiedRoleId: "",
   rooms: []
 });
 
@@ -108,6 +109,7 @@ function normalizeConfig(value = {}) {
     panelChannelId: normalizeSnowflake(value.panelChannelId),
     panelMessageId: normalizeSnowflake(value.panelMessageId),
     categoryId: normalizeSnowflake(value.categoryId),
+    verifiedRoleId: normalizeSnowflake(value.verifiedRoleId),
     rooms: Array.isArray(value.rooms)
       ? value.rooms.map(normalizeRoomRecord).filter(Boolean).slice(-500)
       : []
@@ -387,7 +389,15 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
 
 export function temporaryRoomPermissions(guildId, botId, options = {}) {
   const permissions = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
+  const verifiedRoleId = normalizeSnowflake(options.verifiedRoleId);
   if (options.visibility !== "private") {
+    if (verifiedRoleId) {
+      return [
+        { id: guildId, deny: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] },
+        { id: verifiedRoleId, allow: permissions },
+        { id: botId, allow: permissions }
+      ];
+    }
     return [
       { id: guildId, allow: permissions },
       { id: botId, allow: permissions }
@@ -510,7 +520,8 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
       permissionOverwrites: temporaryRoomPermissions(guild.id, bot.id, {
         visibility: roomOptions.visibility,
         ownerId: member.id,
-        allowedUserIds: roomOptions.allowedUserIds
+        allowedUserIds: roomOptions.allowedUserIds,
+        verifiedRoleId: config.verifiedRoleId
       }),
       reason: "Bixie: sala temporal solicitada por " + member.user.tag
     });
@@ -626,6 +637,48 @@ export async function initializeTemporaryVoiceStorage(client = null) {
     await refreshExistingVoicePanels(client);
   }
   return true;
+}
+
+export async function configureOfficialTemporaryVoice(guild, panelChannel, category, verifiedRole) {
+  if (!guild?.id || !isTemporaryVoicePanelChannel(panelChannel)) {
+    throw new Error("No se encontró el canal de voz para publicar el panel de salas temporales.");
+  }
+  if (!category || category.type !== ChannelType.GuildCategory) {
+    throw new Error("No se encontró la categoría de salas temporales.");
+  }
+  if (!verifiedRole?.id || verifiedRole.guild?.id !== guild.id) {
+    throw new Error("No se encontró el rol Verificado del servidor.");
+  }
+  await ensureStorage();
+  const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
+  if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels) ||
+      !bot.permissions.has(PermissionFlagsBits.MoveMembers)) {
+    throw new Error("Bixie necesita Gestionar canales y Mover miembros para habilitar la voz temporal.");
+  }
+  const permissions = panelChannel.permissionsFor(bot);
+  if (!permissions?.has(PermissionFlagsBits.ViewChannel) ||
+      !permissions?.has(PermissionFlagsBits.SendMessages) ||
+      !permissions?.has(PermissionFlagsBits.EmbedLinks)) {
+    throw new Error("Bixie no puede publicar en el chat integrado del canal de voz seleccionado.");
+  }
+  const config = guildConfig(guild.id);
+  config.categoryId = category.id;
+  config.verifiedRoleId = verifiedRole.id;
+  await retirePreviousPanel(guild, config);
+  const message = await panelChannel.send({
+    embeds: [publicPanelEmbed(guild, config)],
+    components: publicPanelComponents(),
+    allowedMentions: { parse: [] }
+  });
+  config.panelChannelId = panelChannel.id;
+  config.panelMessageId = message.id;
+  try {
+    await saveStorage();
+  } catch (error) {
+    await message.edit({ components: [] }).catch(() => {});
+    throw new Error("El panel se publicó, pero no se pudo guardar su configuración: " + String(error.message || error).slice(0, 120));
+  }
+  return { channelId: panelChannel.id, categoryId: category.id, messageId: message.id };
 }
 
 export async function openTemporaryVoiceDashboard(interaction) {
