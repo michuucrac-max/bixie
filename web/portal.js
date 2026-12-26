@@ -1905,7 +1905,7 @@ export function mountWebPortal(app, client) {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
     if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permieres de administración." });
     const body = req.body || {}, patch = {};
-    for (const key of ["panelChannelId", "logsChannelId"]) {
+    for (const key of ["panelChannelId", "logsChannelId", "reportChannelId"]) {
       if (body[key] === undefined) continue;
       const id = String(body[key] || "");
       if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." }); }
