@@ -10,7 +10,7 @@ export function findAvailableBlockLayout(blocks = [], options = {}) {
   const preferredX = clamp(options.x ?? 8, 0, 100 - width);
   const selectedIndex = Number.isInteger(options.selectedIndex) ? options.selectedIndex : -1;
   const selected = selectedIndex >= 0 ? blocks[selectedIndex]?.layout : null;
-  const gapX = 2.2;
+  const gapX = 1.5;
   const gapY = 14;
   const occupied = (Array.isArray(blocks) ? blocks : []).map(block => {
     const layout = block?.layout;
