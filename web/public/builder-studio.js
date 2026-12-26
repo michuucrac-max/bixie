@@ -224,12 +224,10 @@ function importedHtmlText(element,max=1400) {
   return String(clone.textContent||"").replace(/\s+/g," ").trim().slice(0,max);
 }
 function importedHtmlUrl(raw,baseUrl="") {
-  try {
-    const value=String(raw||"").trim();
-    if(!value)return "";
-    const url=new URL(value,baseUrl||"https://bixie-import.invalid/");
-    return url.protocol==="https:"&&url.hostname!=="bixie-import.invalid"&&!url.username&&!url.password?url.href:"";
-  } catch { return ""; }
+  const value=String(raw||"").trim();
+  if(!value)return "";
+  const safe=importedReference(value,baseUrl,false);
+  return safe.startsWith("https://")?safe:"";
 }
 function importedReference(raw,baseUrl="",keepRelative=false) {
   const value=String(raw||"").trim();if(!value)return "";
@@ -265,69 +263,114 @@ function importedDirectText(element,max=1400) {
 function htmlToBlocks(source,baseUrlOverride="") {
   const doc=new DOMParser().parseFromString(String(source||""),"text/html");
   const baseUrl=doc.querySelector("base[href]")?.getAttribute("href")||baseUrlOverride||"";
-  const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table,main,section,article,header,footer,div";
-  const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table";
+  const blocks=[],consumed=new WeakSet();
+  const add=block=>{if(block&&blocks.length<80)blocks.push({id:uuid(),...block});};
+  const markConsumed=node=>{
+    if(!node||node.nodeType!==Node.ELEMENT_NODE)return;
+    consumed.add(node);
+    node.querySelectorAll("*").forEach(child=>consumed.add(child));
+  };
+  const cardItem=node=>{
+    const titleNode=node.querySelector(".category-title,h3,h4,strong,code,.role-title");
+    const title=importedHtmlText(titleNode,120)||"Elemento";
+    const clone=node.cloneNode(true);
+    clone.querySelectorAll(".category-title,h3,h4,strong,code,.role-title,.copybar,button").forEach(item=>item.remove());
+    const text=importedHtmlText(clone,800);
+    const urlNode=node.querySelector("a[href]");
+    const url=urlNode?importedHtmlUrl(urlNode.getAttribute("href"),baseUrl):"";
+    const imageNode=node.querySelector("img[src]");
+    const src=imageNode?importedHtmlUrl(imageNode.getAttribute("src"),baseUrl):"";
+    return {title,text,url,src,alt:String(imageNode?.getAttribute("alt")||"").slice(0,180)};
+  };
+  for(const group of [...doc.body.querySelectorAll(".grid,.roles")]){
+    const children=[...group.children].filter(node=>!node.hidden);
+    if(!children.length)continue;
+    const section=group.closest("section");
+    const sectionTitle=importedHtmlText(section?.querySelector(".section-head h2,h2"),100);
+    const items=children.map(cardItem).filter(item=>item.title||item.text||item.src);
+    for(let offset=0;offset<items.length&&blocks.length<80;offset+=16){
+      const part=items.slice(offset,offset+16);
+      add({
+        type:"cards",
+        title:sectionTitle+(items.length>16?" · "+(Math.floor(offset/16)+1):""),
+        items:part
+      });
+    }
+    markConsumed(group);
+  }
+  const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table,pre,main,section,article,header,footer,div";
+  const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table,pre";
   const elements=[...doc.body.querySelectorAll(selector)].filter(element=>{
+    if(consumed.has(element)||element.closest(".grid,.roles"))return false;
     if(element.closest("script,style,template,noscript,[hidden],[aria-hidden='true']"))return false;
     if(element.matches("a")&&element.closest("p,h1,h2,h3,h4,h5,h6,li,blockquote"))return false;
     if(element.matches("li")&&element.closest("ul,ol"))return false;
     return true;
-  }).slice(0,240);
-  const blocks=[];
+  }).slice(0,320);
   for(const element of elements){
+    if(blocks.length>=80)break;
     const tag=element.tagName;
     let block=null;
-    const container=["MAIN","SECTION","ARTICLE","HEADER","FOOTER","DIV"].includes(tag);
-    if(container){
-      const direct=importedDirectText(element);
-      const hasRenderable=Boolean(element.querySelector(renderable));
-      const hasNestedContainer=Boolean(element.querySelector("main,section,article,header,footer,div"));
-      const text=direct||(hasRenderable||hasNestedContainer?"":importedHtmlText(element));
-      if(text)block={id:uuid(),type:"text",text};
+    if(/^H[1-6]$/.test(tag)){
+      const text=importedHtmlText(element,1200);
+      if(text)block={type:"heading",title:text,level:tag.toLowerCase()};
+    }else if(tag==="P"){
+      const text=importedHtmlText(element,4000);
+      if(text)block={type:"text",text};
+    }else if(tag==="A"){
+      const text=importedHtmlText(element,700);
+      const url=importedHtmlUrl(element.getAttribute("href"),baseUrl);
+      if(text)block=url
+        ?{type:"button",label:text.slice(0,90),url}
+        :{type:"text",text};
+    }else if(tag==="BUTTON"){
+      const text=importedHtmlText(element,90);
+      if(text)block={type:"button",label:text,url:""};
+    }else if(tag==="IMG"){
+      const src=importedHtmlUrl(element.getAttribute("src"),baseUrl);
+      if(src)block={type:"image",src,alt:String(element.getAttribute("alt")||"").slice(0,180)};
+    }else if(tag==="HR"){
+      block={type:"divider"};
+    }else if(tag==="BLOCKQUOTE"){
+      const text=importedHtmlText(element,2000);
+      if(text)block={type:"quote",text,author:String(element.getAttribute("cite")||"").slice(0,120)};
+    }else if(tag==="UL"||tag==="OL"){
+      const items=[...element.querySelectorAll(":scope > li")].slice(0,16).map(item=>({text:importedHtmlText(item,700)})).filter(item=>item.text);
+      if(items.length)block={type:"list",title:"",items};
+    }else if(tag==="VIDEO"){
+      const source=element.querySelector("source[src]")?.getAttribute("src")||element.getAttribute("src");
+      const src=importedHtmlUrl(source,baseUrl);
+      if(src)block={type:"video",src,poster:importedHtmlUrl(element.getAttribute("poster"),baseUrl),caption:String(element.getAttribute("aria-label")||"").slice(0,180)};
+    }else if(tag==="TABLE"){
+      const items=[...element.querySelectorAll("tr")].slice(0,16).map(row=>({
+        text:[...row.querySelectorAll("th,td")].map(cell=>importedHtmlText(cell,220)).filter(Boolean).join(" · ")
+      })).filter(item=>item.text);
+      if(items.length)block={type:"list",title:"Tabla importada",items};
+    }else if(tag==="PRE"){
+      const text=String(element.textContent||"").replace(/\r/g,"").trim().slice(0,5000);
+      if(text)block={type:"text",title:"Código o contenido",text};
     }else{
-      const text=importedHtmlText(element);
-      if(/^H[1-6]$/.test(tag)&&text){
-        block={id:uuid(),type:"heading",title:text.slice(0,300),level:tag.toLowerCase()};
-      }else if(tag==="P"&&text){
-        block={id:uuid(),type:"text",text};
-      }else if(tag==="A"&&text){
-        block={id:uuid(),type:"button",label:text.slice(0,90),url:importedHtmlUrl(element.getAttribute("href"),baseUrl)};
-      }else if(tag==="BUTTON"&&text){
-        block={id:uuid(),type:"button",label:text.slice(0,90),url:""};
-      }else if(tag==="IMG"){
-        const src=importedHtmlUrl(element.getAttribute("src"),baseUrl);
-        if(src)block={id:uuid(),type:"image",src,alt:String(element.getAttribute("alt")||"").slice(0,180)};
-      }else if(tag==="HR"){
-        block={id:uuid(),type:"divider"};
-      }else if(tag==="BLOCKQUOTE"&&text){
-        block={id:uuid(),type:"quote",text,author:String(element.getAttribute("cite")||"").slice(0,120)};
-      }else if(tag==="UL"||tag==="OL"){
-        const items=[...element.querySelectorAll(":scope > li")].slice(0,16).map(item=>({text:importedHtmlText(item,700)})).filter(item=>item.text);
-        if(items.length)block={id:uuid(),type:"list",title:"",items};
-      }else if(tag==="VIDEO"){
-        const source=element.querySelector("source[src]")?.getAttribute("src")||element.getAttribute("src");
-        const src=importedHtmlUrl(source,baseUrl);
-        if(src)block={id:uuid(),type:"video",src,poster:importedHtmlUrl(element.getAttribute("poster"),baseUrl),caption:String(element.getAttribute("aria-label")||"").slice(0,180)};
-      }else if(tag==="TABLE"){
-        const items=[...element.querySelectorAll("tr")].slice(0,16).map(row=>({
-          text:[...row.querySelectorAll("th,td")].map(cell=>importedHtmlText(cell,220)).filter(Boolean).join(" · ")
-        })).filter(item=>item.text);
-        if(items.length)block={id:uuid(),type:"list",title:"",items};
+      const container=["MAIN","SECTION","ARTICLE","HEADER","FOOTER","DIV"].includes(tag);
+      if(container){
+        const direct=importedDirectText(element);
+        const hasRenderable=Boolean(element.querySelector(renderable));
+        const hasNestedContainer=Boolean(element.querySelector("main,section,article,header,footer,div"));
+        const text=direct||(hasRenderable||hasNestedContainer?"":importedHtmlText(element));
+        if(text)block={type:"text",text};
       }
     }
-    if(block)blocks.push(block);
-    if(blocks.length>=80)break;
+    add(block);
   }
   if(!blocks.length){
     const bodyText=importedHtmlText(doc.body,5000);
-    if(bodyText)blocks.push({id:uuid(),type:"text",text:bodyText});
+    if(bodyText)add({type:"text",text:bodyText});
   }
-  let y=48;
+  let y=40;
   for(const block of blocks){
     const sizes={
       button:{width:28,height:72},image:{width:56,height:210},video:{width:70,height:220},
       divider:{width:84,height:44},heading:{width:84,height:100},list:{width:70,height:180},
-      quote:{width:65,height:120},text:{width:70,height:130}
+      cards:{width:84,height:300},quote:{width:65,height:120},text:{width:70,height:130}
     };
     const size=sizes[block.type]||{width:84,height:120};
     block.layout={x:8,y,width:size.width,height:size.height};
