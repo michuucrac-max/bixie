@@ -822,6 +822,8 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
       }))
     })
     : { html: String(active.html || ""), css: String(active.css || ""), js: String(active.js || "") };
+  const importedBlockCss = active.mode === "blocks" ? String(active.css || "") : "";
+  const importedBlockJs = active.mode === "blocks" ? String(active.js || "") : "";
   let source = generated.html || "<main><h1>Mi página</h1></main>";
   if (!/<html[\s>]/i.test(source)) source = "<!doctype html><html lang=\"es\"><head></head><body>" + source + "</body></html>";
   const title = plainText(active.title || project?.title, 70) || "Mi página";
@@ -987,7 +989,7 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
       "if(!response.ok)throw new Error('No se pudo consultar esta colección.');const data=await response.json();" +
       "return Array.isArray(data.records)?data.records:[];}});"
     : "window.BIXIE_DB=Object.freeze({collection:async function(){throw new Error('Activa la base de datos de este sitio y publica una colección.');}});";
-  const scripts = [environmentRuntime, databaseRuntime, generated.js, canvasPreviewScript, extensionRuntime.script].filter(Boolean).map(code =>
+  const scripts = [environmentRuntime, databaseRuntime, generated.js, importedBlockJs, canvasPreviewScript, extensionRuntime.script].filter(Boolean).map(code =>
     "<script>" + code.replace(/<\/script/gi, "<\\/script") + "</script>"
   ).join("");
   if (/<\/body>/i.test(source)) source = source.replace(/<\/body>/i, scripts + "</body>");
