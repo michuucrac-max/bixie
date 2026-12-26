@@ -15,6 +15,7 @@ import {
     Partials,
     ChannelType,
     PermissionFlagsBits,
+    MessageFlags,
     EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
@@ -1131,7 +1132,7 @@ client.on(
             if (interaction.isButton() && interaction.customId?.startsWith("molly_prefix_exit:")) {
                 const ownerId = interaction.customId.slice("molly_prefix_exit:".length);
                 if (interaction.user.id !== ownerId) {
-                    await interaction.reply({ content: "Solo quien ejecutó este comando puede cerrar esta respuesta.", ephemeral: true });
+                    await interaction.reply({ content: "Solo quien ejecutó este comando puede cerrar esta respuesta.", flags: MessageFlags.Ephemeral });
                     return;
                 }
                 await interaction.deferUpdate().catch(() => {});
@@ -1151,7 +1152,7 @@ client.on(
                 if (action === "embed") { await openEmbedBuilderFromDashboard(interaction); return; }
                 if (action === "counters") { await openServerToolsDashboardPanel(interaction, "counters"); return; }
                 if (action === "counting") { await openServerToolsDashboardPanel(interaction, "counting"); return; }
-                await interaction.reply({ content: "Selecciona una herramienta válida.", ephemeral: true });
+                await interaction.reply({ content: "Selecciona una herramienta válida.", flags: MessageFlags.Ephemeral });
                 return;
             }
             if (interaction.isButton() && interaction.customId === "molly_dashboard_open_mod") { await openModerationPanel(interaction); return; }
@@ -1160,30 +1161,30 @@ client.on(
             if (interaction.isButton() && interaction.customId === "molly_dashboard_open_counting") { await openServerToolsDashboardPanel(interaction, "counting"); return; }
             if (interaction.isChatInputCommand() && interaction.commandName === "register") {
                 if (!interaction.guild) {
-                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", ephemeral: true });
+                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
                     return;
                 }
                 const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.guild.ownerId === interaction.user.id;
                 if (!canManage) {
-                    await interaction.reply({ content: "Necesitas el permiso **Administrar servidor** para añadirlo a Bixie Servers.", ephemeral: true });
+                    await interaction.reply({ content: "Necesitas el permiso **Administrar servidor** para añadirlo a Bixie Servers.", flags: MessageFlags.Ephemeral });
                     return;
                 }
                 const result = await recordServerRegistration(interaction.guild.id, interaction.user.id);
                 if (result.ok) {
-                    await interaction.reply({ content: result.alreadyRegistered ? "Este servidor ya estaba registrado en **Bixie Servers**. Abre el dashboard web de Bixie para personalizar su ficha." : "🌷 ¡Servidor añadido a **Bixie Servers**! Abre el dashboard web de Bixie para completar su información y personalizar la página.", ephemeral: true });
+                    await interaction.reply({ content: result.alreadyRegistered ? "Este servidor ya estaba registrado en **Bixie Servers**. Abre el dashboard web de Bixie para personalizar su ficha." : "🌷 ¡Servidor añadido a **Bixie Servers**! Abre el dashboard web de Bixie para completar su información y personalizar la página.", flags: MessageFlags.Ephemeral });
                 } else {
                     const message = result.error === "bot_not_in_server" ? "Bixie no está disponible en este servidor." : result.error === "database_unavailable" ? "El directorio no está disponible temporalmente. Intenta más tarde." : "No se pudo registrar el servidor. Intenta de nuevo.";
-                    await interaction.reply({ content: message, ephemeral: true });
+                    await interaction.reply({ content: message, flags: MessageFlags.Ephemeral });
                 }
                 return;
             }
             if (interaction.isChatInputCommand() && ["bump", "recordatorio", "bump-reminder"].includes(interaction.commandName)) {
                 if (!interaction.guild) {
-                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", ephemeral: true });
+                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
                     return;
                 }
                 if (!isSlashCommandEnabled(interaction.guild.id, interaction.commandName)) {
-                    await interaction.reply({ content: "Este comando está desactivado en este servidor.", ephemeral: true });
+                    await interaction.reply({ content: "Este comando está desactivado en este servidor.", flags: MessageFlags.Ephemeral });
                     return;
                 }
                 if (["recordatorio","bump-reminder"].includes(interaction.commandName)) {
@@ -1195,24 +1196,24 @@ client.on(
                             : status.remainingMs > 0
                             ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
                             : "🌷 Ya corresponde el recordatorio de bump. Esperá la confirmación del servicio de bump para actualizarlo.";
-                    await interaction.reply({ content: reply, ephemeral: true });
+                    await interaction.reply({ content: reply, flags: MessageFlags.Ephemeral });
                     return;
                 }
                 const result = await recordServerBump(interaction.guild.id, interaction.user.id, "discord");
                 if (result.ok) {
-                    await interaction.reply({ content: "🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.", ephemeral: false });
+                    await interaction.reply({ content: "🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas." });
                 } else if (result.remainingMs) {
-                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", ephemeral: false });
+                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos." });
                 } else if (result.error === "not_registered") {
-                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump.", ephemeral: false });
+                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump." });
                 } else {
-                    await interaction.reply({ content: "Ups, no pudimos registrar el bump. Intenta de nuevo en un momento.", ephemeral: true });
+                    await interaction.reply({ content: "Ups, no pudimos registrar el bump. Intenta de nuevo en un momento.", flags: MessageFlags.Ephemeral });
                 }
                 return;
             }
         } catch (error) {
             console.error("[BIXIE] Error en comando bump/recordatorio:", error);
-            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Ups, parece que hubo algunos fallos. Intenta de nuevo.", ephemeral: true }).catch(() => {});
+            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Ups, parece que hubo algunos fallos. Intenta de nuevo.", flags: MessageFlags.Ephemeral }).catch(() => {});
             return;
         }
 
@@ -1259,7 +1260,7 @@ client.on(
                 if (interaction.deferred || interaction.replied) {
                     await interaction.editReply(payload).catch(() => {});
                 } else {
-                    await interaction.reply({ ...payload, ephemeral: true }).catch(() => {});
+                    await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral }).catch(() => {});
                 }
             }
             return;
@@ -1269,7 +1270,7 @@ client.on(
             !["dashboard","help","ping","invite"].includes(interaction.commandName) &&
             !GLOBAL_INTERACTION_COMMAND_NAMES.has(interaction.commandName) &&
             !isSlashCommandEnabled(interaction.guildId, interaction.commandName)) {
-            await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede revisar su disponibilidad desde el dashboard web.", ephemeral: true });
+            await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede revisar su disponibilidad desde el dashboard web.", flags: MessageFlags.Ephemeral });
             return;
         }
         if (interaction.isChatInputCommand() && interaction.guild) {
@@ -1280,7 +1281,7 @@ client.on(
         if (interaction.isButton() && customId.startsWith("molly_dashboard_open_event_embed:")) {
             const eventPrefix = customId.split(":")[1];
             if (!["welcome","welcomeDm","goodbye","boost","rankup"].includes(eventPrefix) && !/^rankupLevel_\d{1,5}$/.test(eventPrefix)) {
-                await interaction.reply({ content: "El evento seleccionado no es válido.", ephemeral: true });
+                await interaction.reply({ content: "El evento seleccionado no es válido.", flags: MessageFlags.Ephemeral });
                 return;
             }
             await createDashboardSavedEmbed(interaction, eventPrefix);
@@ -1338,7 +1339,7 @@ client.on(
             const message = handlerErrors.length
                 ? "No se pudo completar /" + interaction.commandName + " por un error interno. El fallo quedó registrado para diagnóstico."
                 : "Este comando todavía no tiene un controlador de ejecución disponible.";
-            await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+            await interaction.reply({ content: message, flags: MessageFlags.Ephemeral }).catch(() => {});
             return;
         }
 
@@ -1375,7 +1376,7 @@ client.on(
                 if (await runInteractionHandler("core-buttons", handleButton)) return;
             }
             if (handlerErrors.length && !interaction.replied && !interaction.deferred) {
-                await interaction.reply({ content: "No se pudo procesar esta interacción. El error quedó registrado para diagnóstico.", ephemeral: true }).catch(() => {});
+                await interaction.reply({ content: "No se pudo procesar esta interacción. El error quedó registrado para diagnóstico.", flags: MessageFlags.Ephemeral }).catch(() => {});
             }
         }
 
