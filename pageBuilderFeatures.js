@@ -1,4 +1,5 @@
 import { randomUUID, createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from "node:crypto";
+import { isBixieDeveloper } from "./bixieDevelopers.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { getStoredJson, setStoredJson } from "./database.js";
@@ -96,8 +97,33 @@ async function getPageBuilderHomeInvite(homeGuild) {
 async function getPageBuilderInviteStatus(userId) {
   const inviterId = String(userId || "");
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_BIXIE_HOME_GUILD_ID);
-  if (!validSnowflake(homeGuildId) || !validSnowflake(inviterId) || !discordClient?.isReady?.()) {
-    return { enabled: false, unlocked: true, invitedCount: 0, requiredInvites: 0, homeGuildId, inviteUrl: "" };
+  if (!validSnowflake(inviterId)) {
+    return {
+      enabled: true, unlocked: false, invitedCount: 0,
+      requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
+      reason: "La cuenta de Discord no es válida. Vuelve a iniciar sesión."
+    };
+  }
+  if (isBixieDeveloper(inviterId)) {
+    return {
+      enabled: true, unlocked: true, developerBypass: true,
+      invitedCount: 0, requiredInvites: PAGE_BUILDER_REQUIRED_INVITES,
+      homeGuildId, inviteUrl: "", reason: "Acceso de desarrollador verificado."
+    };
+  }
+  if (!discordClient?.isReady?.()) {
+    return {
+      enabled: true, unlocked: false, invitedCount: 0,
+      requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
+      reason: "Bixie todavía no puede verificar las invitaciones. Inténtalo de nuevo cuando el bot esté conectado."
+    };
+  }
+  if (!validSnowflake(homeGuildId)) {
+    return {
+      enabled: true, unlocked: false, invitedCount: 0,
+      requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
+      reason: "El servidor oficial no está configurado correctamente. Contacta con el equipo de Bixie."
+    };
   }
   const homeGuild = discordClient.guilds.cache.get(homeGuildId) ||
     await discordClient.guilds.fetch(homeGuildId).catch(() => null);
