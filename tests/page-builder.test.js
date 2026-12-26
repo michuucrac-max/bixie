@@ -126,7 +126,7 @@ test("HTML importer exposes grouped grid and role conversion and keeps source in
 test("Studio mode changes never overwrite an existing HTML source with a block approximation", () => {
   const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
   assert.match(studio, /if\(!hadSourceHtml\)page\.html=blocksToHtml/);
-  assert.match(studio, /El documento HTML original se conserva/);
+  assert.match(studio, /El documento HTML original se mantiene guardado/);
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {
