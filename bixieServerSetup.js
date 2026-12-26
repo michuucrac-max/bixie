@@ -689,9 +689,20 @@ export async function setupOfficialBixieServer(guild) {
     deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
+    descriptionUpdated: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
     countersCreated: 0, countersUpdated: 0, voiceConnected: 0, warnings: []
   };
+  try {
+    const description = "Comunidad oficial de Bixie · novedades, soporte, herramientas y comunidad. Lee las reglas y verifica tu cuenta.";
+    if (guild.description !== description) {
+      await guild.edit({ description });
+      results.descriptionUpdated++;
+    }
+  } catch (error) {
+    results.warnings.push("No se pudo actualizar la descripción del servidor; revisa que Discord permita editarla: " + String(error.message || error).slice(0, 120));
+  }
+
   const existingRoles = [...guild.roles.cache.values()];
   const roles = {};
   for (const definition of BIXIE_SERVER_SETUP_PLAN.roles) {
@@ -920,6 +931,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
+        { name: "Descripción", value: item.descriptionUpdated ? "Descripción del servidor actualizada" : "Descripción sin cambios", inline: true },
         { name: "Roles duplicados", value: item.migratedDuplicateRoleMembers + " miembros migrados · " + item.deletedDuplicateRoles + " roles retirados · " + item.preservedDuplicateRoles + " conservados", inline: true },
         { name: "Funciones", value: item.voiceConnected + " voz temporal · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
       );
