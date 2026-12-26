@@ -617,6 +617,7 @@ export function sanitizePageBuilderProject(input = {}) {
   const js = plainText(input.js, 220_000);
   const description = plainText(input.description, 180);
   const faviconUrl = safeHttpUrl(input.faviconUrl);
+  const logoUrl = safeHttpUrl(input.logoUrl);
   const blocks = Array.isArray(input.blocks) ? input.blocks.map(sanitizeBlock).filter(Boolean).slice(0, 80) : [];
   if (mode === "blocks" && !blocks.length) throw new Error("Añade al menos un bloque para construir la página.");
   const categories = sanitizeCategories(input.categories);
@@ -635,7 +636,7 @@ export function sanitizePageBuilderProject(input = {}) {
     pages.push(page);
   }
   const project = {
-    title, slug, description, faviconUrl, mode, html, htmlOrigin, css, js, blocks,
+    title, slug, description, faviconUrl, logoUrl, mode, html, htmlOrigin, css, js, blocks,
     extensions: sanitizePageExtensions(input.extensions),
     homePageTitle: plainText(input.homePageTitle, 70) || "Inicio",
     pages, categories,
@@ -1114,8 +1115,10 @@ function buildSiteNavigation(project, activePageId = "home") {
       '</div>';
   }).join("");
   const homeActive = activePageId === "home" ? ' aria-current="page"' : "";
+  const logo = safeHttpUrl(project.logoUrl);
   return '<nav class="bixie-site-nav" aria-label="Navegación del sitio"><a class="bixie-site-home" href="' +
-    esc(base) + '"' + homeActive + '>' + esc(project.homePageTitle || "Inicio") + '</a>' + groups + '</nav>';
+    esc(base) + '"' + homeActive + '>' + (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy">' : "") +
+    '<span>' + esc(project.homePageTitle || "Inicio") + '</span></a>' + groups + '</nav>';
 }
 
 function themeCss(themeInput) {
@@ -1140,7 +1143,8 @@ function themeCss(themeInput) {
     Math.min(theme.radius + 8, 40) + 'px!important}' +
     '.bixie-site-nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:' + width +
     ';margin:0 auto;padding:18px 0;border-bottom:1px solid ' + theme.accentColor + '40;font:600 .88rem system-ui}' +
-    '.bixie-site-nav a{display:inline-flex;padding:7px 10px;border-radius:8px;text-decoration:none}' +
+    '.bixie-site-nav a{display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;text-decoration:none}' +
+    '.bixie-site-home{gap:9px;font-weight:850}.bixie-site-home img{width:34px;height:34px;object-fit:cover;border-radius:10px}' +
     '.bixie-site-nav a[aria-current=page]{background:' + theme.surfaceColor + ';color:' + theme.textColor + '!important}' +
     '.bixie-site-category{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid ' + theme.accentColor + '50}' +
     '.bixie-site-category>span{font-size:.68rem;opacity:.7;margin-right:3px}';
