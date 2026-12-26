@@ -168,7 +168,7 @@ function permissionOverwrites(guild, roles, mode) {
       allow: mode === "verified-read-only"
         ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]
         : mode === "verified-voice"
-          ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak]
+          ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak]
           : [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AddReactions, PermissionFlagsBits.AttachFiles],
       deny: mode === "verified-read-only"
         ? [PermissionFlagsBits.SendMessages, PermissionFlagsBits.SendMessagesInThreads, PermissionFlagsBits.CreatePublicThreads]
