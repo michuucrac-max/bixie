@@ -545,7 +545,14 @@ export function mountWebPortal(app, client) {
       const access = await getPageBuilderAccess(req.mollySession.user.id, guildId);
       if (!access.canUse) return res.status(403).json({ error: access.reason, access });
       const projects = await getPageBuilderProjects(req.mollySession.user.id, guildId);
-      return res.json({ projects, access });
+      const projectsWithLinks = projects.map(project => ({
+        ...project,
+        shortUrl: project.published ? getPageBuilderShortUrl(project.slug) : null,
+        canonicalUrl: project.published
+          ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug)
+          : null
+      }));
+      return res.json({ projects: projectsWithLinks, access });
     } catch (error) {
       console.error("[BIXIE][PAGE-BUILDER][PROJECTS]", error.message);
       return res.status(error.status || 503).json({ error: error.message || "No se pudieron cargar los proyectos desde Discord." });
