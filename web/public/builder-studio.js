@@ -160,20 +160,26 @@ function updateServerChoice() {
 }
 function renderInviteGate(access={}) {
   const invited=Math.max(0,Number(access.invitedCount)||0);
-  const required=Math.max(5,Number(access.requiredInvites)||5);
-  const remaining=Math.max(0,required-invited);
-  $("invite-progress").textContent=invited+" de "+required+" invitaciones";
-  $("invite-remaining").textContent=remaining?("Faltan "+remaining):"Requisito completado";
-  $("invite-progress-fill").style.width=Math.min(100,invited/required*100)+"%";
-  $("invite-gate-detail").textContent=access.reason||"Las invitaciones se cuentan una sola vez por persona.";
+  const required=Math.max(0,Number(access.requiredInvites)||0);
+  if(required===0){
+    $("invite-progress").textContent="Acceso gratuito";
+    $("invite-remaining").textContent="Sin cuota";
+    $("invite-progress-fill").style.width="100%";
+  }else{
+    const remaining=Math.max(0,required-invited);
+    $("invite-progress").textContent=invited+" de "+required+" invitaciones";
+    $("invite-remaining").textContent=remaining?("Faltan "+remaining):"Requisito completado";
+    $("invite-progress-fill").style.width=Math.min(100,invited/required*100)+"%";
+  }
+  $("invite-gate-detail").textContent=access.reason||"No se requiere invitar a otras personas para usar el editor.";
   const link=$("invite-server-link");
   if(access.inviteUrl){
     link.href=access.inviteUrl;
     link.hidden=false;
-    $("invite-server-help").textContent="Crea tu propio enlace dentro del servidor oficial para que Discord registre las entradas a tu nombre.";
+    $("invite-server-help").textContent="Usa el enlace para entrar al servidor oficial de Bixie.";
   }else{
     link.hidden=true;
-    $("invite-server-help").textContent="En el servidor oficial, abre Crear invitación desde un canal y comparte tu enlace personal con cinco personas. Si aún no puedes entrar, pide al equipo el enlace de acceso.";
+    $("invite-server-help").textContent="No necesitas invitar a otras personas. Comprueba que Bixie siga instalada en el servidor seleccionado y vuelve a intentarlo.";
   }
 }
 async function refreshInviteGate() {
@@ -187,7 +193,7 @@ async function refreshInviteGate() {
       return;
     }
     renderInviteGate(result.access||{});
-    $("invite-status").textContent="Todavía faltan invitaciones para desbloquear los editores.";
+    $("invite-status").textContent=result.access?.reason||"No se pudo verificar el acceso al Studio.";
   }catch(error){$("invite-status").textContent=error.message;}
 }
 async function openGuild(guildId) {
