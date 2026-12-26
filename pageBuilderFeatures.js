@@ -13,6 +13,7 @@ const MAX_SITE_PAGES = 30;
 const MAX_SITE_CATEGORIES = 20;
 const MAX_HISTORY_PAGES = 100;
 const PAGE_SHORT_LINKS_KEY = "bixie-page-short-links.json";
+const PAGE_EXTENSION_MARKETPLACE_KEY = "bixie-page-extension-marketplace.json";
 const VALID_BLOCK_TYPES = new Set([
   "hero", "heading", "text", "image", "button", "cards", "divider", "spacer",
   "footer", "video", "quote", "list", "faq", "notice", "pageLink", "gallery",
@@ -45,6 +46,9 @@ const recordsIndexLoads = new Map();
 let pageShortLinksCache = null;
 let pageShortLinksLoad = null;
 let pageShortLinksQueue = Promise.resolve();
+let pageExtensionMarketplaceCache = null;
+let pageExtensionMarketplaceLoad = null;
+let pageExtensionMarketplaceQueue = Promise.resolve();
 
 const validSnowflake = value => /^[0-9]{17,20}$/.test(String(value || ""));
 const clone = value => structuredClone(value);
@@ -583,6 +587,107 @@ export function sanitizePageBuilderProject(input = {}) {
     throw new Error("El sitio supera el tamaño máximo permitido. Reduce imágenes incrustadas, código o páginas.");
   }
   return project;
+}
+
+const PAGE_EXTENSION_CATEGORIES = new Set([
+  "Animaciones", "Páginas", "Textos", "Media", "Seguridad",
+  "Contenido", "Navegación", "Compartir", "Otros"
+]);
+export function sanitizePageExtensionPackage(input = {}) {
+  const title = plainText(input.title, 60);
+  if (!title) throw new Error("Escribe un nombre para la extensión.");
+  const id = normalizePageSlug(input.id || title);
+  if (!id || id.length < 3) throw new Error("El nombre de la extensión debe tener al menos tres caracteres.");
+  const blocks = (Array.isArray(input.blocks) ? input.blocks : [])
+    .slice(0, 12).map(sanitizeBlock).filter(Boolean);
+  if (!blocks.length) throw new Error("Añade al menos un objeto al paquete de extensión.");
+  const category = PAGE_EXTENSION_CATEGORIES.has(String(input.category || ""))
+    ? String(input.category) : "Otros";
+  return {
+    id,
+    title,
+    description: plainText(input.description, 180),
+    category,
+    blocks
+  };
+}
+async function loadPageExtensionMarketplace() {
+  if (pageExtensionMarketplaceCache) return pageExtensionMarketplaceCache;
+  if (pageExtensionMarketplaceLoad) return pageExtensionMarketplaceLoad;
+  const loading = (async () => {
+    const stored = await getStoredJson(PAGE_EXTENSION_MARKETPLACE_KEY, { extensions: [] });
+    const extensions = Array.isArray(stored?.extensions)
+      ? stored.extensions.filter(item => item && typeof item === "object" && item.published === true)
+      : [];
+    pageExtensionMarketplaceCache = { extensions };
+    return pageExtensionMarketplaceCache;
+  })();
+  pageExtensionMarketplaceLoad = loading;
+  try { return await loading; }
+  finally { if (pageExtensionMarketplaceLoad === loading) pageExtensionMarketplaceLoad = null; }
+}
+async function savePageExtensionMarketplace(next) {
+  const operation = pageExtensionMarketplaceQueue.catch(() => {}).then(async () => {
+    await setStoredJson(PAGE_EXTENSION_MARKETPLACE_KEY, next);
+    pageExtensionMarketplaceCache = next;
+  });
+  pageExtensionMarketplaceQueue = operation.catch(() => {});
+  return operation;
+}
+export async function getPageBuilderExtensionMarketplace(userId, guildId) {
+  await assertPageBuilderInviteAccess(userId);
+  await authorizePageBuilderGuild(userId, guildId);
+  const store = await loadPageExtensionMarketplace();
+  return clone(store.extensions)
+    .sort((a, b) => Number(b.downloads || 0) - Number(a.downloads || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .map(item => ({ ...item, isOwner: String(item.ownerId) === String(userId) }));
+}
+export async function publishPageBuilderExtension(userId, guildId, input) {
+  await assertPageBuilderInviteAccess(userId);
+  await authorizePageBuilderGuild(userId, guildId);
+  const draft = sanitizePageExtensionPackage(input);
+  const store = await loadPageExtensionMarketplace();
+  const existing = store.extensions.find(item => item.id === draft.id);
+  if (existing && String(existing.ownerId) !== String(userId)) {
+    throw Object.assign(new Error("Ya existe una extensión publicada con ese nombre. Elige otro."), { status: 409 });
+  }
+  const ownPublished = store.extensions.filter(item => String(item.ownerId) === String(userId)).length;
+  if (!existing && ownPublished >= 10) {
+    throw new Error("Puedes publicar hasta diez extensiones. Retira una antes de crear otra.");
+  }
+  const now = Date.now();
+  const extension = {
+    ...draft,
+    ownerId: String(userId),
+    guildId: String(guildId),
+    published: true,
+    downloads: Math.max(0, Number(existing?.downloads) || 0),
+    createdAt: existing?.createdAt || now,
+    updatedAt: now
+  };
+  const next = clone(store);
+  if (existing) {
+    const index = next.extensions.findIndex(item => item.id === draft.id);
+    next.extensions[index] = extension;
+  } else {
+    if (next.extensions.length >= 500) throw new Error("La tienda ha alcanzado su capacidad temporal. Contacta con el equipo de Bixie.");
+    next.extensions.push(extension);
+  }
+  await savePageExtensionMarketplace(next);
+  return clone(extension);
+}
+export async function installPageBuilderExtension(userId, guildId, extensionId) {
+  await assertPageBuilderInviteAccess(userId);
+  await authorizePageBuilderGuild(userId, guildId);
+  const store = await loadPageExtensionMarketplace();
+  const extension = store.extensions.find(item => item.id === String(extensionId) && item.published === true);
+  if (!extension) throw Object.assign(new Error("La extensión ya no está disponible en la tienda."), { status: 404 });
+  const next = clone(store);
+  const target = next.extensions.find(item => item.id === String(extensionId));
+  target.downloads = Math.max(0, Number(target.downloads) || 0) + 1;
+  target.updatedAt = Date.now();
+  await savePageExtensionMarketplace(next);
+  return clone(target);
 }
 
 export async function getPageBuilderProjects(userId, guildId) {
