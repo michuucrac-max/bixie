@@ -48,6 +48,8 @@ Bixie se ejecuta en Altare con Node.js 22 y utiliza PostgreSQL externo. Configur
 | `BIXIE_STORAGE_GUILD_ID` | Servidor privado de respaldo del almacenamiento runtime general, independiente de los canales de proyectos de cada servidor. |
 | `BIXIE_IMAGE_CHANNEL_ID` | ID del canal de Discord que contiene la biblioteca de GIF. |
 | `BIXIE_STREAM_URL` | URL HTTPS opcional de Twitch o YouTube para la actividad Transmitiendo. |
+| `BIXIE_PROFILE_AVATAR_URL` | URL HTTPS de un GIF alojado en un adjunto de Discord CDN para el avatar global del bot. Si no se configura, se usa el recurso inicial incluido en `bixieBranding.js`. |
+| `BIXIE_PROFILE_BANNER_URL` | URL HTTPS de un GIF alojado en un adjunto de Discord CDN para el banner global del bot. Si no se configura, se usa el recurso inicial incluido en `bixieBranding.js`. |
 | `BIXIE_HOME_GUILD_ID` | ID del servidor oficial, si utilizas la incorporación OAuth a ese servidor. |
 
 Usa la URL pooled de tu proveedor PostgreSQL cuando corresponda y sigue sus requisitos de SSL. La base de datos es externa a Altare; no reemplaces `DATABASE_URL` por la URL pública de la web. No guardes secretos en archivos versionados ni los incluyas en capturas.
@@ -88,7 +90,7 @@ Las páginas generales utilizan un fondo fijo de tonos violetas, azules y morado
 
 ### Bixie Studio: almacenamiento en el servidor de Discord
 
-Cada proyecto está separado por el ID del servidor y el ID de la cuenta que lo creó. Cuando una persona abre /builder, OAuth2 identifica su cuenta y la lista de servidores a los que pertenece. En un servidor donde Bixie ya está instalada, cualquier miembro puede utilizar su espacio personal de proyectos; no se exige una cuota de invitaciones ni que un desarrollador incorpore manualmente a cada usuario.
+Cada proyecto está separado por el ID del servidor y el ID de la cuenta que lo creó. Cuando una persona abre /builder, OAuth2 identifica su cuenta y la lista de servidores a los que pertenece. En un servidor donde Bixie ya está instalada, cada miembro puede utilizar su espacio personal de proyectos si cumple el requisito de acceso del creador: pertenecer al servidor oficial e invitar a cinco personas con un enlace de invitación propio. La única excepción es una cuenta marcada como verificada en `developers.json`; los desarrolladores incluidos en esa lista no necesitan invitaciones. La excepción no elimina la comprobación de pertenencia al servidor seleccionado ni los permisos de Bixie para crear su canal privado.
 
 La primera vez que se guarda un proyecto en un servidor, Bixie crea el canal #bixie-pages-data. El canal se crea con acceso denegado para @everyone y permisos explícitos para Bixie. Como Discord permite que los administradores del servidor inspeccionen canales privados, el contenido no se guarda en texto plano: los proyectos se serializan, comprimen y cifran con AES-256-GCM antes de adjuntarse a un mensaje de Bixie. La clave solo está en el entorno del bot. El contenido se mantiene separado por servidor y usuario, y cada archivo incluye una comprobación de integridad. No se debe borrar ni modificar el canal o los mensajes de almacenamiento.
 
@@ -97,6 +99,18 @@ Bixie necesita estos permisos para crear y utilizar el canal: Gestionar canales,
 Configura BIXIE_STORAGE_SECRET con un secreto aleatorio de al menos 32 caracteres. No lo cambies después de guardar proyectos: los archivos existentes dependen de esa clave para poder descifrarse. Si falta la clave o Bixie no tiene los permisos, el creador debe mostrar un error y no debe guardar datos de los proyectos en DATABASE_URL.
 
 Los enlaces públicos mantienen el dominio y la ruta de páginas de Bixie, ampliados para identificar el origen del almacenamiento: /p/:guildId/:userId/:slug. Por ejemplo, cambiar el servidor o el usuario produce un espacio diferente aunque el nombre de la página sea el mismo. Las páginas permanecen privadas como borradores hasta que su propietario decide publicarlas; retirar una publicación no borra el proyecto.
+
+### Identidad global animada de Bixie
+
+Bixie puede actualizar el avatar y el banner global de la aplicación desde Discord usando GIF. Las URLs de origen se definen en `bixieBranding.js` y se pueden sustituir en Altare con `BIXIE_PROFILE_AVATAR_URL` y `BIXIE_PROFILE_BANNER_URL`. El banner debe medir al menos 680 × 240 píxeles y ambos archivos deben ser GIF de hasta 10 MB, alojados en un adjunto de `cdn.discordapp.com`. Después de aplicar cada recurso, Bixie guarda su huella para no subirlo de nuevo en cada reinicio. Si un enlace firmado caduca antes de que se aplique, reemplázalo por una URL nueva mediante la variable de entorno correspondiente. El avatar y el banner globales son independientes del perfil personalizado de Bixie dentro de un servidor (`/botprofile`).
+
+### Estructura del servidor oficial
+
+El comando `/bixie-setup` está reservado a los IDs verificados de `developers.json` y solo funciona en el servidor oficial indicado por `BIXIE_HOME_GUILD_ID` (por defecto, el servidor oficial configurado en el código). Requiere que el bot tenga Gestionar servidor, Gestionar canales y Gestionar roles. Crea los roles base, categorías, canales públicos y privados, paneles informativos y dos filtros iniciales de AutoMod cuando Discord los permite. Puede ejecutarse varias veces: reutiliza las entradas con el mismo nombre y actualiza únicamente los paneles propios identificados con el marcador `BIXIE-SETUP`. No borra mensajes, roles ni canales existentes, y conserva los permisos de los canales preexistentes que reutiliza.
+
+El rol Desarrollador se asigna únicamente a miembros de la lista verificada de `developers.json`. El rol Administrador se crea, pero no se asigna automáticamente. Los roles de Moderador, Soporte, Verificado y Colaborador quedan disponibles para que el equipo los gestione con los sistemas existentes.
+
+La ejecución automática no sustituye los pasos de configuración que Discord exige al propietario: activa Community, completa sus requisitos de seguridad, configura Rules Screening y Onboarding, y publica el panel CAPTCHA desde Seguridad → Verificación en el dashboard de Bixie. El estado de AutoMod se resume en la respuesta de `/bixie-setup`; si Discord no permite crear una regla, la advertencia aparece ahí para revisión manual.
 
 Los enlaces cortos usan `https://bixie.go.altare.global/s/:slug` cuando `BIXIE_SHORT_DOMAIN` está vacío. Para usar direcciones como `https://mi-pagina.bixie.net`, configura `BIXIE_SHORT_DOMAIN=bixie.net` en Altare y crea un registro DNS comodín `*.bixie.net` que apunte al mismo servicio web de Bixie. El dominio debe tener un certificado TLS válido que cubra `*.bixie.net`; configurar la variable sin DNS y certificado no activa por sí solo el subdominio. Bixie redirige el subdominio al sitio publicado y mantiene la ruta canónica como destino.
 
