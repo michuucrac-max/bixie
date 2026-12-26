@@ -59,3 +59,17 @@
 .code-field textarea:focus{outline:2px solid #8f83db;outline-offset:2px}
 .tool-item small{line-height:1.35}
 @media(max-width:760px){.code-editor{padding:14px}.stage-controls{width:100%}.mode-select{flex:1}.mode-select select{width:100%}}
+
+/* Tienda comunitaria de extensiones */
+.extension-marketplace-dialog{width:min(720px,calc(100vw - 28px));max-height:min(88vh,900px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:18px;background:#171629;color:var(--text);box-shadow:0 24px 90px #0009}
+.extension-marketplace-dialog::backdrop{background:#080713c9;backdrop-filter:blur(5px)}
+.extension-marketplace-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.extension-marketplace-header h2{margin:2px 0 5px;font-size:1.35rem}.extension-marketplace-header .muted{margin:0;max-width:55ch;line-height:1.5}
+.extension-marketplace-dialog .mini-field{display:grid;gap:6px;margin:12px 0;color:#c9c6dc;font-size:.76rem;font-weight:700}
+.extension-marketplace-dialog input,.extension-marketplace-dialog textarea,.extension-marketplace-dialog select{width:100%;padding:10px 11px;border:1px solid #ffffff24;border-radius:9px;background:#0c0c1b;color:#f5f3ff;font:inherit}
+.extension-marketplace-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin:12px 0 18px}
+.marketplace-extension-card{display:grid;align-content:start;gap:8px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}
+.marketplace-extension-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.marketplace-extension-heading strong{font-size:.86rem}.marketplace-extension-heading span{padding:4px 7px;border:1px solid var(--line);border-radius:999px;color:#c4b9ed;font-size:.62rem}
+.marketplace-extension-card p{margin:0;color:var(--muted);font-size:.72rem;line-height:1.5}.marketplace-extension-card small{color:#9e9ab0;font-size:.62rem}
+.marketplace-extension-actions{display:flex;flex-wrap:wrap;gap:7px}.marketplace-extension-actions button{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:#eeeaff;font-size:.66rem;cursor:pointer}.marketplace-extension-actions button:disabled{opacity:.4;cursor:not-allowed}.marketplace-extension-actions .danger{color:#e5a4b2}
+.extension-publish-box{padding:15px;border:1px solid var(--line);border-radius:12px;background:#ffffff04}.extension-publish-box h3{margin:0 0 5px;font-size:.95rem}.extension-publish-box .muted{font-size:.7rem;line-height:1.5}.extension-marketplace-status{min-height:18px;color:#b8a9e6;font-size:.7rem}
+@media(max-width:560px){.extension-marketplace-dialog{padding:15px}.extension-marketplace-header{align-items:center}.extension-marketplace-list{grid-template-columns:1fr}}

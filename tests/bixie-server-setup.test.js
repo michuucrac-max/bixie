@@ -16,11 +16,11 @@ test("official Bixie server setup is exposed as a dedicated Slash command", () =
 test("official server structure includes public help, security, support, community and voice areas", () => {
   const categories = BIXIE_SERVER_SETUP_PLAN.categories;
   const keys = categories.map(category => category.key);
-  for (const key of ["start", "bixie", "community", "support", "security", "staff", "voice"]) {
+  for (const key of ["start", "bixie", "community", "support", "stats", "security", "staff", "voice"]) {
     assert.ok(keys.includes(key), "missing category " + key);
   }
   const channels = categories.flatMap(category => category.channels);
-  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "create-channel", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general"]) {
+  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "create-channel", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general", "invites"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
   assert.ok(channels.find(channel => channel.key === "create-channel").name.startsWith("🛠️│𝑪𝒓𝒆𝒂𝒓-"));
@@ -69,4 +69,15 @@ test("a verified developer cannot run the setup in a different guild", async () 
   });
   assert.equal(handled, true);
   assert.match(reply.content, /servidor oficial/i);
+});
+
+test("optional interest roles have no administrative permissions and invite stats are in the plan", () => {
+  for (const key of ["artist", "developer-interest", "gamer", "news"]) {
+    const role = BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key);
+    assert.ok(role, "missing optional role " + key);
+    assert.equal(role.permissions.length, 0);
+  }
+  const inviteChannel = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels).find(channel => channel.key === "invites");
+  assert.equal(inviteChannel?.access, "read-only");
+  assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });

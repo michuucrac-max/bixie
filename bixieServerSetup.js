@@ -1,5 +1,5 @@
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, StringSelectMenuBuilder,
   PermissionFlagsBits, SlashCommandBuilder
 } from "discord.js";
 import { BIXIE_COLORS } from "./bixiePresentation.js";
@@ -35,7 +35,11 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     { key: "support", name: "🎫│𝐒𝐨𝐩𝐨𝐫𝐭𝐞", color: 0x69B7A4, hoist: true, permissions: [] },
     { key: "verified", name: "✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐝𝐨", color: 0x75B995, hoist: false, permissions: [] },
     { key: "member", name: "🌸│𝐌𝐢𝐞𝐦𝐛𝐫𝐨", color: 0xB99BE8, hoist: false, permissions: [] },
-    { key: "contributor", name: "🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫", color: 0xE4B77C, hoist: false, permissions: [] }
+    { key: "contributor", name: "🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫", color: 0xE4B77C, hoist: false, permissions: [] },
+    { key: "artist", name: "🎨│𝐀𝐫𝐭𝐢𝐬𝐭𝐚", color: 0xE6A8CB, hoist: false, permissions: [] },
+    { key: "developer-interest", name: "🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨", color: 0x8CA8E8, hoist: false, permissions: [] },
+    { key: "gamer", name: "🎮│𝐉𝐮𝐞𝐠𝐨𝐬", color: 0x91B8A2, hoist: false, permissions: [] },
+    { key: "news", name: "📣│𝐀𝐯𝐢𝐬𝐨𝐬", color: 0xD6B47C, hoist: false, permissions: [] }
   ],
   categories: [
     {
@@ -67,7 +71,8 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
         { key: "media", name: "🎨│𝐌𝐞𝐝𝐢𝐚", access: "public" },
         { key: "events", name: "🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬", access: "public" },
         { key: "suggestions", name: "💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬", access: "public", panel: "suggestions" },
-        { key: "babel", name: "🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥", access: "public", panel: "babel" }
+        { key: "babel", name: "🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥", access: "public", panel: "babel" },
+        { key: "invites", name: "📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬", access: "read-only", panel: "invites" }
       ]
     },
     {
@@ -76,6 +81,9 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
         { key: "tickets", name: "🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭", access: "read-only", panel: "tickets" },
         { key: "report", name: "🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫", access: "read-only", panel: "report" }
       ]
+    },
+    {
+      key: "stats", name: "📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒", access: "verified", channels: []
     },
     {
       key: "security", name: "🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃", access: "private-mod",
@@ -298,7 +306,8 @@ function buildPanels(guild) {
     updates: makePanel(guild, "updates", "Novedades de Bixie", "Sigue las actualizaciones y mejoras de Bixie desde la web oficial: " + base + "/"),
     status: makePanel(guild, "status", "Estado de Bixie", "Estado del bot y de los servicios: " + base + "/api/public-status"),
     "create-channel": makePanel(guild, "create-channel", "Crear canales y roles", "Los administradores pueden usar /channel-template para preparar una edición por lotes de los canales de una categoría y /role-template para cambiar nombres de roles. Los comandos comprueban los permisos antes de aplicar cambios."),
-    roles: makePanel(guild, "roles", "Roles de la comunidad", "Los roles de equipo y de acceso especial son asignados por el personal. Completa el CAPTCHA para recibir automáticamente el rol Verificado y entrar a la comunidad. No solicites permisos administrativos."),
+    roles: makePanel(guild, "roles", "Elige tus roles", "Después de verificarte puedes elegir tus intereses desde el botón **Elegir mis roles**. Son roles opcionales y no conceden permisos de administración ni moderación."),
+    invites: makePanel(guild, "invites", "Invitaciones de la comunidad", "Consulta tus estadísticas con /invites status. Cuando alguien entre con tu enlace, Bixie registrará a quién invitaste y cuántas invitaciones únicas llevas."),
     introductions: makePanel(guild, "introductions", "Preséntate", "Cuéntanos cómo te gustaría que te llamemos, qué funciones de Bixie te interesan y qué tipo de proyectos construyes. No compartas información personal sensible."),
     suggestions: makePanel(guild, "suggestions", "Sugerencias", "Describe tu idea, el problema que resolvería y a quién ayudaría. Para errores o problemas de cuenta, usa el canal de reportes o un ticket."),
     babel: makePanel(guild, "babel", "Torre de Babel", "Cada aportación suma un bloque a la torre global. Puedes leer los mensajes, ver su progreso y dejar una aportación desde la página oficial: " + base + "/babel"),
@@ -322,6 +331,7 @@ function buildPanelComponents(guild, key, channels) {
     updates: [["Novedades", "https://bixie.go.altare.global/"], ["Centro de ayuda", "https://bixie.go.altare.global/help"]],
     status: [["Ver estado", "https://bixie.go.altare.global/api/public-status"], ["Ayuda", "https://bixie.go.altare.global/help"]],
     "create-channel": [["Abrir dashboard", "https://bixie.go.altare.global/dashboard"], ["Guía de ayuda", "https://bixie.go.altare.global/help"]],
+    invites: [["Ver estadísticas", "https://bixie.go.altare.global/dashboard"]],
     roles: [["Gestión de roles", "https://bixie.go.altare.global/dashboard"], ["Guía de la comunidad", channelUrl("guide")], ["Ayuda", channelUrl("help")]],
     introductions: [["Leer reglas", channelUrl("rules")]],
     suggestions: [["Reportar un error", channelUrl("report")]],
@@ -329,13 +339,18 @@ function buildPanelComponents(guild, key, channels) {
     report: [["Crear ticket privado", channelUrl("tickets")]],
     security: [["Abrir seguridad y CAPTCHA", "https://bixie.go.altare.global/dashboard"], ["Guía de seguridad", "https://bixie.go.altare.global/help"]]
   };
+  const rows = [];
+  if (key === "roles") rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("bixie_self_roles_open").setLabel("Elegir mis roles").setEmoji("🎭").setStyle(ButtonStyle.Primary)
+  ));
   const buttons = (links[key] || []).filter(([,url]) => url).slice(0, 4).map(([label,url]) =>
     new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url)
   );
   if (key === "report") buttons.unshift(
     new ButtonBuilder().setCustomId("bixie_quick_report").setLabel("Enviar reporte").setEmoji("🚩").setStyle(ButtonStyle.Secondary)
   );
-  return buttons.length ? [new ActionRowBuilder().addComponents(...buttons.slice(0, 5))] : [];
+  if (buttons.length) rows.push(new ActionRowBuilder().addComponents(...buttons.slice(0, 5)));
+  return rows;
 }
 
 async function removeManagedPanel(channel, key, results) {
@@ -375,7 +390,7 @@ async function upsertPanel(channel, key, embed, results, components = []) {
 async function syncManagedCategories(guild, categories, roles, results) {
   for (const definition of BIXIE_SERVER_SETUP_PLAN.categories) {
     const category = categories[definition.key];
-    if (!category) continue;
+    if (!category || definition.key === "stats") continue;
     const expected = new Map(definition.channels.map(item => [item.name, item]));
     const children = guild.channels.cache.filter(channel => channel.parentId === category.id);
     if (!children.size) continue;
@@ -469,6 +484,7 @@ export async function setupOfficialBixieServer(guild) {
     updateTicketDashboardSettings,
     publishTicketDashboardPanel
   } = await import("./ticketFeatures.js");
+  const { configureOfficialBixieCounters } = await import("./serverToolsFeatures.js");
   if (!guild?.id) throw new Error("No se encontró el servidor.");
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
   if (String(guild.id) !== homeGuildId) throw new Error("Esta plantilla solo se puede ejecutar en el servidor oficial de Bixie.");
@@ -487,7 +503,7 @@ export async function setupOfficialBixieServer(guild) {
     createdChannels: 0, reusedChannels: 0, syncedChannels: 0, syncedCategories: 0, assignedDevelopers: 0,
     createdPanels: 0, updatedPanels: 0, deletedPanels: 0, autoModCreated: 0,
     deletedLegacyChannels: 0, legacyChannelsPreserved: 0,
-    ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0, warnings: []
+    ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0, countersCreated: 0, countersUpdated: 0, warnings: []
   };
   const existingRoles = [...guild.roles.cache.values()];
   const roles = {};
@@ -534,7 +550,10 @@ export async function setupOfficialBixieServer(guild) {
       goodbyeEmbedTitle: "Una despedida de Bixie",
       goodbyeEmbedDescription: "{member} ha salido de la comunidad. ¡Gracias por habernos acompañado!",
       goodbyeEmbedColor: "A98DF3",
-      goodbyeDmMessage: "Hasta luego, {member}. Gracias por formar parte de {server}. Te deseamos lo mejor."
+      goodbyeDmMessage: "Hasta luego, {member}. Gracias por formar parte de {server}. Te deseamos lo mejor.",
+      invitesEnabled: true,
+      invitesChannelId: channels.invites.id,
+      invitesMessage: "{member} se unió con la invitación de {inviter}. Ahora llevas {inviteCount} usos y {uniqueInviteCount} personas invitadas únicas."
     });
     results.welcomeConnected++;
   } catch (error) {
@@ -570,6 +589,14 @@ export async function setupOfficialBixieServer(guild) {
     results.warnings.push("Tickets y reportes: " + String(error.message || error).slice(0, 180));
   }
 
+  try {
+    const counters = await configureOfficialBixieCounters(guild, categories.stats, roles);
+    results.countersCreated = counters.created;
+    results.countersUpdated = counters.updated;
+  } catch (error) {
+    results.warnings.push("Contadores: " + String(error.message || error).slice(0, 180));
+  }
+
   const panels = buildPanels(guild);
   for (const [key, embed] of Object.entries(panels)) {
     const categoryDefinition = BIXIE_SERVER_SETUP_PLAN.categories.find(item => item.channels.some(channel => channel.panel === key));
@@ -584,6 +611,79 @@ export async function setupOfficialBixieServer(guild) {
 
   await setupAutoMod(guild, roles, results);
   return { results, roles, categories, channels };
+}
+
+const BIXIE_SELF_ROLE_KEYS = ["artist", "developer-interest", "gamer", "news"];
+const BIXIE_SELF_ROLE_LABELS = Object.freeze({
+  artist: { label: "Arte y diseño", description: "Ilustración, diseño y proyectos creativos." },
+  "developer-interest": { label: "Desarrollo", description: "Programación, creación web y tecnología." },
+  gamer: { label: "Videojuegos", description: "Juegos, eventos y comunidades gaming." },
+  news: { label: "Avisos de novedades", description: "Recibir avisos sobre cambios y novedades de Bixie." }
+});
+export async function handleBixieSelfRoleInteraction(interaction) {
+  const customId = String(interaction?.customId || "");
+  if (!["bixie_self_roles_open", "bixie_self_roles_select"].includes(customId)) return false;
+  if (!interaction.guild || String(interaction.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) {
+    await interaction.reply({ content: "Este selector solo está disponible en la comunidad oficial de Bixie.", ephemeral: true }).catch(() => {});
+    return true;
+  }
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
+  if (!member || !bot || !bot.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await interaction.reply({ content: "Bixie no puede administrar roles ahora mismo. Comprueba su permiso Gestionar roles.", ephemeral: true }).catch(() => {});
+    return true;
+  }
+  const definitions = BIXIE_SERVER_SETUP_PLAN.roles.filter(role => BIXIE_SELF_ROLE_KEYS.includes(role.key));
+  const available = definitions.map(definition => {
+    const role = interaction.guild.roles.cache.find(entry => entry.name === definition.name);
+    if (!role || role.managed || role.permissions.bitfield !== 0n || role.position >= bot.roles.highest.position) return null;
+    return { definition, role };
+  });
+  if (available.some(item => !item)) {
+    await interaction.reply({ content: "No se pudo cargar uno de los roles opcionales. El equipo debe revisar que existan y estén por debajo del rol de Bixie.", ephemeral: true }).catch(() => {});
+    return true;
+  }
+  if (customId === "bixie_self_roles_open") {
+    const menu = new StringSelectMenuBuilder()
+      .setCustomId("bixie_self_roles_select")
+      .setPlaceholder("Selecciona los roles que quieres tener")
+      .setMinValues(0)
+      .setMaxValues(available.length)
+      .addOptions(available.map(({ definition, role }) => ({
+        label: BIXIE_SELF_ROLE_LABELS[definition.key].label,
+        description: BIXIE_SELF_ROLE_LABELS[definition.key].description,
+        value: definition.key,
+        default: member.roles.cache.has(role.id)
+      })));
+    await interaction.reply({
+      content: "Elige tus intereses. Puedes seleccionar varios, cambiar tu elección o dejar el menú vacío para retirar estos roles opcionales. Estos roles no conceden permisos de administración ni moderación.",
+      components: [new ActionRowBuilder().addComponents(menu)],
+      ephemeral: true,
+      allowedMentions: { parse: [] }
+    }).catch(() => {});
+    return true;
+  }
+  const chosen = new Set(Array.isArray(interaction.values) ? interaction.values : []);
+  if ([...chosen].some(key => !BIXIE_SELF_ROLE_KEYS.includes(key))) {
+    await interaction.reply({ content: "Una de las opciones ya no es válida. Abre de nuevo el selector de roles.", ephemeral: true }).catch(() => {});
+    return true;
+  }
+  const added = [], removed = [];
+  try {
+    for (const { definition, role } of available) {
+      const hasRole = member.roles.cache.has(role.id);
+      if (chosen.has(definition.key) && !hasRole) { await member.roles.add(role, "Bixie · elección de rol opcional"); added.push(role); }
+      else if (!chosen.has(definition.key) && hasRole) { await member.roles.remove(role, "Bixie · actualización de roles opcionales"); removed.push(role); }
+    }
+    await interaction.update({
+      content: "Tus roles opcionales se actualizaron. Añadidos: **" + added.length + "** · retirados: **" + removed.length + "**.",
+      components: [], embeds: [], allowedMentions: { parse: [] }
+    }).catch(() => {});
+  } catch (error) {
+    console.error("[BIXIE][SELF-ROLES] No se pudo aplicar la selección:", error.message);
+    await interaction.reply({ content: "No se pudo completar toda la selección. Comprueba la jerarquía de roles y vuelve a intentarlo.", ephemeral: true }).catch(() => {});
+  }
+  return true;
 }
 
 export async function handleBixieServerSetupSlash(interaction) {
@@ -614,7 +714,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Categorías", value: item.createdCategories + " creadas · " + item.reusedCategories + " reutilizadas", inline: true },
         { name: "Canales", value: item.createdChannels + " creados · " + item.reusedChannels + " reutilizados · " + item.syncedChannels + " canales · " + item.syncedCategories + " categorías sincronizadas", inline: true },
         { name: "Limpieza", value: item.deletedLegacyChannels + " antiguos vacíos retirados · " + item.legacyChannelsPreserved + " conservados", inline: true },
-        { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets", inline: true },
+        { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Desarrolladores", value: item.assignedDevelopers + " roles asignados", inline: true },
         { name: "AutoMod", value: item.autoModCreated + " reglas nuevas", inline: true }

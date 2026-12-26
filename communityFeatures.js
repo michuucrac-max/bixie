@@ -291,6 +291,7 @@ export function getWebGuildEventSettings(guildId) {
     "goodbyeChannelId", "goodbyeMode", "goodbyeMessage", "goodbyeEmbedTitle", "goodbyeEmbedDescription", "goodbyeEmbedColor", "goodbyeEmbedImage", "goodbyeEmbedThumbnail", "goodbyeEmbedFooter", "goodbyeEmbedAuthor", "goodbyeEmbedAuthorIcon", "goodbyeEmbedTemplateId",
     "goodbyeDmMessage", "goodbyeDmEmbedTitle", "goodbyeDmEmbedDescription", "goodbyeDmEmbedColor", "goodbyeDmEmbedImage", "goodbyeDmEmbedThumbnail", "goodbyeDmEmbedFooter", "goodbyeDmEmbedAuthor", "goodbyeDmEmbedAuthorIcon", "goodbyeDmEmbedTemplateId",
     "boostChannelId", "boostMessage", "boostRoleId", "boostEmbedTitle", "boostEmbedDescription", "boostEmbedColor", "boostEmbedImage", "boostEmbedThumbnail", "boostEmbedFooter", "boostEmbedAuthor", "boostEmbedAuthorIcon", "boostEmbedTemplateId",
+    "invitesEnabled", "invitesChannelId", "invitesMessage",
     "logChannelId"
   ];
   const result = {};
@@ -310,6 +311,7 @@ export async function updateWebGuildEventSettings(guildId, patch = {}) {
     "goodbyeChannelId", "goodbyeMode", "goodbyeMessage", "goodbyeEmbedTitle", "goodbyeEmbedDescription", "goodbyeEmbedColor", "goodbyeEmbedImage", "goodbyeEmbedThumbnail", "goodbyeEmbedFooter", "goodbyeEmbedAuthor", "goodbyeEmbedAuthorIcon", "goodbyeEmbedTemplateId",
     "goodbyeDmMessage", "goodbyeDmEmbedTitle", "goodbyeDmEmbedDescription", "goodbyeDmEmbedColor", "goodbyeDmEmbedImage", "goodbyeDmEmbedThumbnail", "goodbyeDmEmbedFooter", "goodbyeDmEmbedAuthor", "goodbyeDmEmbedAuthorIcon", "goodbyeDmEmbedTemplateId",
     "boostChannelId", "boostMessage", "boostRoleId", "boostEmbedTitle", "boostEmbedDescription", "boostEmbedColor", "boostEmbedImage", "boostEmbedThumbnail", "boostEmbedFooter", "boostEmbedAuthor", "boostEmbedAuthorIcon", "boostEmbedTemplateId",
+    "invitesEnabled", "invitesChannelId", "invitesMessage",
     "logChannelId"
   ];
   for (const key of allowed) if (patch[key] !== undefined) settings[key] = patch[key];
@@ -4773,31 +4775,8 @@ async function sendInviteJoinNotice(member, attribution) {
   const channel = await member.guild.channels.fetch(String(settings.invitesChannelId)).catch(() => null);
   if (!channel?.isTextBased() || channel.guildId !== member.guild.id) return;
   const inviterMention = "<@" + attribution.inviterId + ">";
-  const customMessage = String(settings.invitesMessage || "").trim();
-  const defaultMessage = !customMessage || customMessage === DEFAULT_INVITE_MESSAGE;
+  const customMessage = String(settings.invitesMessage || DEFAULT_INVITE_MESSAGE).trim();
   const allowedMentions = { parse: [], users: [member.id, attribution.inviterId] };
-  if (defaultMessage) {
-    const fields = [
-      { name: "Miembro invitado", value: "<@" + member.id + ">", inline: true },
-      { name: "Invitador", value: inviterMention, inline: true },
-      { name: "Personas invitadas únicas", value: String(attribution.uniqueInviteCount || 0), inline: true },
-      { name: "Usos de invitación", value: String(attribution.inviteCount), inline: true }
-    ];
-    if (attribution.code) fields.push({ name: "Código utilizado", value: String(attribution.code).slice(0, 80), inline: true });
-    const inviteEmbed = buildBixieEmbed({
-      title: "Invitación utilizada",
-      description: "Se registró una nueva entrada en **" + String(member.guild.name || "esta comunidad").slice(0, 100) + "** mediante un enlace de invitación.",
-      color: BIXIE_COLORS.brand,
-      category: "community",
-      fields,
-      image: await resolveBixieImageAsset(member.client || member.guild.client, "invitationBanner"),
-      footer: "Bixie · Seguimiento de invitaciones"
-    });
-    await channel.send({ embeds: [inviteEmbed], allowedMentions })
-      .catch(error => console.warn("[BIXIE][INVITES] No se pudo publicar el aviso de entrada:", error.message));
-    return;
-  }
-
   const content = applyPlaceholders(customMessage, member.guild, channel, {
     member: "<@" + member.id + ">",
     user: "<@" + member.id + ">",
@@ -4896,9 +4875,8 @@ export async function handleGuildMemberAdd(member) {
   try {
     const inviteAttribution = await resolveMemberInvite(member);
     if (inviteAttribution) {
-      if (recordUniqueInvitee(member.guild.id, inviteAttribution.inviterId, member.id)) {
-        inviteAttribution.uniqueInviteCount = getUniqueInviteCount(member.guild.id, inviteAttribution.inviterId);
-      }
+      recordUniqueInvitee(member.guild.id, inviteAttribution.inviterId, member.id);
+      inviteAttribution.uniqueInviteCount = getUniqueInviteCount(member.guild.id, inviteAttribution.inviterId);
       await sendInviteJoinNotice(member, inviteAttribution);
     }
   } catch (error) {

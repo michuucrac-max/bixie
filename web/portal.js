@@ -20,7 +20,7 @@ import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettin
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter, getPageBuilderExtensionMarketplace, publishPageBuilderExtension, installPageBuilderExtension } from "../pageBuilderFeatures.js";
+import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter, getPageBuilderExtensionMarketplace, publishPageBuilderExtension, installPageBuilderExtension, deletePageBuilderExtension } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
@@ -677,6 +677,17 @@ export function mountWebPortal(app, client) {
     }
   });
 
+  app.delete("/api/page-builder/extensions/:extensionId", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const guildId = String(req.body?.guildId || "");
+      if (!await resolvePageBuilderGuild(req, res, guildId)) return;
+      await deletePageBuilderExtension(req.mollySession.user.id, guildId, req.params.extensionId);
+      return res.json({ ok: true });
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.message || "No se pudo retirar la extensión." });
+    }
+  });
   app.post("/api/page-builder/extensions/:extensionId/install", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     try {

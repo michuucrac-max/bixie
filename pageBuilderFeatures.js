@@ -8,8 +8,8 @@ import { sanitizePageExtensions, buildPageExtensionRuntime } from "./pageBuilder
 const STORAGE_TOPIC_PREFIX = "BIXIE_PAGE_BUILDER_STORAGE_V1|";
 const STORAGE_MARKER = "BIXIE_PAGE_BUILDER_V1";
 const MAX_PROJECTS_PER_USER = 5;
-const MAX_PROJECT_BYTES_PER_USER = 1_200_000;
-const MAX_PROJECT_BYTES = 500_000;
+const MAX_PROJECT_BYTES_PER_USER = 2_400_000;
+const MAX_PROJECT_BYTES = 1_100_000;
 const MAX_SITE_PAGES = 30;
 const MAX_SITE_CATEGORIES = 20;
 const MAX_HISTORY_PAGES = 100;
@@ -34,7 +34,7 @@ const BLOCK_TEXT_KEYS = [
 ];
 let discordClient = null;
 let pageBuilderInviteCounter = () => 0;
-const PAGE_BUILDER_REQUIRED_INVITES = 5;
+const PAGE_BUILDER_REQUIRED_INVITES = 0;
 const DEFAULT_BIXIE_HOME_GUILD_ID = "1578155596480249927";
 let pageBuilderHomeInviteCache = { url: "", expiresAt: 0 };
 const projectCache = new Map();
@@ -102,6 +102,13 @@ async function getPageBuilderInviteStatus(userId) {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
       reason: "La cuenta de Discord no es válida. Vuelve a iniciar sesión."
+    };
+  }
+  if (PAGE_BUILDER_REQUIRED_INVITES <= 0) {
+    return {
+      enabled: false, unlocked: true, invitedCount: 0,
+      requiredInvites: 0, homeGuildId, inviteUrl: "",
+      reason: "Bixie Studio está disponible sin cuotas de invitaciones."
     };
   }
   if (isBixieDeveloper(inviterId)) {
@@ -567,9 +574,9 @@ function sanitizePageRecord(input, categories, index) {
     slug: normalizePageSlug(input?.slug || title) || ("pagina-" + (index + 2)),
     categoryId,
     mode,
-    html: plainText(input?.html, 120_000),
-    css: plainText(input?.css, 40_000),
-    js: plainText(input?.js, 40_000),
+    html: plainText(input?.html, 850_000),
+    css: plainText(input?.css, 160_000),
+    js: plainText(input?.js, 160_000),
     blocks,
     extensions: sanitizePageExtensions(input?.extensions)
   };
@@ -581,9 +588,9 @@ export function sanitizePageBuilderProject(input = {}) {
   const slug = normalizePageSlug(input.slug || title);
   if (!slug) throw new Error("El enlace debe contener al menos una letra o un número.");
   const mode = input.mode === "blocks" ? "blocks" : "html";
-  const html = plainText(input.html, 120_000);
-  const css = plainText(input.css, 40_000);
-  const js = plainText(input.js, 40_000);
+  const html = plainText(input.html, 850_000);
+  const css = plainText(input.css, 160_000);
+  const js = plainText(input.js, 160_000);
   const description = plainText(input.description, 180);
   const faviconUrl = safeHttpUrl(input.faviconUrl);
   const blocks = Array.isArray(input.blocks) ? input.blocks.map(sanitizeBlock).filter(Boolean).slice(0, 80) : [];
@@ -669,7 +676,13 @@ export async function getPageBuilderExtensionMarketplace(userId, guildId) {
   const store = await loadPageExtensionMarketplace();
   return clone(store.extensions)
     .sort((a, b) => Number(b.downloads || 0) - Number(a.downloads || 0) || Number(b.createdAt || 0) - Number(a.createdAt || 0))
-    .map(item => ({ ...item, isOwner: String(item.ownerId) === String(userId) }));
+    .map(({ installedBy, ...item }) => ({
+      ...item,
+      isOwner: String(item.ownerId) === String(userId),
+      isInstalled: Array.isArray(installedBy) && installedBy.some(entry =>
+        String(entry?.userId) === String(userId) && String(entry?.guildId) === String(guildId)
+      )
+    }));
 }
 export async function publishPageBuilderExtension(userId, guildId, input) {
   await assertPageBuilderInviteAccess(userId);
@@ -691,6 +704,7 @@ export async function publishPageBuilderExtension(userId, guildId, input) {
     guildId: String(guildId),
     published: true,
     downloads: Math.max(0, Number(existing?.downloads) || 0),
+    installedBy: Array.isArray(existing?.installedBy) ? existing.installedBy.slice(0, 2000) : [],
     createdAt: existing?.createdAt || now,
     updatedAt: now
   };
@@ -703,7 +717,9 @@ export async function publishPageBuilderExtension(userId, guildId, input) {
     next.extensions.push(extension);
   }
   await savePageExtensionMarketplace(next);
-  return clone(extension);
+  const published = clone(extension);
+  delete published.installedBy;
+  return published;
 }
 export async function installPageBuilderExtension(userId, guildId, extensionId) {
   await assertPageBuilderInviteAccess(userId);
@@ -713,10 +729,34 @@ export async function installPageBuilderExtension(userId, guildId, extensionId) 
   if (!extension) throw Object.assign(new Error("La extensión ya no está disponible en la tienda."), { status: 404 });
   const next = clone(store);
   const target = next.extensions.find(item => item.id === String(extensionId));
-  target.downloads = Math.max(0, Number(target.downloads) || 0) + 1;
+  target.installedBy = Array.isArray(target.installedBy) ? target.installedBy : [];
+  const alreadyInstalled = target.installedBy.some(entry =>
+    String(entry?.userId) === String(userId) && String(entry?.guildId) === String(guildId)
+  );
+  if (!alreadyInstalled) {
+    target.installedBy.push({ userId: String(userId), guildId: String(guildId), installedAt: Date.now() });
+    target.downloads = Math.max(0, Number(target.downloads) || 0) + 1;
+  }
   target.updatedAt = Date.now();
   await savePageExtensionMarketplace(next);
-  return clone(target);
+  const result = clone(target);
+  delete result.installedBy;
+  return { ...result, alreadyInstalled };
+}
+
+export async function deletePageBuilderExtension(userId, guildId, extensionId) {
+  await assertPageBuilderInviteAccess(userId);
+  await authorizePageBuilderGuild(userId, guildId);
+  const store = await loadPageExtensionMarketplace();
+  const extension = store.extensions.find(item => item.id === String(extensionId));
+  if (!extension) throw Object.assign(new Error("La extensión no existe o ya fue retirada."), { status: 404 });
+  if (String(extension.ownerId) !== String(userId)) {
+    throw Object.assign(new Error("Solo quien publicó la extensión puede retirarla."), { status: 403 });
+  }
+  const next = clone(store);
+  next.extensions = next.extensions.filter(item => item.id !== String(extensionId));
+  await savePageExtensionMarketplace(next);
+  return true;
 }
 
 export async function getPageBuilderProjects(userId, guildId) {
@@ -1087,7 +1127,7 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
   const favicon = safeHttpUrl(project?.faviconUrl);
   let dataOrigin = "https://bixie.go.altare.global";
   try { dataOrigin = new URL(String(process.env.PUBLIC_BASE_URL || dataOrigin)).origin; } catch {}
-  const policy = "default-src 'none'; img-src https: data: blob:; media-src https: data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src https: data:; connect-src 'self' " + dataOrigin + "; frame-src 'none'; form-action 'none'; base-uri https:; object-src 'none'";
+  const policy = "default-src 'none'; img-src https: data: blob:; media-src https: data: blob:; style-src 'unsafe-inline' https:; script-src 'unsafe-inline' https:; font-src https: data:; connect-src 'self' https: " + dataOrigin + "; frame-src https:; form-action https:; base-uri https:; object-src 'none'";
   const publicBase = project?.guildId && project?.ownerId
     ? getPageBuilderPublicUrl(project.guildId, project.ownerId, project.slug) + "/"
     : "";

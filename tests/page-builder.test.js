@@ -113,12 +113,29 @@ test("published HTML includes SEO metadata, a restrictive policy and an isolated
   assert.ok(document.includes("Content-Security-Policy"));
   assert.ok(document.includes("connect-src 'self'"));
   assert.ok(document.includes("bixie.go.altare.global"));
-  assert.ok(!document.includes("connect-src https:"));
+  assert.ok(document.includes("style-src") && document.includes("https:"));
+  assert.ok(document.includes("script-src"));
+  assert.ok(document.includes("form-action https:"));
   assert.ok(document.includes("<script>document.body.dataset.ready"));
   const wrapper = renderPublishedPageWrapper({ title: "Mi página", mode: "html", html: "<h1>Hola</h1>" });
   assert.ok(wrapper.includes('sandbox="allow-scripts allow-forms allow-popups"'));
   assert.ok(!wrapper.includes("allow-same-origin"));
   assert.ok(wrapper.includes("srcdoc="));
+});
+
+test("HTML project and secondary page imports preserve enlarged HTML, CSS and JS fields", () => {
+  const longHtml = "<main>" + "contenido ".repeat(18000) + "</main>";
+  const project = sanitizePageBuilderProject({
+    title: "Importación extensa", mode: "html", html: longHtml,
+    css: "/* " + "c".repeat(65000) + " */", js: "/* " + "j".repeat(65000) + " */",
+    pages: [{ title: "Secundaria", slug: "secundaria", mode: "html", html: longHtml, css: "body{}".repeat(9000), js: "void 0;".repeat(10000) }]
+  });
+  assert.equal(project.html.length, longHtml.length);
+  assert.equal(project.pages[0].html.length, longHtml.length);
+  assert.ok(project.css.length > 40000);
+  assert.ok(project.js.length > 40000);
+  assert.ok(project.pages[0].css.length > 40000);
+  assert.ok(project.pages[0].js.length > 40000);
 });
 
 test("public page links are scoped to server, owner and normalized slug", () => {

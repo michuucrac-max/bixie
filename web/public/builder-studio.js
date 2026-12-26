@@ -9,7 +9,7 @@ const state = {
   home:null, pages:[], activePageId:"home", selectedBlock:-1, canvasTarget:null,
   theme:{backgroundType:"gradient",backgroundColor:"#11132e",backgroundSecondary:"#2b1947",backgroundImage:"",overlayOpacity:25,textColor:"#f5f4ff",mutedColor:"#c0c3e4",accentColor:"#a99af3",surfaceColor:"#20264b",fontFamily:"Inter, ui-sans-serif, system-ui, sans-serif",contentWidth:"standard",radius:12},
   environment:{public:{},private:{}}, database:{enabled:false,provider:"discord-json",collections:[]},
-  dirty:false, previewTimer:0, previewSequence:0, assistantReady:false, assistantStep:0, assistantPurpose:"", assistantGoal:""
+  dirty:false, previewTimer:0, previewSequence:0, assistantReady:false, assistantStep:0, assistantPurpose:"", assistantGoal:"", marketplaceExtensions:[]
 };
 const pageLabels = {home:"Inicio"};
 const labels = {hero:"Portada",heading:"Título",text:"Texto",button:"Botón",image:"Imagen",divider:"Separador",notice:"Aviso",quote:"Cita",faq:"Preguntas",video:"Vídeo",list:"Lista",cards:"Tarjetas",footer:"Pie",gallery:"Galería",columns:"Columnas",accordion:"Acordeón",cta:"Llamada a la acción",stat:"Estadística",pageLink:"Enlace interno",spacer:"Espaciador",timeline:"Línea de tiempo",testimonials:"Testimonios"};
@@ -231,15 +231,40 @@ function importedHtmlUrl(raw,baseUrl="") {
     return url.protocol==="https:"&&url.hostname!=="bixie-import.invalid"&&!url.username&&!url.password?url.href:"";
   } catch { return ""; }
 }
+function importedReference(raw,baseUrl="",keepRelative=false) {
+  const value=String(raw||"").trim();if(!value)return "";
+  if(/^(?:javascript|vbscript):/i.test(value))return "";
+  if(/^(?:#|mailto:|tel:|sms:)/i.test(value))return value;
+  if(/^data:image\/(?:png|jpeg|gif|webp|avif);base64,/i.test(value))return value.length<=260000?value:"";
+  try {
+    const url=new URL(value,baseUrl||"https://bixie-import.invalid/");
+    if(url.protocol==="https:"&&url.hostname!=="bixie-import.invalid"&&!url.username&&!url.password)return url.href;
+    if(keepRelative&&url.hostname==="bixie-import.invalid"&&!/^[a-z][a-z0-9+.-]*:/i.test(value))return value.slice(0,1200);
+    return "";
+  } catch { return keepRelative&&!/^[a-z][a-z0-9+.-]*:/i.test(value)?value.slice(0,1200):""; }
+}
+function rewriteImportedCss(css,baseUrl="") {
+  let value=String(css||"").replace(/expression\s*\([^)]*\)/gi,"");
+  value=value.replace(/@import\s+(["'])([^"']+)\1/gi,(match,quote,url)=>{const safe=importedReference(url,baseUrl,false);return safe?"@import "+quote+safe+quote:"";});
+  return value.replace(/url\(\s*(["']?)(.*?)\1\s*\)/gi,(match,quote,url)=>{
+    const safe=importedReference(url,baseUrl,true);return safe?"url("+quote+safe+quote+")":"url('')";
+  }).slice(0,160000);
+}
+function rewriteImportedSrcset(value,baseUrl) {
+  return String(value||"").split(",").map(candidate=>{
+    const parts=candidate.trim().split(/\s+/);if(!parts[0])return "";
+    const safe=importedReference(parts.shift(),baseUrl,true);return safe?[safe,...parts].join(" "):"";
+  }).filter(Boolean).join(", ").slice(0,5000);
+}
 function importedDirectText(element,max=1400) {
   return [...(element?.childNodes||[])]
     .filter(node=>node.nodeType===Node.TEXT_NODE)
     .map(node=>String(node.textContent||"").trim())
     .filter(Boolean).join(" ").replace(/\s+/g," ").slice(0,max);
 }
-function htmlToBlocks(source) {
+function htmlToBlocks(source,baseUrlOverride="") {
   const doc=new DOMParser().parseFromString(String(source||""),"text/html");
-  const baseUrl=doc.querySelector("base[href]")?.getAttribute("href")||"";
+  const baseUrl=doc.querySelector("base[href]")?.getAttribute("href")||baseUrlOverride||"";
   const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table,main,section,article,header,footer,div";
   const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video,table";
   const elements=[...doc.body.querySelectorAll(selector)].filter(element=>{
@@ -310,16 +335,18 @@ function htmlToBlocks(source) {
   }
   return blocks;
 }
-function importedHtmlStyles(doc) {
-  return [...doc.querySelectorAll("style")].map(node=>node.textContent||"").join("\n")
-    .replace(/@import\s+[^;]+;?/gi,"")
-    .replace(/expression\s*\([^)]*\)/gi,"")
-    .replace(/url\(\s*(['"]?)\s*javascript:[^)]*\)/gi,"url('')")
-    .slice(0,40000);
+function importedHtmlStyles(doc,baseUrl="") {
+  return [...doc.querySelectorAll("style")].map(node=>{
+    const css=rewriteImportedCss(node.textContent||"",baseUrl);
+    const media=String(node.getAttribute("media")||"").trim();
+    return media?"@media "+media+"{"+css+"}":css;
+  }).filter(Boolean).join("\n").slice(0,160000);
 }
 function importedHtmlScripts(doc) {
-  return [...doc.querySelectorAll("script:not([src])")].map(node=>node.textContent||"")
-    .filter(Boolean).join("\n;\n").slice(0,40000);
+  return [...doc.querySelectorAll("script:not([src])")].filter(node=>{
+    const type=String(node.getAttribute("type")||"").trim().toLowerCase();
+    return !type||type==="text/javascript"||type==="application/javascript";
+  }).map(node=>node.textContent||"").filter(Boolean).join("\n;\n").slice(0,160000);
 }
 function setProject(project) {
   state.projectId=project.id;
@@ -588,6 +615,74 @@ function installExtension(item,text) {
   renderInstalledExtensions();markDirty();schedulePreview();
   bixiSay("Ya añadí «"+item.name+"» a "+(state.canvasTarget?.label||"la página")+". La extensión se ejecuta en la vista previa y se guardará con tu sitio.");
 }
+async function loadExtensionMarketplace() {
+  if(!state.guildId)throw new Error("Selecciona primero un servidor.");
+  const result=await $api("/api/page-builder/extensions?guildId="+encodeURIComponent(state.guildId));
+  state.marketplaceExtensions=Array.isArray(result.extensions)?result.extensions:[];
+  renderExtensionMarketplace();
+  return state.marketplaceExtensions;
+}
+function renderExtensionMarketplace() {
+  const host=$("extension-marketplace-list");if(!host)return;host.replaceChildren();
+  const query=String($("extension-marketplace-search")?.value||"").trim().toLocaleLowerCase("es");
+  const items=(state.marketplaceExtensions||[]).filter(item=>!query||[item.title,item.description,item.category].some(value=>String(value||"").toLocaleLowerCase("es").includes(query)));
+  if(!items.length){const empty=document.createElement("p");empty.className="extension-empty";empty.textContent=query?"No hay extensiones que coincidan con tu búsqueda.":"Todavía no hay extensiones publicadas. ¡Puedes crear la primera!";host.append(empty);return;}
+  for(const item of items){
+    const card=document.createElement("article");card.className="marketplace-extension-card";
+    const heading=document.createElement("div");heading.className="marketplace-extension-heading";
+    const title=document.createElement("strong");title.textContent=item.title;
+    const category=document.createElement("span");category.textContent=item.category||"Otros";
+    heading.append(title,category);
+    const description=document.createElement("p");description.textContent=item.description||"Paquete de bloques para Bixie Studio.";
+    const meta=document.createElement("small");meta.textContent=(Number(item.downloads)||0)+" instalaciones · "+(Array.isArray(item.blocks)?item.blocks.length:0)+" bloques"+(item.isOwner?" · Tu publicación":"");
+    const actions=document.createElement("div");actions.className="marketplace-extension-actions";
+    const install=document.createElement("button");install.type="button";install.className="studio-button subtle";install.textContent=item.isInstalled?"Añadir a esta página":"Instalar en esta página";install.disabled=activePage()?.mode!=="blocks";install.title=install.disabled?"Cambia esta página al modo Visual para colocar bloques.":"";
+    install.addEventListener("click",()=>installMarketplaceExtension(item.id));actions.append(install);
+    if(item.isOwner){const remove=document.createElement("button");remove.type="button";remove.className="studio-button danger";remove.textContent="Retirar publicación";remove.addEventListener("click",()=>deleteMarketplaceExtension(item.id));actions.append(remove);}
+    card.append(heading,description,meta,actions);host.append(card);
+  }
+}
+async function installMarketplaceExtension(extensionId) {
+  const page=activePage();
+  if(!page||page.mode!=="blocks"){status("Cambia primero esta página al modo Visual para poder colocar los bloques de una extensión.",true);return;}
+  try{
+    const response=await $api("/api/page-builder/extensions/"+encodeURIComponent(extensionId)+"/install",{method:"POST",body:JSON.stringify({guildId:state.guildId})});
+    const blocks=Array.isArray(response.extension?.blocks)?response.extension.blocks.slice(0,12):[];
+    if(!blocks.length)throw new Error("Esta extensión no contiene bloques compatibles.");
+    if(stateBlocks().length+blocks.length>80)throw new Error("Esta página ya tiene el máximo de 80 bloques.");
+    let y=stateBlocks().reduce((max,block)=>Math.max(max,Number(block.layout?.y||0)+Number(block.layout?.height||120)),40)+18;
+    for(const raw of blocks){const block=structuredClone(raw);block.id=uuid();block.layout={...(block.layout||{}),x:Number(block.layout?.x??8),y,width:Number(block.layout?.width??84),height:Number(block.layout?.height??120)};stateBlocks().push(block);y+=block.layout.height+18;}
+    state.selectedBlock=stateBlocks().length-1;renderObjects();renderInspector();markDirty();schedulePreview();
+    try{await saveProject();status("Extensión instalada y bloques guardados en esta página.");}catch(saveError){status("Los bloques están en el lienzo, pero no se guardaron todavía: "+saveError.message,true);}
+    await loadExtensionMarketplace();
+  }catch(error){status(error.message||"No se pudo instalar la extensión.",true);}
+}
+async function deleteMarketplaceExtension(extensionId) {
+  if(!window.confirm("¿Retirar esta extensión de la tienda? Las copias que otras personas ya añadieron a sus páginas no se modificarán."))return;
+  try{await $api("/api/page-builder/extensions/"+encodeURIComponent(extensionId),{method:"DELETE",body:JSON.stringify({guildId:state.guildId})});await loadExtensionMarketplace();status("La extensión ya no aparece en la tienda.");}
+  catch(error){status(error.message||"No se pudo retirar la extensión.",true);}
+}
+async function publishCurrentPageExtension() {
+  const page=activePage();
+  if(!page||page.mode!=="blocks"){status("Cambia esta página al modo Visual para publicar sus bloques como extensión.",true);return;}
+  const title=String($("extension-publish-title").value||"").trim();
+  if(!title){status("Escribe un nombre para la extensión.",true);$("extension-publish-title").focus();return;}
+  const selected=state.selectedBlock>=0&&stateBlocks()[state.selectedBlock]?[stateBlocks()[state.selectedBlock]]:stateBlocks().slice(0,12);
+  if(!selected.length){status("Añade o selecciona al menos un bloque antes de publicar.",true);return;}
+  try{
+    const payload={id:cleanSlug(title),title,description:$("extension-publish-description").value.trim(),category:$("extension-publish-category").value,blocks:structuredClone(selected)};
+    await $api("/api/page-builder/extensions",{method:"POST",body:JSON.stringify({guildId:state.guildId,extension:payload})});
+    $("extension-publish-title").value="";$("extension-publish-description").value="";
+    await loadExtensionMarketplace();
+    const dialog=$("extension-marketplace-dialog");if(dialog?.open)dialog.close();
+    status("Extensión publicada en la tienda comunitaria.");
+  }catch(error){status(error.message||"No se pudo publicar la extensión.",true);}
+}
+function openExtensionMarketplace(){
+  const dialog=$("extension-marketplace-dialog");if(!dialog)return;
+  if(dialog.showModal)dialog.showModal();
+  loadExtensionMarketplace().catch(error=>{$("extension-marketplace-status").textContent=error.message||"No se pudo cargar la tienda.";});
+}
 function renderInstalledExtensions() {
   const host=$("installed-extensions");if(!host)return;host.replaceChildren();
   const extensions=activePage()?.extensions||[];
@@ -659,21 +754,43 @@ function sendAssistantMessage() {
 async function importHtml(file) {
   if(!file)return;
   const filename=String(file.name||"").toLowerCase();
-  if(!/\.x?html?$/.test(filename)&&!["text/html","application/xhtml+xml"].includes(String(file.type||"").toLowerCase())){
-    status("Selecciona un archivo HTML (.html o .htm).",true);return;
+  if(!/\.(?:html?|xhtml)$/.test(filename)&&!["text/html","application/xhtml+xml"].includes(String(file.type||"").toLowerCase())){
+    status("Selecciona un archivo HTML (.html, .htm o .xhtml).",true);return;
   }
-  if(file.size>500000){status("El HTML supera 500 KB.",true);return;}
+  if(file.size>850000){status("El HTML supera 850 KB. Reduce imágenes incrustadas o divide el sitio en varias páginas.",true);return;}
   try{
-    const source=await file.text();
+    const buffer=await file.arrayBuffer();
+    const sample=new TextDecoder("utf-8").decode(buffer.slice(0,2048));
+    const declared=sample.match(/<meta[^>]+charset=["']?([a-z0-9._-]+)/i)?.[1]||sample.match(/<meta[^>]+content=["'][^"']*charset=([a-z0-9._-]+)/i)?.[1]||"utf-8";
+    let source;
+    try{source=new TextDecoder(declared,{fatal:false}).decode(buffer);}catch{source=new TextDecoder("utf-8").decode(buffer);}
     if(!source.trim())throw new Error("El archivo está vacío.");
     const doc=new DOMParser().parseFromString(source,"text/html");
-    if(doc.querySelector("parsererror"))throw new Error("No se pudo interpretar el documento HTML.");
-    const blocks=htmlToBlocks(source);
-    // Raw HTML mode can hold pages that have no block-convertible content (forms, canvases, layouts, etc.).
     const page=activePage();if(!page)throw new Error("Selecciona primero una página del proyecto.");
-    const externalScripts=doc.querySelectorAll("script[src]").length,externalStyles=doc.querySelectorAll("link[rel~='stylesheet']").length;
-    page.blocks=blocks;page.mode="html";page.css=importedHtmlStyles(doc);page.js=importedHtmlScripts(doc);
-    doc.querySelectorAll("style,script:not([src]),script[src],link[rel~='stylesheet'],base").forEach(node=>node.remove());
+    let baseUrl=String(doc.querySelector("base[href]")?.getAttribute("href")||$("html-base-url")?.value||"").trim();
+    if(baseUrl){let parsed;try{parsed=new URL(baseUrl);}catch{throw new Error("La URL base debe ser una dirección HTTPS válida.");}if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw new Error("La URL base debe ser una dirección HTTPS válida.");baseUrl=parsed.href;}
+    const blocks=htmlToBlocks(source,baseUrl);
+    const externalScriptNodes=[...doc.querySelectorAll("script[src]")];
+    let externalScriptsKept=0,externalScriptsSkipped=0,externalStylesKept=0,externalStylesSkipped=0;
+    for(const node of externalScriptNodes){const safe=importedReference(node.getAttribute("src")||"",baseUrl,false);if(safe){node.setAttribute("src",safe);externalScriptsKept++;}else{node.remove();externalScriptsSkipped++;}}
+    for(const node of [...doc.querySelectorAll("link[rel~='stylesheet'][href]")]){const safe=importedReference(node.getAttribute("href")||"",baseUrl,false);if(safe){node.setAttribute("href",safe);externalStylesKept++;}else{node.remove();externalStylesSkipped++;}}
+    for(const node of doc.querySelectorAll("[src],[href],[poster],[srcset],[style]")){
+      for(const attr of ["src","href","poster"]){
+        if(!node.hasAttribute(attr))continue;
+        const raw=node.getAttribute(attr)||"";
+        const safe=importedReference(raw,baseUrl,node.tagName==="A"||attr==="href");
+        if(safe)node.setAttribute(attr,safe);
+        else if(/^\s*(?:javascript|vbscript):/i.test(raw)||node.tagName!=="A")node.removeAttribute(attr);
+      }
+      if(node.hasAttribute("srcset")){const safe=rewriteImportedSrcset(node.getAttribute("srcset"),baseUrl);if(safe)node.setAttribute("srcset",safe);else node.removeAttribute("srcset");}
+      if(node.hasAttribute("style"))node.setAttribute("style",rewriteImportedCss(node.getAttribute("style"),baseUrl));
+    }
+    page.blocks=blocks;page.mode="html";page.css=importedHtmlStyles(doc,baseUrl);page.js=importedHtmlScripts(doc);
+    doc.querySelectorAll("style,base,meta[http-equiv='refresh'],meta[http-equiv='Content-Security-Policy']").forEach(node=>node.remove());
+    for(const node of [...doc.querySelectorAll("script:not([src])")]){
+      const type=String(node.getAttribute("type")||"").trim().toLowerCase();
+      if(!type||type==="text/javascript"||type==="application/javascript")node.remove();
+    }
     page.html="<!doctype html>\n"+doc.documentElement.outerHTML;
     const importedTitle=importedHtmlText(doc.querySelector("title"),70);
     if(importedTitle){
@@ -687,12 +804,14 @@ async function importHtml(file) {
       const description=doc.querySelector('meta[name="description"]')?.getAttribute("content")||"";
       if(description)$("project-description").value=description.slice(0,180);
     }
-    state.selectedBlock=-1;
-    loadEditor();markDirty();
+    state.selectedBlock=-1;loadEditor();markDirty();
     const notes=[];
-    if(externalScripts)notes.push(externalScripts+" scripts externos omitidos por seguridad");
-    if(externalStyles)notes.push(externalStyles+" hojas CSS externas no incluidas");
-    status("HTML importado en modo Código: se conservó la estructura y se separaron los estilos y scripts internos. Se detectaron "+blocks.length+" bloques para una conversión visual opcional."+(notes.length?" Atención: "+notes.join("; ")+".":""));
+    if(externalScriptsKept)notes.push(externalScriptsKept+" scripts HTTPS conservados");
+    if(externalStylesKept)notes.push(externalStylesKept+" hojas CSS HTTPS conservadas");
+    if(externalScriptsSkipped)notes.push(externalScriptsSkipped+" scripts externos omitidos al no poder resolverse como HTTPS");
+    if(externalStylesSkipped)notes.push(externalStylesSkipped+" hojas CSS externas omitidas al no poder resolverse como HTTPS");
+    if(!baseUrl)notes.push("si el sitio usaba rutas relativas a otra web, vuelve a importarlo indicando su URL base");
+    status("HTML importado sin aplanar su estructura. CSS y scripts clásicos se separaron; los módulos y datos JSON permanecen en el documento. Se reconocieron "+blocks.length+" bloques."+(notes.length?" "+notes.join(". ")+".":""));
     const input=$("html-file");if(input)input.value="";
   }catch(error){status(error.message||"No se pudo importar el HTML.",true);}
 }
@@ -702,6 +821,10 @@ function bindEvents() {
   bindCodeEditor();
   $("connect-server").addEventListener("click",()=>openGuild($("server-select").value));
   $("invite-refresh").addEventListener("click",refreshInviteGate);
+  $("open-extension-marketplace").addEventListener("click",openExtensionMarketplace);
+  $("close-extension-marketplace").addEventListener("click",()=>$("extension-marketplace-dialog").close());
+  $("extension-marketplace-search").addEventListener("input",renderExtensionMarketplace);
+  $("extension-publish-button").addEventListener("click",publishCurrentPageExtension);
   $("project-list").addEventListener("change",()=>{const id=$("project-list").value;const project=state.projects.find(item=>item.id===id);if(project)setProject(project);else newProject();});
   $("project-new").addEventListener("click",()=>{newProject();$("project-list").value="";});
   $("project-save").addEventListener("click",async()=>{try{await saveProject();}catch(error){status(error.message,true);}});
