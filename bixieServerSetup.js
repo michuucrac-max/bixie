@@ -4,8 +4,6 @@ import {
 } from "discord.js";
 import { BIXIE_COLORS } from "./bixiePresentation.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "./bixieDevelopers.js";
-import { updateWebGuildEventSettings, updateWebVerificationSettings, publishWebVerificationPanel } from "./communityFeatures.js";
-import { updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
 
 const DEFAULT_HOME_GUILD_ID = "1578155596480249927";
 const BOT_TEXT_PERMS = [
@@ -460,6 +458,17 @@ async function setupAutoMod(guild, roles, results) {
 }
 
 export async function setupOfficialBixieServer(guild) {
+  // Load feature modules only when setup runs. This avoids a module cycle:
+  // communityFeatures imports serverToolsFeatures, which imports this module.
+  const {
+    updateWebGuildEventSettings,
+    updateWebVerificationSettings,
+    publishWebVerificationPanel
+  } = await import("./communityFeatures.js");
+  const {
+    updateTicketDashboardSettings,
+    publishTicketDashboardPanel
+  } = await import("./ticketFeatures.js");
   if (!guild?.id) throw new Error("No se encontró el servidor.");
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
   if (String(guild.id) !== homeGuildId) throw new Error("Esta plantilla solo se puede ejecutar en el servidor oficial de Bixie.");
