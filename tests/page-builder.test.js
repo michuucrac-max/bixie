@@ -573,7 +573,7 @@ test("visual blocks save safe independent design values and clamp out-of-range s
       style: {
         backgroundColor: "#123abc",
         textColor: "#fefefe",
-        accentColor: "url(javascript:alert(1))",
+        accentColor: "#9876dc",
         borderColor: "#aabbcc",
         textAlign: "center",
         padding: 120,
@@ -587,7 +587,7 @@ test("visual blocks save safe independent design values and clamp out-of-range s
   const style = project.blocks[0].style;
   assert.equal(style.backgroundColor, "#123abc");
   assert.equal(style.textColor, "#fefefe");
-  assert.equal(style.accentColor, "");
+  assert.equal(style.accentColor, "#9876dc");
   assert.equal(style.borderColor, "#aabbcc");
   assert.equal(style.textAlign, "center");
   assert.equal(style.padding, 80);
@@ -607,6 +607,12 @@ test("visual blocks save safe independent design values and clamp out-of-range s
   assert.match(document, /border:10px solid #aabbcc/);
   assert.match(document, /box-shadow:0 12px 34px rgba\(0,0,0,\.2\)/);
   assert.doesNotMatch(document, /javascript:alert\(1\)/);
+  const unsafe = sanitizePageBuilderProject({
+    title: "Acento inseguro",
+    mode: "blocks",
+    blocks: [{ type: "heading", title: "Seguro", style: { accentColor: "url(javascript:alert(1))" } }]
+  });
+  assert.equal(unsafe.blocks[0].style.accentColor, "");
 });
 
 test("page block inspector exposes appearance controls and the preview renderer uses sanitized block style", () => {
