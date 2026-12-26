@@ -6,7 +6,8 @@ import {
   buildBlockPage,
   buildPageDocument,
   renderPublishedPageWrapper,
-  getPageBuilderPublicUrl
+  getPageBuilderPublicUrl,
+  getPageBuilderShortUrl
 } from "../pageBuilderFeatures.js";
 import { sanitizePageExtensions, buildPageExtensionRuntime } from "../pageBuilderExtensions.js";
 
@@ -318,4 +319,17 @@ test("block-mode imported pages keep their imported CSS and JavaScript in the is
   });
   assert.match(document, /\.pagina-importada\{padding:12px\}/);
   assert.match(document, /document\.body\.dataset\.imported = 'yes'/);
+});
+
+
+test("page short links use a readable fallback and an optional wildcard domain", () => {
+  const original = process.env.BIXIE_SHORT_DOMAIN;
+  delete process.env.BIXIE_SHORT_DOMAIN;
+  assert.equal(getPageBuilderShortUrl("Mi Página"), "https://bixie.go.altare.global/s/mi-pagina");
+  process.env.BIXIE_SHORT_DOMAIN = "bixie.net";
+  assert.equal(getPageBuilderShortUrl("Mi Página"), "https://mi-pagina.bixie.net");
+  process.env.BIXIE_SHORT_DOMAIN = "not a valid domain";
+  assert.equal(getPageBuilderShortUrl("Mi Página"), "https://bixie.go.altare.global/s/mi-pagina");
+  if (original === undefined) delete process.env.BIXIE_SHORT_DOMAIN;
+  else process.env.BIXIE_SHORT_DOMAIN = original;
 });
