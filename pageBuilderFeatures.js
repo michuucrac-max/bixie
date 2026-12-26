@@ -1044,7 +1044,7 @@ export function renderPublishedPageWrapper(project) {
 
 function normalizeShortDomain() {
   const raw = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-  if (!raw || raw.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
+  if (!raw || raw.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
   return raw;
 }
 export function getPageBuilderShortUrl(slug) {
@@ -1052,7 +1052,7 @@ export function getPageBuilderShortUrl(slug) {
   if (!normalized) return "";
   const domain = normalizeShortDomain();
   if (domain) return "https://" + encodeURIComponent(normalized) + "." + domain;
-  const base = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\\/+$/, "");
+  const base = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/+$/, "");
   return base + "/s/" + encodeURIComponent(normalized);
 }
 async function loadPageShortLinks() {
