@@ -841,7 +841,7 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
     '<meta name="theme-color" content="' + escapeAttribute(sanitizeTheme(project?.theme).backgroundColor) + '">' +
     (favicon ? '<link rel="icon" href="' + escapeAttribute(favicon) + '">' : "") +
     '<meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>' +
-    generated.css.replace(/<\/style/gi, "<\\/style") + "\n" + extensionRuntime.css + "\n" + themeCss(project?.theme) + "</style>";
+    (generated.css + "\n" + importedBlockCss).replace(/<\/style/gi, "<\\/style") + "\n" + extensionRuntime.css + "\n" + themeCss(project?.theme) + "</style>";
   if (/<head[\s>]/i.test(source)) {
     source = source.replace(/<head[^>]*>/i, match => match + "<title>" + escapeAttribute(title) + "</title>" + headContent);
   } else {
