@@ -438,25 +438,26 @@ async function cleanupLegacyManagedChannels(guild, results) {
     if (channel.type !== ChannelType.GuildText) continue;
     const match = String(channel.topic || "").match(/\[BIXIE-SETUP:([a-z0-9_-]+)\]/i);
     if (!match || validKeys.has(match[1])) continue;
-    const messages = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    if (match[1] === "create-channel") {
+      results.legacyChannelsPreserved++;
+      continue;
+    }
+    const messages = await channel.messages.fetch({ limit: 1 }).catch(() => null);
     if (!messages) {
       results.legacyChannelsPreserved++;
       results.warnings.push("No se pudo revisar el canal antiguo " + channel.name + "; se conservó por seguridad.");
-      continue;
-    }
-    const userMessages = messages.filter(message => message.author?.id !== guild.client.user.id);
-    if (userMessages.size > 0) {
+    } else if (messages.size > 0) {
       results.legacyChannelsPreserved++;
-      results.warnings.push("Se conservó el canal antiguo " + channel.name + " porque tiene mensajes de miembros.");
-      continue;
+      results.warnings.push("Se conservó el canal antiguo " + channel.name + " porque todavía tiene mensajes.");
+    } else {
+      try {
+        await channel.delete("Bixie · retirar canal propio, antiguo y vacío");
+        results.deletedLegacyChannels++;
+      } catch (error) {
+        results.legacyChannelsPreserved++;
+        results.warnings.push("No se pudo eliminar el canal antiguo " + channel.name + ": " + String(error.message || error).slice(0, 100));
+      }
     }
-    for (const message of messages.values()) {
-      await message.delete("Bixie · retirar panel antiguo de una función eliminada").catch(() => {});
-    }
-    await channel.delete("Bixie · retirar canal propio, antiguo y sin contenido de miembros").catch(error =>
-      results.warnings.push("No se pudo eliminar el canal antiguo " + channel.name + ": " + String(error.message || error).slice(0, 100))
-    );
-    results.deletedLegacyChannels++;
   }
 }
 
