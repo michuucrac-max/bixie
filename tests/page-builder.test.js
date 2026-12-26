@@ -1,4 +1,5 @@
 import test from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   normalizePageSlug,
@@ -95,6 +96,26 @@ test("visual blocks escape text and render the expanded site components safely",
   assert.ok(result.html.includes("builder-testimonials"));
   assert.ok(result.html.includes("Primera etapa"));
   assert.ok(result.html.includes("https://example.com/avatar.png"));
+});
+
+test("custom HTML documents keep their own CSS instead of receiving the block editor theme", () => {
+  const document = buildPageDocument({
+    title: "Guía importada",
+    mode: "html",
+    html: "<!doctype html><html lang=\"es\"><head></head><body><main><h1>Guía</h1></main></body></html>",
+    css: "body{background:linear-gradient(90deg,#171522,#242035);color:#f8f3ff;font-family:Georgia,serif}"
+  });
+  assert.match(document, /background:linear-gradient\(90deg,#171522,#242035\)/);
+  assert.match(document, /font-family:Georgia,serif/);
+  assert.doesNotMatch(document, /html,body\{background:/);
+});
+
+test("HTML importer exposes grouped grid and role conversion and keeps source in HTML mode", () => {
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  assert.match(studio, /querySelectorAll\("\.grid,\.roles"\)/);
+  assert.match(studio, /page\.html="<!doctype html>/);
+  assert.match(studio, /page\.mode="html"/);
+  assert.match(studio, /type:"cards"/);
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {
