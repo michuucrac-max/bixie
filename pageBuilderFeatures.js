@@ -541,6 +541,26 @@ function sanitizeBlock(value) {
       height: number(value.layout.height, 120, 30, 2400)
     };
   }
+  if (value.style && typeof value.style === "object" && !Array.isArray(value.style)) {
+    const style = value.style;
+    const number = (raw, fallback, min, max) => {
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? Math.max(min, Math.min(max, Math.round(parsed))) : fallback;
+    };
+    const textAlign = ["left", "center", "right"].includes(style.textAlign) ? style.textAlign : "left";
+    block.style = {
+      backgroundColor: normalizeHexColor(style.backgroundColor, ""),
+      textColor: normalizeHexColor(style.textColor, ""),
+      accentColor: normalizeHexColor(style.accentColor, ""),
+      borderColor: normalizeHexColor(style.borderColor, ""),
+      textAlign,
+      padding: number(style.padding, 18, 0, 80),
+      radius: number(style.radius, 12, 0, 50),
+      fontSize: number(style.fontSize, 16, 10, 56),
+      borderWidth: number(style.borderWidth, 0, 0, 10),
+      shadow: Boolean(style.shadow)
+    };
+  }
   return block;
 }
 
@@ -1039,10 +1059,22 @@ export function buildBlockPage(blocks = [], context = {}) {
       default: return "";
       }
     })();
-    const layoutStyle = value.layout
-      ? ' data-bixie-layout="true" style="left:' + value.layout.x + '%;top:' + value.layout.y +
-        'px;width:' + value.layout.width + '%;height:' + value.layout.height + 'px"'
-      : "";
+    const style = value.style || {};
+    const styleParts = [];
+    if (value.layout) styleParts.push("left:" + value.layout.x + "%", "top:" + value.layout.y + "px",
+      "width:" + value.layout.width + "%", "height:" + value.layout.height + "px");
+    if (style.backgroundColor) styleParts.push("background-color:" + style.backgroundColor);
+    if (style.textColor) styleParts.push("color:" + style.textColor);
+    if (style.accentColor) styleParts.push("--bixie-block-accent:" + style.accentColor);
+    if (style.textAlign) styleParts.push("text-align:" + style.textAlign);
+    if (Number.isFinite(style.padding)) styleParts.push("padding:" + style.padding + "px");
+    if (Number.isFinite(style.radius)) styleParts.push("border-radius:" + style.radius + "px");
+    if (Number.isFinite(style.fontSize)) styleParts.push("font-size:" + style.fontSize + "px");
+    if (style.borderWidth > 0) styleParts.push("border:" + style.borderWidth + "px solid " + (style.borderColor || "currentColor"));
+    if (style.shadow) styleParts.push("box-shadow:0 12px 34px rgba(0,0,0,.2)");
+    const layoutStyle = styleParts.length
+      ? (value.layout ? ' data-bixie-layout="true"' : "") + ' style="' + styleParts.join(";") + '"'
+      : (value.layout ? ' data-bixie-layout="true"' : "");
     return rendered ? '<div class="bixie-canvas-block" data-bixie-block="' + index + '"' + layoutStyle + '>' + rendered + '</div>' : "";
   }).join("\n");
   const css = [
