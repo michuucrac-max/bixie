@@ -22,91 +22,99 @@ const STAFF_TEXT_PERMS = [
 
 export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
   roles: [
-    { key: "developer", name: "🧪│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐚𝐝𝐨𝐫", color: 0x9B87E8, hoist: true, permissions: [
+    { key: "developer", name: "🧪 Desarrollador", legacyNames: ["🧪│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐚𝐝𝐨𝐫"], color: 0x9B87E8, hoist: true, permissions: [
       PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles,
       PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ViewAuditLog, PermissionFlagsBits.ModerateMembers,
       PermissionFlagsBits.ManageWebhooks
     ] },
-    { key: "administrator", name: "🛡️│𝐀𝐝𝐦𝐢𝐧𝐢𝐬𝐭𝐫𝐚𝐝𝐨𝐫", color: 0xE58A9B, hoist: true, permissions: [PermissionFlagsBits.Administrator] },
-    { key: "moderator", name: "🔨│𝐌𝐨𝐝𝐞𝐫𝐚𝐝𝐨𝐫", color: 0x6E9DE0, hoist: true, permissions: [
+    { key: "administrator", name: "🛡️ Administrador", legacyNames: ["🛡️│𝐀𝐝𝐦𝐢𝐧𝐢𝐬𝐭𝐫𝐚𝐝𝐨𝐫"], color: 0xE58A9B, hoist: true, permissions: [PermissionFlagsBits.Administrator] },
+    { key: "moderator", name: "🔨 Moderador", legacyNames: ["🔨│𝐌𝐨𝐝𝐞𝐫𝐚𝐝𝐨𝐫"], color: 0x6E9DE0, hoist: true, permissions: [
       PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.KickMembers,
       PermissionFlagsBits.BanMembers, PermissionFlagsBits.ViewAuditLog, PermissionFlagsBits.ManageThreads
     ] },
-    { key: "support", name: "🎫│𝐒𝐨𝐩𝐨𝐫𝐭𝐞", color: 0x69B7A4, hoist: true, permissions: [] },
-    { key: "verified", name: "✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐝𝐨", color: 0x75B995, hoist: false, permissions: [] },
-    { key: "member", name: "🌸│𝐌𝐢𝐞𝐦𝐛𝐫𝐨", color: 0xB99BE8, hoist: false, permissions: [] },
-    { key: "contributor", name: "🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫", color: 0xE4B77C, hoist: false, permissions: [] },
-    { key: "artist", name: "🎨│𝐀𝐫𝐭𝐢𝐬𝐭𝐚", color: 0xE6A8CB, hoist: false, permissions: [] },
-    { key: "developer-interest", name: "🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨", color: 0x8CA8E8, hoist: false, permissions: [] },
-    { key: "gamer", name: "🎮│𝐉𝐮𝐞𝐠𝐨𝐬", color: 0x91B8A2, hoist: false, permissions: [] },
-    { key: "news", name: "📣│𝐀𝐯𝐢𝐬𝐨𝐬", color: 0xD6B47C, hoist: false, permissions: [] }
+    { key: "support", name: "🎫 Soporte", legacyNames: ["🎫│𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], color: 0x69B7A4, hoist: true, permissions: [] },
+    { key: "verified", name: "✅ Verificado", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐝𝐨"], color: 0x75B995, hoist: false, permissions: [] },
+    { key: "member", name: "🌸 Miembro", legacyNames: ["🌸│𝐌𝐢𝐞𝐦𝐛𝐫𝐨"], color: 0xB99BE8, hoist: false, permissions: [] },
+    { key: "bots", name: "🤖 Bots", legacyNames: ["🤖│Bots"], color: 0x8791A8, hoist: false, permissions: [] },
+    { key: "bixie-bot", name: "💜 Bixie", legacyNames: ["🤖│Bixie"], color: 0xA98DF3, hoist: true, permissions: [] },
+    { key: "contributor", name: "⭐ Colaborador", legacyNames: ["🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫"], color: 0xE4B77C, hoist: false, permissions: [] },
+    { key: "artist", name: "🎨 Artista", legacyNames: ["🎨│𝐀𝐫𝐭𝐢𝐬𝐭𝐚"], color: 0xE6A8CB, hoist: false, permissions: [] },
+    { key: "developer-interest", name: "🧩 Desarrollo", legacyNames: ["🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨"], color: 0x8CA8E8, hoist: false, permissions: [] },
+    { key: "gamer", name: "🎮 Videojuegos", legacyNames: ["🎮│𝐉𝐮𝐞𝐠𝐨𝐬"], color: 0x91B8A2, hoist: false, permissions: [] },
+    { key: "news", name: "📣 Avisos", legacyNames: ["📣│𝐀𝐯𝐢𝐬𝐨𝐬"], color: 0xD6B47C, hoist: false, permissions: [] }
   ],
   categories: [
     {
-      key: "start", name: "📌│𝐄𝐌𝐏𝐈𝐄𝐙𝐀-𝐀𝐐𝐔Í", access: "public",
+      key: "start", name: "📌│EMPIEZA AQUÍ", legacyNames: ["📌│𝐄𝐌𝐏𝐈𝐄𝐙𝐀-𝐀𝐐𝐔Í"], access: "public",
       channels: [
-        { key: "welcome", name: "👋│𝐁𝐢𝐞𝐧𝐯𝐞𝐧𝐢𝐝𝐚", access: "read-only", panel: "welcome" },
-        { key: "rules", name: "📜│𝐑𝐞𝐠𝐥𝐚𝐬", access: "read-only", panel: "rules" },
-        { key: "announcements", name: "📢│𝐀𝐧𝐮𝐧𝐜𝐢𝐨𝐬", access: "read-only", panel: "announcements" },
-        { key: "guide", name: "🧭│𝐄𝐦𝐩𝐢𝐞𝐳𝐚-𝐀𝐪𝐮í", access: "read-only", panel: "guide" },
-        { key: "verification", name: "✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧", access: "read-only", panel: "verification" }
+        { key: "welcome", name: "👋│bienvenida", legacyNames: ["👋│𝐁𝐢𝐞𝐧𝐯𝐞𝐧𝐢𝐝𝐚"], description: "Información de entrada y primeros pasos de la comunidad.", access: "read-only", panel: "welcome" },
+        { key: "rules", name: "📜│reglas", legacyNames: ["📜│𝐑𝐞𝐠𝐥𝐚𝐬"], description: "Normas de convivencia, privacidad y uso de los espacios.", access: "read-only", panel: "rules" },
+        { key: "guide", name: "🧭│guía-de-inicio", legacyNames: ["🧭│𝐄𝐦𝐩𝐢𝐞𝐳𝐚-𝐀𝐪𝐮í"], description: "Pasos para verificar tu cuenta y conocer la comunidad.", access: "read-only", panel: "guide" },
+        { key: "verification", name: "✅│verificación", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Completa el CAPTCHA de Bixie para acceder a los canales de la comunidad.", access: "read-only", panel: "verification" },
+        { key: "announcements", name: "📢│anuncios", legacyNames: ["📢│𝐀𝐧𝐮𝐧𝐜𝐢𝐨𝐬"], description: "Anuncios oficiales, mantenimientos y cambios importantes.", access: "read-only", panel: "announcements" }
       ]
     },
     {
-      key: "bixie", name: "🤖│𝐁𝐈𝐗𝐈𝐄", access: "verified",
+      key: "bixie", name: "🤖│BIXIE", legacyNames: ["🤖│𝐁𝐈𝐗𝐈𝐄"], access: "verified",
       channels: [
-        { key: "commands", name: "📚│𝐂𝐨𝐦𝐚𝐧𝐝𝐨𝐬", access: "read-only", panel: "commands" },
-        { key: "help", name: "🆘│𝐀𝐲𝐮𝐝𝐚", access: "read-only", panel: "help" },
-        { key: "updates", name: "📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬", access: "read-only", panel: "updates" },
-        { key: "status", name: "📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞", access: "read-only", panel: "status" },
-        { key: "create-channel", name: "🛠️│𝑪𝒓𝒆𝒂𝒓-𝑪𝒂𝒏𝒂𝒍", access: "read-only", panel: "create-channel" },
-        { key: "choose-roles", name: "🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬", access: "read-only", panel: "roles" }
+        { key: "commands", name: "📚│comandos", legacyNames: ["📚│𝐂𝐨𝐦𝐚𝐧𝐝𝐨𝐬"], description: "Guía de comandos Slash y prefijos disponibles.", access: "read-only", panel: "commands" },
+        { key: "help", name: "🆘│ayuda", legacyNames: ["🆘│𝐀𝐲𝐮𝐝𝐚"], description: "Manuales, enlaces útiles y orientación para usar Bixie.", access: "read-only", panel: "help" },
+        { key: "updates", name: "📰│novedades", legacyNames: ["📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬"], description: "Nuevas funciones y notas de versión de Bixie.", access: "read-only", panel: "updates" },
+        { key: "status", name: "📡│estado-de-bixie", legacyNames: ["📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞"], description: "Disponibilidad de Bixie y sus servicios públicos.", access: "read-only", panel: "status" },
+        { key: "choose-roles", name: "🎭│elige-tus-roles", legacyNames: ["🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬"], description: "Selecciona intereses opcionales sin obtener permisos de moderación.", access: "read-only", panel: "roles" }
       ]
     },
     {
-      key: "community", name: "💬│𝐂𝐎𝐌𝐔𝐍𝐈𝐃𝐀𝐃", access: "verified",
+      key: "community", name: "💬│COMUNIDAD", legacyNames: ["💬│𝐂𝐎𝐌𝐔𝐍𝐈𝐃𝐀𝐃"], access: "verified",
       channels: [
-        { key: "general", name: "💬│𝐂𝐡𝐚𝐭-𝐆𝐞𝐧𝐞𝐫𝐚𝐥", access: "public" },
-        { key: "introductions", name: "🌷│𝐏𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬", access: "public", panel: "introductions" },
-        { key: "media", name: "🎨│𝐌𝐞𝐝𝐢𝐚", access: "public" },
-        { key: "events", name: "🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬", access: "public" },
-        { key: "suggestions", name: "💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬", access: "public", panel: "suggestions" },
-        { key: "babel", name: "🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥", access: "public", panel: "babel" },
-        { key: "invites", name: "📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬", access: "read-only", panel: "invites" }
+        { key: "general", name: "💬│chat-general", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Conversación diaria y convivencia.", access: "public" },
+        { key: "introductions", name: "🌷│presentaciones", legacyNames: ["🌷│𝐏𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Preséntate y comparte tus intereses sin publicar datos privados.", access: "public", panel: "introductions" },
+        { key: "media", name: "🎨│galería", legacyNames: ["🎨│𝐌𝐞𝐝𝐢𝐚"], description: "Ilustraciones, capturas y creaciones de la comunidad.", access: "public" },
+        { key: "events", name: "🎉│eventos", legacyNames: ["🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬"], description: "Actividades, eventos y encuentros comunitarios.", access: "public" },
+        { key: "suggestions", name: "💡│sugerencias", legacyNames: ["💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬"], description: "Ideas para mejorar Bixie y la comunidad.", access: "public", panel: "suggestions" },
+        { key: "babel", name: "🗼│torre-de-babel", legacyNames: ["🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥"], description: "Aporta un mensaje a la torre global y consulta su crecimiento.", access: "public", panel: "babel" },
+        { key: "invites", name: "📨│invitaciones", legacyNames: ["📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Información sobre invitaciones y participación en el crecimiento de la comunidad.", access: "read-only", panel: "invites" }
       ]
     },
     {
-      key: "support", name: "🎫│𝐒𝐎𝐏𝐎𝐑𝐓𝐄", access: "verified",
+      key: "support", name: "💌│AYUDA Y SOPORTE", legacyNames: ["🎫│𝐒𝐎𝐏𝐎𝐑𝐓𝐄"], access: "verified",
       channels: [
-        { key: "tickets", name: "🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭", access: "read-only", panel: "tickets" },
-        { key: "report", name: "🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫", access: "read-only", panel: "report" }
+        { key: "tickets", name: "🎫│crear-ticket", legacyNames: ["🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭"], description: "Abre una solicitud privada; Bixie creará el canal dentro de la categoría Tickets.", access: "read-only", panel: "tickets" },
+        { key: "report", name: "🚩│reportar-un-problema", legacyNames: ["🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫"], description: "Envía un reporte privado al equipo sin exponer detalles públicamente.", access: "read-only", panel: "report" }
       ]
     },
     {
-      key: "stats", name: "📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒", access: "verified", channels: []
+      key: "ticket-rooms", name: "🎟️│TICKETS", legacyNames: ["🎟️│Tickets"], access: "private-staff", channels: []
     },
     {
-      key: "security", name: "🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃", access: "private-mod",
+      key: "stats", name: "📊│ESTADÍSTICAS", legacyNames: ["📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒"], access: "verified", channels: []
+    },
+    {
+      key: "security", name: "🔐│SEGURIDAD", legacyNames: ["🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃"], access: "private-mod",
       channels: [
-        { key: "security-alerts", name: "🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝", access: "private-mod", panel: "security" },
-        { key: "mod-log", name: "📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧", access: "private-mod" },
-        { key: "reports-log", name: "📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬", access: "private-staff" }
+        { key: "security-alerts", name: "🚨│alertas-de-seguridad", legacyNames: ["🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝"], description: "Alertas y avisos de seguridad para el equipo de moderación.", access: "private-mod", panel: "security" },
+        { key: "mod-log", name: "📋│registro-de-moderación", legacyNames: ["📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧"], description: "Registro interno de acciones y eventos de moderación.", access: "private-mod" },
+        { key: "reports-log", name: "📨│registro-de-reportes", legacyNames: ["📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬"], description: "Recepción privada de reportes enviados mediante los paneles de Bixie.", access: "private-staff" }
       ]
     },
     {
-      key: "staff", name: "🔒│𝐄𝐐𝐔𝐈𝐏𝐎", access: "private-staff",
+      key: "staff", name: "🔒│EQUIPO", legacyNames: ["🔒│𝐄𝐐𝐔𝐈𝐏𝐎"], access: "private-staff",
       channels: [
-        { key: "staff-chat", name: "💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟", access: "private-staff" },
-        { key: "staff-planning", name: "🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧", access: "private-staff" },
-        { key: "dev-lab", name: "🧰│𝐃𝐞𝐯-𝐋𝐚𝐛", access: "private-dev" }
+        { key: "staff-chat", name: "💬│chat-del-equipo", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟"], description: "Coordinación diaria del equipo.", access: "private-staff" },
+        { key: "staff-planning", name: "🗓️│planificación", legacyNames: ["🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Tareas, reuniones y planificación interna.", access: "private-staff" },
+        { key: "dev-lab", name: "🧰│laboratorio-dev", legacyNames: ["🧰│𝐃𝐞𝐯-𝐋𝐚𝐛"], description: "Pruebas técnicas y herramientas internas. Solo desarrolladores y administración.", access: "private-dev" }
       ]
     },
     {
-      key: "voice", name: "🎙️│𝐕𝐎𝐙", access: "verified",
+      key: "voice", name: "🎙️│VOZ", legacyNames: ["🎙️│𝐕𝐎𝐙"], access: "verified",
       channels: [
-        { key: "voice-general", name: "🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥", access: "voice" },
-        { key: "voice-support", name: "🎧│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞", access: "voice" }
+        { key: "voice-general", name: "🔊│voz-general", legacyNames: ["🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Sala de voz abierta para conversar.", access: "voice" },
+        { key: "voice-games", name: "🎮│voz-y-juegos", legacyNames: ["🎮│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], description: "Sala para jugar y conversar en grupo.", access: "voice" },
+        { key: "voice-create", name: "➕│crear-sala", legacyNames: ["➕│Crear-sala"], description: "Abre el chat de este canal de voz y usa el menú de Bixie para crear una sala temporal.", access: "voice" }
       ]
+    },
+    {
+      key: "temporary-rooms", name: "🔊│SALAS TEMPORALES", legacyNames: ["🔊│Canales temporales"], access: "verified", channels: []
     }
   ]
 });
