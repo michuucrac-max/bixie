@@ -25,3 +25,19 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .extensions-panel{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}.extensions-heading{margin-bottom:8px;color:#a9a3b7;font-size:.59rem;letter-spacing:.12em;font-weight:850}.installed-extensions{display:grid;gap:6px}.extension-empty{margin:0;color:#837d91;font-size:.63rem;line-height:1.5}.installed-extension{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px;padding:7px;border:1px solid var(--line);border-radius:7px;background:#ffffff04}.installed-extension strong{font-size:.65rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.installed-extension small{font-size:.57rem;color:var(--muted)}.installed-extension button{grid-column:2;grid-row:1/3;border:0;background:none;color:#d7a5b4;font-size:.6rem;font-weight:800}
+
+
+/* Pantalla de invitaciones de Studio: progreso claro y espacio respirable. */
+.invite-gate-card{width:min(620px,calc(100% - 32px));margin:clamp(28px,8vh,88px) auto 40px;padding:clamp(24px,4vw,38px);gap:17px}
+.invite-gate-card h1{margin:0;font-size:clamp(1.7rem,4vw,2.35rem);line-height:1.12;letter-spacing:-.045em}
+.invite-gate-card>p{margin:0;max-width:58ch;line-height:1.65}
+.invite-gate-card .gate-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:15px;font-weight:900;letter-spacing:-.04em}
+.invite-progress-wrap{display:grid;gap:10px;margin:6px 0 2px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}
+.invite-progress-label{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:.78rem}
+.invite-progress-label strong{font-size:.83rem}
+.invite-progress-label span{color:var(--muted)}
+.invite-progress-track{height:9px;overflow:hidden;border-radius:999px;background:#ffffff10}
+.invite-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8570df,#b48ce8);transition:width .35s ease}
+.invite-gate-card .primary-link,.invite-gate-card .secondary-link{width:max-content;max-width:100%;min-height:42px}
+.invite-gate-card .secondary-link{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+@media(max-width:620px){.invite-gate-card{margin:20px auto;padding:21px}.invite-progress-label{font-size:.7rem}}
