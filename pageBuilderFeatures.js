@@ -1065,7 +1065,7 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
     "<script>" + code.replace(/<\/script/gi, "<\\/script") + "</script>"
   ).join("");
   if (/<\/body>/i.test(source)) source = source.replace(/<\/body>/i, scripts + "</body>");
-  else source += script;
+  else source += scripts;
   return source;
 }
 
