@@ -614,9 +614,11 @@ assert.ok(
   "El seguimiento normal de invitaciones debe continuar sin bloquear ni desbloquear Bixie Studio."
 );
 assert.ok(
-  !pageBuilder.includes("REQUIRED_INVITES") &&
-  !pageBuilder.includes("recordPageBuilderInvite") &&
-  !pageBuilder.includes("addUniquePageBuilderInvite"),
-  "Bixie Studio no debe conservar cuotas ni dependencias de invitaciones."
+  pageBuilder.includes("PAGE_BUILDER_REQUIRED_INVITES = 5") &&
+  pageBuilder.includes("assertPageBuilderInviteAccess") &&
+  pageBuilder.includes("getPageBuilderInviteStatus") &&
+  community.includes("recordUniqueInvitee") &&
+  community.includes("getUniqueInviteCount"),
+  "Bixie Studio debe exigir cinco invitaciones personales y contar personas únicas en el servidor oficial."
 );
 console.log("Feature regressions and custom Discord presence checks passed.");
