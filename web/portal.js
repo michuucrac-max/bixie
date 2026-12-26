@@ -20,7 +20,7 @@ import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettin
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter } from "../pageBuilderFeatures.js";
+import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter, getPageBuilderExtensionMarketplace, publishPageBuilderExtension, installPageBuilderExtension } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
@@ -641,6 +641,46 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, project, url: null });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo retirar la página." });
+    }
+  });
+
+  app.get("/api/page-builder/extensions", requireSession, async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    try {
+      const guildId = String(req.query.guildId || "");
+      if (!await resolvePageBuilderGuild(req, res, guildId)) return;
+      const extensions = await getPageBuilderExtensionMarketplace(req.mollySession.user.id, guildId);
+      return res.json({ extensions });
+    } catch (error) {
+      return res.status(error.status || 503).json({ error: error.message || "No se pudo cargar la tienda de extensiones." });
+    }
+  });
+
+  app.post("/api/page-builder/extensions", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const guildId = String(req.body?.guildId || "");
+      if (!await resolvePageBuilderGuild(req, res, guildId)) return;
+      const extension = await publishPageBuilderExtension(
+        req.mollySession.user.id, guildId, req.body?.extension || {}
+      );
+      return res.status(201).json({ ok: true, extension });
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.message || "No se pudo publicar la extensión." });
+    }
+  });
+
+  app.post("/api/page-builder/extensions/:extensionId/install", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const guildId = String(req.body?.guildId || "");
+      if (!await resolvePageBuilderGuild(req, res, guildId)) return;
+      const extension = await installPageBuilderExtension(
+        req.mollySession.user.id, guildId, req.params.extensionId
+      );
+      return res.json({ ok: true, extension });
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.message || "No se pudo instalar la extensión." });
     }
   });
 
