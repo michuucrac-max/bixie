@@ -1088,7 +1088,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "Community features",
     "Sistema de tickets": "Ticket system",
     "Selecciona una categoría": "Choose a category",
-    "Panel principal y accesos básicos": "Main panel and quick access",
+    "Panel principal y acceeres básicos": "Main panel and quick access",
     "Bienvenidas, formularios e invitaciones": "Welcome messages, forms and invites",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA, Honeypot, automatic roles and AutoMod",
     "XP, rangos y recompensas": "XP, ranks and rewards",
@@ -1114,7 +1114,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Configurar economía": "Configure economy",
     "Editar duración": "Edit duration",
     "Selecciona el rol": "Select the role",
-    "Elegí el rol": "Choose the role",
+    "Elige el rol": "Choose the role",
     "Language settings": "Language settings",
     "Idioma guardado para este servidor: **": "Language saved for this server: **",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "You need the Manage Server permission to change the language.",
@@ -1145,19 +1145,19 @@ const DASHBOARD_LOCALE_TEXT={
     "Ver": "View",
     "Activar": "Enable",
     "Desactivar": "Disable",
-    "Elegí una acción": "Choose an action",
-    "Seleccioná una acción": "Choose an action",
+    "Elige una acción": "Choose an action",
+    "Selecciona una acción": "Choose an action",
     "Crear regla": "Create rule",
     "Acciones manuales": "Manual actions",
     "Protección automática": "Automatic protection",
     "Registros y expedientes": "Logs and cases",
     "Selecciona un módulo": "Choose a module",
-    "Seleccioná un módulo": "Choose a module",
+    "Selecciona un módulo": "Choose a module",
     "Selecciona el canal": "Select the channel",
-    "Seleccioná el canal": "Select the channel",
+    "Selecciona el canal": "Select the channel",
     "Selecciona un canal de texto": "Select a text channel",
-    "Elegí un canal": "Choose a channel",
-    "Seleccioná qué querés hacer": "Choose what you want to do",
+    "Elige un canal": "Choose a channel",
+    "Selecciona qué quieres hacer": "Choose what you want to do",
     "Editar mensaje": "Edit message",
     "Publicar panel": "Publish panel",
     "Guardar cambios": "Save changes",
@@ -1188,26 +1188,26 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona qué parte quieres configurar": "Choose which section to configure",
     "Abrir centro de seguridad y moderación": "Open security and moderation centre",
     "Selecciona una acción": "Choose an action",
-    "Elegí qué debe hacer el Honeypot": "Choose what the Honeypot should do",
-    "Elegí cómo se enviará la bienvenida": "Choose how the welcome message will be sent",
+    "Elige qué debe hacer el Honeypot": "Choose what the Honeypot should do",
+    "Elige cómo se enviará la bienvenida": "Choose how the welcome message will be sent",
     "Selecciona el rol que se mencionará": "Choose the role to mention",
     "Selecciona el método CAPTCHA": "Choose the CAPTCHA method",
     "Código privado": "Private code",
     "Operación matemática": "Math challenge",
     "Desafío con botones": "Button challenge",
-    "Seleccioná un canal de texto": "Choose a text channel",
-    "Seleccioná una regla": "Choose a rule",
+    "Selecciona un canal de texto": "Choose a text channel",
+    "Selecciona una regla": "Choose a rule",
     "Escribe el ID del canal donde se publicará el sorteo.": "Enter the ID of the channel where the giveaway will be posted.",
     "duración en minutos": "duration in minutes",
     "Escribe la duración (1 a 10080 minutos).": "Enter the duration (1–10,080 minutes).",
-    "Escribe el ID del mensaje del sorteo que querés finalizar.": "Enter the ID of the giveaway message you want to end.",
+    "Escribe el ID del mensaje del sorteo que quieres finalizar.": "Enter the ID of the giveaway message you want to end.",
     "título del embed": "embed title",
     "Escribe el título del embed. Puedes usar los mismos placeholders.": "Enter the embed title. You can use the same placeholders.",
     "descripción del embed": "embed description",
     "Escribe la descripción del embed. Puedes usar los mismos placeholders.": "Enter the embed description. You can use the same placeholders.",
     "¿Qué mensajes deben activar la reacción?": "Which messages should trigger the reaction?",
     "Mensajes con imágenes": "Messages with images",
-    "Seleccioná un rol": "Choose a role",
+    "Selecciona un rol": "Choose a role",
     "Escribe el ID del mensaje al que se vinculará el emoji.": "Enter the ID of the message to link the emoji to.",
     "Escribe el emoji que los miembros deberán reaccionar.": "Enter the emoji members must react with.",
     "Cantidad de mensajes válidos necesarios (1 a 50000). Actual: ": "Number of valid messages required (1–50,000). Current: ",
@@ -1218,7 +1218,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe la duración del rol temporal en minutos (1 a 43200).": "Enter the temporary role duration in minutes (1–43,200).",
     "Escribe el título del embed (o «limpiar»).": "Enter the embed title (or “clear”).",
     "Escribe la descripción del embed (o «limpiar»).": "Enter the embed description (or “clear”).",
-    "Elegí una regla": "Choose a rule",
+    "Elige una regla": "Choose a rule",
     "Escribe el ID del rol que se entregará.": "Enter the ID of the role to award.",
     "Editar campo seleccionado": "Edit selected field",
     "Volver al Dashboard": "Back to the dashboard",
@@ -1253,13 +1253,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el ID de la categoría (o «limpiar» para no usar una).": "Enter the category ID (or “clear” to use none).",
     "número inicial": "starting number",
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "Enter the starting number for the counting game (1–1,000,000).",
-    "Elegí el módulo que querés configurar": "Choose the module to configure",
-    "Elegí el canal de mensajes anónimos": "Choose the anonymous messages channel",
+    "Elige el módulo que quieres configurar": "Choose the module to configure",
+    "Elige el canal de mensajes anónimos": "Choose the anonymous messages channel",
     "Añadir regla": "Add rule",
-    "Seleccioná una regla para eliminar": "Choose a rule to delete",
+    "Selecciona una regla para eliminar": "Choose a rule to delete",
     "2 · Canal donde se expondrán": "2 · Channel where they will be displayed",
-    "Elegí hasta 5 autoroles": "Choose up to 5 self-assignable roles",
-    "Elegí hasta 5 permroles": "Choose up to 5 persistent roles",
+    "Elige hasta 5 autoroles": "Choose up to 5 self-assignable roles",
+    "Elige hasta 5 permroles": "Choose up to 5 persistent roles",
     "Escribe el mensaje exacto que activará la respuesta automática.": "Enter the exact message that will trigger the automatic reply.",
     "Escribe la respuesta que Bixie publicará. Puedes incluir menciones.": "Enter the reply Bixie will post. Mentions are supported.",
     "Mensajes anónimos": "Anonymous messages",
@@ -1285,7 +1285,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "コミュニティ機能",
     "Sistema de tickets": "チケットシステム",
     "Selecciona una categoría": "カテゴリーを選択",
-    "Panel principal y accesos básicos": "メインパネルと基本メニュー",
+    "Panel principal y acceeres básicos": "メインパネルと基本メニュー",
     "Bienvenidas, formularios e invitaciones": "ウェルカム、フォーム、招待",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA、Honeypot、自動ロール、AutoMod",
     "XP, rangos y recompensas": "XP、ランク、報酬",
@@ -1311,7 +1311,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Configurar economía": "経済を設定",
     "Editar duración": "期間を編集",
     "Selecciona el rol": "ロールを選択",
-    "Elegí el rol": "ロールを選択",
+    "Elige el rol": "ロールを選択",
     "Language settings": "言語設定",
     "Idioma guardado para este servidor: **": "このサーバーの言語を保存しました：**",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "言語を変更するにはサーバー管理権限が必要です。",
@@ -1341,19 +1341,19 @@ const DASHBOARD_LOCALE_TEXT={
     "Ver": "表示",
     "Activar": "有効化",
     "Desactivar": "無効化",
-    "Elegí una acción": "操作を選択",
-    "Seleccioná una acción": "操作を選択",
+    "Elige una acción": "操作を選択",
+    "Selecciona una acción": "操作を選択",
     "Crear regla": "ルールを作成",
     "Acciones manuales": "手動操作",
     "Protección automática": "自動保護",
     "Registros y expedientes": "ログとケース",
     "Selecciona un módulo": "モジュールを選択",
-    "Seleccioná un módulo": "モジュールを選択",
+    "Selecciona un módulo": "モジュールを選択",
     "Selecciona el canal": "チャンネルを選択",
-    "Seleccioná el canal": "チャンネルを選択",
+    "Selecciona el canal": "チャンネルを選択",
     "Selecciona un canal de texto": "テキストチャンネルを選択",
-    "Elegí un canal": "チャンネルを選択",
-    "Seleccioná qué querés hacer": "実行する操作を選択",
+    "Elige un canal": "チャンネルを選択",
+    "Selecciona qué quieres hacer": "実行する操作を選択",
     "Editar mensaje": "メッセージを編集",
     "Publicar panel": "パネルを公開",
     "Guardar cambios": "変更を保存",
@@ -1384,26 +1384,26 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona qué parte quieres configurar": "設定する項目を選択",
     "Abrir centro de seguridad y moderación": "セキュリティとモデレーションセンターを開く",
     "Selecciona una acción": "操作を選択",
-    "Elegí qué debe hacer el Honeypot": "Honeypotの動作を選択",
-    "Elegí cómo se enviará la bienvenida": "ウェルカムメッセージの送信方法を選択",
+    "Elige qué debe hacer el Honeypot": "Honeypotの動作を選択",
+    "Elige cómo se enviará la bienvenida": "ウェルカムメッセージの送信方法を選択",
     "Selecciona el rol que se mencionará": "メンションするロールを選択",
     "Selecciona el método CAPTCHA": "CAPTCHA方式を選択",
     "Código privado": "プライベートコード",
     "Operación matemática": "計算チャレンジ",
     "Desafío con botones": "ボタンチャレンジ",
-    "Seleccioná un canal de texto": "テキストチャンネルを選択",
-    "Seleccioná una regla": "ルールを選択",
+    "Selecciona un canal de texto": "テキストチャンネルを選択",
+    "Selecciona una regla": "ルールを選択",
     "Escribe el ID del canal donde se publicará el sorteo.": "抽選を投稿するチャンネルIDを入力",
     "duración en minutos": "分単位の期間",
     "Escribe la duración (1 a 10080 minutos).": "期間を入力（1～10,080分）",
-    "Escribe el ID del mensaje del sorteo que querés finalizar.": "終了する抽選メッセージのIDを入力",
+    "Escribe el ID del mensaje del sorteo que quieres finalizar.": "終了する抽選メッセージのIDを入力",
     "título del embed": "埋め込みタイトル",
     "Escribe el título del embed. Puedes usar los mismos placeholders.": "埋め込みタイトルを入力。プレースホルダーも使用できます。",
     "descripción del embed": "埋め込み説明",
     "Escribe la descripción del embed. Puedes usar los mismos placeholders.": "埋め込み説明を入力。プレースホルダーも使用できます。",
     "¿Qué mensajes deben activar la reacción?": "どのメッセージでリアクションしますか？",
     "Mensajes con imágenes": "画像付きメッセージ",
-    "Seleccioná un rol": "ロールを選択",
+    "Selecciona un rol": "ロールを選択",
     "Escribe el ID del mensaje al que se vinculará el emoji.": "絵文字を紐付けるメッセージIDを入力",
     "Escribe el emoji que los miembros deberán reaccionar.": "メンバーがリアクションする絵文字を入力",
     "Cantidad de mensajes válidos necesarios (1 a 50000). Actual: ": "必要な有効メッセージ数（1～50,000）。現在：",
@@ -1414,7 +1414,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe la duración del rol temporal en minutos (1 a 43200).": "一時ロールの期間を分で入力（1～43,200）",
     "Escribe el título del embed (o «limpiar»).": "埋め込みタイトルを入力（または「clear」）",
     "Escribe la descripción del embed (o «limpiar»).": "埋め込み説明を入力（または「clear」）",
-    "Elegí una regla": "ルールを選択",
+    "Elige una regla": "ルールを選択",
     "Escribe el ID del rol que se entregará.": "付与するロールのIDを入力",
     "Editar campo seleccionado": "選択した項目を編集",
     "Volver al Dashboard": "ダッシュボードに戻る",
@@ -1449,13 +1449,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el ID de la categoría (o «limpiar» para no usar una).": "カテゴリーIDを入力（使用しない場合は「clear」）",
     "número inicial": "開始番号",
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "カウントゲームの開始番号を入力（1～1,000,000）",
-    "Elegí el módulo que querés configurar": "設定するモジュールを選択",
-    "Elegí el canal de mensajes anónimos": "匿名メッセージ用チャンネルを選択",
+    "Elige el módulo que quieres configurar": "設定するモジュールを選択",
+    "Elige el canal de mensajes anónimos": "匿名メッセージ用チャンネルを選択",
     "Añadir regla": "ルールを追加",
-    "Seleccioná una regla para eliminar": "削除するルールを選択",
+    "Selecciona una regla para eliminar": "削除するルールを選択",
     "2 · Canal donde se expondrán": "2 · 表示するチャンネル",
-    "Elegí hasta 5 autoroles": "セルフロールを最大5つ選択",
-    "Elegí hasta 5 permroles": "永続ロールを最大5つ選択",
+    "Elige hasta 5 autoroles": "セルフロールを最大5つ選択",
+    "Elige hasta 5 permroles": "永続ロールを最大5つ選択",
     "Escribe el mensaje exacto que activará la respuesta automática.": "自動返信を起動する正確なメッセージを入力",
     "Escribe la respuesta que Bixie publicará. Puedes incluir menciones.": "Bixieが投稿する返信を入力。メンションを含められます。",
     "Mensajes anónimos": "匿名メッセージ",
@@ -1481,7 +1481,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "社区功能",
     "Sistema de tickets": "工单系统",
     "Selecciona una categoría": "选择类别",
-    "Panel principal y accesos básicos": "主面板与快捷入口",
+    "Panel principal y acceeres básicos": "主面板与快捷入口",
     "Bienvenidas, formularios e invitaciones": "欢迎消息、表单和邀请",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA、Honeypot、自动身份组和 AutoMod",
     "XP, rangos y recompensas": "经验、等级和奖励",
@@ -1507,7 +1507,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Configurar economía": "配置经济功能",
     "Editar duración": "编辑时长",
     "Selecciona el rol": "选择身份组",
-    "Elegí el rol": "选择身份组",
+    "Elige el rol": "选择身份组",
     "Language settings": "语言设置",
     "Idioma guardado para este servidor: **": "已保存此服务器的语言：**",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "你需要“管理服务器”权限才能更改语言。",
@@ -1537,19 +1537,19 @@ const DASHBOARD_LOCALE_TEXT={
     "Ver": "查看",
     "Activar": "启用",
     "Desactivar": "停用",
-    "Elegí una acción": "选择操作",
-    "Seleccioná una acción": "选择操作",
+    "Elige una acción": "选择操作",
+    "Selecciona una acción": "选择操作",
     "Crear regla": "创建规则",
     "Acciones manuales": "手动操作",
     "Protección automática": "自动防护",
     "Registros y expedientes": "日志与记录",
     "Selecciona un módulo": "选择模块",
-    "Seleccioná un módulo": "选择模块",
+    "Selecciona un módulo": "选择模块",
     "Selecciona el canal": "选择频道",
-    "Seleccioná el canal": "选择频道",
+    "Selecciona el canal": "选择频道",
     "Selecciona un canal de texto": "选择文字频道",
-    "Elegí un canal": "选择频道",
-    "Seleccioná qué querés hacer": "选择要执行的操作",
+    "Elige un canal": "选择频道",
+    "Selecciona qué quieres hacer": "选择要执行的操作",
     "Editar mensaje": "编辑消息",
     "Publicar panel": "发布面板",
     "Guardar cambios": "保存更改",
@@ -1580,26 +1580,26 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona qué parte quieres configurar": "选择要配置的部分",
     "Abrir centro de seguridad y moderación": "打开安全与管理中心",
     "Selecciona una acción": "选择操作",
-    "Elegí qué debe hacer el Honeypot": "选择 Honeypot 应执行的操作",
-    "Elegí cómo se enviará la bienvenida": "选择欢迎消息的发送方式",
+    "Elige qué debe hacer el Honeypot": "选择 Honeypot 应执行的操作",
+    "Elige cómo se enviará la bienvenida": "选择欢迎消息的发送方式",
     "Selecciona el rol que se mencionará": "选择要提及的身份组",
     "Selecciona el método CAPTCHA": "选择 CAPTCHA 方法",
     "Código privado": "私密代码",
     "Operación matemática": "数学挑战",
     "Desafío con botones": "按钮挑战",
-    "Seleccioná un canal de texto": "选择文字频道",
-    "Seleccioná una regla": "选择规则",
+    "Selecciona un canal de texto": "选择文字频道",
+    "Selecciona una regla": "选择规则",
     "Escribe el ID del canal donde se publicará el sorteo.": "输入发布抽奖的频道 ID。",
     "duración en minutos": "持续时间（分钟）",
     "Escribe la duración (1 a 10080 minutos).": "输入时长（1–10,080 分钟）。",
-    "Escribe el ID del mensaje del sorteo que querés finalizar.": "输入要结束的抽奖消息 ID。",
+    "Escribe el ID del mensaje del sorteo que quieres finalizar.": "输入要结束的抽奖消息 ID。",
     "título del embed": "嵌入标题",
     "Escribe el título del embed. Puedes usar los mismos placeholders.": "输入嵌入标题。可以使用相同的占位符。",
     "descripción del embed": "嵌入描述",
     "Escribe la descripción del embed. Puedes usar los mismos placeholders.": "输入嵌入描述。可以使用相同的占位符。",
     "¿Qué mensajes deben activar la reacción?": "哪些消息会触发回应？",
     "Mensajes con imágenes": "包含图片的消息",
-    "Seleccioná un rol": "选择身份组",
+    "Selecciona un rol": "选择身份组",
     "Escribe el ID del mensaje al que se vinculará el emoji.": "输入要关联表情的消息 ID。",
     "Escribe el emoji que los miembros deberán reaccionar.": "输入成员需要回应的表情。",
     "Cantidad de mensajes válidos necesarios (1 a 50000). Actual: ": "所需有效消息数量（1–50,000）。当前：",
@@ -1610,7 +1610,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe la duración del rol temporal en minutos (1 a 43200).": "输入临时身份组时长（分钟）（1–43,200）。",
     "Escribe el título del embed (o «limpiar»).": "输入嵌入标题（或“clear”）。",
     "Escribe la descripción del embed (o «limpiar»).": "输入嵌入描述（或“clear”）。",
-    "Elegí una regla": "选择规则",
+    "Elige una regla": "选择规则",
     "Escribe el ID del rol que se entregará.": "输入要授予的身份组 ID。",
     "Editar campo seleccionado": "编辑所选字段",
     "Volver al Dashboard": "返回控制面板",
@@ -1645,13 +1645,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el ID de la categoría (o «limpiar» para no usar una).": "输入类别 ID（或输入“clear”表示不使用）。",
     "número inicial": "起始数字",
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "输入计数游戏的起始数字（1–1,000,000）。",
-    "Elegí el módulo que querés configurar": "选择要配置的模块",
-    "Elegí el canal de mensajes anónimos": "选择匿名消息频道",
+    "Elige el módulo que quieres configurar": "选择要配置的模块",
+    "Elige el canal de mensajes anónimos": "选择匿名消息频道",
     "Añadir regla": "添加规则",
-    "Seleccioná una regla para eliminar": "选择要删除的规则",
+    "Selecciona una regla para eliminar": "选择要删除的规则",
     "2 · Canal donde se expondrán": "2 · 展示频道",
-    "Elegí hasta 5 autoroles": "最多选择 5 个自助身份组",
-    "Elegí hasta 5 permroles": "最多选择 5 个持久身份组",
+    "Elige hasta 5 autoroles": "最多选择 5 个自助身份组",
+    "Elige hasta 5 permroles": "最多选择 5 个持久身份组",
     "Escribe el mensaje exacto que activará la respuesta automática.": "输入触发自动回复的准确消息。",
     "Escribe la respuesta que Bixie publicará. Puedes incluir menciones.": "输入 Bixie 将发布的回复。可以包含提及。",
     "Mensajes anónimos": "匿名消息",
@@ -1677,7 +1677,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "Funzioni della community",
     "Sistema de tickets": "Sistema ticket",
     "Selecciona una categoría": "Scegli una categoria",
-    "Panel principal y accesos básicos": "Pannello principale e accessi rapidi",
+    "Panel principal y acceeres básicos": "Pannello principale e accessi rapidi",
     "Bienvenidas, formularios e invitaciones": "Messaggi di benvenuto, moduli e inviti",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA, Honeypot, ruoli automatici e AutoMod",
     "XP, rangos y recompensas": "XP, livelli e ricompense",
@@ -1703,7 +1703,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Configurar economía": "Configura economia",
     "Editar duración": "Modifica durata",
     "Selecciona el rol": "Seleziona il ruolo",
-    "Elegí el rol": "Scegli il ruolo",
+    "Elige el rol": "Scegli il ruolo",
     "Language settings": "Impostazioni lingua",
     "Idioma guardado para este servidor: **": "Lingua salvata per questo server: **",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "Serve il permesso Gestisci server per cambiare lingua.",
@@ -1733,19 +1733,19 @@ const DASHBOARD_LOCALE_TEXT={
     "Ver": "Visualizza",
     "Activar": "Attiva",
     "Desactivar": "Disattiva",
-    "Elegí una acción": "Scegli un'azione",
-    "Seleccioná una acción": "Scegli un'azione",
+    "Elige una acción": "Scegli un'azione",
+    "Selecciona una acción": "Scegli un'azione",
     "Crear regla": "Crea regola",
     "Acciones manuales": "Azioni manuali",
     "Protección automática": "Protezione automatica",
     "Registros y expedientes": "Registri e casi",
     "Selecciona un módulo": "Scegli un modulo",
-    "Seleccioná un módulo": "Scegli un modulo",
+    "Selecciona un módulo": "Scegli un modulo",
     "Selecciona el canal": "Seleziona il canale",
-    "Seleccioná el canal": "Seleziona il canale",
+    "Selecciona el canal": "Seleziona il canale",
     "Selecciona un canal de texto": "Seleziona un canale di testo",
-    "Elegí un canal": "Scegli un canale",
-    "Seleccioná qué querés hacer": "Scegli cosa vuoi fare",
+    "Elige un canal": "Scegli un canale",
+    "Selecciona qué quieres hacer": "Scegli cosa vuoi fare",
     "Editar mensaje": "Modifica messaggio",
     "Publicar panel": "Pubblica pannello",
     "Guardar cambios": "Salva modifiche",
@@ -1776,26 +1776,26 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona qué parte quieres configurar": "Scegli la sezione da configurare",
     "Abrir centro de seguridad y moderación": "Apri il centro sicurezza e moderazione",
     "Selecciona una acción": "Scegli un'azione",
-    "Elegí qué debe hacer el Honeypot": "Scegli cosa deve fare Honeypot",
-    "Elegí cómo se enviará la bienvenida": "Scegli come verrà inviato il messaggio di benvenuto",
+    "Elige qué debe hacer el Honeypot": "Scegli cosa deve fare Honeypot",
+    "Elige cómo se enviará la bienvenida": "Scegli come verrà inviato il messaggio di benvenuto",
     "Selecciona el rol que se mencionará": "Seleziona il ruolo da menzionare",
     "Selecciona el método CAPTCHA": "Seleziona il metodo CAPTCHA",
     "Código privado": "Codice privato",
     "Operación matemática": "Sfida matematica",
     "Desafío con botones": "Sfida con pulsanti",
-    "Seleccioná un canal de texto": "Scegli un canale di testo",
-    "Seleccioná una regla": "Scegli una regola",
+    "Selecciona un canal de texto": "Scegli un canale di testo",
+    "Selecciona una regla": "Scegli una regola",
     "Escribe el ID del canal donde se publicará el sorteo.": "Inserisci l'ID del canale in cui verrà pubblicato il giveaway.",
     "duración en minutos": "durata in minuti",
     "Escribe la duración (1 a 10080 minutos).": "Inserisci la durata (1–10.080 minuti).",
-    "Escribe el ID del mensaje del sorteo que querés finalizar.": "Inserisci l'ID del messaggio del giveaway da terminare.",
+    "Escribe el ID del mensaje del sorteo que quieres finalizar.": "Inserisci l'ID del messaggio del giveaway da terminare.",
     "título del embed": "titolo dell'embed",
     "Escribe el título del embed. Puedes usar los mismos placeholders.": "Inserisci il titolo dell'embed. Puoi usare gli stessi segnaposto.",
     "descripción del embed": "descrizione dell'embed",
     "Escribe la descripción del embed. Puedes usar los mismos placeholders.": "Inserisci la descrizione dell'embed. Puoi usare gli stessi segnaposto.",
     "¿Qué mensajes deben activar la reacción?": "Quali messaggi devono attivare la reazione?",
     "Mensajes con imágenes": "Messaggi con immagini",
-    "Seleccioná un rol": "Scegli un ruolo",
+    "Selecciona un rol": "Scegli un ruolo",
     "Escribe el ID del mensaje al que se vinculará el emoji.": "Inserisci l'ID del messaggio a cui associare l'emoji.",
     "Escribe el emoji que los miembros deberán reaccionar.": "Inserisci l'emoji a cui i membri dovranno reagire.",
     "Cantidad de mensajes válidos necesarios (1 a 50000). Actual: ": "Numero di messaggi validi richiesti (1–50.000). Attuale: ",
@@ -1806,7 +1806,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe la duración del rol temporal en minutos (1 a 43200).": "Inserisci la durata del ruolo temporaneo in minuti (1–43.200).",
     "Escribe el título del embed (o «limpiar»).": "Inserisci il titolo dell'embed (oppure “clear”).",
     "Escribe la descripción del embed (o «limpiar»).": "Inserisci la descrizione dell'embed (oppure “clear”).",
-    "Elegí una regla": "Scegli una regola",
+    "Elige una regla": "Scegli una regola",
     "Escribe el ID del rol que se entregará.": "Inserisci l'ID del ruolo da assegnare.",
     "Editar campo seleccionado": "Modifica il campo selezionato",
     "Volver al Dashboard": "Torna alla dashboard",
@@ -1841,13 +1841,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el ID de la categoría (o «limpiar» para no usar una).": "Inserisci l'ID della categoria (oppure “clear” per non usarne una).",
     "número inicial": "numero iniziale",
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "Inserisci il numero iniziale del gioco di conteggio (1–1.000.000).",
-    "Elegí el módulo que querés configurar": "Scegli il modulo da configurare",
-    "Elegí el canal de mensajes anónimos": "Scegli il canale dei messaggi anonimi",
+    "Elige el módulo que quieres configurar": "Scegli il modulo da configurare",
+    "Elige el canal de mensajes anónimos": "Scegli il canale dei messaggi anonimi",
     "Añadir regla": "Aggiungi regola",
-    "Seleccioná una regla para eliminar": "Scegli una regola da eliminare",
+    "Selecciona una regla para eliminar": "Scegli una regola da eliminare",
     "2 · Canal donde se expondrán": "2 · Canale in cui verranno mostrati",
-    "Elegí hasta 5 autoroles": "Scegli fino a 5 ruoli autoassegnabili",
-    "Elegí hasta 5 permroles": "Scegli fino a 5 ruoli permanenti",
+    "Elige hasta 5 autoroles": "Scegli fino a 5 ruoli autoassegnabili",
+    "Elige hasta 5 permroles": "Scegli fino a 5 ruoli permanenti",
     "Escribe el mensaje exacto que activará la respuesta automática.": "Inserisci il messaggio esatto che attiverà la risposta automatica.",
     "Escribe la respuesta que Bixie publicará. Puedes incluir menciones.": "Inserisci la risposta che Bixie pubblicherà. Puoi includere menzioni.",
     "Mensajes anónimos": "Messaggi anonimi",
@@ -2011,13 +2011,13 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择操作",
     "Scegli un'azione"
   ],
-  "Elegí qué debe hacer el Honeypot": [
+  "Elige qué debe hacer el Honeypot": [
     "Choose what the Honeypot should do",
     "Honeypotの動作を選択",
     "选择 Honeypot 应执行的操作",
     "Scegli cosa deve fare Honeypot"
   ],
-  "Elegí cómo se enviará la bienvenida": [
+  "Elige cómo se enviará la bienvenida": [
     "Choose how the welcome message will be sent",
     "ウェルカムメッセージの送信方法を選択",
     "选择欢迎消息的发送方式",
@@ -2059,7 +2059,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "按钮挑战",
     "Sfida con pulsanti"
   ],
-  "5 · Elegí el rol": [
+  "5 · Elige el rol": [
     "5 · Choose the role",
     "5 · ロールを選択",
     "5 · 选择身份组",
@@ -2095,25 +2095,25 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "Bixie · 反应身份组",
     "Bixie · Ruoli tramite reazioni"
   ],
-  "Seleccioná qué querés hacer": [
+  "Selecciona qué quieres hacer": [
     "Choose what you want to do",
     "実行する操作を選択",
     "选择要执行的操作",
     "Scegli cosa vuoi fare"
   ],
-  "Seleccioná una acción": [
+  "Selecciona una acción": [
     "Choose an action",
     "操作を選択",
     "选择操作",
     "Scegli un'azione"
   ],
-  "Seleccioná un canal de texto": [
+  "Selecciona un canal de texto": [
     "Choose a text channel",
     "テキストチャンネルを選択",
     "选择文字频道",
     "Scegli un canale di testo"
   ],
-  "Seleccioná una regla": [
+  "Selecciona una regla": [
     "Choose a rule",
     "ルールを選択",
     "选择规则",
@@ -2137,7 +2137,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "输入时长（1–10,080 分钟）。",
     "Inserisci la durata (1–10.080 minuti)."
   ],
-  "Escribe el ID del mensaje del sorteo que querés finalizar.": [
+  "Escribe el ID del mensaje del sorteo que quieres finalizar.": [
     "Enter the ID of the giveaway message you want to end.",
     "終了する抽選メッセージのIDを入力",
     "输入要结束的抽奖消息 ID。",
@@ -2184,7 +2184,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "包含图片的消息",
     "Messaggi con immagini"
   ],
-  "Seleccioná un rol": [
+  "Selecciona un rol": [
     "Choose a role",
     "ロールを選択",
     "选择身份组",
@@ -2466,13 +2466,13 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "自动回复",
     "Risposte automatiche"
   ],
-  "Elegí el módulo que querés configurar": [
+  "Elige el módulo que quieres configurar": [
     "Choose the module to configure",
     "設定するモジュールを選択",
     "选择要配置的模块",
     "Scegli il modulo da configurare"
   ],
-  "Elegí el canal de mensajes anónimos": [
+  "Elige el canal de mensajes anónimos": [
     "Choose the anonymous messages channel",
     "匿名メッセージ用チャンネルを選択",
     "选择匿名消息频道",
@@ -2484,7 +2484,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "添加规则",
     "Aggiungi regola"
   ],
-  "Seleccioná una regla para eliminar": [
+  "Selecciona una regla para eliminar": [
     "Choose a rule to delete",
     "削除するルールを選択",
     "选择要删除的规则",
@@ -2496,13 +2496,13 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "2 · 展示频道",
     "2 · Canale in cui verranno mostrati"
   ],
-  "Elegí hasta 5 autoroles": [
+  "Elige hasta 5 autoroles": [
     "Choose up to 5 self-assignable roles",
     "セルフロールを最大5つ選択",
     "最多选择 5 个自助身份组",
     "Scegli fino a 5 ruoli autoassegnabili"
   ],
-  "Elegí hasta 5 permroles": [
+  "Elige hasta 5 permroles": [
     "Choose up to 5 persistent roles",
     "永続ロールを最大5つ選択",
     "最多选择 5 个持久身份组",
@@ -2542,19 +2542,19 @@ const DASHBOARD_EXTRA_TRANSLATIONS_2={
     "在此面板配置工单系统。更改会按服务器保存。",
     "Configura il sistema di ticket da questo pannello. Le modifiche vengono salvate per server."
   ],
-  "Usá los botones para completar tu embed.": [
+  "Usa los botones para completar tu embed.": [
     "Use the buttons to complete your embed.",
-    "Usá los botones para completar tu embed.",
+    "Usa los botones para completar tu embed.",
     "ボタンを使って埋め込みを完成させます。",
     "使用按钮完成嵌入内容。",
     "Usa i pulsanti per completare il tuo embed."
   ],
-  "Podés usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza al enviar el mensaje.": [
+  "Puedes usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza al enviar el mensaje.": [
     "You can use these variables in automatic messages and supported text. Bixie replaces them when the message is sent.",
-    "Podés usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza al enviar el mensaje.",
+    "Puedes usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza al enviar el mensaje.",
     "自動メッセージや対応するテキストでこれらの変数を使用できます。送信時にBixieが置き換えます。",
     "你可以在自动消息和支持的文本中使用这些变量。Bixie 会在发送消息时替换它们。",
-    "Puoi usare queste variabili nei messaggi automatici e nei testi supportati. Bixie le sostituisce quando invia il messaggio."
+    "Puoi usare queste variabili nei messaggi automatici e nei testi supportati. Bixie le erestituisce quando invia il messaggio."
   ]
 };
 for(const [source,translations] of Object.entries(DASHBOARD_EXTRA_TRANSLATIONS_2)){
@@ -2638,7 +2638,7 @@ for(const [source,translations] of Object.entries(DASHBOARD_EXTRA_TRANSLATIONS_3
  DASHBOARD_LOCALE_TEXT["it-IT"][source]=translations[3];
 }
 const DASHBOARD_EXTRA_TRANSLATIONS_4={
-  "Panel principal y accesos básicos": [
+  "Panel principal y acceeres básicos": [
     "Main dashboard and quick access",
     "メインダッシュボードとクイックアクセス",
     "主控制面板和快捷入口",
@@ -2899,7 +2899,7 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
   }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "es"));
   if (!entries.length) return "";
   return "\n\n**Comandos individuales más utilizados**\n" + entries.slice(0, 5)
-    .map(item => "/" + item.label + " · " + item.count.toLocaleString("es-CO") + " usos")
+    .map(item => "/" + item.label + " · " + item.count.toLocaleString("es-CO") + " ueres")
     .join(" · ");
 }
 
@@ -2907,13 +2907,13 @@ function dashboardEmbed(section = "general", guildId = null) {
   const common = { color: BIXIE_COLORS.brand, footer: { text: "Bixie • Panel de administración" } };
   const pages = {
     general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Canal: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
-    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Canal: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElegí un canal fijo para que Bixie publique allí los avisos.`],
+    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Canal: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     server: ["Servidor y visibilidad", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
     security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Canal: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web por espera",web_sequence:"Verificación web por secuencia",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Código privado")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Intentos: **"+(v.maxAttempts||5)+"**\nRol verificado: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
-    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permisos y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
+    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     tools: ["Herramientas", "Accedé al creador de embeds, contadores, juego de conteo, autorreacciones y utilidades disponibles para este servidor."],
     economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
@@ -3007,7 +3007,7 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   placeholders:"Consulta las variables disponibles para mensajes y embeds personalizados.",
   "upload-file":"Guarda un archivo adjunto y devuelve un enlace de Discord.",
   voice:"Conecta o desconecta a Bixie de tu canal de voz.",
-  revival:"Configura los avisos que Bixie publica cuando un canal lleva tiempo sin actividad.",
+  revival:"Configura los avieres que Bixie publica cuando un canal lleva tiempo sin actividad.",
   prefix:"Cambia el prefijo de texto del servidor o restablece el valor predeterminado.",
   bump:"Configura el recordatorio automático de bump.",
   "bump-reminder":"Consulta cuándo corresponde el siguiente recordatorio de bump.",
@@ -3030,7 +3030,7 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   boost:"Activa una mejora temporal para tus actividades.",
   fish:"Inicia una sesión de pesca y recoge sus resultados.",
   mine:"Inicia una expedición minera.",
-  gather:"Recoge recursos en el bosque.",
+  gather:"Recoge recureres en el bosque.",
   wordgame:"Resuelve un desafío de palabras.",
   archery:"Participa en un desafío de tiro a objetivos dentro del juego.",
   race:"Participa en las carreras y consulta tu progreso.",
@@ -3555,7 +3555,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Herramientas",value:"tools",description:"Embeds, contadores, autorreacciones y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
-        {label:"Más comandos",value:"commands2",description:"Utilidades y accesos independientes"},
+        {label:"Más comandos",value:"commands2",description:"Utilidades y acceeres independientes"},
         {label:"Economía · comandos",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
       ])
   )];
@@ -3571,7 +3571,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
            (isCommandList ? "Comando disponible para esta función del servidor." : "Selecciona para consultar y configurar esta función.");
          const commandLabel = String(label || "").startsWith("/") ? label : (prefixEntries.has(value) ? "b;" + value : label);
          const description = isCommandList
-           ? (baseDescription + " · Usos: " + usage.guild.toLocaleString("es-CO") + " aquí / " + usage.total.toLocaleString("es-CO") + " globales")
+           ? (baseDescription + " · Ueres: " + usage.guild.toLocaleString("es-CO") + " aquí / " + usage.total.toLocaleString("es-CO") + " globales")
            : baseDescription;
          return { label: (isCommandList ? commandLabel : label).slice(0, 100), value, description: description.slice(0, 100) };
        }))
@@ -3618,9 +3618,9 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       .setCustomId("molly_dash_server_action")
       .setPlaceholder("Administrar herramientas del servidor")
       .addOptions([
-        {label:"Bump y recordatorios",value:"bump",description:"Configura el servicio de directorio y sus avisos"},
+        {label:"Bump y recordatorios",value:"bump",description:"Configura el servicio de directorio y sus avieres"},
         {label:"Perfil de Bixie en este servidor",value:"bot_profile",description:"Cambia el nombre, descripción e imagen que Bixie usa aquí"},
-        {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permisos personalizados"},
+        {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
         {label:"Salas de voz temporales",value:"temporary_voice",description:"Publica el panel en el chat de un canal de voz"}
       ]));
     return [...categorySelect, directoryRow, serverActions];
@@ -3815,7 +3815,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if(target==="trap_action"){
       const current=config.security?.[guildId]?.trapAction||"ban";
-      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Elegí qué debe hacer el Honeypot")
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Elige qué debe hacer el Honeypot")
         .addOptions([{label:"Banear directamente",value:"ban",default:current==="ban"},{label:"Solo eliminar el mensaje",value:"delete",default:current==="delete"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
@@ -3842,7 +3842,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if(target==="welcome_mode"){
       const current=guildSettings("guildEvents",guildId).welcomeMode||"public";
-      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Elegí cómo se enviará la bienvenida").addOptions([{label:"Pública",value:"public",description:"Solo en el canal del servidor",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Ambas",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Elige cómo se enviará la bienvenida").addOptions([{label:"Pública",value:"public",description:"Solo en el canal del servidor",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Ambas",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
     if(target==="welcome_dm"){
@@ -3961,7 +3961,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       }
       if (target === "verification_temp_role" || target === "verification_final_role" || target === "verification_remove_role") {
         const roleTarget = target === "verification_temp_role" ? "verification_temp" : target === "verification_final_role" ? "verification_final" : "verification_remove";
-        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+roleTarget).setPlaceholder("5 · Elegí el rol"));
+        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+roleTarget).setPlaceholder("5 · Elige el rol"));
         return [...categorySelect, targetRow, ...(securitySubtargetRow ? [securitySubtargetRow] : []), roleRow];
       }
       if(target==="verification_duration"){
@@ -4152,7 +4152,7 @@ export async function registerDashboard(client, options = {}) {
     // Solo los comandos de acciones sociales se publican globalmente.
     // Todos los comandos administrativos, de comunidad y configuración quedan por servidor.
     const allCommands = [...commands, ...standaloneSettingSlashCommands, ...avatarSlashCommands, { name: "community-test", description: "Envía una vista previa de un evento de comunidad.", default_member_permissions: "32", options: [{ type: 3, name: "event", description: "Evento que quieres probar.", required: true, choices: [{name:"Bienvenida",value:"welcome"},{name:"Despedida",value:"goodbye"},{name:"Boost",value:"boost"},{name:"Bienvenida privada",value:"welcomeDm"},{name:"Registros",value:"logs"}] }] }, ticketsSlashCommand, ...birthdaySlashCommands, ...prefixSlashCommands, ...economySlashCommands, ...raceSlashCommands, ...serverToolSlashCommands, ...moderationSlashCommands, ...purgeSlashCommands, ...temporaryVoiceSlashCommands, ...babelTowerSlashCommands, ...scheduledRoleSlashCommands, ...interactionSlashCommands, ...engagementSlashCommands, ...automationSlashCommands, ...multiServerSlashCommands, ...communityAutomationSlashCommands, ...socialSlashCommands, ...botProfileSlashCommands];
-    // Accesos directos de uso frecuente: no deben convertirse en subcomandos de /configure ni retirarse del catálogo.
+    // Acceeres directos de uso frecuente: no deben convertirse en subcomandos de /configure ni retirarse del catálogo.
     // TTS se publica por separado como comando global desde ttsSlashCommands.
     const coreStandaloneCommandNames = new Set(CORE_STANDALONE_COMMAND_NAMES);
     const retiredCommands = new Set([
@@ -4365,10 +4365,10 @@ async function publishHoneypotNotice(guild, settings) {
   if (!channel?.isTextBased()) return;
   const action = settings.trapAction || "ban";
   const warning = action === "ban"
-    ? "Cualquier miembro sin permisos de moderación que escriba en el canal señuelo será baneado automáticamente."
+    ? "Cualquier miembro sin permieres de moderación que escriba en el canal señuelo será baneado automáticamente."
     : action === "timeout"
-      ? "Cualquier miembro sin permisos de moderación que escriba en el canal señuelo recibirá una restricción temporal."
-      : "Los mensajes de miembros sin permisos de moderación enviados al canal señuelo serán eliminados automáticamente.";
+      ? "Cualquier miembro sin permieres de moderación que escriba en el canal señuelo recibirá una restricción temporal."
+      : "Los mensajes de miembros sin permieres de moderación enviados al canal señuelo serán eliminados automáticamente.";
   const mode = settings.trapNoticeMode === "message" ? "message" : "embed";
   let payload;
   if (mode === "message") {
@@ -5533,7 +5533,7 @@ async function handleAllianceSubmission(message) {
     await message.reply("La invitación de **"+name+"** se detectó y la información pública disponible quedó registrada.").catch(()=>{});
   }catch(error){
     console.error("[BIXIE][ALLIANCE][PUBLISH]",error);
-    await message.reply("La alianza se guardó, pero Bixie no pudo publicarla. Revisa los permisos del canal de destino.").catch(()=>{});
+    await message.reply("La alianza se guardó, pero Bixie no pudo publicarla. Revisa los permieres del canal de destino.").catch(()=>{});
   }
   return true;
 }
@@ -5932,7 +5932,7 @@ export async function handleVerificationInteraction(interaction) {
         embeds: [buildBixieProgressEmbed({
           title: "Preparando la verificación",
           description: "Estoy dejando listo el acceso al servidor. Voy revisando cada parte contigo.",
-          steps: ["Revisar roles y permisos", "Guardar los ajustes", "Publicar el panel", "Confirmar la publicación"],
+          steps: ["Revisar roles y permieres", "Guardar los ajustes", "Publicar el panel", "Confirmar la publicación"],
           currentStep
         })],
         allowedMentions: { parse: [] }
@@ -6028,10 +6028,10 @@ export async function handleVerificationInteraction(interaction) {
         console.error("[BIXIE][VERIFICATION] No se pudo publicar el panel:", error);
         const failed = buildBixieEmbed({
           title: getBixieSystemEmoji("warning", "⚠️") + " Casi está listo",
-          description: "Guardé la configuración, pero no pude publicar el panel. Revisa los permisos del canal y vuelve a intentarlo desde **Dashboard → Seguridad → CAPTCHA y verificación**.",
+          description: "Guardé la configuración, pero no pude publicar el panel. Revisa los permieres del canal y vuelve a intentarlo desde **Dashboard → Seguridad → CAPTCHA y verificación**.",
           color: BIXIE_COLORS.warning,
           category: "verification",
-          footer: "Bixie · Revisa los permisos del canal"
+          footer: "Bixie · Revisa los permieres del canal"
         });
         await interaction.editReply({ content: "", embeds: [failed], components: [], allowedMentions: { parse: [] } });
       }
@@ -6188,7 +6188,7 @@ export async function handleVerificationInteraction(interaction) {
   const challengeKey = verificationChallengeKey(guild.id,interaction.user.id,verifierId);
   const existing = verificationChallenges.get(challengeKey);
   if (existing && Date.now() < existing.expiresAt) {
-    await interaction.reply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tenés una verificación pendiente. Revisá tus mensajes privados y escribí la respuesta en este canal.", ephemeral: true });
+    await interaction.reply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal.", ephemeral: true });
     return true;
   }
   const cooldownRemaining=getVerificationCooldownRemaining(guild.id,member.id,verifierId);
@@ -6257,7 +6257,7 @@ export async function handleVerificationInteraction(interaction) {
     const challengePrompt = challengeStyle === "math"
       ? "🔐 Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
       : "🔐 Tu código de verificación de Bixie es: **" + code + "**";
-    dmPrompt = await dm.send(challengePrompt + "\nEs de un solo uso, sirve durante " + Math.ceil(expiresSeconds/60) + " minuto(s) y debés escribir la respuesta en el canal <#" + interaction.channelId + "> del servidor **" + guild.name + "**. Tenés " + maxAttempts + " intentos.");
+    dmPrompt = await dm.send(challengePrompt + "\nEs de un solo uso, sirve durante " + Math.ceil(expiresSeconds/60) + " minuto(s) y debes escribir la respuesta en el canal <#" + interaction.channelId + "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.");
   } catch (error) {
     console.warn("[BIXIE][VERIFICATION] No se pudo abrir o enviar el desafío por MD:", {
       userId: interaction.user.id,
@@ -6275,7 +6275,7 @@ export async function handleVerificationInteraction(interaction) {
     code,guildId:guild.id,userId:interaction.user.id,channelId:interaction.channelId,verifierId,
     dmChannelId:dm.id,dmMessageId:dmPrompt.id,expiresAt,attemptsLeft:maxAttempts,challengeStyle
   });
-  await interaction.reply({ content: challengeStyle==="math"?"📩 Te mandé una operación por mensaje privado. Escribí el resultado en este canal antes de que venza el desafío.":"📩 Te mandé el código por mensaje privado. Escribí sus seis dígitos en este canal antes de que venza el desafío.", ephemeral: true });
+  await interaction.reply({ content: challengeStyle==="math"?"📩 Te mandé una operación por mensaje privado. Escribe el resultado en este canal antes de que venza el desafío.":"📩 Te mandé el código por mensaje privado. Escribe sus seis dígitos en este canal antes de que venza el desafío.", ephemeral: true });
   setTimeout(async () => {
     const current = verificationChallenges.get(challengeKey);
     if (current?.dmMessageId === dmPrompt.id && Date.now() >= current.expiresAt) {
@@ -6442,7 +6442,7 @@ export async function handleDashboardInteraction(interaction) {
     const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Estadísticas de invitaciones")
       .setDescription("**Entradas atribuidas:** " + total.toLocaleString("es-CO") +
         "\n**Invitadores registrados:** " + totals.length +
-        "\n**Seguimiento de avisos:** " + (settings.invitesEnabled === true ? "Activado" : "Desactivado") +
+        "\n**Seguimiento de avieres:** " + (settings.invitesEnabled === true ? "Activado" : "Desactivado") +
         "\n**Canal:** " + (settings.invitesChannelId ? "<#" + settings.invitesChannelId + ">" : "Sin configurar"))
       .addFields({ name: "Invitadores con más entradas", value: top.slice(0, 1024), inline: false })
       .setFooter(buildBixieFooterPayload("Los contadores se conservan por servidor.", "community"));
@@ -6540,7 +6540,7 @@ export async function handleDashboardInteraction(interaction) {
       interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
       interaction.guild.ownerId === interaction.user.id;
     if (!canManageRoles) {
-      await interaction.reply({content:"Necesitás el permiso Gestionar roles para abrir esta sección.",ephemeral:true});
+      await interaction.reply({content:"Necesitas el permiso Gestionar roles para abrir esta sección.",ephemeral:true});
       return true;
     }
     try { await refreshCommunityConfig(); }
@@ -6624,7 +6624,7 @@ export async function handleDashboardInteraction(interaction) {
     return true;
   }
 
-  // Accesos de funciones específicas que todavía tienen un flujo propio del dashboard.
+  // Acceeres de funciones específicas que todavía tienen un flujo propio del dashboard.
   if (interaction.isChatInputCommand() && ["rankup","giveaway"].includes(interaction.commandName)) {
     if (!interaction.guild) {
       await interaction.reply({content:"Esta configuración está disponible dentro de un servidor.",ephemeral:true});
@@ -6718,7 +6718,7 @@ export async function handleDashboardInteraction(interaction) {
         } catch (error) {
           await sent?.delete().catch(() => {});
           console.error("[BIXIE][GIVEAWAY] No se pudo publicar el sorteo:", error);
-          await interaction.editReply({content:"No pude publicar el sorteo. Comprueba los permisos del canal y vuelve a intentarlo."}).catch(() => {});
+          await interaction.editReply({content:"No pude publicar el sorteo. Comprueba los permieres del canal y vuelve a intentarlo."}).catch(() => {});
         }
         return true;
       }
@@ -6731,7 +6731,7 @@ export async function handleDashboardInteraction(interaction) {
       }
       await interaction.reply({
         embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sorteos").setDescription("Administra los sorteos desde este panel. Puedes crear uno nuevo o finalizar un sorteo activo.")],
-        components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Seleccioná una acción").addOptions([
+        components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Selecciona una acción").addOptions([
           {label:"Crear sorteo",value:"start",description:"Configurar premio, canal, duración y ganadores"},
           {label:"Finalizar sorteo",value:"end",description:"Cerrar un sorteo activo por ID de mensaje"}
         ]))],
@@ -6757,7 +6757,7 @@ export async function handleDashboardInteraction(interaction) {
     if (Number(giveaway.endsAt) <= Date.now()) {
       try { await finishGiveaway(interaction.guild, messageId); }
       catch (error) { console.error("[BIXIE][GIVEAWAY] No se pudo cerrar el sorteo vencido:", error); }
-      await interaction.reply({ content: "El periodo de participación terminó. El sorteo ya está cerrándose.", ephemeral: true });
+      await interaction.reply({ content: "El periodo de participación terminó. El sorteo ya está cierrandose.", ephemeral: true });
       return true;
     }
 
@@ -6800,7 +6800,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const action=interaction.values[0], guildId=interaction.guild.id;
     if (action === "add") {
-      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Crear rol por reacción").setDescription("Primero, selecciona el canal que contiene el mensaje.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Seleccioná un canal de texto").setChannelTypes(ChannelType.GuildText)),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Volver a Roles").setStyle(ButtonStyle.Secondary))]});
+      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Crear rol por reacción").setDescription("Primero, selecciona el canal que contiene el mensaje.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText)),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Volver a Roles").setStyle(ButtonStyle.Secondary))]});
       return true;
     }
     const rules=config.interactionRoles?.[guildId]||[];
@@ -6814,7 +6814,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.reply({content:"Todavía no hay reglas para eliminar.",ephemeral:true});
         return true;
       }
-      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Eliminar rol por reacción").setDescription("Selecciona la regla que quieres eliminar.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_pick:interactionremove").setPlaceholder("Seleccioná una regla").addOptions(options)),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Volver a Roles").setStyle(ButtonStyle.Secondary))]});
+      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Eliminar rol por reacción").setDescription("Selecciona la regla que quieres eliminar.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_pick:interactionremove").setPlaceholder("Selecciona una regla").addOptions(options)),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Volver a Roles").setStyle(ButtonStyle.Secondary))]});
       return true;
     }
   }
@@ -6836,7 +6836,7 @@ export async function handleDashboardInteraction(interaction) {
       const channel=await guild.channels.fetch(values.channel.trim()).catch(()=>null);
       const prize=values.prize.trim(), minutes=Number(values.minutes), winners=Number(values.winners||1);
       if (!channel?.isTextBased() || !prize || !Number.isInteger(minutes) || minutes<1 || minutes>10080 || !Number.isInteger(winners) || winners<1 || winners>10) {
-        await interaction.followUp({content:"Revisá el canal, el premio, la duración (1–10080) y la cantidad de ganadores (1–10).",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:"Revisa el canal, el premio, la duración (1–10080) y la cantidad de ganadores (1–10).",ephemeral:true}).catch(()=>{});
         return true;
       }
       const endsAt=Date.now()+minutes*60000;
@@ -6853,7 +6853,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     if (action === "end") {
-      const values=await collectDashboardFields(interaction,[{key:"message",label:"ID del mensaje",maxLength:20,prompt:"Escribe el ID del mensaje del sorteo que querés finalizar."}]);
+      const values=await collectDashboardFields(interaction,[{key:"message",label:"ID del mensaje",maxLength:20,prompt:"Escribe el ID del mensaje del sorteo que quieres finalizar."}]);
       if (!values) return true;
       const result=await finishGiveaway(guild,values.message.trim());
       await interaction.followUp({content:result||"No encontré un sorteo activo con ese ID.",ephemeral:true}).catch(()=>{});
@@ -6944,7 +6944,7 @@ export async function handleDashboardInteraction(interaction) {
       const member = await interaction.guild?.members?.fetch(interaction.user.id).catch(() => null);
       const botMember = interaction.guild?.members?.me;
       if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || !botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
-        await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permisos suficientes.", ephemeral: true });
+        await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permieres suficientes.", ephemeral: true });
       } else if (member.roles.cache.has(role.id)) {
         await interaction.reply({ content: "Ya tienes el rol **" + role.name + "**.", ephemeral: true });
       } else {
@@ -6956,7 +6956,7 @@ export async function handleDashboardInteraction(interaction) {
     if (button.action === "channel") {
       const target = interaction.guild?.channels?.cache?.get(button.channelId) || await interaction.guild?.channels?.fetch(button.channelId).catch(() => null);
       if (!target) await interaction.reply({ content: "No pude encontrar el canal configurado.", ephemeral: true });
-      else await interaction.reply({ content: "📍 Podés ir al canal desde aquí: <#" + target.id + ">\nhttps://discord.com/channels/" + interaction.guildId + "/" + target.id, ephemeral: true });
+      else await interaction.reply({ content: "📍 Puedes ir al canal desde aquí: <#" + target.id + ">\nhttps://discord.com/channels/" + interaction.guildId + "/" + target.id, ephemeral: true });
       return true;
     }
     if (button.action === "message") {
@@ -6970,7 +6970,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.user.send({ content, allowedMentions: { parse: [] } });
         await interaction.reply({ content: "✉️ Te envié un mensaje privado.", ephemeral: true });
       } catch {
-        await interaction.reply({ content: "No pude enviarte un mensaje privado. Revisá tus ajustes de privacidad.", ephemeral: true });
+        await interaction.reply({ content: "No pude enviarte un mensaje privado. Revisa tus ajustes de privacidad.", ephemeral: true });
       }
       return true;
     }
@@ -7144,7 +7144,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({content:"Selecciona un canal de texto válido de este servidor.",ephemeral:true});
       return true;
     }
-    await interaction.update({content:"Ahora elegí el rol que se asignará con la reacción.",embeds:[],components:[new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_interaction_role:"+channelId).setPlaceholder("Seleccioná un rol"))]});
+    await interaction.update({content:"Ahora elige el rol que se asignará con la reacción.",embeds:[],components:[new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_interaction_role:"+channelId).setPlaceholder("Selecciona un rol"))]});
     return true;
   }
   if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_interaction_role:")) {
@@ -7165,7 +7165,7 @@ export async function handleDashboardInteraction(interaction) {
     if(!values)return true;
     const channel=await interaction.guild.channels.fetch(channelId).catch(()=>null),messageId=values.message.trim(),emoji=values.emoji.trim();
     if(!channel || channel.type!==ChannelType.GuildText || !/^[0-9]{17,20}$/.test(messageId) || !emoji){
-      await interaction.followUp({content:"Revisá el ID del mensaje, el emoji y el canal seleccionados.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:"Revisa el ID del mensaje, el emoji y el canal seleccionados.",ephemeral:true}).catch(()=>{});
       return true;
     }
     const botPerms=channel.permissionsFor(bot);
@@ -7190,7 +7190,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.followUp({content:"Rol por reacción creado correctamente en "+channel+" para "+role+".",ephemeral:true}).catch(()=>{});
     }catch(error){
       console.error("[BIXIE][REACTION-ROLES] No se pudo crear la regla:",error);
-      await interaction.followUp({content:"No pude encontrar el mensaje o agregar esa reacción. Verifica el ID, el emoji y los permisos de Bixie.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:"No pude encontrar el mensaje o agregar esa reacción. Verifica el ID, el emoji y los permieres de Bixie.",ephemeral:true}).catch(()=>{});
     }
     return true;
   }
@@ -7280,7 +7280,7 @@ export async function handleDashboardInteraction(interaction) {
   if ((interaction.isButton() && interaction.customId === "molly_dash_rankup_level_embed") ||
       (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_rankup_action" && interaction.values?.[0] === "level_embed")) {
     if (!interaction.guild || !isAdmin(interaction)) {
-      await interaction.reply({ content: "Necesitas permisos de administración para configurar embeds de nivel.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas permieres de administración para configurar embeds de nivel.", ephemeral: true });
       return true;
     }
     await interaction.deferUpdate().catch(() => {});
@@ -7396,7 +7396,7 @@ export async function handleDashboardInteraction(interaction) {
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
-      await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permisos y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
+      await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permieres y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
       return true;
     }
     guildSettings("guildEvents",interaction.guild.id).boostRoleId=role.id;
@@ -8059,7 +8059,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const target=interaction.customId.split(":")[1], value=interaction.values[0];
     const prefix=target;
     if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) {
-      await interaction.reply({content:"Ese embed ya no está en la biblioteca. Volvé a abrir el selector y elegí uno guardado.",ephemeral:true});
+      await interaction.reply({content:"Ese embed ya no está en la biblioteca. Vuelve a abrir el selector y elige uno guardado.",ephemeral:true});
       return true;
     }
     const settings=guildSettings("guildEvents",interaction.guild.id);
@@ -8175,7 +8175,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
       if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||
         (!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
-        await interaction.reply({content:"Ese rol no existe o no se puede administrar por permisos o jerarquía.",ephemeral:true});return true;
+        await interaction.reply({content:"Ese rol no existe o no se puede administrar por permieres o jerarquía.",ephemeral:true});return true;
       }
     }
     config.activityRoleRules ||= {};
@@ -8234,7 +8234,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       if(!role||role.managed||role.id===interaction.guild.id||role.position>=bot.roles.highest.position||
         (!actor.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
-        await interaction.reply({content:"Uno de los roles no se puede gestionar por permisos, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
+        await interaction.reply({content:"Uno de los roles no se puede gestionar por permieres, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
         return true;
       }
       selectedRoles.push(role);
@@ -8319,7 +8319,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         if(!roleIds.length)missing.push("al menos un rol de verificación");
         const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
         if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
-        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permisos para ver, enviar mensajes e insertar enlaces en el canal");
+        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
         for(const roleId of roleIds){
           const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
           if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){
@@ -8470,13 +8470,13 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       await interaction.update({embeds:[allianceDashboardEmbed(interaction.guild.id)],components:allianceDashboardRows(interaction.guild.id)});return true;
     }
     if (command === "interactionadd") {
-      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie • Crear interaction role").setDescription("Primero, selecciona el canal donde está el mensaje.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Seleccioná un canal de texto").setChannelTypes(ChannelType.GuildText))]});
+      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie • Crear interaction role").setDescription("Primero, selecciona el canal donde está el mensaje.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText))]});
       return true;
     }
     if (command === "interactionremove") {
       const guildId=interaction.guild.id, options=(config.interactionRoles?.[guildId]||[]).slice(0,25).map((item,index)=>({label:(item.emoji+" · "+item.roleId).slice(0,100),value:String(index),description:"Canal "+item.channelId+" · mensaje "+item.messageId}));
       if(!options.length){await interaction.reply({content:"Todavía no hay elementos guardados para seleccionar.",ephemeral:true});return true;}
-      const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_pick:interactionremove").setPlaceholder("Elegí una regla").addOptions(options);
+      const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_pick:interactionremove").setPlaceholder("Elige una regla").addOptions(options);
       await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie • Eliminar interaction role").setDescription("Selecciona una regla.")],components:[new ActionRowBuilder().addComponents(menu)]});return true;
     }
     const actionForms={
@@ -8512,7 +8512,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         const channel=await guild.channels.fetch(values.channel.trim()).catch(()=>null);
         if(!channel?.messages){await interaction.followUp({content:"No encontré un canal válido con ese ID.",ephemeral:true}).catch(()=>{});return true;}
         const messages=await channel.messages.fetch({limit:100}).catch(()=>null);
-        if(!messages){await interaction.followUp({content:"No pude leer ese canal. Revisa permisos.",ephemeral:true}).catch(()=>{});return true;}
+        if(!messages){await interaction.followUp({content:"No pude leer ese canal. Revisa permieres.",ephemeral:true}).catch(()=>{});return true;}
         const imports=new Map();
         for(const oldMessage of messages.values()){
           if(!oldMessage.author.bot)continue;
@@ -8711,7 +8711,7 @@ const reminderImageUrl=await resolveBixieImageAsset(client,"bumpReminder");
     const reminderEmbed = new EmbedBuilder()
       .setColor(BIXIE_COLORS.brand)
       .setTitle("🌷 ¡Es hora de hacer Bixie Bump!")
-      .setDescription("¡Ya puedes volver a hacer bump! Dale un empujoncito a **" + guild.name + "** para que más personas descubran esta comunidad.\n\nCuando estés listo, abre DISBOARD y pulsa el botón de bump.")
+      .setDescription("¡Ya puedes volver a hacer bump! Ayuda a que **" + guild.name + "** para que más personas descubran esta comunidad.\n\nCuando quieras, abre DISBOARD y pulsa el botón de bump.")
       .addFields({ name: "¡Vamos por otro bump!", value: "Tu apoyo ayuda a que la comunidad siga creciendo." })
       .setImage(reminderImageUrl)
       .setFooter(buildBixieFooterPayload("Bixie · Recordatorio automático de bump", "community"))
@@ -8828,7 +8828,7 @@ export async function handleInteractionRoleReaction(reaction,user,add) {
   if(!member || !role || role.managed || role.id===message.guild.id || !botMember ||
      !botMember.permissions.has(PermissionFlagsBits.ManageRoles) ||
      role.position>=botMember.roles.highest.position) {
-    console.warn("[BIXIE][REACTION-ROLES] Regla omitida por miembro, rol, permisos o jerarquía inválidos.",{guildId:message.guild.id,messageId:message.id,roleId:rule.roleId});
+    console.warn("[BIXIE][REACTION-ROLES] Regla omitida por miembro, rol, permieres o jerarquía inválidos.",{guildId:message.guild.id,messageId:message.id,roleId:rule.roleId});
     return false;
   }
   try {
