@@ -155,7 +155,7 @@ test("Studio mode changes never overwrite an existing HTML source with a block a
   assert.match(studio, /page\.htmlOrigin!==\"imported\"\|\|!hasSourceHtml/);
   assert.match(studio, /page\.html=blocksToHtml/);
   assert.match(studio, /page\.htmlOrigin=\"imported\"/);
-  assert.match(studio, /El documento HTML importado original se conserva/);
+  assert.match(studio, /El HTML importado original se conserva como respaldo separado/);
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {
