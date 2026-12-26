@@ -91,7 +91,18 @@
       </div>
       </div>
       <div class="tool-divider"></div>
-      <div class="panel-label"><span>02</span> PÁGINAS</div>
+      <div class="panel-label"><span>02</span> PÁGINAS Y PLANTILLAS</div>
+      <label class="mini-field">Plantilla inicial
+        <select id="site-template">
+          <option value="community">Comunidad</option>
+          <option value="portfolio">Portafolio</option>
+          <option value="docs">Documentación</option>
+          <option value="event">Evento</option>
+          <option value="catalog">Catálogo</option>
+          <option value="blank">Lienzo en blanco</option>
+        </select>
+      </label>
+      <button id="template-apply" class="wide-button" type="button">Aplicar plantilla</button>
       <label class="mini-field">Página activa<select id="page-list"><option value="home">Inicio</option></select></label>
       <label class="mini-field">Título de página<input id="page-title" maxlength="70" placeholder="Nombre de la página"></label>
       <label class="mini-field">Dirección de la página<input id="page-slug" maxlength="48" placeholder="mi-pagina"></label>
