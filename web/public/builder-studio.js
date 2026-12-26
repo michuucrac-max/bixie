@@ -471,12 +471,20 @@ function changePage(id) {
 }
 function changePageMode(mode) {
   const page=activePage();if(!page)return;
-  if(mode==="html"&&page.mode!=="html"){page.html=blocksToHtml(page.blocks||[],page.title||$("project-title").value||"Mi página");page.mode="html";}
-  else if(mode==="blocks"&&page.mode!=="blocks"){
-    const parsed=htmlToBlocks(page.html||"");if(!parsed.length){$("page-mode").value="html";status("No encontré contenido que pueda convertirse a bloques. El código se conservó.",true);return;}
+  const hadSourceHtml=Boolean(String(page.html||"").trim());
+  if(mode==="html"&&page.mode!=="html"){
+    // Imported HTML is the source of truth. Do not silently replace a full
+    // document with a simplified block export when changing editor modes.
+    if(!hadSourceHtml)page.html=blocksToHtml(page.blocks||[],page.title||$("project-title").value||"Mi página");
+    page.mode="html";
+  }else if(mode==="blocks"&&page.mode!=="blocks"){
+    const parsed=htmlToBlocks(page.html||"");if(!parsed.length){$("page-mode").value="html";status("No encontré contenido que pueda convertirse a bloques. El documento original se conservó.",true);return;}
     page.blocks=parsed;page.mode="blocks";ensureLayouts(page);
   }
-  state.selectedBlock=-1;loadEditor();markDirty();status(mode==="html"?"Editor de código activado. Los bloques anteriores siguen guardados.":"Editor visual activado. El HTML original se conserva en el proyecto.");
+  state.selectedBlock=-1;loadEditor();markDirty();
+  status(mode==="html"
+    ? (hadSourceHtml?"Se restauró el HTML/CSS/JavaScript original. Los bloques visuales permanecen guardados por separado.":"Editor de código activado desde los bloques.")
+    : "Editor visual activado. El documento HTML original se mantiene guardado y la vista visual es una conversión editable.");
 }
 function bindCodeEditor(){for(const [id,key] of [["code-html","html"],["code-css","css"],["code-js","js"]])$(id).addEventListener("input",()=>{const page=activePage();if(!page)return;page[key]=$(id).value;markDirty();schedulePreview();});}
 function addObject(type) {
