@@ -33,3 +33,13 @@ test("reopening tickets restores authorized participants and the claimed ticket 
   assert.match(source, /molly_ticket_close_reason:/);
   assert.match(source, /setLabel\("Añadir participante"\)/);
 });
+
+
+test("tickets publish a fast-report button and accept reports with optional Discord file uploads", () => {
+  assert.match(source, /bixie_quick_report/);
+  assert.match(source, /FileUploadBuilder/);
+  assert.match(source, /getUploadedFiles\("attachments"\)/);
+  assert.match(source, /reportChannelId/);
+  assert.match(source, /files: accepted/);
+  assert.match(source, /No se ha creado ningún ticket/);
+});
