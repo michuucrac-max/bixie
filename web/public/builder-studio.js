@@ -51,7 +51,7 @@ function createBlock(type,index=0) {
   const blocks = stateBlocks();
   const presets = {
     hero:{x:8,width:84,height:280},heading:{x:10,width:76,height:100},text:{x:10,width:62,height:130},
-    button:{x:12,width:28,height:72},image:{x:12,width:46,height:210},divider:{x:8,width:84,height:44},
+    button:{x:12,width:20,height:72},image:{x:12,width:46,height:210},divider:{x:8,width:84,height:44},
     notice:{x:10,width:62,height:120},quote:{x:10,width:65,height:120},faq:{x:10,width:70,height:260},
     video:{x:10,width:70,height:220},list:{x:10,width:56,height:180},cards:{x:8,width:84,height:260},footer:{x:8,width:84,height:90}
   };
@@ -64,7 +64,7 @@ function createBlock(type,index=0) {
   const defaults = {
     heading:{id,type,title:"Un título nuevo",level:"h2",layout},
     text:{id,type,text:"Escribe aquí tu texto.",layout},
-    button:{id,type,label:"Abrir enlace",url:"https://example.com",layout:{...layout,width:28}},
+    button:{id,type,label:"Abrir enlace",url:"https://example.com",layout:{...layout,width:20}},
     image:{id,type,src:"",alt:"Descripción de la imagen",caption:"",layout},
     divider:{id,type,layout:{...layout,height:44}},
     notice:{id,type,title:"Un aviso importante",text:"Añade los detalles.",layout},
