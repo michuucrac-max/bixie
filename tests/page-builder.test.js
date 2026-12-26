@@ -94,6 +94,11 @@ test("visual blocks escape text and render the expanded site components safely",
   assert.ok(result.html.includes("builder-notice"));
   assert.ok(result.html.includes("builder-timeline"));
   assert.ok(result.html.includes("builder-testimonials"));
+  const cards = buildBlockPage([{ type: "cards", title: "Galería", items: [
+    { title: "Tarjeta con imagen", text: "Descripción", src: "https://example.com/card.png", alt: "Ilustración" }
+  ] }]);
+  assert.match(cards.html, /builder-card-image/);
+  assert.match(cards.html, /https:\/\/example\.com\/card\.png/);
   assert.ok(result.html.includes("Primera etapa"));
   assert.ok(result.html.includes("https://example.com/avatar.png"));
 });
@@ -116,6 +121,12 @@ test("HTML importer exposes grouped grid and role conversion and keeps source in
   assert.match(studio, /page\.html="<!doctype html>/);
   assert.match(studio, /page\.mode="html"/);
   assert.match(studio, /type:"cards"/);
+});
+
+test("Studio mode changes never overwrite an existing HTML source with a block approximation", () => {
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  assert.match(studio, /if\(!hadSourceHtml\)page\.html=blocksToHtml/);
+  assert.match(studio, /El documento HTML original se conserva/);
 });
 
 test("published HTML includes SEO metadata, a restrictive policy and an isolated frame", () => {
