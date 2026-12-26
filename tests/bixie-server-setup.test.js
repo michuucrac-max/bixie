@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
+import { getBixieDeveloperIds } from "../bixieDevelopers.js";
+import { handleBixieServerSetupSlash } from "../bixieServerSetup.js";
 import {
   BIXIE_SERVER_SETUP_PLAN,
   bixieServerSetupSlashCommand
@@ -22,6 +24,9 @@ test("official server structure includes public help, security, support, communi
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
   assert.ok(channels.find(channel => channel.key === "create-channel").name.startsWith("🛠️│𝑪𝒓𝒆𝒂𝒓-"));
+  for (const key of ["verification", "help", "create-channel", "choose-roles", "tickets", "report"]) {
+    assert.equal(channels.find(channel => channel.key === key)?.access, "read-only", key + " should be read-only for members");
+  }
 });
 
 test("administrator role exists but setup does not grant it automatically", () => {
@@ -30,4 +35,33 @@ test("administrator role exists but setup does not grant it automatically", () =
   assert.ok(adminRole.permissions.includes(PermissionFlagsBits.Administrator));
   assert.ok(developerRole.permissions.includes(PermissionFlagsBits.ManageRoles));
   assert.ok(!BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.autoAssign === "administrator"));
+});
+
+
+test("only verified developers can invoke the official server setup", async () => {
+  let reply = null;
+  const handled = await handleBixieServerSetupSlash({
+    isChatInputCommand: () => true,
+    commandName: "bixie-setup",
+    guild: { id: "1578155596480249927" },
+    user: { id: "123456789012345678" },
+    reply: async value => { reply = value; }
+  });
+  assert.equal(handled, true);
+  assert.match(reply.content, /desarrolladores verificados/i);
+});
+
+test("a verified developer cannot run the setup in a different guild", async () => {
+  const developerId = getBixieDeveloperIds()[0];
+  assert.ok(developerId);
+  let reply = null;
+  const handled = await handleBixieServerSetupSlash({
+    isChatInputCommand: () => true,
+    commandName: "bixie-setup",
+    guild: { id: "123456789012345678" },
+    user: { id: developerId },
+    reply: async value => { reply = value; }
+  });
+  assert.equal(handled, true);
+  assert.match(reply.content, /servidor oficial/i);
 });
