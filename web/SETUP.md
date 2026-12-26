@@ -41,6 +41,7 @@ Bixie se ejecuta en Altare con Node.js 22 y utiliza PostgreSQL externo. Configur
 | `DISCORD_REDIRECT_URL` | Callback OAuth2 exacto; debe coincidir con la URL registrada en Discord Developer Portal. |
 | `DATABASE_URL` | URL de conexión PostgreSQL externa para los módulos generales del bot y portal. No guarda los proyectos de Bixie Studio. |
 | `PUBLIC_BASE_URL` | URL pública del portal: `https://bixie.go.altare.global`. |
+| `BIXIE_SHORT_DOMAIN` | Dominio opcional para enlaces `nombre.dominio`; escribe solo el dominio raíz, sin `https://` (por ejemplo, `bixie.net`). Requiere DNS comodín y TLS para `*.dominio`. |
 | `WEB_SESSION_SECRET` | Secreto privado para las sesiones web. |
 | `GITHUB_TOKEN` | Token de GitHub, si el flujo de la aplicación lo requiere. |
 | `BIXIE_STORAGE_SECRET` | Secreto aleatorio de al menos 32 caracteres para cifrar los archivos JSON guardados en Discord, incluidos los proyectos de Bixie Studio. Debe permanecer estable para poder descifrarlos. |
@@ -96,6 +97,8 @@ Bixie necesita estos permisos para crear y utilizar el canal: Gestionar canales,
 Configura BIXIE_STORAGE_SECRET con un secreto aleatorio de al menos 32 caracteres. No lo cambies después de guardar proyectos: los archivos existentes dependen de esa clave para poder descifrarse. Si falta la clave o Bixie no tiene los permisos, el creador debe mostrar un error y no debe guardar datos de los proyectos en DATABASE_URL.
 
 Los enlaces públicos mantienen el dominio y la ruta de páginas de Bixie, ampliados para identificar el origen del almacenamiento: /p/:guildId/:userId/:slug. Por ejemplo, cambiar el servidor o el usuario produce un espacio diferente aunque el nombre de la página sea el mismo. Las páginas permanecen privadas como borradores hasta que su propietario decide publicarlas; retirar una publicación no borra el proyecto.
+
+Los enlaces cortos usan `https://bixie.go.altare.global/s/:slug` cuando `BIXIE_SHORT_DOMAIN` está vacío. Para usar direcciones como `https://mi-pagina.bixie.net`, configura `BIXIE_SHORT_DOMAIN=bixie.net` en Altare y crea un registro DNS comodín `*.bixie.net` que apunte al mismo servicio web de Bixie. El dominio debe tener un certificado TLS válido que cubra `*.bixie.net`; configurar la variable sin DNS y certificado no activa por sí solo el subdominio. Bixie redirige el subdominio al sitio publicado y mantiene la ruta canónica como destino.
 
 Bixie Studio incluye editor HTML/CSS/JavaScript, constructor por bloques, plantillas de portafolio/presentación/negocio, vista previa de escritorio/tablet/móvil, metadatos SEO, icono del sitio, exportación HTML, y controles para guardar, publicar, retirar y eliminar proyectos. Los sitios publicados se ejecutan en un iframe aislado con política de contenido restrictiva.
 
