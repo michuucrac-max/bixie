@@ -533,7 +533,7 @@ async function ensureBixieGuildRole(guild) {
         try {
             role = await guild.roles.create({
                 name: "Bixie",
-                color: 0xE8A8D8,
+                colors: { primaryColor: 0xE8A8D8 },
                 permissions: [],
                 hoist: false,
                 mentionable: false,
