@@ -408,7 +408,7 @@ async function upsertPanel(channel, key, embed, results, components = []) {
 async function syncManagedCategories(guild, categories, roles, results) {
   for (const definition of BIXIE_SERVER_SETUP_PLAN.categories) {
     const category = categories[definition.key];
-    if (!category || definition.key === "stats") continue;
+    if (!category || ["stats", "ticket-rooms", "temporary-rooms"].includes(definition.key)) continue;
     const expected = new Map(definition.channels.map(item => [item.name, item]));
     const children = guild.channels.cache.filter(channel => channel.parentId === category.id);
     if (!children.size) continue;
@@ -418,18 +418,16 @@ async function syncManagedCategories(guild, categories, roles, results) {
       if (channel.type === ChannelType.GuildText) {
         return String(channel.topic || "").includes("[BIXIE-SETUP:" + channelDefinition.key + "]");
       }
-      // Voice channels do not carry our ownership marker yet, so a matching
-      // display name is not enough to claim or rewrite the parent category.
-      return false;
+      return channel.type === ChannelType.GuildVoice && channelDefinition.access === "voice";
     });
     if (!entirelyManaged) {
-      results.warnings.push("No se cambiaron los permisos de la categoría " + definition.name + " porque contiene canales que Bixie no puede identificar como propios.");
+      results.warnings.push("Se conservó la categoría " + definition.name + " porque contiene canales ajenos a la plantilla.");
       continue;
     }
     await category.edit({
       name: definition.name,
       permissionOverwrites: permissionOverwrites(guild, roles, definition.access)
-    }, "Bixie · sincronizar categoría propia");
+    }, "Bixie · sincronizar permisos de categoría");
     results.syncedCategories++;
   }
 }
@@ -440,17 +438,97 @@ async function cleanupLegacyManagedChannels(guild, results) {
     if (channel.type !== ChannelType.GuildText) continue;
     const match = String(channel.topic || "").match(/\[BIXIE-SETUP:([a-z0-9_-]+)\]/i);
     if (!match || validKeys.has(match[1])) continue;
-    const messages = await channel.messages.fetch({ limit: 1 }).catch(() => null);
+    const messages = await channel.messages.fetch({ limit: 100 }).catch(() => null);
     if (!messages) {
       results.legacyChannelsPreserved++;
       results.warnings.push("No se pudo revisar el canal antiguo " + channel.name + "; se conservó por seguridad.");
-    } else if (messages.size > 0) {
-      results.legacyChannelsPreserved++;
-      results.warnings.push("Se conservó el canal antiguo " + channel.name + " porque todavía tiene mensajes.");
-    } else {
-      await channel.delete("Bixie · retirar canal propio, antiguo, vacío y marcado");
-      results.deletedLegacyChannels++;
+      continue;
     }
+    const userMessages = messages.filter(message => message.author?.id !== guild.client.user.id);
+    if (userMessages.size > 0) {
+      results.legacyChannelsPreserved++;
+      results.warnings.push("Se conservó el canal antiguo " + channel.name + " porque tiene mensajes de miembros.");
+      continue;
+    }
+    for (const message of messages.values()) {
+      await message.delete("Bixie · retirar panel antiguo de una función eliminada").catch(() => {});
+    }
+    await channel.delete("Bixie · retirar canal propio, antiguo y sin contenido de miembros").catch(error =>
+      results.warnings.push("No se pudo eliminar el canal antiguo " + channel.name + ": " + String(error.message || error).slice(0, 100))
+    );
+    results.deletedLegacyChannels++;
+  }
+}
+
+async function secureLegacyDeveloperChannels(guild, categories, roles, results) {
+  const target = categories.staff;
+  if (!target) return;
+  for (const channel of guild.channels.cache.values()) {
+    if (channel.type !== ChannelType.GuildText ||
+        !String(channel.topic || "").includes("[BIXIE-SETUP:create-channel]")) continue;
+    try {
+      await channel.edit({
+        name: "🧰│herramientas-internas",
+        parent: target.id,
+        permissionOverwrites: permissionOverwrites(guild, roles, "private-dev"),
+        topic: "Canal interno de administración técnica. [BIXIE-SETUP:legacy-dev-tools]"
+      }, "Bixie · retirar acceso público a herramientas internas");
+      results.securedLegacyDeveloperChannels++;
+    } catch (error) {
+      results.warnings.push("No se pudo restringir el antiguo canal de herramientas: " + String(error.message || error).slice(0, 120));
+    }
+  }
+}
+
+async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
+  let members;
+  try { members = await guild.members.fetch(); }
+  catch (error) {
+    results.warnings.push("No se pudo cargar la lista completa de miembros para asignar roles base: " + String(error.message || error).slice(0, 120));
+    return;
+  }
+  const entries = [...members.values()];
+  for (let index = 0; index < entries.length; index += 20) {
+    const batch = entries.slice(index, index + 20);
+    await Promise.all(batch.map(async member => {
+      const baseRole = member.user.bot ? roles.bots : roles.member;
+      try {
+        if (baseRole && !member.roles.cache.has(baseRole.id)) {
+          await member.roles.add(baseRole, "Bixie · asignación automática del rol base");
+          if (member.user.bot) results.assignedBots++;
+          else results.assignedMembers++;
+        }
+        if (member.id === botMember.id && roles["bixie-bot"] && !member.roles.cache.has(roles["bixie-bot"].id)) {
+          await member.roles.add(roles["bixie-bot"], "Bixie · identificar el bot oficial");
+          results.assignedBixie++;
+        }
+      } catch (error) {
+        results.warnings.push("No se pudo asignar el rol base a " + member.user.tag + ": " + String(error.message || error).slice(0, 100));
+      }
+    }));
+  }
+}
+
+export async function handleBixieServerMemberAdd(member) {
+  if (!member?.guild?.id ||
+      String(member.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) return false;
+  const definitions = BIXIE_SERVER_SETUP_PLAN.roles;
+  const baseKey = member.user?.bot ? "bots" : "member";
+  const baseDefinition = definitions.find(item => item.key === baseKey);
+  const role = member.guild.roles.cache.find(item =>
+    item.name === baseDefinition?.name || (baseDefinition?.legacyNames || []).includes(item.name)
+  );
+  const botRoleDef = definitions.find(item => item.key === "bixie-bot");
+  const bixieRole = member.id === member.client.user?.id
+    ? member.guild.roles.cache.find(item => item.name === botRoleDef?.name || (botRoleDef?.legacyNames || []).includes(item.name))
+    : null;
+  try {
+    if (role && !member.roles.cache.has(role.id)) await member.roles.add(role, "Bixie · rol base automático al entrar");
+    if (bixieRole && !member.roles.cache.has(bixieRole.id)) await member.roles.add(bixieRole, "Bixie · identificar el bot oficial");
+    return true;
+  } catch (error) {
+    console.warn("[BIXIE][SERVER-SETUP] No se pudo asignar el rol automático:", member.id, error.message);
+    return false;
   }
 }
 
@@ -503,6 +581,7 @@ export async function setupOfficialBixieServer(guild) {
     publishTicketDashboardPanel
   } = await import("./ticketFeatures.js");
   const { configureOfficialBixieCounters } = await import("./serverToolsFeatures.js");
+  const { configureOfficialTemporaryVoice } = await import("./temporaryVoiceFeatures.js");
   if (!guild?.id) throw new Error("No se encontró el servidor.");
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
   if (String(guild.id) !== homeGuildId) throw new Error("Esta plantilla solo se puede ejecutar en el servidor oficial de Bixie.");
@@ -520,8 +599,10 @@ export async function setupOfficialBixieServer(guild) {
     createdRoles: 0, reusedRoles: 0, createdCategories: 0, reusedCategories: 0,
     createdChannels: 0, reusedChannels: 0, syncedChannels: 0, syncedCategories: 0, assignedDevelopers: 0,
     createdPanels: 0, updatedPanels: 0, deletedPanels: 0, autoModCreated: 0,
-    deletedLegacyChannels: 0, legacyChannelsPreserved: 0,
-    ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0, countersCreated: 0, countersUpdated: 0, warnings: []
+    deletedLegacyChannels: 0, legacyChannelsPreserved: 0, securedLegacyDeveloperChannels: 0,
+    assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
+    ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
+    countersCreated: 0, countersUpdated: 0, voiceConnected: 0, warnings: []
   };
   const existingRoles = [...guild.roles.cache.values()];
   const roles = {};
@@ -539,6 +620,7 @@ export async function setupOfficialBixieServer(guild) {
     }
   }
 
+  await assignAutomaticCommunityRoles(guild, roles, botMember, results);
   for (const userId of getBixieDeveloperIds()) {
     const member = await guild.members.fetch(userId).catch(() => null);
     if (member && !member.roles.cache.has(roles.developer.id)) {
@@ -548,6 +630,7 @@ export async function setupOfficialBixieServer(guild) {
   }
 
   await cleanupLegacyManagedChannels(guild, results);
+  await secureLegacyDeveloperChannels(guild, categories, roles, results);
   await syncManagedCategories(guild, categories, roles, results);
 
   try {
@@ -597,7 +680,7 @@ export async function setupOfficialBixieServer(guild) {
   try {
     await removeManagedPanel(channels.tickets, "tickets", results);
     await updateTicketDashboardSettings(guild.id, {
-      panelChannelId: channels.tickets.id, categoryId: categories.support.id,
+      panelChannelId: channels.tickets.id, categoryId: categories["ticket-rooms"].id,
       logsChannelId: channels["reports-log"].id, reportChannelId: channels["reports-log"].id,
       supportRoleIds: [roles.support.id, roles.moderator.id]
     });
@@ -613,6 +696,13 @@ export async function setupOfficialBixieServer(guild) {
     results.countersUpdated = counters.updated;
   } catch (error) {
     results.warnings.push("Contadores: " + String(error.message || error).slice(0, 180));
+  }
+
+  try {
+    await configureOfficialTemporaryVoice(guild, channels["voice-create"], categories["temporary-rooms"], roles.verified);
+    results.voiceConnected++;
+  } catch (error) {
+    results.warnings.push("Voz temporal: " + String(error.message || error).slice(0, 180));
   }
 
   const panels = buildPanels(guild);
@@ -731,11 +821,11 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Roles", value: item.createdRoles + " creados · " + item.reusedRoles + " reutilizados", inline: true },
         { name: "Categorías", value: item.createdCategories + " creadas · " + item.reusedCategories + " reutilizadas", inline: true },
         { name: "Canales", value: item.createdChannels + " creados · " + item.reusedChannels + " reutilizados · " + item.syncedChannels + " canales · " + item.syncedCategories + " categorías sincronizadas", inline: true },
-        { name: "Limpieza", value: item.deletedLegacyChannels + " antiguos vacíos retirados · " + item.legacyChannelsPreserved + " conservados", inline: true },
+        { name: "Limpieza", value: item.deletedLegacyChannels + " canales antiguos retirados · " + item.legacyChannelsPreserved + " conservados · " + item.securedLegacyDeveloperChannels + " canales internos restringidos", inline: true },
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
-        { name: "Desarrolladores", value: item.assignedDevelopers + " roles asignados", inline: true },
-        { name: "AutoMod", value: item.autoModCreated + " reglas nuevas", inline: true }
+        { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
+        { name: "Funciones", value: item.voiceConnected + " voz temporal · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
       );
     if (item.warnings.length) embed.addFields({ name: "Pendiente de revisar", value: item.warnings.slice(0, 6).map(value => "• " + value).join("\n").slice(0, 1000) });
     embed.setFooter({ text: "Bixie · Configuración idempotente" });
