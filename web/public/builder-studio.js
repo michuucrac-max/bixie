@@ -436,7 +436,7 @@ function blocksToHtml(blocks,title="Mi página") {
     if(block.type==="quote")return "<blockquote><p>"+t+"</p><cite>"+esc(block.author)+"</cite></blockquote>";
     if(block.type==="list")return "<section><h2>"+esc(block.title)+"</h2><ul>"+(block.items||[]).map(x=>"<li>"+esc(x.text||x.title)+"</li>").join("")+"</ul></section>";
     if(["faq","accordion"].includes(block.type))return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<details><summary>"+esc(x.title)+"</summary><p>"+esc(x.text)+"</p></details>").join("")+"</section>";
-    if(["cards","columns"].includes(block.type))return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<article><h3>"+esc(x.title)+"</h3><p>"+esc(x.text)+"</p></article>").join("")+"</section>";
+    if(["cards","columns"].includes(block.type))return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).map(x=>"<article>"+(block.type==="cards"&&safeUrl(x.src)?"<img loading=\\"lazy\\" src=\\""+esc(safeUrl(x.src))+"\\" alt=\\""+esc(x.alt||x.title)+"\\">":"")+"<h3>"+esc(x.title)+"</h3><p>"+esc(x.text)+"</p>"+(block.type==="cards"&&safeUrl(x.url)?"<a href=\\""+esc(safeUrl(x.url))+"\\">Ver más</a>":"")+"</article>").join("")+"</section>";
     if(block.type==="gallery")return "<section><h2>"+esc(block.title)+"</h2>"+(block.items||[]).filter(x=>safeUrl(x.src)).map(x=>"<img src=\""+esc(safeUrl(x.src))+"\" alt=\""+esc(x.alt)+"\">").join("")+"</section>";
     if(block.type==="cta")return "<section><h2>"+esc(block.title)+"</h2><p>"+t+"</p></section>";
     if(block.type==="stat")return "<p><strong>"+esc(block.value)+"</strong> "+esc(block.label)+"</p>";
