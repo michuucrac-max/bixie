@@ -656,6 +656,28 @@ function addProperty(host,label,key,value,{multiline=false,url=false,select=null
   });
   wrap.append(input);host.append(wrap);
 }
+function addBlockStyleProperty(host,label,key,value,{type="color",min=0,max=80,step=1,select=null}={}) {
+  const wrap=document.createElement("label");wrap.className="property-field block-style-field";
+  wrap.append(document.createTextNode(label));
+  const input=document.createElement(type==="checkbox"?"input":"input");
+  input.type=type;
+  if(type==="range"){input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(value);}
+  else if(type==="checkbox")input.checked=Boolean(value);
+  else if(type==="select"){
+    for(const [optionValue,optionText] of select||[]){
+      const option=document.createElement("option");option.value=optionValue;option.textContent=optionText;input.append(option);
+    }
+    input.value=value;
+  }else input.value=value;
+  input.addEventListener("input",()=>{
+    const block=stateBlocks()[state.selectedBlock];if(!block)return;
+    block.style=block.style||{};
+    block.style[key]=type==="range"?Number(input.value):type==="checkbox"?input.checked:input.value;
+    markDirty();schedulePreview();
+  });
+  wrap.append(input);host.append(wrap);
+}
+
 function renderInspector() {
   const block=stateBlocks()[state.selectedBlock],empty=$("inspector-empty"),fields=$("inspector-fields"),codeMode=activePage()?.mode==="html";
   empty.hidden=codeMode||Boolean(block);fields.hidden=codeMode||!block;if(codeMode||!block)return;
@@ -675,6 +697,23 @@ function renderInspector() {
   else if(block.type==="pageLink"){addProperty(host,"Texto del enlace","label",block.label);addProperty(host,"Página de destino","pageId",block.pageId,{select:[["","Elige una página"],...state.pages.map(page=>[page.id,page.title])]});}
   else if(block.type==="footer"){addProperty(host,"Texto del pie","text",block.text,{multiline:true});}
   else {const note=document.createElement("p");note.className="muted";note.textContent="Ajusta su posición y tamaño desde el panel inferior.";host.append(note);}
+  const design=document.createElement("details");design.className="block-style-editor";
+  const summaryNode=document.createElement("summary");summaryNode.textContent="Diseño de este objeto";design.append(summaryNode);
+  const designBody=document.createElement("div");designBody.className="block-style-grid";
+  const style=block.style||{};
+  addBlockStyleProperty(designBody,"Fondo","backgroundColor",style.backgroundColor||"#24234b");
+  addBlockStyleProperty(designBody,"Texto","textColor",style.textColor||"#f5f1fb");
+  addBlockStyleProperty(designBody,"Color de acento","accentColor",style.accentColor||"#a99af3");
+  addBlockStyleProperty(designBody,"Borde","borderColor",style.borderColor||"#9a8be5");
+  addBlockStyleProperty(designBody,"Alineación","textAlign",style.textAlign||"left",{type:"select",select:[["left","Izquierda"],["center","Centro"],["right","Derecha"]]});
+  addBlockStyleProperty(designBody,"Tamaño del texto","fontSize",style.fontSize??16,{type:"range",min:10,max:56,step:1});
+  addBlockStyleProperty(designBody,"Espaciado","padding",style.padding??18,{type:"range",min:0,max:80,step:2});
+  addBlockStyleProperty(designBody,"Redondeo","radius",style.radius??12,{type:"range",min:0,max:50,step:1});
+  addBlockStyleProperty(designBody,"Grosor del borde","borderWidth",style.borderWidth??0,{type:"range",min:0,max:10,step:1});
+  addBlockStyleProperty(designBody,"Sombra","shadow",style.shadow??false,{type:"checkbox"});
+  const reset=document.createElement("button");reset.type="button";reset.className="quiet-button block-style-reset";reset.textContent="Restablecer diseño";
+  reset.addEventListener("click",()=>{delete block.style;renderInspector();markDirty();schedulePreview();});
+  designBody.append(reset);design.append(designBody);host.append(design);
   const layout=block.layout||{x:8,y:40,width:84,height:120};
   for(const [id,key] of [["object-x","x"],["object-y","y"],["object-width","width"],["object-height","height"]])$(id).value=layout[key];
 }
