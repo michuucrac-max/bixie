@@ -304,7 +304,7 @@ app.use(express.json({ limit: "10mb" }));
 // Count public HTML page views for the private developer dashboard (no IPs or personal identifiers stored).
 app.use((req, _res, next) => {
     const acceptsHtml = Boolean(req.accepts("html"));
-    const isPage = req.method === "GET" && acceptsHtml && !req.path.startsWith("/api/") && !/\\.[a-z0-9]{2,8}$/i.test(req.path);
+    const isPage = req.method === "GET" && acceptsHtml && !req.path.startsWith("/api/") && !/\.[a-z0-9]{2,8}$/i.test(req.path);
     if (isPage) recordWebsiteVisit(req.path).catch(error => console.error("[BIXIE][WEB-METRICS]", error.message));
     next();
 });
@@ -313,7 +313,7 @@ app.use((req, _res, next) => {
 app.use(async (req, res, next) => {
     if (req.method !== "GET" || req.path !== "/") return next();
     const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
     const host = String(req.hostname || "").trim().toLowerCase();
     if (!host.endsWith("." + domain)) return next();
     const slug = host.slice(0, -(domain.length + 1));
