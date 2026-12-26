@@ -492,7 +492,7 @@ async function cleanupLegacyManagedChannels(guild, results) {
     if (channel.type !== ChannelType.GuildText) continue;
     const match = String(channel.topic || "").match(/\[BIXIE-SETUP:([a-z0-9_-]+)\]/i);
     if (!match || validKeys.has(match[1])) continue;
-    if (match[1] === "create-channel") {
+    if (["create-channel", "legacy-dev-tools"].includes(match[1])) {
       results.legacyChannelsPreserved++;
       continue;
     }
