@@ -4,7 +4,8 @@ import fs from "node:fs";
 
 const source = fs.readFileSync(new URL("../ticketFeatures.js", import.meta.url), "utf8");
 
-test("tickets provide participant invitations, support assignment and closure reason", () => {
+test("tickets provide participant invitations, support assignment, closure reasons and a category migration helper", () => {
+  assert.match(source, /moveOpenTicketsToConfiguredCategory/);
   assert.match(source, /molly_ticket_add_member:/);
   assert.match(source, /molly_ticket_add_member_select:/);
   assert.match(source, /setMaxValues\(10\)/);
@@ -31,7 +32,7 @@ test("reopening tickets restores authorized participants and the claimed ticket 
   assert.match(reopenBody, /ViewChannel: true, SendMessages: true, ReadMessageHistory: true/);
   assert.match(reopenBody, /molly_ticket_add_member:/);
   assert.match(source, /molly_ticket_close_reason:/);
-  assert.match(source, /setLabel\("Añadir participante"\)/);
+  assert.match(source, /setLabel\("Invitar"\)/);
 });
 
 
