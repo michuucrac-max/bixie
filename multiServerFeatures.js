@@ -243,7 +243,7 @@ function panelPayload(guildId, page = "anonymous") {
   ];
   const selector = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_tools_page")
-      .setPlaceholder("Elegí el módulo que querés configurar")
+      .setPlaceholder("Elige el módulo que quieres configurar")
       .addOptions(pageOptions.map(option => ({ ...option, default: option.value === page })))
   );
   const rows = [selector];
@@ -257,7 +257,7 @@ function panelPayload(guildId, page = "anonymous") {
       "\nPausa por persona: **" + data.anonymous.cooldownSeconds + " segundos**\n\nUsa /anonymous para publicar sin mostrar tu identidad. Desde aquí puedes cambiar el canal, la presentación y el tiempo entre envíos.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_anonymous_channel")
-        .setPlaceholder("Elegí el canal de mensajes anónimos").setChannelTypes(ChannelType.GuildText)
+        .setPlaceholder("Elige el canal de mensajes anónimos").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:anonymous")
@@ -296,11 +296,11 @@ function panelPayload(guildId, page = "anonymous") {
       }));
       rows.push(new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_tools_autoreply_edit")
-          .setPlaceholder("Seleccioná una regla para editar").addOptions(ruleOptions)
+          .setPlaceholder("Selecciona una regla para editar").addOptions(ruleOptions)
       ));
       rows.push(new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_tools_autoreply_remove")
-          .setPlaceholder("Seleccioná una regla para eliminar").addOptions(ruleOptions)
+          .setPlaceholder("Selecciona una regla para eliminar").addOptions(ruleOptions)
       ));
     }
   } else if (page === "museum") {
@@ -330,11 +330,11 @@ function panelPayload(guildId, page = "anonymous") {
       "\n\nLos autoroles se asignan automáticamente cuando una persona entra al servidor (puedes elegir varios, hasta cinco). Los roles permanentes se guardan al salir y se restauran al volver a entrar. Para asignaciones manuales también puedes usar b;roles add o b;roles remove.";
     rows.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_tools_roles_auto")
-        .setPlaceholder("Elegí hasta 5 autoroles").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("Elige hasta 5 autoroles").setMinValues(0).setMaxValues(5)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_tools_roles_persistent")
-        .setPlaceholder("Elegí hasta 5 roles permanentes").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("Elige hasta 5 roles permanentes").setMinValues(0).setMaxValues(5)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:persistent")
@@ -551,12 +551,12 @@ async function publishAnonymous(interaction) {
   }
   const body = clip(interaction.options.getString("message", true).trim(), 1800);
   if (!body) {
-    await interaction.reply({ content: "Escribí un mensaje antes de enviarlo.", ephemeral: true });
+    await interaction.reply({ content: "Escribe un mensaje antes de enviarlo.", ephemeral: true });
     return;
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "Bixie no tiene permisos para publicar en el canal anónimo configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permieres para publicar en el canal anónimo configurado.", ephemeral: true });
     return;
   }
   const embed = makeEmbed(data.anonymous.title || "{emoji:community} Mensaje anónimo", body)
@@ -591,7 +591,7 @@ async function publishConfession(interaction) {
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "Bixie no tiene permisos para publicar confesiones en el canal configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permieres para publicar confesiones en el canal configurado.", ephemeral: true });
     return;
   }
   const embed = makeEmbed(data.title || "{emoji:community} Confesión anónima", body)
@@ -1061,7 +1061,7 @@ export async function handleRolePrefix(message, args = []) {
     (isOwner || isAdminUser || role.position < (actorMember?.roles.highest.position || 0))
   );
   if (manageableRoles.length !== roles.length) {
-    await message.reply("Hay roles que Bixie no puede gestionar por permisos, integración o jerarquía. No se realizó ningún cambio.");
+    await message.reply("Hay roles que Bixie no puede gestionar por permieres, integración o jerarquía. No se realizó ningún cambio.");
     return true;
   }
 
@@ -1124,7 +1124,7 @@ export async function handleMultiServerInteraction(interaction) {
     const section = interaction.options.getSubcommand();
     if (section === "entertainment") {
       if (!interaction.guild || !isAdmin(interaction)) {
-        await interaction.reply({ content: "Necesitás el permiso Administrar servidor para editar estos módulos.", ephemeral: true });
+        await interaction.reply({ content: "Necesitas el permiso Administrar servidor para editar estos módulos.", ephemeral: true });
         return true;
       }
       await interaction.reply({ ...panelPayload(interaction.guild.id, "anonymous"), ephemeral: true });
@@ -1134,7 +1134,7 @@ export async function handleMultiServerInteraction(interaction) {
   if (interaction.isChatInputCommand()) {
     if (["social-config","community-setup"].includes(interaction.commandName)) {
       if (!interaction.guild || !isAdmin(interaction)) {
-        await interaction.reply({ content: "Necesitás el permiso Gestionar servidor para configurar estos módulos.", ephemeral: true });
+        await interaction.reply({ content: "Necesitas el permiso Gestionar servidor para configurar estos módulos.", ephemeral: true });
         return true;
       }
       await interaction.reply({ ...panelPayload(interaction.guild.id), ephemeral: true });
@@ -1174,8 +1174,8 @@ export async function handleMultiServerInteraction(interaction) {
       interaction.guild?.ownerId===interaction.user.id;
     if (!interaction.guild || (rolePanel ? !canManageRoles : !isAdmin(interaction))) {
       await interaction.reply({ content: rolePanel
-        ? "Necesitás Gestionar roles para abrir esta configuración."
-        : "Necesitás Gestionar servidor para abrir esta configuración.", ephemeral: true });
+        ? "Necesitas Gestionar roles para abrir esta configuración."
+        : "Necesitas Gestionar servidor para abrir esta configuración.", ephemeral: true });
       return true;
     }
     const page = rolePanel ? "roles" : "anonymous";
@@ -1199,8 +1199,8 @@ export async function handleMultiServerInteraction(interaction) {
   );
   if (!interaction.guild || (!isAdmin(interaction) && !canManageRolePanel)) {
     await interaction.reply({ content: rolePanelControl
-      ? "Necesitás Gestionar roles para modificar esta configuración."
-      : "Necesitás Gestionar servidor para modificar esta configuración.", ephemeral: true });
+      ? "Necesitas Gestionar roles para modificar esta configuración."
+      : "Necesitas Gestionar servidor para modificar esta configuración.", ephemeral: true });
     return true;
   }
   const data = guildConfig(interaction.guild.id);
@@ -1242,7 +1242,7 @@ export async function handleMultiServerInteraction(interaction) {
     else if (feature === "persistent") data.roles.persistentEnabled = !data.roles.persistentEnabled;
     else if (feature === "museum") {
       if (!data.museum.sourceChannelId || !data.museum.outputChannelId) {
-        await interaction.reply({ content: "Configurá primero el canal observado y el canal del museo.", ephemeral: true });
+        await interaction.reply({ content: "Configura primero el canal observado y el canal del museo.", ephemeral: true });
         return true;
       }
       data.museum.enabled = !data.museum.enabled;
