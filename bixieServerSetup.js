@@ -398,7 +398,7 @@ async function removeManagedPanel(channel, key, results) {
 
 async function upsertPanel(channel, key, embed, results, components = []) {
   const messages = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-  const markers = [setupPanelMarker(key), "[BIXIE-SETUP:" + key + "]";
+  const markers = [setupPanelMarker(key), "[BIXIE-SETUP:" + key + "]"];
   const existing = messages?.find(message =>
     message.author?.id === channel.client.user.id &&
     message.embeds?.some(item => markers.some(marker => String(item.footer?.text || "").includes(marker)))
