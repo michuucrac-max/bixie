@@ -1,3 +1,5 @@
+import { findAvailableBlockLayout } from "/builder-layout.js?v=0.55.0";
+
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
@@ -37,16 +39,17 @@ function cleanSlug(value) {
 }
 function createBlock(type,index=0) {
   const blocks = stateBlocks();
-  const selected = blocks[state.selectedBlock];
   const presets = {
-    hero:{x:8,width:84},heading:{x:10,width:76},text:{x:10,width:62},
-    button:{x:12,width:28},image:{x:12,width:46},divider:{x:8,width:84},
-    notice:{x:10,width:62},quote:{x:10,width:65},faq:{x:10,width:70}
+    hero:{x:8,width:84,height:280},heading:{x:10,width:76,height:100},text:{x:10,width:62,height:130},
+    button:{x:12,width:28,height:72},image:{x:12,width:46,height:210},divider:{x:8,width:84,height:44},
+    notice:{x:10,width:62,height:120},quote:{x:10,width:65,height:120},faq:{x:10,width:70,height:260},
+    video:{x:10,width:70,height:220},list:{x:10,width:56,height:180},cards:{x:8,width:84,height:260},footer:{x:8,width:84,height:90}
   };
-  const preset = presets[type] || {x:10,width:70};
-  const layout = selected?.layout
-    ? {x:Math.min(100-preset.width,selected.layout.x+4),y:selected.layout.y+Math.min(selected.layout.height+14,180),width:preset.width,height:heightDefaults[type]||120}
-    : {x:preset.x+(index%3)*3,y:420+Math.floor(index/3)*92,width:preset.width,height:heightDefaults[type]||120};
+  const preset = presets[type] || {x:10,width:70,height:heightDefaults[type]||120};
+  const layout = findAvailableBlockLayout(blocks,{
+    x:preset.x,width:preset.width,height:preset.height,
+    selectedIndex:state.selectedBlock
+  });
   const id=uuid();
   const defaults = {
     heading:{id,type,title:"Un título nuevo",level:"h2",layout},
@@ -197,54 +200,96 @@ async function loadProjects(preferredId="") {
   else{list.value="";newProject();}
 }
 function importedHtmlText(element,max=1400) {
-  return String(element?.textContent||"").replace(/\s+/g," ").trim().slice(0,max);
+  if(!element)return "";
+  const clone=element.cloneNode(true);
+  clone.querySelectorAll("script,style,template,noscript,[hidden],[aria-hidden='true']").forEach(node=>node.remove());
+  clone.querySelectorAll("br,span,strong,b,em,i,a").forEach(node=>node.insertAdjacentText("afterend"," "));
+  return String(clone.textContent||"").replace(/\s+/g," ").trim().slice(0,max);
 }
-function importedHtmlUrl(raw) {
+function importedHtmlUrl(raw,baseUrl="") {
   try {
     const value=String(raw||"").trim();
     if(!value)return "";
-    const url=new URL(value,"https://bixie-import.invalid/");
+    const url=new URL(value,baseUrl||"https://bixie-import.invalid/");
     return url.protocol==="https:"&&url.hostname!=="bixie-import.invalid"&&!url.username&&!url.password?url.href:"";
   } catch { return ""; }
 }
+function importedDirectText(element,max=1400) {
+  return [...(element?.childNodes||[])]
+    .filter(node=>node.nodeType===Node.TEXT_NODE)
+    .map(node=>String(node.textContent||"").trim())
+    .filter(Boolean).join(" ").replace(/\s+/g," ").slice(0,max);
+}
 function htmlToBlocks(source) {
   const doc=new DOMParser().parseFromString(String(source||""),"text/html");
-  const selector="h1,h2,h3,h4,p,a[href],button,img[src],hr,blockquote,ul,ol";
+  const baseUrl=doc.querySelector("base[href]")?.getAttribute("href")||"";
+  const selector="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video[src],table,main,section,article,header,footer,div";
+  const renderable="h1,h2,h3,h4,h5,h6,p,a[href],button,img[src],hr,blockquote,ul,ol,video[src],table";
   const elements=[...doc.body.querySelectorAll(selector)].filter(element=>{
     if(element.closest("script,style,template,noscript,[hidden],[aria-hidden='true']"))return false;
-    if(element.matches("a")&&element.closest("p,h1,h2,h3,h4,li,blockquote"))return false;
+    if(element.matches("a")&&element.closest("p,h1,h2,h3,h4,h5,h6,li,blockquote"))return false;
+    if(element.matches("li")&&element.closest("ul,ol"))return false;
     return true;
-  }).slice(0,80);
+  }).slice(0,240);
   const blocks=[];
   for(const element of elements){
-    const text=importedHtmlText(element);
+    const tag=element.tagName;
     let block=null;
-    if(/^H[1-4]$/.test(element.tagName)&&text){
-      block={id:uuid(),type:"heading",title:text.slice(0,300),level:element.tagName.toLowerCase()};
-    }else if(element.tagName==="P"&&text){
-      block={id:uuid(),type:"text",text};
-    }else if(element.tagName==="A"&&text){
-      block={id:uuid(),type:"button",label:text.slice(0,90),url:importedHtmlUrl(element.getAttribute("href"))};
-    }else if(element.tagName==="BUTTON"&&text){
-      block={id:uuid(),type:"button",label:text.slice(0,90),url:""};
-    }else if(element.tagName==="IMG"){
-      const src=importedHtmlUrl(element.getAttribute("src"));
-      if(src)block={id:uuid(),type:"image",src,alt:String(element.getAttribute("alt")||"").slice(0,180)};
-    }else if(element.tagName==="HR"){
-      block={id:uuid(),type:"divider"};
-    }else if(element.tagName==="BLOCKQUOTE"&&text){
-      block={id:uuid(),type:"quote",text,author:String(element.getAttribute("cite")||"").slice(0,120)};
-    }else if(element.tagName==="UL"||element.tagName==="OL"){
-      const items=[...element.querySelectorAll(":scope > li")].slice(0,16).map(item=>({text:importedHtmlText(item,700)})).filter(item=>item.text);
-      if(items.length)block={id:uuid(),type:"list",title:"",items};
+    const container=["MAIN","SECTION","ARTICLE","HEADER","FOOTER","DIV"].includes(tag);
+    if(container){
+      const direct=importedDirectText(element);
+      const hasRenderable=Boolean(element.querySelector(renderable));
+      const hasNestedContainer=Boolean(element.querySelector("main,section,article,header,footer,div"));
+      const text=direct||(hasRenderable||hasNestedContainer?"":importedHtmlText(element));
+      if(text)block={id:uuid(),type:"text",text};
+    }else{
+      const text=importedHtmlText(element);
+      if(/^H[1-6]$/.test(tag)&&text){
+        block={id:uuid(),type:"heading",title:text.slice(0,300),level:tag.toLowerCase()};
+      }else if(tag==="P"&&text){
+        block={id:uuid(),type:"text",text};
+      }else if(tag==="A"&&text){
+        block={id:uuid(),type:"button",label:text.slice(0,90),url:importedHtmlUrl(element.getAttribute("href"),baseUrl)};
+      }else if(tag==="BUTTON"&&text){
+        block={id:uuid(),type:"button",label:text.slice(0,90),url:""};
+      }else if(tag==="IMG"){
+        const src=importedHtmlUrl(element.getAttribute("src"),baseUrl);
+        if(src)block={id:uuid(),type:"image",src,alt:String(element.getAttribute("alt")||"").slice(0,180)};
+      }else if(tag==="HR"){
+        block={id:uuid(),type:"divider"};
+      }else if(tag==="BLOCKQUOTE"&&text){
+        block={id:uuid(),type:"quote",text,author:String(element.getAttribute("cite")||"").slice(0,120)};
+      }else if(tag==="UL"||tag==="OL"){
+        const items=[...element.querySelectorAll(":scope > li")].slice(0,16).map(item=>({text:importedHtmlText(item,700)})).filter(item=>item.text);
+        if(items.length)block={id:uuid(),type:"list",title:"",items};
+      }else if(tag==="VIDEO"){
+        const source=element.querySelector("source[src]")?.getAttribute("src")||element.getAttribute("src");
+        const src=importedHtmlUrl(source,baseUrl);
+        if(src)block={id:uuid(),type:"video",src,poster:importedHtmlUrl(element.getAttribute("poster"),baseUrl),caption:String(element.getAttribute("aria-label")||"").slice(0,180)};
+      }else if(tag==="TABLE"){
+        const items=[...element.querySelectorAll("tr")].slice(0,16).map(row=>({
+          text:[...row.querySelectorAll("th,td")].map(cell=>importedHtmlText(cell,220)).filter(Boolean).join(" · ")
+        })).filter(item=>item.text);
+        if(items.length)block={id:uuid(),type:"list",title:"",items};
+      }
     }
     if(block)blocks.push(block);
+    if(blocks.length>=80)break;
+  }
+  if(!blocks.length){
+    const bodyText=importedHtmlText(doc.body,5000);
+    if(bodyText)blocks.push({id:uuid(),type:"text",text:bodyText});
   }
   let y=48;
   for(const block of blocks){
-    const height=heightDefaults[block.type]||120;
-    block.layout={x:8,y,width:84,height};
-    y+=height+18;
+    const sizes={
+      button:{width:28,height:72},image:{width:56,height:210},video:{width:70,height:220},
+      divider:{width:84,height:44},heading:{width:84,height:100},list:{width:70,height:180},
+      quote:{width:65,height:120},text:{width:70,height:130}
+    };
+    const size=sizes[block.type]||{width:84,height:120};
+    block.layout={x:8,y,width:size.width,height:size.height};
+    y+=size.height+18;
   }
   return blocks;
 }
@@ -274,7 +319,7 @@ function setProject(project) {
   loadEditor();state.dirty=false;setSaveState(project.published?"Publicado":"Guardado");
   $("project-publish").disabled=false;$("project-unpublish").disabled=!project.published;
   $("publish-status").textContent=project.published?"El sitio está publicado.":"Borrador privado.";
-  $("published-url").textContent=project.published?location.origin+"/p/"+project.guildId+"/"+project.ownerId+"/"+project.slug:"";
+  const publicUrl=project.published?(project.shortUrl||location.origin+"/s/"+encodeURIComponent(project.slug)):"";$("published-url").textContent=publicUrl;$("published-url").dataset.url=publicUrl;
 }
 function refreshPages() {
   const select=$("page-list");select.replaceChildren();
@@ -550,21 +595,33 @@ async function importHtml(file) {
     const doc=new DOMParser().parseFromString(source,"text/html");
     if(doc.querySelector("parsererror"))throw new Error("No se pudo interpretar el documento HTML.");
     const blocks=htmlToBlocks(source);
-    if(!blocks.length)throw new Error("No encontré títulos, párrafos, listas, botones o imágenes que pueda convertir en objetos.");
+    if(!blocks.length)throw new Error("El archivo no contiene texto ni elementos que se puedan importar.");
     const page=activePage();
     if(!page)throw new Error("Selecciona primero una página del proyecto.");
     page.blocks=blocks;
     page.mode="blocks";
     page.css=importedHtmlStyles(doc);
     page.js=importedHtmlScripts(doc);
+    const importedTitle=importedHtmlText(doc.querySelector("title"),70);
+    if(importedTitle){
+      if(state.activePageId==="home"&&(!state.home.title||state.home.title==="Inicio"))state.home.title=importedTitle;
+      if(!state.projectId&&(!$("project-title").value.trim()||$("project-title").value.trim()==="Mi primer sitio")){
+        $("project-title").value=importedTitle;
+        if(!$("project-slug").dataset.edited)$("project-slug").value=cleanSlug(importedTitle);
+      }
+    }
     if(!$("project-description").value.trim()){
       const description=doc.querySelector('meta[name="description"]')?.getAttribute("content")||"";
       if(description)$("project-description").value=description.slice(0,180);
     }
     state.selectedBlock=-1;
     loadEditor();markDirty();
-    const scripts=doc.querySelectorAll("script[src]").length;
-    status("Importación completada: "+blocks.length+" objetos, estilos internos y "+(page.js?"JavaScript interno":"sin JavaScript")+(scripts?" (se omitieron "+scripts+" scripts externos)":"")+".");
+    const externalScripts=doc.querySelectorAll("script[src]").length;
+    const externalStyles=doc.querySelectorAll('link[rel~="stylesheet"]').length;
+    const notes=[];
+    if(externalScripts)notes.push(externalScripts+" scripts externos omitidos");
+    if(externalStyles)notes.push(externalStyles+" hojas CSS externas no incluidas");
+    status("Importación lista: "+blocks.length+" objetos. Se conservaron estilos y scripts internos."+(notes.length?" Atención: "+notes.join("; ")+".":""));
     const input=$("html-file");if(input)input.value="";
   }catch(error){status(error.message||"No se pudo importar el HTML.",true);}
 }
