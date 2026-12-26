@@ -41,6 +41,21 @@
     <p id="server-status" class="status-line" aria-live="polite"></p>
   </section>
 
+  <section id="invite-gate" class="gate-card invite-gate-card" hidden>
+    <div class="gate-icon">5/5</div><p class="eyebrow">ACCESO A LOS EDITORES</p>
+    <h1>Abre el espacio de creación.</h1>
+    <p>Para utilizar Bixie Studio, los editores y las herramientas de alojamiento, invita a cinco personas al servidor oficial de Bixie mediante una invitación creada por ti dentro de ese servidor.</p>
+    <div class="invite-progress-wrap">
+      <div class="invite-progress-label"><strong id="invite-progress">0 de 5 invitaciones</strong><span id="invite-remaining">Faltan 5</span></div>
+      <div class="invite-progress-track"><span id="invite-progress-fill"></span></div>
+    </div>
+    <p id="invite-gate-detail" class="muted">Las entradas se contabilizan una sola vez por persona y se atribuyen a quien creó el enlace en Discord.</p>
+    <a id="invite-server-link" class="primary-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Entrar al servidor oficial <span>↗</span></a>
+    <p id="invite-server-help" class="muted">Dentro del servidor oficial, usa la opción Crear invitación de un canal y comparte tu propio enlace con cinco personas.</p>
+    <button id="invite-refresh" class="secondary-link" type="button">Comprobar progreso</button>
+    <p id="invite-status" class="status-line" aria-live="polite"></p>
+  </section>
+
   <main id="studio" class="studio-workspace" hidden>
     <aside class="toolbox">
       <div class="panel-label"><span>01</span> OBJETOS</div>
