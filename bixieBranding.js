@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { getStoredJson, setStoredJson } from "./database.js";
+import { resolveBixieImageAsset } from "./discordImageAssets.js";
 
 const BRANDING_STORAGE_KEY = "bixie-global-branding.json";
 const MAX_GIF_BYTES = 10 * 1024 * 1024;
@@ -47,20 +48,48 @@ function validateDiscordCdnUrl(value) {
   return url;
 }
 
+export function getBixieBrandingDownloadCandidates(value) {
+  const source = validateDiscordCdnUrl(value);
+  const candidates = [source.href];
+  // Discord's older signed attachment URL may expire. Public, non-ephemeral
+  // attachments can still be reachable at the canonical CDN path.
+  const unsigned = new URL(source.href);
+  unsigned.search = "";
+  if (unsigned.href !== source.href) candidates.push(unsigned.href);
+  return candidates;
+}
+
 async function downloadBixieGif(url, name) {
-  const source = validateDiscordCdnUrl(url);
-  const response = await fetch(source, {
-    redirect: "follow",
-    signal: AbortSignal.timeout(20_000),
-    headers: { "User-Agent": "Bixie/Discord-Branding" }
-  });
-  if (!response.ok) throw new Error("Discord CDN respondió HTTP " + response.status + " al descargar el GIF de " + name + ".");
-  const finalUrl = validateDiscordCdnUrl(response.url || source.href);
-  if (finalUrl.hostname !== source.hostname) throw new Error("La descarga del GIF de " + name + " salió del CDN permitido.");
-  const length = Number(response.headers.get("content-length") || 0);
-  if (length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
-  const buffer = Buffer.from(await response.arrayBuffer());
-  return validateBixieGif(buffer, name);
+  const candidates = getBixieBrandingDownloadCandidates(url);
+  let lastError = null;
+  for (let index = 0; index < candidates.length; index++) {
+    const candidate = new URL(candidates[index]);
+    try {
+      const response = await fetch(candidate, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(20_000),
+        headers: { "User-Agent": "Bixie/Discord-Branding" }
+      });
+      if (!response.ok) {
+        const error = new Error("Discord CDN respondió HTTP " + response.status + " al descargar el GIF de " + name + ".");
+        if ([401, 403, 404].includes(response.status) && index < candidates.length - 1) {
+          lastError = error;
+          continue;
+        }
+        throw error;
+      }
+      const finalUrl = validateDiscordCdnUrl(response.url || candidate.href);
+      if (finalUrl.hostname !== candidate.hostname) throw new Error("La descarga del GIF de " + name + " salió del CDN permitido.");
+      const length = Number(response.headers.get("content-length") || 0);
+      if (length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
+      const buffer = Buffer.from(await response.arrayBuffer());
+      return validateBixieGif(buffer, name);
+    } catch (error) {
+      lastError = error;
+      if (index >= candidates.length - 1) break;
+    }
+  }
+  throw lastError || new Error("No se pudo descargar el GIF de " + name + ".");
 }
 
 async function loadAppliedState() {
@@ -101,7 +130,13 @@ export async function applyGlobalBixieBranding(client) {
   }
 
   for (const name of ["avatar", "banner"]) {
-    const sourceUrl = getBixieBrandingSource(name);
+    const configuredSource = getBixieBrandingSource(name);
+    const overrideKey = name === "avatar" ? "BIXIE_PROFILE_AVATAR_URL" : "BIXIE_PROFILE_BANNER_URL";
+    let sourceUrl = configuredSource;
+    if (!String(process.env[overrideKey] || "").trim()) {
+      const assetKey = name === "avatar" ? "profileAvatar" : "profileBanner";
+      sourceUrl = await resolveBixieImageAsset(client, assetKey).catch(() => configuredSource);
+    }
     const sourceHash = sha256(sourceUrl);
     const remoteHash = remoteUser?.[name] || "";
     const previous = state.assets[name];
