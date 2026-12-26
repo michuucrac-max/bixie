@@ -3,6 +3,9 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
   "use strict";
   const byId = id => document.getElementById(id);
   const stack = byId("tower-stack"), height = byId("tower-height"), visibleCount = byId("visible-count");
+  const progressBar = byId("tower-progress"), progressFill = byId("tower-progress-fill");
+  const progressLabel = byId("tower-progress-label"), progressStage = byId("tower-progress-stage");
+  const PROGRESS_BLOCKS_PER_STAGE = 180;
   const world = byId("babel-world");
   const form = byId("babel-form"), messageInput = byId("block-message"), submitButton = byId("submit-block");
   const letterShapeInput = byId("block-shape"), letterColorInput = byId("block-color");
@@ -183,14 +186,28 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
   }
 
   function updateAtmosphere() {
-    if (!world) return;
     const count = Math.max(0, Number(state.totalBlocks) || 0);
-    const progress = Math.min(1, count / 180);
+    const progress = Math.min(1, count / PROGRESS_BLOCKS_PER_STAGE);
     const altitude = count < 24 ? "ground" : count < 72 ? "clouds" : count < 144 ? "upper-atmosphere" : "space";
-    world.dataset.altitude = altitude;
-    world.style.setProperty("--space-opacity", (0.04 + progress * 0.96).toFixed(3));
-    world.style.setProperty("--cloud-opacity", (1 - progress).toFixed(3));
-    world.style.setProperty("--background-lift", -Math.round(progress * 760) + "px");
+    if (world) {
+      world.dataset.altitude = altitude;
+      world.style.setProperty("--space-opacity", (0.04 + progress * 0.96).toFixed(3));
+      world.style.setProperty("--cloud-opacity", (1 - progress).toFixed(3));
+      world.style.setProperty("--background-lift", -Math.round(progress * 760) + "px");
+    }
+
+    // Visible progress loops through 180-block construction stages while the
+    // global total above continues counting every contribution.
+    const stage = Math.max(1, Math.ceil(count / PROGRESS_BLOCKS_PER_STAGE));
+    const stageProgress = count === 0 ? 0 : ((count - 1) % PROGRESS_BLOCKS_PER_STAGE) + 1;
+    const percentage = Math.min(100, stageProgress / PROGRESS_BLOCKS_PER_STAGE * 100);
+    if (progressBar) {
+      progressBar.setAttribute("aria-valuenow", String(stageProgress));
+      progressBar.setAttribute("aria-valuetext", formatNumber(stageProgress) + " de " + PROGRESS_BLOCKS_PER_STAGE + " bloques");
+    }
+    if (progressFill) progressFill.style.width = percentage.toFixed(2) + "%";
+    if (progressLabel) progressLabel.textContent = formatNumber(stageProgress) + " / " + PROGRESS_BLOCKS_PER_STAGE;
+    if (progressStage) progressStage.textContent = "Tramo " + formatNumber(stage);
   }
 
   function makeBlock(block, index, animate = false, layout = {}) {
