@@ -8711,7 +8711,7 @@ const reminderImageUrl=await resolveBixieImageAsset(client,"bumpReminder");
     const reminderEmbed = new EmbedBuilder()
       .setColor(BIXIE_COLORS.brand)
       .setTitle("🌷 ¡Es hora de hacer Bixie Bump!")
-      .setDescription("¡Ya puedes volver a hacer bump! Ayuda a que **" + guild.name + "** para que más personas descubran esta comunidad.\n\nCuando quieras, abre DISBOARD y pulsa el botón de bump.")
+      .setDescription("¡Ya puedes volver a hacer bump! Ayuda a que más personas descubran **" + guild.name + "**.\n\nCuando quieras, abre DISBOARD y pulsa el botón de bump.")
       .addFields({ name: "¡Vamos por otro bump!", value: "Tu apoyo ayuda a que la comunidad siga creciendo." })
       .setImage(reminderImageUrl)
       .setFooter(buildBixieFooterPayload("Bixie · Recordatorio automático de bump", "community"))
