@@ -439,6 +439,34 @@ async function syncManagedCategories(guild, categories, roles, results) {
   }
 }
 
+async function cleanupDuplicateManagedCategories(guild, categories, results) {
+  for (const definition of BIXIE_SERVER_SETUP_PLAN.categories) {
+    const canonical = categories[definition.key];
+    if (!canonical) continue;
+    const names = new Set([definition.name, ...(definition.legacyNames || [])]);
+    const duplicates = [...guild.channels.cache.values()].filter(channel =>
+      channel.type === ChannelType.GuildCategory &&
+      channel.id !== canonical.id &&
+      names.has(channel.name)
+    );
+    for (const duplicate of duplicates) {
+      const children = guild.channels.cache.filter(channel => channel.parentId === duplicate.id);
+      if (children.size) {
+        results.preservedDuplicateCategories++;
+        results.warnings.push("Se conservó la categoría duplicada " + duplicate.name + " porque aún contiene canales.");
+        continue;
+      }
+      try {
+        await duplicate.delete("Bixie · retirar categoría duplicada vacía después de sincronizar la plantilla");
+        results.deletedDuplicateCategories++;
+      } catch (error) {
+        results.preservedDuplicateCategories++;
+        results.warnings.push("No se pudo eliminar la categoría duplicada " + duplicate.name + ": " + String(error.message || error).slice(0, 100));
+      }
+    }
+  }
+}
+
 async function cleanupLegacyManagedChannels(guild, results) {
   const validKeys = new Set(BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels.map(channel => channel.key)));
   for (const channel of guild.channels.cache.values()) {
@@ -658,6 +686,7 @@ export async function setupOfficialBixieServer(guild) {
     createdChannels: 0, reusedChannels: 0, syncedChannels: 0, syncedCategories: 0, assignedDevelopers: 0,
     createdPanels: 0, updatedPanels: 0, deletedPanels: 0, autoModCreated: 0,
     deletedLegacyChannels: 0, legacyChannelsPreserved: 0, securedLegacyDeveloperChannels: 0,
+    deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
@@ -690,6 +719,7 @@ export async function setupOfficialBixieServer(guild) {
   await cleanupDuplicateManagedRoles(guild, roles, botMember, results);
 
   await cleanupLegacyManagedChannels(guild, results);
+  await cleanupDuplicateManagedCategories(guild, categories, results);
   await secureLegacyDeveloperChannels(guild, categories, roles, results);
   await syncManagedCategories(guild, categories, roles, results);
 
@@ -886,7 +916,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Roles", value: item.createdRoles + " creados · " + item.reusedRoles + " reutilizados", inline: true },
         { name: "Categorías", value: item.createdCategories + " creadas · " + item.reusedCategories + " reutilizadas", inline: true },
         { name: "Canales", value: item.createdChannels + " creados · " + item.reusedChannels + " reutilizados · " + item.syncedChannels + " canales · " + item.syncedCategories + " categorías sincronizadas", inline: true },
-        { name: "Limpieza", value: item.deletedLegacyChannels + " canales antiguos retirados · " + item.legacyChannelsPreserved + " conservados · " + item.securedLegacyDeveloperChannels + " canales internos restringidos", inline: true },
+        { name: "Limpieza", value: item.deletedLegacyChannels + " canales antiguos retirados · " + item.deletedDuplicateCategories + " categorías vacías retiradas · " + item.securedLegacyDeveloperChannels + " canales internos restringidos · " + item.legacyChannelsPreserved + " canales y " + item.preservedDuplicateCategories + " categorías conservados", inline: true },
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
