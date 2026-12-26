@@ -184,9 +184,7 @@ async function ensureCategory(guild, definition, roles, results) {
   const overwrites = permissionOverwrites(guild, roles, definition.access);
   if (category) {
     results.reusedCategories++;
-    await category.permissionOverwrites.set(overwrites, "Bixie · actualizar permisos de categoría oficial").catch(error => {
-      results.warnings.push("No se pudieron actualizar permisos de " + definition.name + ": " + String(error.message || "error").slice(0, 120));
-    });
+    results.warnings.push("Se conservó la configuración de permisos de la categoría existente " + definition.name + ".");
     return category;
   }
   category = await guild.channels.create({
@@ -208,14 +206,11 @@ async function ensureChannel(guild, category, definition, roles, results) {
     if (channel.parentId !== category.id) {
       results.warnings.push("Se conservó " + definition.name + " en su categoría actual para no mover un canal existente.");
     }
-    if (type === ChannelType.GuildText && (!channel.topic || !channel.topic.includes("[BIXIE-SETUP:"))) {
-      await channel.setTopic("Canal oficial de Bixie · " + definition.key + " · [BIXIE-SETUP:" + definition.key + "]").catch(error => {
-        results.warnings.push("No se pudo actualizar el tema de " + definition.name + ": " + String(error.message || "error").slice(0, 120));
-      });
+    if (type === ChannelType.GuildText && channel.topic && channel.topic.includes("[BIXIE-SETUP:" + definition.key + "]")) {
+      results.warnings.push("Se reutilizó el canal Bixie " + definition.name + "; se conservaron sus permisos y tema actuales.");
+    } else {
+      results.warnings.push("Se conservó el canal existente " + definition.name + " sin alterar sus permisos ni sus mensajes.");
     }
-    await channel.permissionOverwrites.set(overwrites, "Bixie · actualizar permisos de canal oficial").catch(error => {
-      results.warnings.push("No se pudieron actualizar permisos de " + definition.name + ": " + String(error.message || "error").slice(0, 120));
-    });
     return channel;
   }
   channel = await guild.channels.create({
