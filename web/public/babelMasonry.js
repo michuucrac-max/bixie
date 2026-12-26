@@ -1,16 +1,16 @@
 const COURSE_PATTERNS = Object.freeze({
-  4: Object.freeze([
-    Object.freeze([2, 2]),
-    Object.freeze([1, 2, 1])
+  8: Object.freeze([
+    Object.freeze([2, 2, 2, 2]),
+    Object.freeze([1, 2, 2, 2, 1])
   ])
 });
 
 export function getBabelMasonryUnitCount() {
-  return 4;
+  return 8;
 }
 
 export function getBabelMasonryPattern(courseIndex = 0) {
-  return [...COURSE_PATTERNS[4][Math.abs(Math.floor(Number(courseIndex) || 0)) % 2]];
+  return [...COURSE_PATTERNS[8][Math.abs(Math.floor(Number(courseIndex) || 0)) % 2]];
 }
 
 /**
@@ -33,7 +33,7 @@ export function buildBabelMasonryCourses(oldestFirstBlocks) {
     }));
     courses.push({
       index: courseIndex,
-      unitCount: 4,
+      unitCount: 8,
       spans: pattern.slice(0, courseBlocks.length),
       bricks,
       isComplete: courseBlocks.length === pattern.length
