@@ -647,3 +647,12 @@ test("Bixie Studio offers editable multi-page starter templates and independent 
   assert.match(studio, /function updateActivePageSlug/);
   assert.match(studio, /state\.categories=template\.categories/);
 });
+
+
+test("applying a starter template protects saved projects and blank really starts empty", () => {
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  assert.match(studio, /const hasExistingContent=Boolean\(state\.projectId\|\|state\.dirty\|\|state\.pages\.length/);
+  assert.match(studio, /hasExistingContent&&!window\.confirm/);
+  assert.match(studio, /homeBlocks:\[templateBlock\("spacer"/);
+  assert.match(studio, /El cambio se guardará cuando pulses Guardar/);
+});
