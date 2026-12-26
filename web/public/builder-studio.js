@@ -423,7 +423,7 @@ function greetBixie() {
   const title=$("project-title").value.trim()||"tu sitio";
   if(state.projectId){
     state.assistantStep=3;
-    bixiReply("¡Hellows de nuevo! Ya abrí «"+title+"». Puedes pedirme una mejora concreta, contarme qué quieres añadir o decirme dónde colocar una extensión.");
+    bixiReply("¡Hellows de nuevo! Ya abre «"+title+"». Puedes pedirme una mejora concreta, contarme qué quieres añadir o decirme dónde colocar una extensión.");
   }else{
     bixiReply("¡Hellows! Soy Bixie. Primero cuéntame qué tipo de sitio quieres crear y para quién. Después te ayudaré a elegir las piezas y extensiones adecuadas.",()=>{state.assistantStep=1;});
   }
