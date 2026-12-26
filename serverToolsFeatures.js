@@ -1914,16 +1914,18 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
  ];
  const keepKeys=new Set(specs.map(item=>item.key));
  const previous=[...(config.counters||[])];
- for(const item of previous){
-  if(item.officialKey&&keepKeys.has(item.officialKey))continue;
+ const previousOfficial=previous.filter(item=>String(item.officialKey||"").startsWith("official-"));
+ for(const item of previousOfficial){
+  if(keepKeys.has(item.officialKey))continue;
   const oldChannel=item.channelId?await guild.channels.fetch(item.channelId).catch(()=>null):null;
   if(oldChannel?.parentId===category.id){
-   await oldChannel.delete("Bixie · sustituir contador antiguo; solo se conservan miembros y bots").catch(error=>
-    console.warn("[BIXIE][COUNTERS] No se pudo retirar un contador anterior:",oldChannel.id,error.message)
+   await oldChannel.delete("Bixie · retirar contador oficial antiguo; solo se conservan miembros y bots").catch(error=>
+    console.warn("[BIXIE][COUNTERS] No se pudo retirar un contador oficial anterior:",oldChannel.id,error.message)
    );
   }
  }
- config.counters=[];
+ // Do not erase custom counters created by administrators through /counter.
+ config.counters=previous.filter(item=>!String(item.officialKey||"").startsWith("official-"));
  const staff=[roles.developer,roles.administrator,roles.moderator,roles.support].filter(Boolean);
  const overwrites=[
   {id:guild.id,allow:[],deny:[PermissionFlagsBits.ViewChannel]},
@@ -1951,10 +1953,13 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
    },"Bixie · sincronizar contador oficial");
    updated++;
   }
-  config.counters.push({
+  const savedEntry={
    officialKey:spec.key,channelId:channel.id,label:spec.label,type:spec.type,
    channelKind:"voice",roleId:null
-  });
+  };
+  const savedIndex=config.counters.findIndex(item=>item.officialKey===spec.key);
+  if(savedIndex>=0)config.counters[savedIndex]=savedEntry;
+  else config.counters.push(savedEntry);
  }
  await save();
  await refresh(guild);
