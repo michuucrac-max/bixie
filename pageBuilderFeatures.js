@@ -34,6 +34,7 @@ let discordClient = null;
 let pageBuilderInviteCounter = () => 0;
 const PAGE_BUILDER_REQUIRED_INVITES = 5;
 const DEFAULT_BIXIE_HOME_GUILD_ID = "1578155596480249927";
+let pageBuilderHomeInviteCache = { url: "", expiresAt: 0 };
 const projectCache = new Map();
 const projectLoads = new Map();
 const projectQueues = new Map();
@@ -57,6 +58,37 @@ const storageKey = (guildId, userId) => String(guildId) + ":" + String(userId);
 export function configurePageBuilderInviteCounter(counter) {
   pageBuilderInviteCounter = typeof counter === "function" ? counter : () => 0;
 }
+function normalizeOfficialInviteUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    if (url.protocol !== "https:" || url.username || url.password) return "";
+    const host = url.hostname.toLowerCase();
+    if (host === "discord.gg" && /^\/[a-z0-9-]+\/?$/i.test(url.pathname)) return url.href;
+    if ((host === "discord.com" || host === "www.discord.com") && /^\/invite\/[a-z0-9-]+\/?$/i.test(url.pathname)) return url.href;
+    return "";
+  } catch { return ""; }
+}
+async function getPageBuilderHomeInvite(homeGuild) {
+  const configured = normalizeOfficialInviteUrl(process.env.BIXIE_HOME_GUILD_INVITE);
+  if (configured) return configured;
+  if (pageBuilderHomeInviteCache.expiresAt > Date.now()) return pageBuilderHomeInviteCache.url;
+  let inviteUrl = "";
+  try {
+    const invites = await homeGuild.invites.fetch();
+    const active = [...invites.values()].filter(invite =>
+      invite?.code && (!invite.expiresTimestamp || invite.expiresTimestamp > Date.now())
+    );
+    active.sort((left, right) => {
+      const leftPermanent = Number(left.maxAge) === 0 && Number(left.maxUses) === 0 ? 0 : 1;
+      const rightPermanent = Number(right.maxAge) === 0 && Number(right.maxUses) === 0 ? 0 : 1;
+      return leftPermanent - rightPermanent;
+    });
+    const selected = active[0];
+    if (selected) inviteUrl = normalizeOfficialInviteUrl(selected.url || "https://discord.gg/" + selected.code);
+  } catch {}
+  pageBuilderHomeInviteCache = { url: inviteUrl, expiresAt: Date.now() + 10 * 60 * 1000 };
+  return inviteUrl;
+}
 async function getPageBuilderInviteStatus(userId) {
   const inviterId = String(userId || "");
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_BIXIE_HOME_GUILD_ID);
@@ -65,7 +97,7 @@ async function getPageBuilderInviteStatus(userId) {
   }
   const homeGuild = discordClient.guilds.cache.get(homeGuildId) ||
     await discordClient.guilds.fetch(homeGuildId).catch(() => null);
-  const inviteUrl = String(process.env.BIXIE_HOME_GUILD_INVITE || "");
+  let inviteUrl = normalizeOfficialInviteUrl(process.env.BIXIE_HOME_GUILD_INVITE);
   if (!homeGuild) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
@@ -73,6 +105,7 @@ async function getPageBuilderInviteStatus(userId) {
       reason: "Bixie no puede comprobar el servidor oficial en este momento. Vuelve a intentarlo más tarde."
     };
   }
+  if (!inviteUrl) inviteUrl = await getPageBuilderHomeInvite(homeGuild);
   const member = await homeGuild.members.fetch({ user: inviterId, force: true }).catch(() => null);
   const invitedCount = Math.max(0, Number(pageBuilderInviteCounter(homeGuildId, inviterId)) || 0);
   const requiredInvites = PAGE_BUILDER_REQUIRED_INVITES;
