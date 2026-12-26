@@ -578,7 +578,8 @@ export async function setupOfficialBixieServer(guild) {
   } = await import("./communityFeatures.js");
   const {
     updateTicketDashboardSettings,
-    publishTicketDashboardPanel
+    publishTicketDashboardPanel,
+    moveOpenTicketsToConfiguredCategory
   } = await import("./ticketFeatures.js");
   const { configureOfficialBixieCounters } = await import("./serverToolsFeatures.js");
   const { configureOfficialTemporaryVoice } = await import("./temporaryVoiceFeatures.js");
@@ -684,6 +685,8 @@ export async function setupOfficialBixieServer(guild) {
       logsChannelId: channels["reports-log"].id, reportChannelId: channels["reports-log"].id,
       supportRoleIds: [roles.support.id, roles.moderator.id]
     });
+    const movedTickets = await moveOpenTicketsToConfiguredCategory(guild);
+    if (movedTickets.skipped) results.warnings.push(movedTickets.skipped + " tickets abiertos no se pudieron mover a la categoría Tickets.");
     await publishTicketDashboardPanel(guild);
     results.ticketsConnected++;
   } catch (error) {
