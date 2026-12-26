@@ -87,7 +87,9 @@ test("published HTML includes SEO metadata, a restrictive policy and an isolated
   assert.ok(document.includes("Descripción para buscadores"));
   assert.ok(document.includes("https://example.com/icon.png"));
   assert.ok(document.includes("Content-Security-Policy"));
-  assert.ok(document.includes("connect-src 'none'"));
+  assert.ok(document.includes("connect-src 'self'"));
+  assert.ok(document.includes("bixie.go.altare.global"));
+  assert.ok(!document.includes("connect-src https:"));
   assert.ok(document.includes("<script>document.body.dataset.ready"));
   const wrapper = renderPublishedPageWrapper({ title: "Mi página", mode: "html", html: "<h1>Hola</h1>" });
   assert.ok(wrapper.includes('sandbox="allow-scripts allow-forms allow-popups"'));
