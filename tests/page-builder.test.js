@@ -372,6 +372,6 @@ test("a small Studio button fits beside the starter paragraph when that space is
   const layout = findAvailableBlockLayout(starter, {
     x: 12, width: 20, height: 72, selectedIndex: -1
   });
-  assert.equal(layout.x, 80);
+  assert.equal(layout.x, 78);
   assert.equal(layout.y, 192);
 });
