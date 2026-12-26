@@ -189,8 +189,20 @@ function permissionOverwrites(guild, roles, mode) {
 }
 
 async function ensureRole(guild, definition, existing, results) {
-  let role = existing.find(item => item.name === definition.name);
+  const names = new Set([definition.name, ...(definition.legacyNames || [])]);
+  let role = existing.find(item => names.has(item.name));
   if (role) {
+    if (role.managed) {
+      results.warnings.push("No se modificó el rol administrado por Discord " + role.name + ".");
+      return role;
+    }
+    await role.edit({
+      name: definition.name,
+      color: definition.color,
+      hoist: Boolean(definition.hoist),
+      mentionable: false,
+      permissions: definition.permissions
+    }, "Bixie · normalizar rol de la comunidad");
     results.reusedRoles++;
     return role;
   }
@@ -208,13 +220,17 @@ async function ensureRole(guild, definition, existing, results) {
 }
 
 async function ensureCategory(guild, definition, roles, results) {
+  const names = new Set([definition.name, ...(definition.legacyNames || [])]);
   let category = guild.channels.cache.find(item =>
-    item.type === ChannelType.GuildCategory && item.name === definition.name
+    item.type === ChannelType.GuildCategory && names.has(item.name)
   );
   const overwrites = permissionOverwrites(guild, roles, definition.access);
   if (category) {
+    await category.edit({
+      name: definition.name,
+      permissionOverwrites: overwrites
+    }, "Bixie · normalizar categoría de la comunidad");
     results.reusedCategories++;
-    results.warnings.push("Se conservó la configuración de permisos de la categoría existente " + definition.name + ".");
     return category;
   }
   category = await guild.channels.create({
@@ -230,7 +246,8 @@ async function ensureCategory(guild, definition, roles, results) {
 async function ensureChannel(guild, category, definition, roles, results, categoryDefinition = {}) {
   const type = definition.access === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText;
   const marker = "[BIXIE-SETUP:" + definition.key + "]";
-  let channel = guild.channels.cache.find(item => item.name === definition.name && item.type === type) ||
+  const names = new Set([definition.name, ...(definition.legacyNames || [])]);
+  let channel = guild.channels.cache.find(item => item.type === type && names.has(item.name)) ||
     (type === ChannelType.GuildText
       ? guild.channels.cache.find(item => item.type === type && String(item.topic || "").includes(marker))
       : null);
@@ -241,19 +258,13 @@ async function ensureChannel(guild, category, definition, roles, results, catego
       : "verified")
     : definition.access;
   const overwrites = permissionOverwrites(guild, roles, accessMode);
+  const topic = "Canal oficial de Bixie · " + definition.key +
+    (definition.description ? " · " + String(definition.description).slice(0, 700) : "") + " · " + marker;
   if (channel) {
     results.reusedChannels++;
-    const managed = type === ChannelType.GuildText && String(channel.topic || "").includes(marker);
-    if (!managed) {
-      results.warnings.push("Se conservó el canal existente " + definition.name + " sin cambiar permisos ni contenido porque no tiene la marca de Bixie.");
-      return channel;
-    }
-    const changes = { parent: category.id, permissionOverwrites: overwrites };
-    if (channel.name !== definition.name) changes.name = definition.name;
-    if (channel.topic !== "Canal oficial de Bixie · " + definition.key + " · " + marker) {
-      changes.topic = "Canal oficial de Bixie · " + definition.key + " · " + marker;
-    }
-    await channel.edit(changes, "Bixie · sincronizar canal administrado");
+    const changes = { name: definition.name, parent: category.id, permissionOverwrites: overwrites };
+    if (type === ChannelType.GuildText && channel.topic !== topic) changes.topic = topic;
+    await channel.edit(changes, "Bixie · sincronizar canal oficial sin borrar mensajes");
     results.syncedChannels++;
     return channel;
   }
@@ -261,7 +272,7 @@ async function ensureChannel(guild, category, definition, roles, results, catego
     name: definition.name,
     type,
     parent: category.id,
-    topic: type === ChannelType.GuildText ? "Canal oficial de Bixie · " + definition.key + " · [BIXIE-SETUP:" + definition.key + "]" : undefined,
+    ...(type === ChannelType.GuildText ? { topic } : {}),
     permissionOverwrites: overwrites,
     reason: "Bixie · preparar estructura oficial"
   });
@@ -272,13 +283,14 @@ async function ensureChannel(guild, category, definition, roles, results, catego
 function makePanel(guild, key, title, description, fields = []) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle(title)
-    .setDescription(description)
+    .setTitle(String(title || "Bixie").slice(0, 256))
+    .setDescription(String(description || "").slice(0, 4096))
     .addFields(...fields)
     .setFooter({ text: "Bixie · Comunidad oficial · [BIXIE-SETUP:" + key + "]" })
     .setTimestamp();
   const avatar = guild.client.user?.displayAvatarURL?.({ extension: guild.client.user.avatar?.startsWith("a_") ? "gif" : "png", size: 128 });
-  const banner = guild.client.user?.bannerURL?.({ extension: guild.client.user.banner?.startsWith("a_") ? "gif" : "png", size: 1024 });
+  const banner = guild.bannerURL?.({ size: 1024 }) ||
+    guild.client.user?.bannerURL?.({ extension: guild.client.user.banner?.startsWith("a_") ? "gif" : "png", size: 1024 });
   if (avatar) embed.setThumbnail(avatar);
   if (banner && ["welcome", "announcements", "updates"].includes(key)) embed.setImage(banner);
   return embed;
@@ -302,7 +314,7 @@ function buildPanels(guild) {
       "7. Las decisiones de moderación pueden apelarse mediante un ticket respetuoso."
     ].join("\n")),
     announcements: makePanel(guild, "announcements", "Anuncios oficiales", "Aquí se publican versiones, mantenimientos, funciones nuevas y avisos importantes de Bixie. Este canal es de solo lectura para mantener los avisos fáciles de encontrar."),
-    guide: makePanel(guild, "guide", "Empieza aquí", "1. Lee las reglas.\\n2. Pulsa **Verificarme** en el CAPTCHA de este servidor.\\n3. Al completar la prueba recibirás el rol Verificado y podrás entrar a los demás canales.\\n4. Consulta los comandos y abre un ticket si necesitas ayuda.\\n5. Respeta la privacidad de las demás personas."),
+    guide: makePanel(guild, "guide", "Empieza aquí", "1. Lee las reglas.\n2. Pulsa **Verificarme** en el CAPTCHA de este servidor.\n3. Al completar la prueba recibirás el rol Verificado y podrás entrar a los demás canales.\n4. Consulta los comandos y abre un ticket si necesitas ayuda.\n5. Respeta la privacidad de las demás personas."),
     verification: makePanel(guild, "verification", "Verificación", "Este canal contiene el CAPTCHA interactivo de Bixie. Pulsa **Verificarme** y sigue las instrucciones para recibir tu código por privado. Al completarlo, Bixie asignará el rol Verificado y desbloqueará la comunidad. No compartas códigos, contraseñas ni tokens."),
     commands: makePanel(guild, "commands", "Guía de comandos", "Bixie acepta comandos Slash y comandos con prefijo. Usa /help para consultar el catálogo actualizado. Prefijos compatibles: b;, b!, bix y bixie. Las descripciones de los comandos están en español."),
     help: makePanel(guild, "help", "Centro de ayuda", "Documentación, tutoriales y paneles de administración.", [
@@ -313,7 +325,6 @@ function buildPanels(guild) {
     ]),
     updates: makePanel(guild, "updates", "Novedades de Bixie", "Sigue las actualizaciones y mejoras de Bixie desde la web oficial: " + base + "/"),
     status: makePanel(guild, "status", "Estado de Bixie", "Estado del bot y de los servicios: " + base + "/api/public-status"),
-    "create-channel": makePanel(guild, "create-channel", "Crear canales y roles", "Los administradores pueden usar /channel-template para preparar una edición por lotes de los canales de una categoría y /role-template para cambiar nombres de roles. Los comandos comprueban los permisos antes de aplicar cambios."),
     roles: makePanel(guild, "roles", "Elige tus roles", "Después de verificarte puedes elegir tus intereses desde el botón **Elegir mis roles**. Son roles opcionales y no conceden permisos de administración ni moderación."),
     invites: makePanel(guild, "invites", "Invitaciones de la comunidad", "Consulta tus estadísticas con /invites status. Cuando alguien entre con tu enlace, Bixie registrará a quién invitaste y cuántas invitaciones únicas llevas."),
     introductions: makePanel(guild, "introductions", "Preséntate", "Cuéntanos cómo te gustaría que te llamemos, qué funciones de Bixie te interesan y qué tipo de proyectos construyes. No compartas información personal sensible."),
@@ -331,14 +342,13 @@ function buildPanelComponents(guild, key, channels) {
     : "";
   const links = {
     welcome: [["Leer las reglas", channelUrl("rules")], ["Guía de entrada", channelUrl("guide")]],
-    rules: [["Verificación CAPTCHA", channelUrl("verification")], ["Ayuda y soporte", channelUrl("tickets")]],
-    guide: [["Verificación", channelUrl("verification")], ["Comandos", channelUrl("commands")], ["Abrir soporte", channelUrl("tickets")]],
+    rules: [["Verificar cuenta", channelUrl("verification")], ["Centro de ayuda", channelUrl("help")]],
+    guide: [["Verificar cuenta", channelUrl("verification")], ["Ver comandos", channelUrl("commands")], ["Abrir ticket", channelUrl("tickets")]],
     commands: [["Centro de ayuda", "https://bixie.go.altare.global/help"], ["Usar Bixie", channelUrl("help")]],
-    help: [["Crear un ticket", channelUrl("tickets")], ["Dashboard", "https://bixie.go.altare.global/dashboard"], ["Creador web", "https://bixie.go.altare.global/builder"], ["Torre de Babel", "https://bixie.go.altare.global/babel"]],
+    help: [["Crear ticket", channelUrl("tickets")], ["Dashboard", "https://bixie.go.altare.global/dashboard"], ["Creador web", "https://bixie.go.altare.global/builder"], ["Torre de Babel", "https://bixie.go.altare.global/babel"]],
     announcements: [["Novedades", "https://bixie.go.altare.global/"], ["Estado del bot", "https://bixie.go.altare.global/api/public-status"]],
     updates: [["Novedades", "https://bixie.go.altare.global/"], ["Centro de ayuda", "https://bixie.go.altare.global/help"]],
     status: [["Ver estado", "https://bixie.go.altare.global/api/public-status"], ["Ayuda", "https://bixie.go.altare.global/help"]],
-    "create-channel": [["Abrir dashboard", "https://bixie.go.altare.global/dashboard"], ["Guía de ayuda", "https://bixie.go.altare.global/help"]],
     invites: [["Ver estadísticas", "https://bixie.go.altare.global/dashboard"]],
     roles: [["Gestión de roles", "https://bixie.go.altare.global/dashboard"], ["Guía de la comunidad", channelUrl("guide")], ["Ayuda", channelUrl("help")]],
     introductions: [["Leer reglas", channelUrl("rules")]],
