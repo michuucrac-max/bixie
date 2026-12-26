@@ -2,9 +2,9 @@
 
 Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
 
-**Versión actual: 0.55.0**
+**Versión actual: 0.56.0**
 
-**Novedades 0.55.0:** Bixie Studio conserva el HTML original al importar páginas completas, separa y mantiene CSS/JavaScript, resuelve recursos HTTPS con una URL base opcional y convierte secciones y tarjetas comunes en bloques editables. Se amplía el espacio de proyectos y se corrige el cambio entre modo visual y código para no sobrescribir documentos importados. Bixie Studio es gratuito y no requiere invitaciones. La tienda de extensiones permite explorar, instalar, publicar y retirar paquetes propios. La plantilla oficial del servidor organiza soporte y tickets en una categoría privada, prepara el canal generador de salas temporales, asigna roles base a miembros y bots, conserva contadores personalizados y limita los contadores oficiales a miembros y bots. También sincroniza la pantalla nativa de bienvenida y, cuando Comunidad está activada, conecta reglas, anuncios y alertas de seguridad.
+**Novedades 0.56.0:** Bixie Studio incorpora un editor HTML/CSS/JavaScript con pestañas, números de línea, sangría, vista previa simultánea y accesos rápidos. Añade plantillas multipágina para Comunidad, Portafolio, Documentación, Evento y Catálogo; permite gestionar páginas y grupos, editar sus URLs y personalizar logo, favicon, fondos, fuentes y medidas. Cada bloque cuenta con ajustes visuales individuales validados por el servidor. El avatar de Bixie en Studio utiliza una URL de Discord renovable y conserva una alternativa visible cuando el recurso no está disponible.
 
 **Novedades 0.44.83:** el gestor `/emoji` y `b;emoji` ahora reúne las acciones Agregar, Editar y Eliminar. La eliminación acepta varios nombres o `TODOS` desde el menú y exige confirmación antes de borrar. Se retiran `/emoji-delete`, `/emoji-library`, `/emojis` y los atajos antiguos de biblioteca. Al iniciar, Bixie elimina todos los emojis registrados por la antigua biblioteca, sin importar su etiqueta de origen; los emojis creados con el gestor manual `/emoji` se conservan.
 
