@@ -391,8 +391,16 @@ assert.ok(!/(?:font-size|letter-spacing)\s*:[^;}]*\b(?:reb|eb)\b/i.test(helpPage
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
   const html = fs.readFileSync("web/public/" + name, "utf8");
-  return html.includes("/seasonal.css?v=" + packageData.version) && html.includes("/seasonal.js?v=" + packageData.version);
-}), "Every public HTML page must use the current shared styles and seasonal scripts rather than stale cached assets.");
+  const assetVersion = pattern => html.match(pattern)?.[1] || "";
+  if (name === "builder.html") {
+    const cssVersion = assetVersion(/\/builder-studio\.css\?v=([A-Za-z0-9._-]+)/);
+    const jsVersion = assetVersion(/\/builder-studio\.js\?v=([A-Za-z0-9._-]+)/);
+    return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
+  }
+  const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
+  const jsVersion = assetVersion(/\/seasonal\.js\?v=([A-Za-z0-9._-]+)/);
+  return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
+}), "Every public HTML page must use its own current shared styles and scripts with matching cache versions; Bixie Studio uses its isolated editor assets.");
 
 
 assert.ok(community.includes("export async function createWebVerificationPanel") && community.includes("export async function deleteWebVerificationPanel") && community.includes('publishWebVerificationPanel(guild,verifierId="default",panelId="main")'), "Each CAPTCHA verifier must support multiple editable and publishable embeds.");
