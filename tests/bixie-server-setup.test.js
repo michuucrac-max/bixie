@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PermissionFlagsBits } from "discord.js";
+import {
+  BIXIE_SERVER_SETUP_PLAN,
+  bixieServerSetupSlashCommand
+} from "../bixieServerSetup.js";
+
+test("official Bixie server setup is exposed as a dedicated Slash command", () => {
+  assert.equal(bixieServerSetupSlashCommand.name, "bixie-setup");
+  assert.ok(bixieServerSetupSlashCommand.description.length <= 100);
+});
+
+test("official server structure includes public help, security, support, community and voice areas", () => {
+  const categories = BIXIE_SERVER_SETUP_PLAN.categories;
+  const keys = categories.map(category => category.key);
+  for (const key of ["start", "bixie", "community", "support", "security", "staff", "voice"]) {
+    assert.ok(keys.includes(key), "missing category " + key);
+  }
+  const channels = categories.flatMap(category => category.channels);
+  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "create-channel", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general"]) {
+    assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
+  }
+  assert.ok(channels.find(channel => channel.key === "create-channel").name.startsWith("🛠️│𝑪𝒓𝒆𝒂𝒓-"));
+});
+
+test("administrator role exists but setup does not grant it automatically", () => {
+  const adminRole = BIXIE_SERVER_SETUP_PLAN.roles.find(role => role.key === "administrator");
+  const developerRole = BIXIE_SERVER_SETUP_PLAN.roles.find(role => role.key === "developer");
+  assert.ok(adminRole.permissions.includes(PermissionFlagsBits.Administrator));
+  assert.ok(developerRole.permissions.includes(PermissionFlagsBits.ManageRoles));
+  assert.ok(!BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.autoAssign === "administrator"));
+});
