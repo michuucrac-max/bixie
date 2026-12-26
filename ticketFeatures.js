@@ -25,6 +25,7 @@ const DEFAULT_TYPES = {
 const quickReportCooldowns = new Map();
 const quickReportPending = new Set();
 const QUICK_REPORT_COOLDOWN_MS = 2 * 60 * 1000;
+const TICKET_PANEL_MARKER = "\u2063BIXIE_TICKET_PANEL\u2063";
 const NAME_FORMATS = [
   { name: "ticket 001", value: "number" },
   { name: "(username)", value: "username" },
@@ -141,7 +142,7 @@ function panelEmbed(guildId, cfg, guild = null) {
   const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.");
   if (saved?.title) embed.setTitle(resolveBixieEmojiText(applyTicketPlaceholders(saved.title, guild)).slice(0,256));
   if (saved?.description) embed.setDescription(resolveBixieEmojiText(applyTicketPlaceholders(saved.description, guild)).slice(0,4096));
-  return embed.setFooter(buildBixieFooterPayload(saved ? "Bixie • " + saved.name : "Bixie • Sistema de tickets", "tickets"));
+  return embed.setFooter({ text: "Bixie · " + (saved?.name || "Sistema de tickets") + " " + TICKET_PANEL_MARKER });
 }
 export function getTicketDashboardSettings(guildId) {
   const cfg = cfgFor(String(guildId));
@@ -208,21 +209,29 @@ export async function publishTicketDashboardPanel(guild) {
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
   const bot = await guild.members.fetchMe();
   if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie necesita ver el canal, enviar mensajes e insertar enlaces.");
-  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg), quickReportButtonRow()] };
+  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] };
+  const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  const isTicketPanel = message =>
+    message.author?.id === guild.client.user.id &&
+    (message.embeds?.some(embed => String(embed.footer?.text || "").includes(TICKET_PANEL_MARKER)) ||
+      message.components?.some(row => row.components?.some(component => component.customId === "molly_ticket_open")));
   let message = cfg.panelMessageId ? await channel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
-  if (message) await message.edit(payload);
-  else { message = await channel.send(payload); cfg.panelMessageId = message.id; }
+  if (!message || message.author?.id !== guild.client.user.id) {
+    message = [...(history?.values?.() || [])].find(isTicketPanel) || null;
+  }
+  if (message) {
+    await message.edit(payload);
+    cfg.panelMessageId = message.id;
+  } else {
+    message = await channel.send(payload);
+    cfg.panelMessageId = message.id;
+  }
+  for (const duplicate of [...(history?.values?.() || [])].filter(item => isTicketPanel(item) && item.id !== message.id)) {
+    await duplicate.delete("Bixie · conservar una sola publicación del panel de tickets").catch(error =>
+      console.warn("[BIXIE][TICKETS] No se pudo retirar un panel de tickets duplicado:", error.message));
+  }
   if (!await save()) throw new Error("El panel se publicó, pero no pude guardar su referencia.");
   return { channelId: channel.id, messageId: message.id };
-}
-function quickReportButtonRow() {
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId("bixie_quick_report")
-      .setLabel("Reporte rápido")
-      .setEmoji("🚩")
-      .setStyle(ButtonStyle.Secondary)
-  );
 }
 async function showQuickReportModal(interaction) {
   if (!interaction.guild) {
@@ -358,7 +367,7 @@ function panelRow(cfg) {
     description: String(v.description || "Abrir un ticket").slice(0, 100), emoji: v.emoji || "🎟️"
   }));
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-    .setCustomId("molly_ticket_open").setPlaceholder("Selecciona el motivo del ticket")
+    .setCustomId("molly_ticket_open").setPlaceholder("Elige el motivo")
     .addOptions(options.length ? options : [{ label: "Otro", value: "otro", description: "Otra solicitud" }]));
 }
 function rolesOf(cfg) { return [...new Set(cfg.supportRoleIds || [])].slice(0, 5); }
@@ -439,8 +448,8 @@ async function openTicket(interaction, key, description) {
       permissionOverwrites: overwrites, reason: "Ticket abierto por " + interaction.user.tag
     });
     const closeRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Atender").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Asignarme").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     const mentions = validRoles.map(id => "<@&" + id + ">").join(" ");
@@ -631,8 +640,8 @@ async function reopenTicket(interaction, channelId) {
       }).catch(error => console.warn("[BIXIE][TICKETS] No se pudo restaurar el acceso al participante " + participantId + ":", error.message));
     }
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Atender").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Asignarme").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     await interaction.update({ content: "🔓 Ticket reabierto por <@" + interaction.user.id + ">.", components: [row] });
@@ -676,8 +685,8 @@ async function setup(interaction) {
   cfg.supportRoleIds = roles.map(r => r.id); cfg.supportRoleId = cfg.supportRoleIds[0] || null;
   if (format) cfg.nameFormat = format;
   cfg.panelEmbedKey = savedPanel?.id || null; cfg.ticketEmbedKey = savedTicket?.id || null; cfg.panelChannelId = panel.id;
-  const msg = await panel.send({ embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] });
-  cfg.panelMessageId = msg.id; await save();
+  const publication = await publishTicketDashboardPanel(guild);
+  cfg.panelMessageId = publication.messageId; await save();
   await interaction.editReply("✅ Panel publicado en " + panel + ". Categoría: " + (category?.name || "ninguna") +
     " · Roles: " + (roles.length ? roles.map(r => r.toString()).join(", ") : "ninguno") +
     " · Nombre: " + (NAME_FORMATS.find(x => x.value === cfg.nameFormat)?.name || cfg.nameFormat) +
@@ -754,37 +763,37 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId(mode === "direct" ? "molly_ticket_prefix_target" : "molly_ticket_dash_target")
-        .setPlaceholder("Qué quieres configurar")
+        .setPlaceholder("Elige configuración")
         .addOptions(targets.map(x => ({ ...x, default: x.value === target })))
     )
   );
   if (["panel","logs"].includes(target)) {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_channel:" + target).setPlaceholder("3 · Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText)));
+      .setCustomId("molly_ticket_dash_channel:" + target).setPlaceholder("Elige canal de texto").setChannelTypes(ChannelType.GuildText)));
   } else if (target === "category") {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_channel:category").setPlaceholder("3 · Selecciona una categoría").setChannelTypes(ChannelType.GuildCategory)));
+      .setCustomId("molly_ticket_dash_channel:category").setPlaceholder("Elige categoría").setChannelTypes(ChannelType.GuildCategory)));
   } else if (target.startsWith("role_")) {
     rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_role:" + target).setPlaceholder("3 · Selecciona un rol de soporte")));
+      .setCustomId("molly_ticket_dash_role:" + target).setPlaceholder("Elige rol de soporte")));
   } else if (target === "format") {
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_format")
-      .setPlaceholder("3 · Formato del nombre").addOptions(NAME_FORMATS.map(x => ({ label: x.name, value: x.value, default: cfg.nameFormat === x.value })))));
+      .setPlaceholder("Elige formato").addOptions(NAME_FORMATS.map(x => ({ label: x.name, value: x.value, default: cfg.nameFormat === x.value })))));
   } else if (target === "panel_embed" || target === "ticket_embed") {
     const saved = getSavedEmbeds(guildId);
     const current = target === "panel_embed" ? cfg.panelEmbedKey : cfg.ticketEmbedKey;
     const options = [{ label: "Usar embed predeterminado", value: "none" }, ...saved.slice(0,24).map(x => ({ label: x.name.slice(0,100), value: x.id, description: (x.title || x.description || "Embed guardado").slice(0,100) }))];
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_embed:" + target)
-      .setPlaceholder(saved.length ? "3 · Selecciona un embed guardado" : "No hay embeds guardados")
+      .setPlaceholder(saved.length ? "Elige un embed guardado" : "No hay embeds guardados")
       .addOptions(options.map(x => ({ ...x, default: x.value === (current || "none") })))));
   } else if (target === "types") {
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_type")
-      .setPlaceholder("3 · Selecciona el tipo que quieres editar")
+      .setPlaceholder("Elige tipo de ticket")
       .addOptions(Object.entries(cfg.types).map(([key, x]) => ({ label: String(x.label || key).slice(0,100), value: key, description: String(x.description || "Tipo de ticket").slice(0,100) })))));
   }
   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
     .setCustomId("molly_ticket_dash_action")
-    .setPlaceholder("Acciones del sistema de tickets")
+    .setPlaceholder("Otras acciones")
     .addOptions([
       {label:"Publicar / actualizar panel",value:"publish",description:"Publica el panel en el canal configurado o actualiza el existente"},
       {label:"Actualizar vista de configuración",value:"refresh",description:"Vuelve a cargar el resumen y los ajustes actuales"},
@@ -792,7 +801,7 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
       {label:"Diseñar el embed del ticket",value:"design_ticket",description:"Personaliza el embed que aparece dentro de cada ticket"}
     ])));
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Dashboard").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Volver").setStyle(ButtonStyle.Secondary)
   ));
   return rows;
 }
@@ -1002,11 +1011,11 @@ export async function handleTicketsInteraction(interaction) {
     if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",ephemeral:true});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado a "+interaction.user.username.slice(0,65)).setStyle(ButtonStyle.Success).setDisabled(true),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado").setStyle(ButtonStyle.Success).setDisabled(true),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
-    await interaction.update({components:[row]});
+    await interaction.update({content:"🙋 Ticket atendido por <@" + interaction.user.id + ">.",components:[row]});
     await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket asignado").setDescription("Canal: <#"+channelId+">\nResponsable: <@"+interaction.user.id+">"));
     return true;
   }
