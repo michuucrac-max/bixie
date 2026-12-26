@@ -7,7 +7,7 @@ import path from "node:path";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder,
   ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder,
-  FileUploadBuilder, LabelBuilder
+  FileUploadBuilder, LabelBuilder, MessageFlags
 } from "discord.js";
 import { getSavedEmbed, getSavedEmbeds } from "./embedStorage.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -235,14 +235,14 @@ export async function publishTicketDashboardPanel(guild) {
 }
 async function showQuickReportModal(interaction) {
   if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", ephemeral: true });
+    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const cfg = cfgFor(interaction.guild.id);
   const reportChannelId = String(cfg.reportChannelId || cfg.logsChannelId || "");
   const channel = reportChannelId ? await interaction.guild.channels.fetch(reportChannelId).catch(() => null) : null;
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
-    await interaction.reply({ content: "El equipo todavía no ha configurado el canal de recepción de reportes.", ephemeral: true });
+    await interaction.reply({ content: "El equipo todavía no ha configurado el canal de recepción de reportes.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const bot = await interaction.guild.members.fetchMe().catch(() => null);
@@ -250,7 +250,7 @@ async function showQuickReportModal(interaction) {
     PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages,
     PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles
   ])) {
-    await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const description = new TextInputBuilder()
@@ -283,19 +283,19 @@ async function showQuickReportModal(interaction) {
 }
 async function submitQuickReport(interaction) {
   if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", ephemeral: true });
+    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const cfg = cfgFor(interaction.guild.id);
   const targetId = String(cfg.reportChannelId || cfg.logsChannelId || "");
   const channel = targetId ? await interaction.guild.channels.fetch(targetId).catch(() => null) : null;
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
-    await interaction.reply({ content: "El canal de reportes ya no está disponible. Avisa a la administración.", ephemeral: true });
+    await interaction.reply({ content: "El canal de reportes ya no está disponible. Avisa a la administración.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const description = interaction.fields.getTextInputValue("description").trim();
   if (description.length < 10) {
-    await interaction.reply({ content: "Añade un poco más de información para que el equipo pueda revisar el reporte.", ephemeral: true });
+    await interaction.reply({ content: "Añade un poco más de información para que el equipo pueda revisar el reporte.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const uploaded = [...(interaction.fields.getUploadedFiles("attachments")?.values?.() || [])].slice(0, 5);
@@ -312,7 +312,7 @@ async function submitQuickReport(interaction) {
   const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
   if (accepted.length) required.push(PermissionFlagsBits.AttachFiles);
   if (!bot || !channel.permissionsFor(bot)?.has(required)) {
-    await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const reportKey = interaction.guild.id + ":" + interaction.user.id;
@@ -321,7 +321,7 @@ async function submitQuickReport(interaction) {
   if (remaining > 0 || quickReportPending.has(reportKey)) {
     await interaction.reply({
       content: remaining > 0 ? "Ya has enviado un reporte hace poco. Prueba de nuevo en " + Math.ceil(remaining / 1000) + " segundos." : "Ya se está procesando un reporte tuyo.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
@@ -337,7 +337,7 @@ async function submitQuickReport(interaction) {
     )
     .setTimestamp(new Date());
   try {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await channel.send({
       embeds: [report],
       ...(accepted.length ? { files: accepted } : {}),
@@ -354,7 +354,7 @@ async function submitQuickReport(interaction) {
     if (interaction.deferred || interaction.replied) {
       await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
     } else {
-      await interaction.reply({ content: "No se pudo enviar el reporte. Avisa al equipo de administración.", ephemeral: true }).catch(() => {});
+      await interaction.reply({ content: "No se pudo enviar el reporte. Avisa al equipo de administración.", flags: MessageFlags.Ephemeral }).catch(() => {});
     }
   } finally {
     quickReportPending.delete(reportKey);
@@ -406,12 +406,12 @@ function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) 
 }
 async function openTicket(interaction, key, description) {
   const guild = interaction.guild, cfg = cfgFor(guild.id), type = cfg.types[key];
-  if (!type || type.enabled === false) { await interaction.reply({ content: "Ese tipo de ticket ya no está disponible.", ephemeral: true }); return; }
+  if (!type || type.enabled === false) { await interaction.reply({ content: "Ese tipo de ticket ya no está disponible.", flags: MessageFlags.Ephemeral }); return; }
   const lock = guild.id + ":" + interaction.user.id;
-  if (opening.has(lock)) { await interaction.reply({ content: "Estoy preparando tu ticket. Espera un momento.", ephemeral: true }); return; }
+  if (opening.has(lock)) { await interaction.reply({ content: "Estoy preparando tu ticket. Espera un momento.", flags: MessageFlags.Ephemeral }); return; }
   opening.add(lock);
   try {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const existingId = cfg.open[interaction.user.id];
     if (existingId) {
       const existing = await guild.channels.fetch(existingId).catch(() => null);
@@ -529,19 +529,19 @@ async function buildTicketTranscript(channel, record) {
 async function requestTicketClose(interaction, channelId) {
   const channel = interaction.channel;
   if (!interaction.guild || !channel || channel.id !== channelId) {
-    await interaction.reply({ content: "Este botón no corresponde a un ticket.", ephemeral: true });
+    await interaction.reply({ content: "Este botón no corresponde a un ticket.", flags: MessageFlags.Ephemeral });
     return;
   }
   const cfg = cfgFor(interaction.guild.id), record = cfg.records[channel.id];
   if (!record || record.status !== "open") {
-    await interaction.reply({ content: "Este ticket ya está cerrado o no tiene un registro válido.", ephemeral: true });
+    await interaction.reply({ content: "Este ticket ya está cerrado o no tiene un registro válido.", flags: MessageFlags.Ephemeral });
     return;
   }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
     interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!allowed) {
-    await interaction.reply({ content: "Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.", ephemeral: true });
+    await interaction.reply({ content: "Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.", flags: MessageFlags.Ephemeral });
     return;
   }
   const modal = new ModalBuilder().setCustomId("molly_ticket_close_reason:" + channelId)
@@ -557,13 +557,13 @@ async function requestTicketClose(interaction, channelId) {
 
 async function closeTicket(interaction, channelId, closureReason = "") {
   const channel = interaction.channel;
-  if (!interaction.guild || !channel || channel.id !== channelId) { await interaction.reply({ content: "Este botón no corresponde a un ticket.", ephemeral: true }); return; }
+  if (!interaction.guild || !channel || channel.id !== channelId) { await interaction.reply({ content: "Este botón no corresponde a un ticket.", flags: MessageFlags.Ephemeral }); return; }
   const cfg = cfgFor(interaction.guild.id), record = cfg.records[channel.id];
-  if (!record || record.status !== "open") { await interaction.reply({ content: "Este ticket ya está cerrado o no tiene un registro válido.", ephemeral: true }); return; }
+  if (!record || record.status !== "open") { await interaction.reply({ content: "Este ticket ya está cerrado o no tiene un registro válido.", flags: MessageFlags.Ephemeral }); return; }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) || interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-  if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.", ephemeral: true }); return; }
-  await interaction.deferReply({ ephemeral: true });
+  if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.", flags: MessageFlags.Ephemeral }); return; }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     let transcript = null;
     try { transcript = await buildTicketTranscript(channel, record); }
@@ -600,26 +600,26 @@ async function closeTicket(interaction, channelId, closureReason = "") {
 async function reopenTicket(interaction, channelId) {
   const channel = interaction.channel;
   if (!interaction.guild || !channel || channel.id !== channelId) {
-    await interaction.reply({ content: "Este botón no corresponde a un ticket.", ephemeral: true });
+    await interaction.reply({ content: "Este botón no corresponde a un ticket.", flags: MessageFlags.Ephemeral });
     return;
   }
   const cfg = cfgFor(interaction.guild.id), record = cfg.records[channel.id];
   if (!record || record.status !== "closed") {
-    await interaction.reply({ content: "Este ticket no está cerrado o no tiene un registro válido.", ephemeral: true });
+    await interaction.reply({ content: "Este ticket no está cerrado o no tiene un registro válido.", flags: MessageFlags.Ephemeral });
     return;
   }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
     interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!allowed) {
-    await interaction.reply({ content: "Solo el equipo de soporte puede reabrir este ticket.", ephemeral: true });
+    await interaction.reply({ content: "Solo el equipo de soporte puede reabrir este ticket.", flags: MessageFlags.Ephemeral });
     return;
   }
   const existingId = cfg.open[record.userId];
   if (existingId && existingId !== channel.id) {
     const existing = await interaction.guild.channels.fetch(existingId).catch(() => null);
     if (existing) {
-      await interaction.reply({ content: "La persona ya tiene otro ticket abierto: " + existing, ephemeral: true });
+      await interaction.reply({ content: "La persona ya tiene otro ticket abierto: " + existing, flags: MessageFlags.Ephemeral });
       return;
     }
     delete cfg.open[record.userId];
@@ -650,7 +650,7 @@ async function reopenTicket(interaction, channelId) {
       .setTimestamp(new Date(record.reopenedAt)));
   } catch (error) {
     console.error("[BIXIE] Error reabriendo ticket:", error);
-    await interaction.reply({ content: "No pude reabrir el ticket. Comprueba los permisos de Bixie.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "No pude reabrir el ticket. Comprueba los permisos de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
   }
 }
 
@@ -807,18 +807,18 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
 }
 async function publishTicketPanel(interaction) {
   const cfg = cfgFor(interaction.guild.id);
-  if (!cfg.panelChannelId) { await interaction.reply({ content: "Primero selecciona el canal del panel.", ephemeral: true }); return; }
+  if (!cfg.panelChannelId) { await interaction.reply({ content: "Primero selecciona el canal del panel.", flags: MessageFlags.Ephemeral }); return; }
   const panel = await interaction.guild.channels.fetch(cfg.panelChannelId).catch(() => null);
   const bot = await interaction.guild.members.fetchMe();
   if (!panel?.isTextBased() || !panel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "No encuentro el canal o Bixie no tiene permisos para publicar allí.", ephemeral: true }); return;
+    await interaction.reply({ content: "No encuentro el canal o Bixie no tiene permisos para publicar allí.", flags: MessageFlags.Ephemeral }); return;
   }
   const previous = cfg.panelMessageId ? await panel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
   const payload = { embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)], components: [panelRow(cfg)] };
   if (previous) await previous.edit(payload);
   else { const sent = await panel.send(payload); cfg.panelMessageId = sent.id; }
   await save();
-  await interaction.reply({ content: "✅ Panel de tickets " + (previous ? "actualizado" : "publicado") + " en " + panel + ".", ephemeral: true });
+  await interaction.reply({ content: "✅ Panel de tickets " + (previous ? "actualizado" : "publicado") + " en " + panel + ".", flags: MessageFlags.Ephemeral });
 }
 
 
@@ -828,10 +828,10 @@ export async function handleTicketsInteraction(interaction) {
     interaction.commandName === "tickets" ||
     (interaction.commandName === "configure" && interaction.options.getSubcommand(false) === "tickets")
   )) {
-    if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true; }
+    if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", flags: MessageFlags.Ephemeral }); return true; }
     const payload = { embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", "direct") };
-    await interaction.reply({ content: "🎟️ **Bixie · Editor de tickets**\nEsta configuración es privada y solo tú puedes interactuar con ella.", ...payload, ephemeral: true });
+    await interaction.reply({ content: "🎟️ **Bixie · Editor de tickets**\nEsta configuración es privada y solo tú puedes interactuar con ella.", ...payload, flags: MessageFlags.Ephemeral });
     return true;
   }
   const messageCustomIds=(interaction.message?.components||[]).flatMap(row=>row.components||[]).map(component=>String(component.customId||""));
@@ -840,7 +840,7 @@ export async function handleTicketsInteraction(interaction) {
   const mode = embedEditorContext?.endsWith(":dashboard") ? "dashboard" : embedEditorContext?.endsWith(":direct") ? "direct" : dashboardContext ? "dashboard" : "direct";
   if (interaction.guild && (interaction.customId?.startsWith("molly_ticket_dash_") || interaction.customId === "molly_ticket_prefix_target")) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-      await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true;
+      await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", flags: MessageFlags.Ephemeral }); return true;
     }
     if (interaction.isStringSelectMenu() && (interaction.customId === "molly_ticket_dash_target" || interaction.customId === "molly_ticket_prefix_target")) {
       const target = interaction.values[0];
@@ -850,7 +850,7 @@ export async function handleTicketsInteraction(interaction) {
       const target = interaction.customId.split(":")[1], channel = await interaction.guild.channels.fetch(interaction.values[0]).catch(() => null);
       const cfg = cfgFor(interaction.guild.id);
       if (!channel || (target === "category" ? channel.type !== ChannelType.GuildCategory : !channel.isTextBased())) {
-        await interaction.reply({ content: "Selecciona el tipo de canal indicado.", ephemeral: true }); return true;
+        await interaction.reply({ content: "Selecciona el tipo de canal indicado.", flags: MessageFlags.Ephemeral }); return true;
       }
       if (target === "panel") cfg.panelChannelId = channel.id;
       else if (target === "category") cfg.categoryId = channel.id;
@@ -860,7 +860,7 @@ export async function handleTicketsInteraction(interaction) {
     }
     if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_role:")) {
       const target = interaction.customId.split(":")[1], roleId = interaction.values[0], role = await interaction.guild.roles.fetch(roleId).catch(() => null);
-      if (!role || role.managed || role.id === interaction.guild.id) { await interaction.reply({ content: "Selecciona un rol válido.", ephemeral: true }); return true; }
+      if (!role || role.managed || role.id === interaction.guild.id) { await interaction.reply({ content: "Selecciona un rol válido.", flags: MessageFlags.Ephemeral }); return true; }
       const cfg = cfgFor(interaction.guild.id), index = Number(target.split("_")[1]) - 1;
       const roles = rolesOf(cfg);
       while (roles.length <= index) roles.push(null);
@@ -877,13 +877,13 @@ export async function handleTicketsInteraction(interaction) {
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_embed:")) {
       const target = interaction.customId.split(":")[1], value = interaction.values[0], cfg = cfgFor(interaction.guild.id);
       const key = target === "panel_embed" ? "panelEmbedKey" : "ticketEmbedKey";
-      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", ephemeral: true }); return true; }
+      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", flags: MessageFlags.Ephemeral }); return true; }
       cfg[key] = value === "none" ? null : value; if(target==="panel_embed")delete cfg.panelCustomEmbed;else delete cfg.ticketCustomEmbed; await save();
       await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_type") {
       const key = interaction.values[0], cfg = cfgFor(interaction.guild.id), item = cfg.types[key];
-      if (!item) { await interaction.reply({ content: "Tipo de ticket desconocido.", ephemeral: true }); return true; }
+      if (!item) { await interaction.reply({ content: "Tipo de ticket desconocido.", flags: MessageFlags.Ephemeral }); return true; }
       const values = await collectDashboardFields(interaction, [
         { key: "label", label: "nombre visible", maxLength: 80, prompt: "Escribe el nombre visible del tipo de ticket. Actual: " + item.label },
         { key: "description", label: "descripción", maxLength: 100, prompt: "Escribe una descripción breve. Actual: " + item.description },
@@ -893,7 +893,7 @@ export async function handleTicketsInteraction(interaction) {
       cfg.types[key] = { ...item, label: values.label.trim(), description: values.description.trim(), emoji: values.emoji.trim() || "🎟️" };
       await save();
       await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "types", mode) }).catch(() => {});
-      await interaction.followUp({ content: "Tipo de ticket actualizado. Pulsa Publicar / actualizar panel para reflejar los cambios.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "Tipo de ticket actualizado. Pulsa Publicar / actualizar panel para reflejar los cambios.", flags: MessageFlags.Ephemeral }).catch(() => {});
       return true;
     }
     if(interaction.isStringSelectMenu()&&interaction.customId==="molly_ticket_dash_action"){
@@ -908,19 +908,19 @@ export async function handleTicketsInteraction(interaction) {
         await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
         return true;
       }
-      await interaction.reply({content:"Selecciona una acción válida para el sistema de tickets.",ephemeral:true});
+      await interaction.reply({content:"Selecciona una acción válida para el sistema de tickets.",flags: MessageFlags.Ephemeral});
       return true;
     }
     if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_dash_builder:")) {
       const target=interaction.customId.split(":")[1];
-      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Selecciona un embed válido para editar.",ephemeral:true});return true;}
+      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Selecciona un embed válido para editar.",flags: MessageFlags.Ephemeral});return true;}
       await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
       return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_embed_field:")) {
       const target=interaction.customId.split(":")[1],field=interaction.values?.[0];
       if(!["panel","ticket"].includes(target)||!["title","description","color"].includes(field)){
-        await interaction.reply({content:"Ese campo de embed no es válido.",ephemeral:true});return true;
+        await interaction.reply({content:"Ese campo de embed no es válido.",flags: MessageFlags.Ephemeral});return true;
       }
       const cfg=cfgFor(interaction.guild.id),key=target==="panel"?"panelCustomEmbed":"ticketCustomEmbed";
       const current=cfg[key]&&typeof cfg[key]==="object"?cfg[key]:{title:"",description:"",color:"E8A8D8"};
@@ -931,11 +931,11 @@ export async function handleTicketsInteraction(interaction) {
       if(value!==null){
         const normalized=String(value).trim();
         if(field==="color"&&!/^#?[0-9a-f]{6}$/i.test(normalized)){
-          await interaction.followUp({content:"El color debe ser hexadecimal de seis caracteres. No se guardó ningún cambio.",ephemeral:true}).catch(()=>{});
+          await interaction.followUp({content:"El color debe ser hexadecimal de seis caracteres. No se guardó ningún cambio.",flags: MessageFlags.Ephemeral}).catch(()=>{});
         }else{
           cfg[key]={...current,[field]:field==="color"?normalized.replace(/^#/,"").toUpperCase():normalized};
           await save();
-          await interaction.followUp({content:"Se actualizó únicamente el "+labels[field]+" del embed. Los otros campos quedaron intactos.",ephemeral:true}).catch(()=>{});
+          await interaction.followUp({content:"Se actualizó únicamente el "+labels[field]+" del embed. Los otros campos quedaron intactos.",flags: MessageFlags.Ephemeral}).catch(()=>{});
         }
       }
       await interaction.editReply({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)}).catch(()=>{});
@@ -943,7 +943,7 @@ export async function handleTicketsInteraction(interaction) {
     }
     if(interaction.isStringSelectMenu()&&interaction.customId.startsWith("molly_ticket_dash_embed_action:")){
       const target=interaction.customId.split(":")[1],action=String(interaction.values?.[0]||"");
-      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Embed no válido.",ephemeral:true});return true;}
+      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Embed no válido.",flags: MessageFlags.Ephemeral});return true;}
       if(action==="back"){
         await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketDashboardRows(interaction.guild.id,"panel",mode)});
         return true;
@@ -954,20 +954,20 @@ export async function handleTicketsInteraction(interaction) {
         else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
         await save();
         await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-        await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
         return true;
       }
-      await interaction.reply({content:"Selecciona una acción válida para el embed.",ephemeral:true});
+      await interaction.reply({content:"Selecciona una acción válida para el embed.",flags: MessageFlags.Ephemeral});
       return true;
     }
     if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_dash_embed_default:")) {
       const target=interaction.customId.split(":")[1],cfg=cfgFor(interaction.guild.id);
-      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Embed no válido.",ephemeral:true});return true;}
+      if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Embed no válido.",flags: MessageFlags.Ephemeral});return true;}
       if(target==="panel"){delete cfg.panelCustomEmbed;cfg.panelEmbedKey=null;}
       else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
       await save();
       await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-      await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
       return true;
     }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_embed_back") {
@@ -987,9 +987,9 @@ export async function handleTicketsInteraction(interaction) {
     return submitQuickReport(interaction);
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_open") {
-    if (!interaction.guild) { await interaction.reply({ content: "Este panel solo funciona en un servidor.", ephemeral: true }); return true; }
+    if (!interaction.guild) { await interaction.reply({ content: "Este panel solo funciona en un servidor.", flags: MessageFlags.Ephemeral }); return true; }
     const cfg = cfgFor(interaction.guild.id), key = interaction.values[0], item = cfg.types[key];
-    if (!item || item.enabled === false) { await interaction.reply({ content: "Ese tipo de ticket no está disponible.", ephemeral: true }); return true; }
+    if (!item || item.enabled === false) { await interaction.reply({ content: "Ese tipo de ticket no está disponible.", flags: MessageFlags.Ephemeral }); return true; }
     const modal = new ModalBuilder().setCustomId("molly_ticket_description:" + key).setTitle(("Ticket: " + item.label).slice(0, 45))
       .addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description")
         .setLabel("Cuéntanos brevemente tu situación").setStyle(TextInputStyle.Paragraph)
@@ -997,18 +997,18 @@ export async function handleTicketsInteraction(interaction) {
     await interaction.showModal(modal); return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_ticket_description:")) {
-    if (!interaction.guild) { await interaction.reply({ content: "Este formulario solo funciona en un servidor.", ephemeral: true }); return true; }
+    if (!interaction.guild) { await interaction.reply({ content: "Este formulario solo funciona en un servidor.", flags: MessageFlags.Ephemeral }); return true; }
     const key = interaction.customId.split(":")[1], description = interaction.fields.getTextInputValue("description").trim();
-    if (description.length < 5) { await interaction.reply({ content: "Escribe un poco más sobre tu solicitud.", ephemeral: true }); return true; }
+    if (description.length < 5) { await interaction.reply({ content: "Escribe un poco más sobre tu solicitud.", flags: MessageFlags.Ephemeral }); return true; }
     await openTicket(interaction, key, description); return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_claim:")) {
     const channelId=interaction.customId.split(":")[1],cfg=cfgFor(interaction.guild?.id),record=cfg.records[channelId];
-    if(!interaction.guild||interaction.channelId!==channelId||!record||record.status!=="open"){await interaction.reply({content:"Este ticket ya no está disponible para asignar.",ephemeral:true});return true;}
+    if(!interaction.guild||interaction.channelId!==channelId||!record||record.status!=="open"){await interaction.reply({content:"Este ticket ya no está disponible para asignar.",flags: MessageFlags.Ephemeral});return true;}
     const member=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const allowed=rolesOf(cfg).some(id=>member?.roles.cache.has(id))||interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if(!allowed){await interaction.reply({content:"Solo el equipo de soporte puede tomar este ticket.",ephemeral:true});return true;}
-    if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",ephemeral:true});return true;}
+    if(!allowed){await interaction.reply({content:"Solo el equipo de soporte puede tomar este ticket.",flags: MessageFlags.Ephemeral});return true;}
+    if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado").setStyle(ButtonStyle.Success).setDisabled(true),
@@ -1021,12 +1021,12 @@ export async function handleTicketsInteraction(interaction) {
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_rating:")) {
     const [,channelId,rawScore]=interaction.customId.split(":"),score=Number(rawScore);
-    if(![1,2,3,4,5].includes(score)){await interaction.reply({content:"La puntuación no es válida.",ephemeral:true});return true;}
+    if(![1,2,3,4,5].includes(score)){await interaction.reply({content:"La puntuación no es válida.",flags: MessageFlags.Ephemeral});return true;}
     const guild=interaction.client.guilds.cache.find(g=>cfgFor(g.id).records[channelId]);
-    if(!guild){await interaction.reply({content:"No pude encontrar el registro de este ticket.",ephemeral:true});return true;}
+    if(!guild){await interaction.reply({content:"No pude encontrar el registro de este ticket.",flags: MessageFlags.Ephemeral});return true;}
     const cfg=cfgFor(guild.id),record=cfg.records[channelId];
-    if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"Esta encuesta no corresponde a tu ticket.",ephemeral:true});return true;}
-    if(record.rating){await interaction.reply({content:"Ya registramos tu valoración. ¡Gracias!",ephemeral:true});return true;}
+    if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"Esta encuesta no corresponde a tu ticket.",flags: MessageFlags.Ephemeral});return true;}
+    if(record.rating){await interaction.reply({content:"Ya registramos tu valoración. ¡Gracias!",flags: MessageFlags.Ephemeral});return true;}
     record.rating=score;record.ratedAt=Date.now();await save();
     await log(guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⭐ Valoración de ticket").setDescription("Canal: <#"+channelId+">\nUsuario: <@"+interaction.user.id+">\nPuntuación: **"+score+"/5**"));
     await interaction.update({content:"¡Gracias por valorar la atención! Tu respuesta quedó registrada.",components:[]});
@@ -1036,28 +1036,28 @@ export async function handleTicketsInteraction(interaction) {
     const channelId = interaction.customId.split(":")[1], channel = interaction.channel;
     const cfg = cfgFor(interaction.guild?.id), record = cfg.records[channelId];
     if (!interaction.guild || channel?.id !== channelId || !record || record.status !== "open") {
-      await interaction.reply({ content: "Este ticket no está abierto o no corresponde a este canal.", ephemeral: true }); return true;
+      await interaction.reply({ content: "Este ticket no está abierto o no corresponde a este canal.", flags: MessageFlags.Ephemeral }); return true;
     }
     const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
       interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo de soporte puede invitar participantes.", ephemeral: true }); return true; }
+    if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo de soporte puede invitar participantes.", flags: MessageFlags.Ephemeral }); return true; }
     const selector = new UserSelectMenuBuilder().setCustomId("molly_ticket_add_member_select:" + channelId)
       .setPlaceholder("Selecciona hasta 10 participantes").setMinValues(1).setMaxValues(10);
-    await interaction.reply({ content: "Selecciona las personas que podrán ver y participar en este ticket.", components: [new ActionRowBuilder().addComponents(selector)], ephemeral: true });
+    await interaction.reply({ content: "Selecciona las personas que podrán ver y participar en este ticket.", components: [new ActionRowBuilder().addComponents(selector)], flags: MessageFlags.Ephemeral });
     return true;
   }
   if (interaction.isUserSelectMenu() && interaction.customId.startsWith("molly_ticket_add_member_select:")) {
     const channelId = interaction.customId.split(":")[1], channel = interaction.channel;
     const cfg = cfgFor(interaction.guild?.id), record = cfg.records[channelId];
     if (!interaction.guild || channel?.id !== channelId || !record || record.status !== "open") {
-      await interaction.reply({ content: "Este ticket ya no está abierto.", ephemeral: true }); return true;
+      await interaction.reply({ content: "Este ticket ya no está abierto.", flags: MessageFlags.Ephemeral }); return true;
     }
     const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => actor?.roles.cache.has(id)) ||
       interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if (!allowed) { await interaction.reply({ content: "No tienes permiso para invitar participantes a este ticket.", ephemeral: true }); return true; }
-    await interaction.deferReply({ ephemeral: true });
+    if (!allowed) { await interaction.reply({ content: "No tienes permiso para invitar participantes a este ticket.", flags: MessageFlags.Ephemeral }); return true; }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const participantIds = new Set(Array.isArray(record.participantIds) ? record.participantIds : []);
     const added = [], skipped = [];
     for (const id of interaction.values || []) {
@@ -1093,7 +1093,7 @@ export async function handleTicketsInteraction(interaction) {
     const channelId = interaction.customId.split(":")[1];
     const reason = interaction.fields.getTextInputValue("reason").trim();
     if (reason.length < 5) {
-      await interaction.reply({ content: "El motivo debe contener al menos cinco caracteres.", ephemeral: true });
+      await interaction.reply({ content: "El motivo debe contener al menos cinco caracteres.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await closeTicket(interaction, channelId, reason);
