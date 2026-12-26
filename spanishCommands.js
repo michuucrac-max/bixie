@@ -275,6 +275,7 @@ const ROOT_DESCRIPTIONS_ES = {
   avatar:"Muestra tu avatar de Discord o consulta la imagen de perfil de otra persona en alta resolución.",
   "channel-template":"Genera una plantilla editable para renombrar una categoría y sus canales sin cambiar sus IDs, permisos ni posiciones.",
   "role-template":"Genera una plantilla con los roles que puedes administrar; edita sus nombres y responde al mensaje para aplicar los cambios.",
+  "bixie-setup":"Prepara la estructura oficial de Bixie; comando exclusivo para desarrolladores verificados.",
   botprofile:"Personaliza el perfil que Bixie muestra en este servidor: nombre, descripción e imagen, sin cambiar su identidad global.",
   emoji:"Abre el gestor para agregar, editar o eliminar emojis del servidor.",
 };
