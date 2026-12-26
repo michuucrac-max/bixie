@@ -43,3 +43,11 @@ test("tickets publish a fast-report button and accept reports with optional Disc
   assert.match(source, /files: accepted/);
   assert.match(source, /No se ha creado ningún ticket/);
 });
+
+
+test("quick reports limit repeat submissions and keep a short per-user cooldown", () => {
+  assert.match(source, /QUICK_REPORT_COOLDOWN_MS = 2 \* 60 \* 1000/);
+  assert.match(source, /quickReportPending\.has\(reportKey\)/);
+  assert.match(source, /quickReportCooldowns\.set\(reportKey/);
+  assert.match(source, /finally \{\s*quickReportPending\.delete\(reportKey\)/);
+});
