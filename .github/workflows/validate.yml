@@ -31,6 +31,10 @@ jobs:
         run: npm run test:temporary-voice
       - name: Test Bixie Studio access, projects and page isolation
         run: npm run test:page-builder
+      - name: Test animated global Bixie branding
+        run: npm run test:bixie-branding
+      - name: Test developer-only official Bixie server setup
+        run: npm run test:bixie-server-setup
       - name: Test channel creator privacy and permissions
         run: npm run test:channel-creator
       - name: Test suggestions and anonymous confessions
