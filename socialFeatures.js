@@ -131,7 +131,7 @@ export function getSocialUpdates(userId) {
 }
 export function publishSocialUpdate(userId, text, attachments = []) {
   const value = String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
-  if (value.length < 2 && !attachments.length) throw new Error("Escribí una novedad o adjuntá una imagen.");
+  if (value.length < 2 && !attachments.length) throw new Error("Escribe una novedad o adjuntá una imagen.");
   const p = ensureSocial(userId), now = Date.now();
   const update = { id: now.toString(36) + Math.random().toString(36).slice(2, 8), text: value, attachments, createdAt: now, expiresAt: now + 86400000 };
   p.updates.push(update); p.updates = p.updates.filter(item => !item.deletedAt && now < (Number(item.expiresAt) || Number(item.createdAt) + 86400000)).slice(-20);
@@ -143,7 +143,7 @@ export function editSocialUpdate(userId, updateId, text, attachments) {
   if (!item || item.deletedAt || Date.now() >= (Number(item.expiresAt) || Number(item.createdAt) + 86400000)) throw new Error("La novedad ya no está disponible.");
   const value = String(text ?? item.text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
   const nextAttachments = attachments === undefined ? (item.attachments || []) : attachments;
-  if (value.length < 2 && !nextAttachments.length) throw new Error("Escribí una novedad o adjuntá una imagen.");
+  if (value.length < 2 && !nextAttachments.length) throw new Error("Escribe una novedad o adjuntá una imagen.");
   item.text = value; item.attachments = nextAttachments; item.editedAt = Date.now();
   writeJson(SOCIAL_PATH, social);
   return { id:item.id, text:item.text, attachments:item.attachments||[], createdAt:item.createdAt, expiresAt:item.expiresAt };
@@ -277,7 +277,7 @@ export async function handleSocialInteraction(interaction) {
     }
     const following = toggleFollow(interaction.user.id, targetId);
     await flushSocialStorage();
-    await interaction.reply({ content: following ? "💗 Ahora seguís este perfil." : "Dejaste de seguir este perfil.", ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: following ? "💗 Ahora sigues este perfil." : "Dejaste de seguir este perfil.", ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isButton() && interaction.customId === "molly_social_edit") {
@@ -293,7 +293,7 @@ export async function handleSocialInteraction(interaction) {
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild) {
-      await interaction.reply({ content: field === "nick" ? "Necesitás Gestionar apodos o Gestionar servidor." : "Necesitás Gestionar servidor para cambiar el avatar o banner.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: field === "nick" ? "Necesitas Gestionar apodos o Gestionar servidor." : "Necesitas Gestionar servidor para cambiar el avatar o banner.", ephemeral: interaction.context !== 1 });
       return true;
     }
     await interaction.showModal(guildEditModal(field));
@@ -327,7 +327,7 @@ export async function handleSocialInteraction(interaction) {
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (!interaction.guild || (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild)) {
-      await interaction.reply({ content: "No tenés permisos para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "No tienes permieres para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const value = interaction.fields.getTextInputValue("value").trim();
