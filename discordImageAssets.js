@@ -1,6 +1,14 @@
 export const BIXIE_IMAGE_CHANNEL_ID = "1578097808995782769";
 
 export const BIXIE_IMAGE_ASSETS = Object.freeze({
+  profileAvatar: Object.freeze({
+    attachmentId: "1586470260763005029",
+    fallbackUrl: "https://cdn.discordapp.com/attachments/1578097808995782769/1586470260763005029/Animacion_de_gatita_kawaii_en_movimiento.gif?ex=6b316b11&is=6b301991&hm=5349308cb0c993e5fb521d7eaec1e7e44dda9c649c39f4446491f147cb22fbb6&"
+  }),
+  profileBanner: Object.freeze({
+    attachmentId: "1586470292425806035",
+    fallbackUrl: "https://cdn.discordapp.com/attachments/1578097808995782769/1586470292425806035/Storyboard_de_pesca_submarina_animada.gif?ex=6b316b18&is=6b301998&hm=a77d4fc2a5c533c57dc8b5bffe4847319ec78511fe3b5428d2e8005eb997e3b0&"
+  }),
   bumpReminder: Object.freeze({
     attachmentId: "1585747731933307062",
     fallbackUrl: "https://cdn.discordapp.com/attachments/1578097808995782769/1585747731933307062/Gato_chibi_anuncia_un_Bixie_bump.png?ex=6b2eca29&is=6b2d78a9&hm=cce1d0e793eabbf0d5d5d140336e195affbedbfd70f35998b4f6367971c53ce1&"
