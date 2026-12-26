@@ -518,9 +518,12 @@ async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
 }
 
 async function cleanupDuplicateManagedRoles(guild, roles, botMember, results) {
-  await guild.members.fetch().catch(error => {
-    results.warnings.push("No se pudieron revisar los miembros para retirar roles duplicados: " + String(error.message || error).slice(0, 120));
-  });
+  try {
+    await guild.members.fetch();
+  } catch (error) {
+    results.warnings.push("No se pudieron revisar los miembros para retirar roles duplicados; se conservaron: " + String(error.message || error).slice(0, 120));
+    return;
+  }
   for (const definition of BIXIE_SERVER_SETUP_PLAN.roles) {
     const primary = roles[definition.key];
     if (!primary || primary.managed) continue;
