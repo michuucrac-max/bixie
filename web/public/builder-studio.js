@@ -28,6 +28,16 @@ function status(message,error=false) {
   $("editor-status").style.color=error?"#f0a1ae":"";
 }
 function setSaveState(message) { $("save-state").textContent=message; }
+function setPublishedUrl(value) {
+  const url=String(value||"");
+  const link=$("published-url");
+  link.textContent=url;
+  link.href=url;
+  link.dataset.url=url;
+  link.hidden=!url;
+  const copy=$("copy-published-url");
+  if(copy)copy.disabled=!url;
+}
 function showGate(which) {
   $("login-gate").hidden=which!=="login";
   $("server-gate").hidden=which!=="server";
@@ -319,7 +329,7 @@ function setProject(project) {
   loadEditor();state.dirty=false;setSaveState(project.published?"Publicado":"Guardado");
   $("project-publish").disabled=false;$("project-unpublish").disabled=!project.published;
   $("publish-status").textContent=project.published?"El sitio está publicado.":"Borrador privado.";
-  const publicUrl=project.published?(project.shortUrl||location.origin+"/s/"+encodeURIComponent(project.slug)):"";$("published-url").textContent=publicUrl;$("published-url").dataset.url=publicUrl;
+  const publicUrl=project.published?(project.shortUrl||location.origin+"/s/"+encodeURIComponent(project.slug)):"";setPublishedUrl(publicUrl);
 }
 function refreshPages() {
   const select=$("page-list");select.replaceChildren();
@@ -485,7 +495,7 @@ async function publishProject() {
     const project=await saveProject();
     const result=await $api("/api/page-builder/projects/"+encodeURIComponent(project.id)+"/publish",{method:"POST",body:JSON.stringify({guildId:state.guildId})});
     await loadProjects(project.id);
-    $("publish-status").textContent="Sitio publicado."; $("published-url").textContent=result.url||"";
+    $("publish-status").textContent="Sitio publicado."; setPublishedUrl(result.url||"");
     $("project-unpublish").disabled=false;setSaveState("Publicado");status("Tu sitio ya está publicado.");
   } catch(error){status(error.message,true);}
 }
@@ -648,6 +658,19 @@ function bindEvents() {
   for(const id of ["theme-background-color","theme-accent-color","theme-text-color"])$(id).addEventListener("input",()=>{saveSettingsToState();markDirty();schedulePreview();});
   $("import-html").addEventListener("click",()=>$("html-file").click());$("html-file").addEventListener("change",event=>importHtml(event.target.files?.[0]));
   document.querySelectorAll("[data-device]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-device]").forEach(item=>item.classList.toggle("active",item===button));$("preview-frame-wrap").dataset.device=button.dataset.device;}));
+  $("copy-published-url").addEventListener("click",async()=>{
+    const url=$("published-url").dataset.url||"";
+    if(!url)return;
+    try{
+      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+      else{
+        const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";
+        document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();
+        if(!copied)throw new Error("El navegador no permitió copiar el enlace.");
+      }
+      status("Enlace copiado.");
+    }catch(error){status(error.message||"No se pudo copiar el enlace.",true);}
+  });
   $("project-title").addEventListener("change",()=>{if(!$("project-slug").dataset.edited)$("project-slug").value=cleanSlug($("project-title").value);markDirty();});
   $("project-slug").addEventListener("input",()=>{$("project-slug").dataset.edited="true";markDirty();});
   $("project-description").addEventListener("input",markDirty);
