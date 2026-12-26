@@ -616,3 +616,34 @@ test("page block inspector exposes appearance controls and the preview renderer 
   assert.match(css, /\.block-style-editor/);
   assert.match(css, /\.block-style-grid/);
 });
+
+
+test("published multi-page sites preserve a safe navigation logo", () => {
+  const project = sanitizePageBuilderProject({
+    title: "Comunidad", slug: "comunidad", mode: "blocks",
+    logoUrl: "https://cdn.example.com/logo.webp",
+    blocks: [{ type: "hero", title: "Bienvenida" }],
+    categories: [{ id: "general", name: "General" }],
+    pages: [{ id: "about", title: "Acerca de", slug: "acerca-de", categoryId: "general", mode: "blocks", blocks: [{ type: "text", text: "Historia" }] }]
+  });
+  assert.equal(project.logoUrl, "https://cdn.example.com/logo.webp");
+  const document = buildPageDocument({ ...project, guildId: "123456789012345678", ownerId: "123456789012345679" }, "home");
+  assert.match(document, /class="bixie-site-home"/);
+  assert.match(document, /https:\/\/cdn\.example\.com\/logo\.webp/);
+  const unsafe = sanitizePageBuilderProject({
+    title: "Sin logo", mode: "blocks", logoUrl: "javascript:alert(1)",
+    blocks: [{ type: "hero", title: "Hola" }]
+  });
+  assert.equal(unsafe.logoUrl, "");
+});
+
+test("Bixie Studio offers editable multi-page starter templates and independent page URL fields", () => {
+  const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  for (const template of ["community", "portfolio", "docs", "event", "catalog", "blank"]) assert.match(html, new RegExp('value="' + template + '"'));
+  for (const id of ["site-template", "template-apply", "page-title", "page-slug"]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(studio, /function createSiteTemplate/);
+  assert.match(studio, /function applySiteTemplate/);
+  assert.match(studio, /function updateActivePageSlug/);
+  assert.match(studio, /categories:template\.categories/);
+});
