@@ -41,3 +41,5 @@
 .invite-gate-card .primary-link,.invite-gate-card .secondary-link{width:max-content;max-width:100%;min-height:42px}
 .invite-gate-card .secondary-link{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
 @media(max-width:620px){.invite-gate-card{margin:20px auto;padding:21px}.invite-progress-label{font-size:.7rem}}
+
+.published-url{display:inline-flex;align-items:center;max-width:min(100%,420px);padding:6px 8px;border:1px solid #a895f544;border-radius:7px;background:#a895f510;color:#c7bbff;font-size:.68rem;text-decoration:none;overflow-wrap:anywhere}.published-url:hover{border-color:#a895f5;color:#fff;text-decoration:underline}.environment-actions #copy-published-url{font-size:.66rem;padding:7px 10px}
