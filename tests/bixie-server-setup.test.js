@@ -50,6 +50,15 @@ test("official counters are only members and bots and do not wipe custom counter
   assert.match(body, /config\.counters=previous\.filter/);
 });
 
+test("bot accounts can access verified community channels without receiving staff access", () => {
+  const source = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(source, /const bots = allowRole\(roles\.bots/);
+  assert.match(source, /mode === "verified-read-only"/);
+  assert.match(source, /mode === "verified-voice"/);
+  assert.match(source, /\? \[PermissionFlagsBits\.ViewChannel, PermissionFlagsBits\.SendMessages, PermissionFlagsBits\.ReadMessageHistory/);
+  assert.match(source, /mode === "private-staff" \|\| mode === "private-dev" \|\| mode === "private-mod"/);
+});
+
 test("new members and bots receive the automatic base role", () => {
   const source = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
   assert.match(source, /handleBixieServerMemberAdd/);
