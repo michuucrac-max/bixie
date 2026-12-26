@@ -24,6 +24,7 @@ import {
 import express from "express";
 import { normalizeSpanishCommandInteraction, normalizePrefixCommandName, normalizePrefixArguments } from "./spanishCommands.js";
 import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./web/portal.js";
+import { getPublishedPageByShortSlug } from "./pageBuilderFeatures.js";
 import { closeDatabase } from "./database.js";
 import { initializeCommandStats, recordCommandExecution, flushCommandStats } from "./commandStats.js";
 import { flushSocialStorage, refreshSocialStorage } from "./socialFeatures.js";
@@ -306,6 +307,26 @@ app.use((req, _res, next) => {
     const isPage = req.method === "GET" && acceptsHtml && !req.path.startsWith("/api/") && !/\\.[a-z0-9]{2,8}$/i.test(req.path);
     if (isPage) recordWebsiteVisit(req.path).catch(error => console.error("[BIXIE][WEB-METRICS]", error.message));
     next();
+});
+
+// Wildcard subdomains for published Bixie pages. DNS and TLS must point to this service.
+app.use(async (req, res, next) => {
+    if (req.method !== "GET" || req.path !== "/") return next();
+    const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\\.+|\\.+$/g, "");
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
+    const host = String(req.hostname || "").trim().toLowerCase();
+    if (!host.endsWith("." + domain)) return next();
+    const slug = host.slice(0, -(domain.length + 1));
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return next();
+    try {
+        const destination = await getPublishedPageByShortSlug(slug);
+        if (!destination) return res.status(404).send("Este subdominio no tiene una página publicada.");
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+        return res.redirect(302, destination.url);
+    } catch (error) {
+        console.error("[BIXIE][PAGE-BUILDER][SUBDOMAIN]", error.message);
+        return res.status(503).send("No se pudo resolver esta página.");
+    }
 });
 
 // Public website assets. Express serves public/index.html at /.
