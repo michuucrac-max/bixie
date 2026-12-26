@@ -94,6 +94,16 @@
       <div class="panel-label"><span>02</span> PÁGINAS</div>
       <label class="mini-field">Página activa<select id="page-list"><option value="home">Inicio</option></select></label>
       <button id="page-add" class="wide-button" type="button">＋ Nueva página</button>
+      <div class="page-tools">
+        <button id="page-duplicate" class="wide-button" type="button">Duplicar página</button>
+        <button id="page-delete" class="wide-button danger" type="button">Eliminar página</button>
+      </div>
+      <label class="mini-field">Grupo de navegación<select id="page-category"><option value="general">General</option></select></label>
+      <div class="page-category-tools">
+        <button id="category-add" class="text-button" type="button">＋ Crear grupo</button>
+        <button id="category-rename" class="text-button" type="button">Renombrar</button>
+        <button id="category-delete" class="text-button danger-text" type="button">Eliminar grupo</button>
+      </div>
       <button id="import-html" class="wide-button" type="button">Importar HTML o XHTML</button>
       <input id="html-file" type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" hidden>
       <div id="object-list" class="object-list"></div>
@@ -120,6 +130,7 @@
         <label class="mini-field">Nombre del sitio<input id="project-title" maxlength="70" value="Mi primer sitio"></label>
         <label class="mini-field">Dirección<input id="project-slug" maxlength="48" value="mi-primer-sitio"></label>
         <label class="mini-field">Descripción<input id="project-description" maxlength="180" placeholder="Describe tu web"></label>
+        <label class="mini-field">Icono del sitio · HTTPS<input id="project-favicon" type="url" maxlength="700" placeholder="https://ejemplo.com/icono.png"></label>
         <label class="mini-field">URL base del HTML (opcional)<input id="html-base-url" type="url" placeholder="https://ejemplo.com/"></label>
       </details>
     </aside>
@@ -132,10 +143,29 @@
         </div>
       </div>
       <section id="code-editor" class="code-editor" hidden aria-label="Editor de código">
-        <div class="code-editor-heading"><div><strong>Editor de código</strong><p>HTML, CSS y JavaScript de esta página. Los tres se guardan con el proyecto.</p></div><span class="code-safety-note">Vista previa aislada</span></div>
-        <label class="code-field">HTML<textarea id="code-html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" placeholder="&lt;!doctype html&gt;\n&lt;html lang=&quot;es&quot;&gt;\n  &lt;body&gt;\n    &lt;main&gt;&lt;h1&gt;Mi sitio&lt;/h1&gt;&lt;/main&gt;\n  &lt;/body&gt;\n&lt;/html&gt;"></textarea></label>
-        <label class="code-field">CSS<textarea id="code-css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="12" placeholder="body { font-family: system-ui, sans-serif; }"></textarea></label>
-        <label class="code-field">JavaScript<textarea id="code-js" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="12" placeholder="document.querySelector('main')?.classList.add('ready');"></textarea></label>
+        <div class="code-editor-heading">
+          <div><strong>Editor de código</strong><p>Edita HTML, CSS y JavaScript. La vista previa se ejecuta aislada y se actualiza sin publicar el sitio.</p></div>
+          <span class="code-safety-note">Entorno aislado</span>
+        </div>
+        <div class="code-tabs" role="tablist" aria-label="Archivos de la página">
+          <button type="button" class="active" data-code-tab="html" aria-pressed="true">HTML</button>
+          <button type="button" data-code-tab="css" aria-pressed="false">CSS</button>
+          <button type="button" data-code-tab="js" aria-pressed="false">JavaScript</button>
+          <button id="code-preview-update" type="button" class="code-preview-button">Actualizar vista previa</button>
+        </div>
+        <label class="code-field" data-code-pane="html">
+          <span>HTML · estructura de esta página</span>
+          <div class="code-input-wrap"><pre class="code-line-numbers" data-code-gutter="code-html" aria-hidden="true">1</pre><textarea id="code-html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" aria-label="Código HTML" placeholder="&lt;!doctype html&gt;\n&lt;html lang=&quot;es&quot;&gt;\n  &lt;body&gt;\n    &lt;main&gt;&lt;h1&gt;Mi sitio&lt;/h1&gt;&lt;/main&gt;\n  &lt;/body&gt;\n&lt;/html&gt;"></textarea></div>
+        </label>
+        <label class="code-field" data-code-pane="css" hidden>
+          <span>CSS · estilos de esta página</span>
+          <div class="code-input-wrap"><pre class="code-line-numbers" data-code-gutter="code-css" aria-hidden="true">1</pre><textarea id="code-css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" aria-label="Código CSS" placeholder="body { font-family: system-ui, sans-serif; }"></textarea></div>
+        </label>
+        <label class="code-field" data-code-pane="js" hidden>
+          <span>JavaScript · interacciones de esta página</span>
+          <div class="code-input-wrap"><pre class="code-line-numbers" data-code-gutter="code-js" aria-hidden="true">1</pre><textarea id="code-js" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" aria-label="Código JavaScript" placeholder="document.querySelector('main')?.classList.add('ready');"></textarea></div>
+        </label>
+        <div class="code-editor-status"><span id="code-caret-status">HTML · Línea 1, columna 1</span><span id="code-preview-status">Vista previa aislada</span></div>
       </section>
       <div id="preview-frame-wrap" data-device="desktop">
         <iframe id="page-preview" title="Vista previa y lienzo de Bixie Studio" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
@@ -161,7 +191,7 @@
       </div>
 
       <div class="assistant" aria-label="Chat de Bixie">
-        <div class="assistant-head"><div class="assistant-avatar"><img src="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png" alt="Bixie"></div><div><strong>Bixie</strong><small><span class="online-dot"></span> Asistente del Studio</small></div><span class="assistant-spark">✦</span></div>
+        <div class="assistant-head"><div class="assistant-avatar"><span class="assistant-avatar-fallback" aria-hidden="true">b.</span><img data-bixie-avatar src="/api/public-assets/bixie-avatar" alt="Bixie" referrerpolicy="no-referrer" decoding="async"></div><div><strong>Bixie</strong><small><span class="online-dot"></span> Asistente del Studio</small></div><span class="assistant-spark">✦</span></div>
         <div id="assistant-messages" class="assistant-messages" aria-live="polite">
           <div class="chat-message bix"><p>¡Hellows! Soy Bixie. Te acompaño mientras construyes tu sitio, paso a paso. ✨</p></div>
         </div>
@@ -192,10 +222,19 @@
           </div>
           <div class="environment-column theme-column">
             <h3>Apariencia global</h3>
-            <div class="theme-controls">
-              <label class="mini-field">Fondo<input id="theme-background-color" type="color" value="#11132e"></label>
+            <div class="theme-grid">
+              <label class="mini-field">Tipo de fondo<select id="theme-background-type"><option value="gradient">Degradado</option><option value="solid">Sólido</option><option value="image">Imagen</option></select></label>
+              <label class="mini-field">Ancho del contenido<select id="theme-content-width"><option value="narrow">Estrecho</option><option value="standard">Estándar</option><option value="wide">Amplio</option></select></label>
+              <label class="mini-field">Color principal<input id="theme-background-color" type="color" value="#11132e"></label>
+              <label class="mini-field">Segundo color<input id="theme-background-secondary" type="color" value="#2b1947"></label>
               <label class="mini-field">Acento<input id="theme-accent-color" type="color" value="#a99af3"></label>
               <label class="mini-field">Texto<input id="theme-text-color" type="color" value="#f5f4ff"></label>
+              <label class="mini-field">Texto secundario<input id="theme-muted-color" type="color" value="#c0c3e4"></label>
+              <label class="mini-field">Superficies<input id="theme-surface-color" type="color" value="#20264b"></label>
+              <label class="mini-field">Imagen de fondo · HTTPS<input id="theme-background-image" type="url" placeholder="https://ejemplo.com/fondo.webp"></label>
+              <label class="mini-field">Fuente<select id="theme-font-family"><option value="Inter, ui-sans-serif, system-ui, sans-serif">Inter / Sistema</option><option value="system-ui, sans-serif">Sistema</option><option value="Georgia, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="ui-monospace, SFMono-Regular, Consolas, monospace">Monoespaciada</option></select></label>
+              <label class="mini-field">Opacidad de superposición<input id="theme-overlay-opacity" type="range" min="0" max="90" step="5" value="25"></label>
+              <label class="mini-field">Redondeo<input id="theme-radius" type="range" min="0" max="32" step="1" value="12"></label>
             </div>
           </div>
           <div class="environment-actions"><button id="project-settings-save" class="top-button" type="button">Guardar configuración</button><button id="project-unpublish" class="quiet-button" type="button" disabled>Retirar publicación</button><span id="publish-status"></span><a id="published-url" class="published-url" target="_blank" rel="noopener noreferrer" hidden></a><button id="copy-published-url" class="quiet-button" type="button" disabled>Copiar enlace</button></div>
