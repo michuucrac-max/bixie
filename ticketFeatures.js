@@ -22,6 +22,9 @@ const DEFAULT_TYPES = {
   pedir_rol: { label: "Pedir rol", description: "Solicitar un rol del servidor", emoji: "🏷️" },
   reclamar_recompensa: { label: "Reclamar recompensa", description: "Reclamar una recompensa pendiente", emoji: "🎁" }
 };
+const quickReportCooldowns = new Map();
+const quickReportPending = new Set();
+const QUICK_REPORT_COOLDOWN_MS = 2 * 60 * 1000;
 const NAME_FORMATS = [
   { name: "ticket 001", value: "number" },
   { name: "(username)", value: "username" },
@@ -279,6 +282,17 @@ async function submitQuickReport(interaction) {
     await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", ephemeral: true });
     return true;
   }
+  const reportKey = interaction.guild.id + ":" + interaction.user.id;
+  const cooldownUntil = Number(quickReportCooldowns.get(reportKey)) || 0;
+  const remaining = cooldownUntil - Date.now();
+  if (remaining > 0 || quickReportPending.has(reportKey)) {
+    await interaction.reply({
+      content: remaining > 0 ? "Ya has enviado un reporte hace poco. Prueba de nuevo en " + Math.ceil(remaining / 1000) + " segundos." : "Ya se está procesando un reporte tuyo.",
+      ephemeral: true
+    });
+    return true;
+  }
+  quickReportPending.add(reportKey);
   await interaction.deferReply({ ephemeral: true });
   const report = new EmbedBuilder()
     .setColor(BIXIE_COLORS.warning)
@@ -296,10 +310,17 @@ async function submitQuickReport(interaction) {
       ...(accepted.length ? { files: accepted } : {}),
       allowedMentions: { parse: [] }
     });
+    quickReportCooldowns.set(reportKey, Date.now() + QUICK_REPORT_COOLDOWN_MS);
+    if (quickReportCooldowns.size > 5000) {
+      const now = Date.now();
+      for (const [key, expiry] of quickReportCooldowns) if (Number(expiry) <= now) quickReportCooldowns.delete(key);
+    }
     await interaction.editReply("Tu reporte se ha enviado al equipo de moderación. No se ha creado ningún ticket.");
   } catch (error) {
     console.error("[BIXIE][QUICK-REPORT] No se pudo publicar el reporte:", error.message);
     await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
+  } finally {
+    quickReportPending.delete(reportKey);
   }
   return true;
 }
