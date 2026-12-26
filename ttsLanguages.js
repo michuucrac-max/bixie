@@ -48,6 +48,8 @@ const other = [
   ["tr-TR", "Türkçe (Türkiye)", "tr-TR-EmelNeural", "tr-TR-AhmetNeural"]
 ];
 
+export const DEFAULT_TTS_LANGUAGE = "es-ES";
+
 export const TTS_LANGUAGES = Object.freeze([...spanish, ...other].map(
   ([value, name]) => Object.freeze({ value, name })
 ));
@@ -77,6 +79,6 @@ export function searchTtsLanguages(query = "", limit = 25) {
 }
 
 export function getTtsVoice(language, type = "female") {
-  const voices = TTS_VOICES[String(language)] || TTS_VOICES["es-CO"];
+  const voices = TTS_VOICES[String(language)] || TTS_VOICES[DEFAULT_TTS_LANGUAGE];
   return voices[type] || voices.female;
 }
