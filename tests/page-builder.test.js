@@ -77,6 +77,25 @@ test("HTML and block projects normalize content, SEO metadata and size", () => {
   assert.throws(() => sanitizePageBuilderProject({ title: "Vacía", mode: "blocks", blocks: [] }), /bloque/);
 });
 
+test("sanitized card blocks retain safe HTTPS images and destination links", () => {
+  const project = sanitizePageBuilderProject({
+    title: "Tarjetas",
+    mode: "blocks",
+    blocks: [{
+      type: "cards",
+      title: "Guía",
+      items: [
+        { title: "Canal", text: "Descripción", src: "https://example.com/card.png", url: "https://example.com/guide", alt: "Tarjeta" },
+        { title: "Bloque inseguro", src: "javascript:alert(1)", url: "javascript:alert(1)" }
+      ]
+    }]
+  });
+  assert.equal(project.blocks[0].items[0].src, "https://example.com/card.png");
+  assert.equal(project.blocks[0].items[0].url, "https://example.com/guide");
+  assert.equal(project.blocks[0].items[1].src, "");
+  assert.equal(project.blocks[0].items[1].url, "");
+});
+
 test("visual blocks escape text and render the expanded site components safely", () => {
   const result = buildBlockPage([
     { type: "hero", title: "<script>alert(1)</script>", text: "Hola", buttonText: "Abrir", buttonUrl: "javascript:alert(1)" },
