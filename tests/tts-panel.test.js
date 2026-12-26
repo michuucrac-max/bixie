@@ -43,6 +43,7 @@ test("/tts is a single command that opens a private five-row panel", async () =>
   assert.equal(rows[1].components.length, 1);
   assert.equal(rows[2].components[0].options.length, 22);
   assert.ok(rows[2].components[0].options.some(option => option.value === "es-CO"));
+  assert.ok(rows[2].components[0].options.some(option => option.value === "es-ES" && option.default === true));
   assert.ok(rows[2].components[0].options.some(option => option.value === "es-MX"));
   assert.equal(rows[3].components[0].options.length, 5);
   assert.ok(rows.every(row => row.components.every(component =>
