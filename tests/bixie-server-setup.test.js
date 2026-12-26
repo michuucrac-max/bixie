@@ -1,4 +1,5 @@
 import test from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 import { getBixieDeveloperIds } from "../bixieDevelopers.js";
@@ -35,6 +36,24 @@ test("official server structure includes public help, security, support, communi
   }
   assert.equal(channels.find(channel => channel.key === "general")?.access, "public");
   assert.equal(channels.find(channel => channel.key === "voice-general")?.access, "voice");
+});
+
+test("official counters are only members and bots and do not wipe custom counters", () => {
+  const source = fs.readFileSync(new URL("../serverToolsFeatures.js", import.meta.url), "utf8");
+  const start = source.indexOf("export async function configureOfficialBixieCounters");
+  const end = source.indexOf("\nexport async function handleServerToolsMemberAdd", start);
+  assert.ok(start >= 0 && end > start);
+  const body = source.slice(start, end);
+  assert.match(body, /official-members/);
+  assert.match(body, /official-bots/);
+  assert.doesNotMatch(body, /official-(?:humans|boosts|boosters|bans|channels|roles)/);
+  assert.match(body, /config\.counters=previous\.filter/);
+});
+
+test("new members and bots receive the automatic base role", () => {
+  const source = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  assert.match(source, /handleBixieServerMemberAdd/);
+  assert.match(source, /roles automáticos del servidor/);
 });
 
 test("administrator role exists but setup does not grant it automatically", () => {
