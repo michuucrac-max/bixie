@@ -1,6 +1,6 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, StringSelectMenuBuilder,
-  PermissionFlagsBits, SlashCommandBuilder
+  PermissionFlagsBits, MessageFlags, SlashCommandBuilder
 } from "discord.js";
 import { BIXIE_COLORS } from "./bixiePresentation.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "./bixieDevelopers.js";
@@ -1000,13 +1000,13 @@ export async function handleBixieSelfRoleInteraction(interaction) {
   const customId = String(interaction?.customId || "");
   if (!["bixie_self_roles_open", "bixie_self_roles_select"].includes(customId)) return false;
   if (!interaction.guild || String(interaction.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) {
-    await interaction.reply({ content: "Este selector solo está disponible en la comunidad oficial de Bixie.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "Este selector solo está disponible en la comunidad oficial de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!member || !bot || !bot.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    await interaction.reply({ content: "Bixie no puede administrar roles ahora mismo. Comprueba su permiso Gestionar roles.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "Bixie no puede administrar roles ahora mismo. Comprueba su permiso Gestionar roles.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
   const definitions = BIXIE_SERVER_SETUP_PLAN.roles.filter(role => BIXIE_SELF_ROLE_KEYS.includes(role.key));
@@ -1016,7 +1016,7 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     return { definition, role };
   });
   if (available.some(item => !item)) {
-    await interaction.reply({ content: "No se pudo cargar uno de los roles opcionales. El equipo debe revisar que existan y estén por debajo del rol de Bixie.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "No se pudo cargar uno de los roles opcionales. El equipo debe revisar que existan y estén por debajo del rol de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
   if (customId === "bixie_self_roles_open") {
@@ -1034,14 +1034,14 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     await interaction.reply({
       content: "Elige tus intereses. Puedes seleccionar varios, cambiar tu elección o dejar el menú vacío para retirar estos roles opcionales. Estos roles no conceden permisos de administración ni moderación.",
       components: [new ActionRowBuilder().addComponents(menu)],
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
       allowedMentions: { parse: [] }
     }).catch(() => {});
     return true;
   }
   const chosen = new Set(Array.isArray(interaction.values) ? interaction.values : []);
   if ([...chosen].some(key => !BIXIE_SELF_ROLE_KEYS.includes(key))) {
-    await interaction.reply({ content: "Una de las opciones ya no es válida. Abre de nuevo el selector de roles.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "Una de las opciones ya no es válida. Abre de nuevo el selector de roles.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
   const added = [], removed = [];
@@ -1057,7 +1057,7 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     }).catch(() => {});
   } catch (error) {
     console.error("[BIXIE][SELF-ROLES] No se pudo aplicar la selección:", error.message);
-    await interaction.reply({ content: "No se pudo completar toda la selección. Comprueba la jerarquía de roles y vuelve a intentarlo.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "No se pudo completar toda la selección. Comprueba la jerarquía de roles y vuelve a intentarlo.", flags: MessageFlags.Ephemeral }).catch(() => {});
   }
   return true;
 }
@@ -1065,19 +1065,19 @@ export async function handleBixieSelfRoleInteraction(interaction) {
 export async function handleBixieServerSetupSlash(interaction) {
   if (!interaction?.isChatInputCommand?.() || interaction.commandName !== "bixie-setup") return false;
   if (!interaction.guild) {
-    await interaction.reply({ content: "Usa este comando dentro del servidor oficial de Bixie.", ephemeral: true });
+    await interaction.reply({ content: "Usa este comando dentro del servidor oficial de Bixie.", flags: MessageFlags.Ephemeral });
     return true;
   }
   if (!isBixieDeveloper(interaction.user?.id)) {
-    await interaction.reply({ content: "Este comando está reservado a los desarrolladores verificados de Bixie.", ephemeral: true });
+    await interaction.reply({ content: "Este comando está reservado a los desarrolladores verificados de Bixie.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
   if (String(interaction.guild.id) !== homeGuildId) {
-    await interaction.reply({ content: "La configuración automática solo está habilitada en el servidor oficial de Bixie.", ephemeral: true });
+    await interaction.reply({ content: "La configuración automática solo está habilitada en el servidor oficial de Bixie.", flags: MessageFlags.Ephemeral });
     return true;
   }
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const output = await setupOfficialBixieServer(interaction.guild);
     const item = output.results;
