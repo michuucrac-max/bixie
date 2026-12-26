@@ -4,7 +4,8 @@ import {
   getBixieBrandingSource,
   readGifDimensions,
   validateBixieGif,
-  BIXIE_BRANDING_LIMITS
+  BIXIE_BRANDING_LIMITS,
+  getBixieBrandingDownloadCandidates
 } from "../bixieBranding.js";
 
 function fakeGif(width, height) {
@@ -35,4 +36,14 @@ test("Bixie global banner supports Discord's minimum profile dimensions", () => 
   const banner = validateBixieGif(fakeGif(1024, 512), "banner");
   assert.equal(banner.dimensions.width, 1024);
   assert.equal(banner.dimensions.height, 512);
+});
+
+
+test("Bixie branding retries an expired signed attachment URL through its canonical CDN path", () => {
+  const signed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
+  assert.deepEqual(getBixieBrandingDownloadCandidates(signed), [
+    signed,
+    "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif"
+  ]);
+  assert.throws(() => getBixieBrandingDownloadCandidates("https://example.com/banner.gif"), /cdn.discordapp.com/);
 });
