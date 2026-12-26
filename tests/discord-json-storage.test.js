@@ -17,6 +17,7 @@ test("Discord JSON runtime mirror encrypts, writes, reads and verifies a documen
   let sequence = 0;
   let deletedMessages = 0;
   let historyFetches = 0;
+  let messageEdits = 0;
 
   const channel = {
     id: "777777777777777777",
@@ -45,6 +46,7 @@ test("Discord JSON runtime mirror encrypts, writes, reads and verifies a documen
         createdTimestamp: sequence,
         attachments: { first: () => ({ url, size: bytes.length, name: payload.files[0].name }) },
         edit: async payload => {
+          messageEdits++;
           message.content = payload.content;
           const editedBytes = Buffer.from(payload.files[0].attachment);
           const editedUrl = "https://discord.test/" + id + "-edit-" + sequence;
@@ -91,6 +93,10 @@ test("Discord JSON runtime mirror encrypts, writes, reads and verifies a documen
     assert.equal(restored.found, true);
     assert.deepEqual(restored.value, expected);
     assert.match([...storedMessages.values()][0].content, /^BIXIE_RUNTIME_JSON_V1\|/);
+    const unchanged = mirrorDiscordStoredJson("test-document.json", expected);
+    await flushDiscordJsonStorage();
+    await unchanged;
+    assert.equal(messageEdits, 0, "an unchanged JSON snapshot must not PATCH its Discord message");
     const updated = { guilds: { "123456789012345678": { enabled: false } }, count: 8 };
     const updateOne = mirrorDiscordStoredJson("test-document.json", { count: 7.5 });
     const secondary = mirrorDiscordStoredJson("second-document.json", { grouped: true });
