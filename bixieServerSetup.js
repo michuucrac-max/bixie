@@ -231,7 +231,7 @@ function makePanel(guild, key, title, description, fields = []) {
     .setColor(BIXIE_COLORS.brand)
     .setTitle(title)
     .setDescription(description)
-    .addFields(fields)
+    .addFields(...fields)
     .setFooter({ text: "Bixie · Comunidad oficial · [BIXIE-SETUP:" + key + "]" })
     .setTimestamp();
   const avatar = guild.client.user?.displayAvatarURL?.({ extension: guild.client.user.avatar?.startsWith("a_") ? "gif" : "png", size: 128 });
