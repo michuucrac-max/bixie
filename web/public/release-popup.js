@@ -2,7 +2,7 @@
 "use strict";
 const VERSION="0.44.92";
 function releaseKey(data){return "bixie_release_seen_"+String(data?.version||VERSION);}
-let latestData={"version":"0.44.92","title":"Catálogo Babyfur completado con recursos curados","description":"La categoría Babyfur incorpora fuentes curadas de animales caricaturizados, en formato normal y animado. Bixie comprueba ambos tipos antes de permitir la limpieza de Core."};
+let latestData={"version":"0.44.92","title":"Catálogo Babyfur completado con recureres curados","description":"La categoría Babyfur incorpora fuentes curadas de animales caricaturizados, en formato normal y animado. Bixie comprueba ambos tipos antes de permitir la limpieza de Core."};
 function show(data,force=false){
  if(document.getElementById("molly-release-backdrop"))return;
  const key=releaseKey(data);let seen=false;try{seen=localStorage.getItem(key)==="1";}catch{}
