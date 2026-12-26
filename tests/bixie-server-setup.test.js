@@ -6,7 +6,8 @@ import { getBixieDeveloperIds } from "../bixieDevelopers.js";
 import { handleBixieServerSetupSlash } from "../bixieServerSetup.js";
 import {
   BIXIE_SERVER_SETUP_PLAN,
-  bixieServerSetupSlashCommand
+  bixieServerSetupSlashCommand,
+  isDiscordChannelCreatedToday
 } from "../bixieServerSetup.js";
 
 test("official Bixie server setup is exposed as a dedicated Slash command", () => {
@@ -121,4 +122,31 @@ test("optional interest roles have no administrative permissions and invite stat
   const inviteChannel = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels).find(channel => channel.key === "invites");
   assert.equal(inviteChannel?.access, "read-only");
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
+});
+
+
+test("old and new official-server channels are compared by the Bogota calendar date", () => {
+  const now = Date.parse("2026-12-26T12:00:00-05:00");
+  assert.equal(isDiscordChannelCreatedToday({ createdTimestamp: Date.parse("2026-12-26T00:01:00-05:00") }, now), true);
+  assert.equal(isDiscordChannelCreatedToday({ createdTimestamp: Date.parse("2026-12-25T23:59:00-05:00") }, now), false);
+  assert.equal(isDiscordChannelCreatedToday({ createdTimestamp: 0 }, now), false);
+});
+
+test("server panels are simplified, corrected in place and duplicate Bixie panels are removed", () => {
+  const source = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(source, /slice\(0, 2\)/);
+  assert.match(source, /deletedDuplicatePanels/);
+  assert.match(source, /duplicate\.delete\("Bixie · eliminar panel duplicado/);
+  assert.match(source, /name: "🎫│SOPORTE"/);
+  assert.match(source, /colors: \{ primaryColor: definition\.color \}/);
+});
+
+test("old empty channels and categories are cleaned by Bogota date without deleting member content or tickets", () => {
+  const source = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(source, /cleanupOldEmptyChannelsAndCategories/);
+  assert.match(source, /isDiscordChannelCreatedToday\(channel\)/);
+  assert.match(source, /String\(channel\.topic \|\| ""\)\.startsWith\("Ticket #"/);
+  assert.match(source, /canSafelyRemoveManagedTextChannel\(channel, guild, results/);
+  assert.match(source, /canonicalChannelIds\.has/);
+  assert.match(source, /canonicalCategoryIds\.has/);
 });
