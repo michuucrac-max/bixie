@@ -109,7 +109,7 @@ function newProject() {
   state.theme={...state.theme};
   $("project-title").value="Mi primer sitio";
   $("project-slug").value="mi-primer-sitio";
-  $("project-description").value="";$("project-favicon").value="";
+  $("project-description").value="";$("project-favicon").value="";$("project-logo").value="";
   state.selectedBlock=-1;state.canvasTarget=null;state.dirty=true;
   refreshPages();loadEditor();setSaveState("Sitio nuevo");status("Añade objetos desde la izquierda y colócalos en el lienzo.");
 }
@@ -130,7 +130,7 @@ function projectPayload() {
   const pagePayload=page=>({...page,mode:page.mode==="html"?"html":"blocks",html:String(page.html||""),htmlOrigin:page.htmlOrigin==="generated"?"generated":"imported",css:String(page.css||""),js:String(page.js||""),blocks:Array.isArray(page.blocks)?page.blocks:[],extensions:Array.isArray(page.extensions)?page.extensions:[]});
   const home=pagePayload(state.home);
   return {
-    title:$("project-title").value.trim()||"Mi sitio",slug:cleanSlug($("project-slug").value)||"mi-sitio",description:$("project-description").value.trim(),faviconUrl:$("project-favicon").value.trim(),
+    title:$("project-title").value.trim()||"Mi sitio",slug:cleanSlug($("project-slug").value)||"mi-sitio",description:$("project-description").value.trim(),faviconUrl:$("project-favicon").value.trim(),logoUrl:$("project-logo").value.trim(),
     homePageTitle:state.home.title||"Inicio",mode:home.mode,html:home.html,htmlOrigin:home.htmlOrigin,css:home.css,js:home.js,blocks:home.blocks,extensions:home.extensions,
     pages:state.pages.map(pagePayload),categories:structuredClone(state.categories),theme:state.theme,environment:state.environment,database:state.database
   };
@@ -407,7 +407,7 @@ function setProject(project) {
   state.pages=Array.isArray(project.pages)?structuredClone(project.pages):[];
   state.categories=Array.isArray(project.categories)&&project.categories.length?structuredClone(project.categories):[{id:"general",name:"General",slug:"general"}];
   for(const page of state.pages){page.mode=page.mode==="html"?"html":"blocks";page.htmlOrigin=page.htmlOrigin||(page.html?"imported":"generated");if(!Array.isArray(page.blocks))page.blocks=[];if(!page.blocks.length&&page.mode==="html")page.blocks=htmlToBlocks(page.html);}
-  $("project-favicon").value=project.faviconUrl||"";
+  $("project-favicon").value=project.faviconUrl||"";$("project-logo").value=project.logoUrl||"";
   state.activePageId="home";state.selectedBlock=-1;state.canvasTarget=null;
   state.theme={...state.theme,...(project.theme||{})};
   state.environment=project.environment||{public:{},private:{}};
@@ -1173,6 +1173,7 @@ function bindEvents() {
   $("project-slug").addEventListener("input",()=>{$("project-slug").dataset.edited="true";markDirty();});
   $("project-description").addEventListener("input",markDirty);
   $("project-favicon").addEventListener("input",markDirty);
+  $("project-logo").addEventListener("input",()=>{markDirty();schedulePreview();});
   document.addEventListener("keydown",event=>{
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){
       event.preventDefault();saveProject().catch(error=>status(error.message,true));
