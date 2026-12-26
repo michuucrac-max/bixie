@@ -316,6 +316,6 @@ test("block-mode imported pages keep their imported CSS and JavaScript in the is
     css: ".pagina-importada{padding:12px}",
     js: "document.body.dataset.imported = 'yes';"
   });
-  assert.match(document, /\\.pagina-importada\\{padding:12px\\}/);
-  assert.match(document, /document\\.body\\.dataset\\.imported = 'yes'/);
+  assert.match(document, /\.pagina-importada\{padding:12px\}/);
+  assert.match(document, /document\.body\.dataset\.imported = 'yes'/);
 });
