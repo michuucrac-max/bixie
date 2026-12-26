@@ -98,6 +98,153 @@ function starterBlocks() {
     {id:uuid(),type:"button",label:"Conocer más",url:"https://example.com",layout:{x:8,y:330,width:28,height:72}}
   ];
 }
+function templateBlock(type, fields={}, layout={x:8,y:40,width:84,height:140}) {
+  return {id:uuid(),type,...fields,layout};
+}
+
+function createSiteTemplate(name) {
+  const general={id:"general",name:"General",slug:"general"};
+  const pagesGroup={id:"sections",name:"Secciones",slug:"secciones"};
+  const page=(title,slug,blocks,categoryId="sections")=>({
+    id:uuid(),title,slug,categoryId,mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",
+    blocks:blocks.map((block,index)=>templateBlock(block.type,block.fields,{x:8,y:40+index*150,width:84,height:block.height||140})),extensions:[]
+  });
+  const home=(title,subtitle,items=[],extra=[])=>[
+    templateBlock("hero",{eyebrow:"BIXIE STUDIO",title,text:subtitle,buttonText:"Explorar"},{x:8,y:42,width:84,height:250}),
+    ...(items.length?[templateBlock("cards",{title:"Explora el sitio",items},{x:8,y:320,width:84,height:270})]:[]),
+    ...extra
+  ];
+  if(name==="blank"){
+    return {siteName:"Mi sitio",slug:"mi-sitio",description:"",categories:[general],homeTitle:"Inicio",homeBlocks:starterBlocks(),pages:[]};
+  }
+  if(name==="portfolio"){
+    const workId=uuid(),contactId=uuid();
+    return {
+      siteName:"Mi portafolio",slug:"mi-portafolio",description:"Portafolio personal y proyectos.",
+      categories:[general,pagesGroup],homeTitle:"Inicio",
+      homeBlocks:home("Diseño, ideas y proyectos","Presenta quién eres, qué haces y los trabajos que quieres compartir.",[
+        {title:"Proyecto destacado",text:"Explica el objetivo y tu aportación."},
+        {title:"Experiencia",text:"Resume tu experiencia y tus habilidades."},
+        {title:"Contacto",text:"Invita a conocer tus vías de contacto."}
+      ],[templateBlock("pageLink",{label:"Ver proyectos",pageId:workId},{x:8,y:620,width:38,height:70}),
+         templateBlock("pageLink",{label:"Contacto",pageId:contactId},{x:50,y:620,width:38,height:70})]),
+      pages:[
+        {id:workId,title:"Proyectos",slug:"proyectos",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("heading",{title:"Proyectos seleccionados",level:"h1"},{x:8,y:40,width:84,height:110}),
+          templateBlock("gallery",{title:"Galería",items:[{title:"Proyecto uno",src:"",alt:""},{title:"Proyecto dos",src:"",alt:""},{title:"Proyecto tres",src:"",alt:""}]},{x:8,y:180,width:84,height:270}),
+          templateBlock("text",{title:"Mi proceso",text:"Cuenta cómo trabajas, qué herramientas utilizas y cómo desarrollas tus ideas."},{x:8,y:480,width:84,height:150})
+        ]},
+        {id:contactId,title:"Contacto",slug:"contacto",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("hero",{title:"Hablemos de tu proyecto",text:"Explica cómo pueden ponerse en contacto contigo."},{x:8,y:40,width:84,height:220}),
+          templateBlock("notice",{title:"Información de contacto",text:"Añade aquí tus enlaces públicos y horarios de respuesta."},{x:8,y:300,width:84,height:130})
+        ]}
+      ]
+    };
+  }
+  if(name==="docs"){
+    const manualId=uuid(),faqId=uuid();
+    return {
+      siteName:"Centro de ayuda",slug:"centro-ayuda",description:"Guías, documentación y preguntas frecuentes.",
+      categories:[general,pagesGroup],homeTitle:"Inicio",
+      homeBlocks:home("Centro de ayuda","Encuentra guías, pasos de configuración y respuestas organizadas para tu comunidad.",[
+        {title:"Primeros pasos",text:"Guía para empezar."},{title:"Manual",text:"Instrucciones y referencias."},{title:"Preguntas",text:"Respuestas a dudas comunes."}
+      ],[templateBlock("pageLink",{label:"Abrir manual",pageId:manualId},{x:8,y:620,width:38,height:70}),
+         templateBlock("pageLink",{label:"Preguntas frecuentes",pageId:faqId},{x:50,y:620,width:38,height:70})]),
+      pages:[
+        {id:manualId,title:"Manual",slug:"manual",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("heading",{title:"Manual de uso",level:"h1"},{x:8,y:40,width:84,height:100}),
+          templateBlock("list",{title:"Pasos para comenzar",items:[{text:"Revisa las reglas y requisitos."},{text:"Configura tu cuenta."},{text:"Sigue las instrucciones de cada sección."},{text:"Consulta soporte cuando necesites ayuda."}]},{x:8,y:170,width:84,height:220}),
+          templateBlock("notice",{title:"Consejo",text:"Mantén las instrucciones breves, actualizadas y fáciles de seguir."},{x:8,y:420,width:84,height:130})
+        ]},
+        {id:faqId,title:"Preguntas frecuentes",slug:"preguntas",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("heading",{title:"Preguntas frecuentes",level:"h1"},{x:8,y:40,width:84,height:100}),
+          templateBlock("faq",{title:"Respuestas",items:[{title:"¿Cómo empiezo?",text:"Describe aquí el primer paso."},{title:"¿Dónde puedo pedir ayuda?",text:"Añade el canal o enlace de soporte."},{title:"¿Cómo reporto un problema?",text:"Indica los datos que necesita el equipo."}]},{x:8,y:170,width:84,height:270})
+        ]}
+      ]
+    };
+  }
+  if(name==="event"){
+    const agendaId=uuid(),infoId=uuid();
+    return {
+      siteName:"Evento",slug:"mi-evento",description:"Información y agenda del evento.",
+      categories:[general,pagesGroup],homeTitle:"Inicio",
+      homeBlocks:home("Un evento para compartir","Presenta la fecha, el objetivo y la experiencia que quieres ofrecer.",[
+        {title:"Fecha y lugar",text:"Añade los datos principales."},{title:"Programa",text:"Consulta la agenda."},{title:"Participación",text:"Explica cómo participar."}
+      ],[templateBlock("pageLink",{label:"Ver agenda",pageId:agendaId},{x:8,y:620,width:38,height:70}),
+         templateBlock("pageLink",{label:"Información",pageId:infoId},{x:50,y:620,width:38,height:70})]),
+      pages:[
+        {id:agendaId,title:"Agenda",slug:"agenda",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("heading",{title:"Programa",level:"h1"},{x:8,y:40,width:84,height:100}),
+          templateBlock("timeline",{title:"Horarios y actividades",items:[{date:"09:00",title:"Apertura",text:"Bienvenida y presentación."},{date:"11:00",title:"Actividad principal",text:"Describe la actividad."},{date:"16:00",title:"Cierre",text:"Despedida y próximos pasos."}]},{x:8,y:170,width:84,height:300})
+        ]},
+        {id:infoId,title:"Información",slug:"informacion",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("notice",{title:"Antes de asistir",text:"Añade los requisitos, horarios de acceso y recomendaciones importantes."},{x:8,y:40,width:84,height:150}),
+          templateBlock("faq",{title:"Dudas frecuentes",items:[{title:"¿Cómo participo?",text:"Añade instrucciones."},{title:"¿Hay cambios de horario?",text:"Indica dónde se publicarán las actualizaciones."}]},{x:8,y:220,width:84,height:240})
+        ]}
+      ]
+    };
+  }
+  if(name==="catalog"){
+    const productsId=uuid(),faqId=uuid();
+    return {
+      siteName:"Catálogo",slug:"mi-catalogo",description:"Catálogo de artículos, recursos o servicios.",
+      categories:[general,pagesGroup],homeTitle:"Inicio",
+      homeBlocks:home("Catálogo de productos","Presenta tus artículos, colecciones o servicios con información clara.",[
+        {title:"Colección principal",text:"Describe esta colección."},{title:"Novedades",text:"Destaca lo más reciente."},{title:"Soporte",text:"Explica cómo resolver dudas."}
+      ],[templateBlock("pageLink",{label:"Ver catálogo",pageId:productsId},{x:8,y:620,width:38,height:70}),
+         templateBlock("pageLink",{label:"Preguntas",pageId:faqId},{x:50,y:620,width:38,height:70})]),
+      pages:[
+        {id:productsId,title:"Catálogo",slug:"catalogo",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("heading",{title:"Todos los artículos",level:"h1"},{x:8,y:40,width:84,height:100}),
+          templateBlock("cards",{title:"Colección",items:[{title:"Artículo uno",text:"Descripción, características y detalles."},{title:"Artículo dos",text:"Descripción, características y detalles."},{title:"Artículo tres",text:"Descripción, características y detalles."}]},{x:8,y:170,width:84,height:300})
+        ]},
+        {id:faqId,title:"Preguntas",slug:"preguntas",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+          templateBlock("faq",{title:"Preguntas sobre el catálogo",items:[{title:"¿Cómo solicito información?",text:"Explica cómo contactar."},{title:"¿Dónde se encuentran los detalles?",text:"Añade los enlaces o información relevante."}]},{x:8,y:40,width:84,height:240})
+        ]}
+      ]
+    };
+  }
+  const aboutId=uuid(),rulesId=uuid(),faqId=uuid();
+  return {
+    siteName:"Comunidad",slug:"mi-comunidad",description:"Portal de una comunidad.",
+    categories:[general,pagesGroup],homeTitle:"Inicio",
+    homeBlocks:home("Tu comunidad, a tu manera","Un espacio para presentar a tu comunidad, organizar recursos y mantener a todos informados.",[
+      {title:"Comunidad",text:"Conoce a las personas y los espacios."},{title:"Actividades",text:"Descubre eventos y novedades."},{title:"Recursos",text:"Encuentra guías y herramientas."}
+    ],[templateBlock("pageLink",{label:"Sobre nosotros",pageId:aboutId},{x:8,y:620,width:28,height:70}),
+       templateBlock("pageLink",{label:"Normas",pageId:rulesId},{x:38,y:620,width:24,height:70}),
+       templateBlock("pageLink",{label:"Preguntas",pageId:faqId},{x:64,y:620,width:28,height:70})]),
+    pages:[
+      {id:aboutId,title:"Sobre nosotros",slug:"sobre-nosotros",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+        templateBlock("heading",{title:"Quiénes somos",level:"h1"},{x:8,y:40,width:84,height:100}),
+        templateBlock("text",{title:"Nuestra historia",text:"Cuenta cómo nació la comunidad, qué valores la representan y qué pueden encontrar sus integrantes."},{x:8,y:170,width:84,height:150}),
+        templateBlock("cards",{title:"Nuestros espacios",items:[{title:"Conversación",text:"Un lugar para compartir."},{title:"Creaciones",text:"Un espacio para mostrar proyectos."}]},{x:8,y:350,width:84,height:230})
+      ]},
+      {id:rulesId,title:"Normas",slug:"normas",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+        templateBlock("heading",{title:"Normas de convivencia",level:"h1"},{x:8,y:40,width:84,height:100}),
+        templateBlock("list",{title:"Reglas principales",items:[{text:"Respeta a todas las personas."},{text:"Cuida la privacidad y los datos personales."},{text:"Evita spam y publicidad no autorizada."},{text:"Utiliza cada canal para su propósito."},{text:"Pide ayuda mediante los canales de soporte."}]},{x:8,y:170,width:84,height:270})
+      ]},
+      {id:faqId,title:"Preguntas",slug:"preguntas",categoryId:"sections",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",extensions:[],blocks:[
+        templateBlock("faq",{title:"Preguntas de la comunidad",items:[{title:"¿Cómo me presento?",text:"Indica el canal destinado a presentaciones."},{title:"¿Cómo recibo ayuda?",text:"Explica cómo abrir una solicitud."},{title:"¿Cómo propongo una idea?",text:"Indica dónde se reciben sugerencias."}]},{x:8,y:40,width:84,height:280})
+      ]}
+    ]
+  };
+}
+
+function applySiteTemplate() {
+  const name=$("site-template").value;
+  const template=createSiteTemplate(name);
+  if(state.dirty&&!window.confirm("Aplicar esta plantilla reemplazará las páginas actuales del proyecto. ¿Quieres continuar?"))return;
+  state.home={id:"home",title:template.homeTitle,slug:"",categoryId:"general",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",blocks:template.homeBlocks,extensions:[]};
+  state.pages=template.pages;
+  state.categories=template.categories;
+  state.activePageId="home";state.selectedBlock=-1;state.canvasTarget=null;
+  $("project-title").value=template.siteName;
+  $("project-slug").value=template.slug;$("project-slug").dataset.edited="true";
+  $("project-description").value=template.description;
+  refreshPages();loadEditor();markDirty();
+  status("Plantilla aplicada. Puedes editar, mover y personalizar todas sus páginas antes de publicar.");
+}
+
 function newProject() {
   state.projectId="";
   state.home={id:"home",title:"Inicio",slug:"",categoryId:"general",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",blocks:starterBlocks(),extensions:[]};
@@ -1137,6 +1284,7 @@ function bindEvents() {
   $("project-save").addEventListener("click",async()=>{try{await saveProject();}catch(error){status(error.message,true);}});
   $("project-settings-save").addEventListener("click",async()=>{saveSettingsToState();markDirty();try{await saveProject();}catch(error){status(error.message,true);}});
   $("project-publish").addEventListener("click",publishProject);$("project-unpublish").addEventListener("click",unpublishProject);
+  $("template-apply").addEventListener("click",applySiteTemplate);
   $("page-add").addEventListener("click",addPage);$("page-list").addEventListener("change",()=>changePage($("page-list").value));
   $("page-duplicate").addEventListener("click",duplicatePage);$("page-delete").addEventListener("click",deletePage);
   $("page-category").addEventListener("change",()=>{const page=activePage();if(page){page.categoryId=$("page-category").value;refreshPages();markDirty();schedulePreview();}});
