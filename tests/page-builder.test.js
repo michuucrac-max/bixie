@@ -163,6 +163,26 @@ test("published HTML includes SEO metadata, a restrictive policy and an isolated
   assert.ok(wrapper.includes("srcdoc="));
 });
 
+test("large imported HTML, CSS and JavaScript fit the advertised Studio project and account limits", () => {
+  const source = fs.readFileSync(new URL("../pageBuilderFeatures.js", import.meta.url), "utf8");
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  assert.match(source, /const MAX_PROJECT_BYTES_PER_USER = 10_000_000;/);
+  assert.match(source, /const MAX_PROJECT_BYTES = 2_000_000;/);
+  assert.match(source, /html: plainText\(input\?\.html, 1_200_000\)/);
+  assert.match(source, /css: plainText\(input\?\.css, 220_000\)/);
+  assert.match(source, /js: plainText\(input\?\.js, 220_000\)/);
+  assert.match(studio, /file\.size>1200000/);
+  const project = sanitizePageBuilderProject({
+    title: "Importación grande",
+    mode: "html",
+    html: "<main>" + "h".repeat(920_000) + "</main>",
+    css: "/*" + "c".repeat(180_000) + "*/",
+    js: "/*" + "j".repeat(180_000) + "*/"
+  });
+  assert.ok(Buffer.byteLength(JSON.stringify(project), "utf8") > 1_100_000);
+  assert.ok(Buffer.byteLength(JSON.stringify(project), "utf8") < 2_000_000);
+});
+
 test("HTML project and secondary page imports preserve enlarged HTML, CSS and JS fields", () => {
   const longHtml = "<main>" + "contenido ".repeat(18000) + "</main>";
   const project = sanitizePageBuilderProject({
