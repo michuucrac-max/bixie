@@ -163,6 +163,11 @@ function permissionOverwrites(guild, roles, mode) {
   if (["verified", "verified-read-only", "verified-voice"].includes(mode)) {
     everyone.deny = [PermissionFlagsBits.ViewChannel];
     const support = allowRole(roles.support, STAFF_TEXT_PERMS);
+    const bots = allowRole(roles.bots, mode === "verified-read-only"
+      ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]
+      : mode === "verified-voice"
+        ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak]
+        : [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AddReactions, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks]);
     const verified = roles.verified?.id ? {
       id: roles.verified.id,
       allow: mode === "verified-read-only"
@@ -174,7 +179,7 @@ function permissionOverwrites(guild, roles, mode) {
         ? [PermissionFlagsBits.SendMessages, PermissionFlagsBits.SendMessagesInThreads, PermissionFlagsBits.CreatePublicThreads]
         : []
     } : null;
-    return [everyone, ...staff, ...(support ? [support] : []), ...(verified ? [verified] : []), bot];
+    return [everyone, ...staff, ...(support ? [support] : []), ...(verified ? [verified] : []), ...(bots ? [bots] : []), bot];
   }
   if (mode === "voice") {
     everyone.allow = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
