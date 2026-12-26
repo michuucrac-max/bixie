@@ -20,6 +20,7 @@ const DEFAULT_CONFIG = Object.freeze({
   panelMessageId: "",
   categoryId: "",
   verifiedRoleId: "",
+  staffRoleIds: [],
   rooms: []
 });
 
@@ -110,6 +111,7 @@ function normalizeConfig(value = {}) {
     panelMessageId: normalizeSnowflake(value.panelMessageId),
     categoryId: normalizeSnowflake(value.categoryId),
     verifiedRoleId: normalizeSnowflake(value.verifiedRoleId),
+    staffRoleIds: Array.isArray(value.staffRoleIds) ? [...new Set(value.staffRoleIds.map(normalizeSnowflake).filter(Boolean))].slice(0, 5) : [],
     rooms: Array.isArray(value.rooms)
       ? value.rooms.map(normalizeRoomRecord).filter(Boolean).slice(-500)
       : []
@@ -390,16 +392,21 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
 export function temporaryRoomPermissions(guildId, botId, options = {}) {
   const permissions = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
   const verifiedRoleId = normalizeSnowflake(options.verifiedRoleId);
+  const staffRoleIds = [...new Set((Array.isArray(options.staffRoleIds) ? options.staffRoleIds : [])
+    .map(normalizeSnowflake)
+    .filter(id => id && id !== guildId && id !== botId && id !== verifiedRoleId))].slice(0, 5);
   if (options.visibility !== "private") {
     if (verifiedRoleId) {
       return [
         { id: guildId, deny: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] },
         { id: verifiedRoleId, allow: permissions },
+        ...staffRoleIds.map(id => ({ id, allow: permissions })),
         { id: botId, allow: permissions }
       ];
     }
     return [
       { id: guildId, allow: permissions },
+      ...staffRoleIds.map(id => ({ id, allow: permissions })),
       { id: botId, allow: permissions }
     ];
   }
@@ -407,7 +414,7 @@ export function temporaryRoomPermissions(guildId, botId, options = {}) {
   const ownerId = normalizeSnowflake(options.ownerId);
   const invitedIds = [...new Set((Array.isArray(options.allowedUserIds) ? options.allowedUserIds : [])
     .map(normalizeSnowflake)
-    .filter(id => id && id !== guildId && id !== botId && id !== ownerId))];
+    .filter(id => id && id !== guildId && id !== botId && id !== ownerId && !staffRoleIds.includes(id)))];
   const overwrites = [
     { id: guildId, deny: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] }
   ];
@@ -415,6 +422,7 @@ export function temporaryRoomPermissions(guildId, botId, options = {}) {
   for (const userId of invitedIds.slice(0, 25)) {
     overwrites.push({ id: userId, allow: permissions });
   }
+  for (const roleId of staffRoleIds) overwrites.push({ id: roleId, allow: permissions });
   overwrites.push({ id: botId, allow: permissions });
   return overwrites;
 }
@@ -521,7 +529,8 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
         visibility: roomOptions.visibility,
         ownerId: member.id,
         allowedUserIds: roomOptions.allowedUserIds,
-        verifiedRoleId: config.verifiedRoleId
+        verifiedRoleId: config.verifiedRoleId,
+        staffRoleIds: config.staffRoleIds
       }),
       reason: "Bixie: sala temporal solicitada por " + member.user.tag
     });
@@ -639,7 +648,7 @@ export async function initializeTemporaryVoiceStorage(client = null) {
   return true;
 }
 
-export async function configureOfficialTemporaryVoice(guild, panelChannel, category, verifiedRole) {
+export async function configureOfficialTemporaryVoice(guild, panelChannel, category, verifiedRole, staffRoles = []) {
   if (!guild?.id || !isTemporaryVoicePanelChannel(panelChannel)) {
     throw new Error("No se encontró el canal de voz para publicar el panel de salas temporales.");
   }
@@ -664,6 +673,7 @@ export async function configureOfficialTemporaryVoice(guild, panelChannel, categ
   const config = guildConfig(guild.id);
   config.categoryId = category.id;
   config.verifiedRoleId = verifiedRole.id;
+  config.staffRoleIds = [...new Set(staffRoles.map(role => normalizeSnowflake(role?.id)).filter(Boolean))].slice(0, 5);
   await retirePreviousPanel(guild, config);
   const message = await panelChannel.send({
     embeds: [publicPanelEmbed(guild, config)],
