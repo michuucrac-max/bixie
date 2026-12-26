@@ -34,13 +34,13 @@
     try{
       const me=await request("/api/auth/me");
       authenticated=Boolean(me.authenticated);csrf=me.csrfToken||"";
-      input.disabled=!authenticated;submit.disabled=!authenticated;
+      input.disabled=!authenticated;submit.disabled=!authenticated||!input.value.trim();
       login.hidden=authenticated;
       status.textContent=authenticated?"Puedes publicar un mensaje público de hasta 180 caracteres.":"Conecta Discord para publicar un mensaje.";
     }catch{input.disabled=true;submit.disabled=true;login.hidden=false;status.textContent="Inicia sesión con Discord para publicar.";}
     await refresh();
   }
-  input.addEventListener("input",()=>{count.textContent=input.value.length+" / 180";});
+  input.addEventListener("input",()=>{count.textContent=input.value.length+" / 180";submit.disabled=!authenticated||!input.value.trim();});
   form.addEventListener("submit",async event=>{
     event.preventDefault();const message=input.value.trim();if(!authenticated||!message)return;
     submit.disabled=true;status.textContent="Guardando tu mensaje…";

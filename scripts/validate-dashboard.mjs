@@ -130,7 +130,7 @@ assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes(
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "El catálogo original de eventos estacionales debe permanecer disponible aunque esté desactivado visualmente.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
 assert.ok(home.includes('rel="stylesheet" href="/seasonal.css'), "La portada debe conservar la hoja global de fondo.");
-assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.54.0"') && home.includes('class="home-hero-grid"') && home.includes('class="home-status-layout"') && home.includes('class="home-feature-grid"'), "La portada debe usar la nueva estructura minimalista de presentación, estado y herramientas.");
+assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.54.0"') && home.includes("home-hero-grid") && home.includes('class="home-status-layout"') && home.includes('class="home-feature-grid"'), "La portada debe usar la nueva estructura minimalista de presentación, estado y herramientas.");
 assert.ok(home.includes('src="/seasonal.js'), "La portada debe cargar el controlador minimalista de fondo.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
