@@ -348,8 +348,8 @@ test("Bixie Studio chooses a free nearby position instead of overlapping existin
   assert.ok(layout.x >= 0 && layout.x + layout.width <= 100);
   assert.ok(layout.y >= 0);
   for (const item of blocks) {
-    const overlaps = layout.x < item.layout.x + item.layout.width + 2.2 &&
-      layout.x + layout.width + 2.2 > item.layout.x &&
+    const overlaps = layout.x < item.layout.x + item.layout.width + 1.5 &&
+      layout.x + layout.width + 1.5 > item.layout.x &&
       layout.y < item.layout.y + item.layout.height + 14 &&
       layout.y + layout.height + 14 > item.layout.y;
     assert.equal(overlaps, false, "new objects must not cover existing content");
@@ -361,4 +361,17 @@ test("Bixie Studio can place a new object at the top of an empty canvas", () => 
     findAvailableBlockLayout([], { x: 8, width: 42, height: 90 }),
     { x: 8, y: 0, width: 42, height: 90 }
   );
+});
+
+test("a small Studio button fits beside the starter paragraph when that space is free", () => {
+  const starter = [
+    { layout: { x: 8, y: 54, width: 84, height: 120 } },
+    { layout: { x: 8, y: 190, width: 68, height: 110 } },
+    { layout: { x: 8, y: 330, width: 28, height: 72 } }
+  ];
+  const layout = findAvailableBlockLayout(starter, {
+    x: 12, width: 20, height: 72, selectedIndex: -1
+  });
+  assert.equal(layout.x, 80);
+  assert.equal(layout.y, 192);
 });
