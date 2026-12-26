@@ -948,7 +948,24 @@ function getGuildState(guildId) {
   guildState.verificationCompletions ||= {};
   guildState.verificationCooldowns ||= {};
   guildState.inviteTrackingInitialized = guildState.inviteTrackingInitialized === true;
+  guildState.inviteMembers ||= {};
   return guildState;
+}
+export function recordUniqueInvitee(guildId, inviterId, inviteeId) {
+  const guildState = getGuildState(String(guildId));
+  const inviter = String(inviterId || "");
+  const invitee = String(inviteeId || "");
+  if (!/^\d{17,20}$/.test(inviter) || !/^\d{17,20}$/.test(invitee) || inviter === invitee) return false;
+  const members = guildState.inviteMembers[inviter] ||= {};
+  if (members[invitee] || Object.keys(members).length >= 1000) return false;
+  members[invitee] = Date.now();
+  saveState();
+  return true;
+}
+export function getUniqueInviteCount(guildId, inviterId) {
+  const guildState = getGuildState(String(guildId));
+  const members = guildState.inviteMembers?.[String(inviterId || "")];
+  return members && typeof members === "object" ? Object.keys(members).length : 0;
 }
 export function getVerificationCooldownRemaining(guildId,userId,verifierId="default"){
   const guildState=getGuildState(String(guildId));
@@ -4877,6 +4894,9 @@ export async function handleGuildMemberAdd(member) {
   try {
     const inviteAttribution = await resolveMemberInvite(member);
     if (inviteAttribution) {
+      if (recordUniqueInvitee(member.guild.id, inviteAttribution.inviterId, member.id)) {
+        inviteAttribution.uniqueInviteCount = getUniqueInviteCount(member.guild.id, inviteAttribution.inviterId);
+      }
       await sendInviteJoinNotice(member, inviteAttribution);
     }
   } catch (error) {
