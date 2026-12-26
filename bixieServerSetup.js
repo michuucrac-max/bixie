@@ -280,13 +280,20 @@ async function ensureChannel(guild, category, definition, roles, results, catego
   return channel;
 }
 
+function setupPanelMarker(key) {
+  const binary = [...String(key || "")].map(char =>
+    char.charCodeAt(0).toString(2).padStart(8, "0")
+  ).join("");
+  return "\u2063" + binary.replace(/0/g, "\u200b").replace(/1/g, "\u200c") + "\u2063";
+}
+
 function makePanel(guild, key, title, description, fields = []) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle(String(title || "Bixie").slice(0, 256))
     .setDescription(String(description || "").slice(0, 4096))
     .addFields(...fields)
-    .setFooter({ text: "Bixie · Comunidad oficial · [BIXIE-SETUP:" + key + "]" })
+    .setFooter({ text: "Bixie · Comunidad oficial · " + setupPanelMarker(key) })
     .setTimestamp();
   const avatar = guild.client.user?.displayAvatarURL?.({ extension: guild.client.user.avatar?.startsWith("a_") ? "gif" : "png", size: 128 });
   const banner = guild.bannerURL?.({ size: 1024 }) ||
@@ -378,10 +385,10 @@ async function removeManagedPanel(channel, key, results) {
     results.warnings.push("No se pudo buscar el panel antiguo de Bixie (" + key + "); se conservó.");
     return;
   }
-  const marker = "[BIXIE-SETUP:" + key + "]";
+  const markers = [setupPanelMarker(key), "[BIXIE-SETUP:" + key + "]"];
   const owned = messages.filter(message =>
     message.author?.id === channel.client.user.id &&
-    message.embeds?.some(item => String(item.footer?.text || "").includes(marker))
+    message.embeds?.some(item => markers.some(marker => String(item.footer?.text || "").includes(marker)))
   );
   for (const message of owned.values()) {
     await message.delete("Bixie · sustituir panel informativo por la función interactiva");
@@ -391,10 +398,10 @@ async function removeManagedPanel(channel, key, results) {
 
 async function upsertPanel(channel, key, embed, results, components = []) {
   const messages = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-  const marker = "[BIXIE-SETUP:" + key + "]";
+  const markers = [setupPanelMarker(key), "[BIXIE-SETUP:" + key + "]";
   const existing = messages?.find(message =>
     message.author?.id === channel.client.user.id &&
-    message.embeds?.some(item => String(item.footer?.text || "").includes(marker))
+    message.embeds?.some(item => markers.some(marker => String(item.footer?.text || "").includes(marker)))
   );
   if (existing) {
     await existing.edit({ embeds: [embed], components, allowedMentions: { parse: [] } });
@@ -684,7 +691,7 @@ export async function setupOfficialBixieServer(guild) {
     await updateTicketDashboardSettings(guild.id, {
       panelChannelId: channels.tickets.id, categoryId: categories["ticket-rooms"].id,
       logsChannelId: channels["reports-log"].id, reportChannelId: channels["reports-log"].id,
-      supportRoleIds: [roles.support.id, roles.moderator.id]
+      supportRoleIds: [roles.support.id, roles.moderator.id, roles.administrator.id, roles.developer.id]
     });
     const movedTickets = await moveOpenTicketsToConfiguredCategory(guild);
     if (movedTickets.skipped) results.warnings.push(movedTickets.skipped + " tickets abiertos no se pudieron mover a la categoría Tickets.");
