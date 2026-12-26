@@ -115,7 +115,8 @@ function createSiteTemplate(name) {
     ...extra
   ];
   if(name==="blank"){
-    return {siteName:"Mi sitio",slug:"mi-sitio",description:"",categories:[general],homeTitle:"Inicio",homeBlocks:starterBlocks(),pages:[]};
+    return {siteName:"Mi sitio",slug:"mi-sitio",description:"",categories:[general],homeTitle:"Inicio",
+      homeBlocks:[templateBlock("spacer",{}, {x:8,y:40,width:84,height:80})],pages:[]};
   }
   if(name==="portfolio"){
     const workId=uuid(),contactId=uuid();
@@ -233,7 +234,8 @@ function createSiteTemplate(name) {
 function applySiteTemplate() {
   const name=$("site-template").value;
   const template=createSiteTemplate(name);
-  if(state.dirty&&!window.confirm("Aplicar esta plantilla reemplazará las páginas actuales del proyecto. ¿Quieres continuar?"))return;
+  const hasExistingContent=Boolean(state.projectId||state.dirty||state.pages.length||state.home?.blocks?.length||state.home?.html);
+  if(hasExistingContent&&!window.confirm("Aplicar esta plantilla reemplazará las páginas y el contenido actual de este proyecto. El cambio se guardará cuando pulses Guardar. ¿Quieres continuar?"))return;
   state.home={id:"home",title:template.homeTitle,slug:"",categoryId:"general",mode:"blocks",html:"",htmlOrigin:"generated",css:"",js:"",blocks:template.homeBlocks,extensions:[]};
   state.pages=template.pages;
   state.categories=template.categories;
