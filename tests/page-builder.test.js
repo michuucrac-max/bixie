@@ -11,6 +11,16 @@ import {
 } from "../pageBuilderFeatures.js";
 import { sanitizePageExtensions, buildPageExtensionRuntime } from "../pageBuilderExtensions.js";
 import { findAvailableBlockLayout } from "../web/public/builder-layout.js";
+import { getBixieDeveloperIds, isBixieDeveloper } from "../bixieDevelopers.js";
+
+test("only verified IDs in developers.json receive the Bixie Studio invite bypass", () => {
+  const developerIds = getBixieDeveloperIds();
+  assert.ok(developerIds.length > 0);
+  assert.ok(developerIds.every(id => /^[0-9]{17,20}$/.test(id)));
+  assert.ok(developerIds.every(id => isBixieDeveloper(id)));
+  assert.equal(isBixieDeveloper("123456789012345678"), false);
+  assert.equal(isBixieDeveloper(""), false);
+});
 
 test("page slugs are stable, readable and bounded", () => {
   assert.equal(normalizePageSlug("Mi Página Súper Genial!"), "mi-pagina-super-genial");
