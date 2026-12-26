@@ -517,6 +517,52 @@ async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
   }
 }
 
+async function cleanupDuplicateManagedRoles(guild, roles, botMember, results) {
+  await guild.members.fetch().catch(error => {
+    results.warnings.push("No se pudieron revisar los miembros para retirar roles duplicados: " + String(error.message || error).slice(0, 120));
+  });
+  for (const definition of BIXIE_SERVER_SETUP_PLAN.roles) {
+    const primary = roles[definition.key];
+    if (!primary || primary.managed) continue;
+    const names = new Set([definition.name, ...(definition.legacyNames || [])]);
+    const duplicates = [...guild.roles.cache.values()].filter(role =>
+      role.id !== primary.id && !role.managed && names.has(role.name)
+    );
+    for (const duplicate of duplicates) {
+      if (duplicate.position >= botMember.roles.highest.position) {
+        results.preservedDuplicateRoles++;
+        results.warnings.push("Se conservó el rol duplicado " + duplicate.name + " porque está por encima de Bixie.");
+        continue;
+      }
+      let failed = false;
+      const members = [...duplicate.members.values()];
+      for (const member of members) {
+        try {
+          if (!member.roles.cache.has(primary.id)) {
+            await member.roles.add(primary, "Bixie · migrar miembro desde un rol duplicado");
+          }
+          await member.roles.remove(duplicate, "Bixie · retirar rol duplicado después de migrar");
+          results.migratedDuplicateRoleMembers++;
+        } catch (error) {
+          failed = true;
+          results.warnings.push("No se pudo migrar el rol " + duplicate.name + " de " + member.user.tag + ": " + String(error.message || error).slice(0, 100));
+        }
+      }
+      if (failed) {
+        results.preservedDuplicateRoles++;
+        continue;
+      }
+      try {
+        await duplicate.delete("Bixie · eliminar rol duplicado después de migrar sus miembros");
+        results.deletedDuplicateRoles++;
+      } catch (error) {
+        results.preservedDuplicateRoles++;
+        results.warnings.push("No se pudo eliminar el rol duplicado " + duplicate.name + ": " + String(error.message || error).slice(0, 100));
+      }
+    }
+  }
+}
+
 export async function handleBixieServerMemberAdd(member) {
   if (!member?.guild?.id ||
       String(member.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) return false;
@@ -610,6 +656,7 @@ export async function setupOfficialBixieServer(guild) {
     createdPanels: 0, updatedPanels: 0, deletedPanels: 0, autoModCreated: 0,
     deletedLegacyChannels: 0, legacyChannelsPreserved: 0, securedLegacyDeveloperChannels: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
+    deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
     countersCreated: 0, countersUpdated: 0, voiceConnected: 0, warnings: []
   };
@@ -637,6 +684,7 @@ export async function setupOfficialBixieServer(guild) {
       results.assignedDevelopers++;
     }
   }
+  await cleanupDuplicateManagedRoles(guild, roles, botMember, results);
 
   await cleanupLegacyManagedChannels(guild, results);
   await secureLegacyDeveloperChannels(guild, categories, roles, results);
@@ -839,6 +887,7 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
         { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
+        { name: "Roles duplicados", value: item.migratedDuplicateRoleMembers + " miembros migrados · " + item.deletedDuplicateRoles + " roles retirados · " + item.preservedDuplicateRoles + " conservados", inline: true },
         { name: "Funciones", value: item.voiceConnected + " voz temporal · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
       );
     if (item.warnings.length) embed.addFields({ name: "Pendiente de revisar", value: item.warnings.slice(0, 6).map(value => "• " + value).join("\n").slice(0, 1000) });
