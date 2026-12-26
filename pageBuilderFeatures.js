@@ -1043,7 +1043,7 @@ export function renderPublishedPageWrapper(project) {
 }
 
 function normalizeShortDomain() {
-  const raw = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\\.+|\\.+$/g, "");
+  const raw = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
   if (!raw || raw.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
   return raw;
 }
