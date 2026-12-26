@@ -29,6 +29,7 @@ function setSaveState(message) { $("save-state").textContent=message; }
 function showGate(which) {
   $("login-gate").hidden=which!=="login";
   $("server-gate").hidden=which!=="server";
+  $("invite-gate").hidden=which!=="invites";
   $("studio").hidden=which!=="studio";
 }
 function cleanSlug(value) {
@@ -137,12 +138,49 @@ function updateServerChoice() {
   else if(selected?.inviteUrl){$("add-bixie").href=selected.inviteUrl;$("server-hint").textContent="Agrega Bixie a este servidor y vuelve a seleccionarlo.";}
   else $("server-hint").textContent="Elige un servidor donde puedas agregar Bixie.";
 }
+function renderInviteGate(access={}) {
+  const invited=Math.max(0,Number(access.invitedCount)||0);
+  const required=Math.max(5,Number(access.requiredInvites)||5);
+  const remaining=Math.max(0,required-invited);
+  $("invite-progress").textContent=invited+" de "+required+" invitaciones";
+  $("invite-remaining").textContent=remaining?("Faltan "+remaining):"Requisito completado";
+  $("invite-progress-fill").style.width=Math.min(100,invited/required*100)+"%";
+  $("invite-gate-detail").textContent=access.reason||"Las invitaciones se cuentan una sola vez por persona.";
+  const link=$("invite-server-link");
+  if(access.inviteUrl){
+    link.href=access.inviteUrl;
+    link.hidden=false;
+    $("invite-server-help").textContent="Crea tu propio enlace dentro del servidor oficial para que Discord registre las entradas a tu nombre.";
+  }else{
+    link.hidden=true;
+    $("invite-server-help").textContent="En el servidor oficial, abre Crear invitación desde un canal y comparte tu enlace personal con cinco personas. Si aún no puedes entrar, pide al equipo el enlace de acceso.";
+  }
+}
+async function refreshInviteGate() {
+  if(!state.guildId)return;
+  $("invite-status").textContent="Comprobando tus invitaciones…";
+  try{
+    const result=await $api("/api/page-builder/access?guildId="+encodeURIComponent(state.guildId));
+    if(result.access?.unlocked){
+      $("invite-status").textContent="¡Requisito completado! Abriendo Studio…";
+      showGate("studio");await loadProjects();greetBixie();
+      return;
+    }
+    renderInviteGate(result.access||{});
+    $("invite-status").textContent="Todavía faltan invitaciones para desbloquear los editores.";
+  }catch(error){$("invite-status").textContent=error.message;}
+}
 async function openGuild(guildId) {
   const guild=state.guilds.find(item=>item.id===guildId&&item.installed);if(!guild)return;
   $("server-status").textContent="Comprobando el espacio privado…";
   try {
     const result=await $api("/api/page-builder/access?guildId="+encodeURIComponent(guildId));
     state.csrf=result.csrfToken||state.csrf;state.guildId=guildId;state.guildName=result.access?.guildName||guild.name;
+    if(result.access?.unlocked===false){
+      renderInviteGate(result.access);
+      showGate("invites");
+      return;
+    }
     showGate("studio");await loadProjects();
     history.replaceState(null,"","/builder?server="+encodeURIComponent(guildId));
     greetBixie();
@@ -533,6 +571,7 @@ async function importHtml(file) {
 function bindEvents() {
   $("server-select").addEventListener("change",updateServerChoice);
   $("connect-server").addEventListener("click",()=>openGuild($("server-select").value));
+  $("invite-refresh").addEventListener("click",refreshInviteGate);
   $("project-list").addEventListener("change",()=>{const id=$("project-list").value;const project=state.projects.find(item=>item.id===id);if(project)setProject(project);else newProject();});
   $("project-new").addEventListener("click",()=>{newProject();$("project-list").value="";});
   $("project-save").addEventListener("click",async()=>{try{await saveProject();}catch(error){status(error.message,true);}});
