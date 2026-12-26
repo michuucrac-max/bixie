@@ -1,6 +1,10 @@
 # Bixie
 
-Bixie está creciendo mucho y cada vez llega a más comunidades. Seguimos ampliando sus herramientas y esperamos llegar a más usuarios y servidores.
+Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
+
+**Versión actual: 0.55.0**
+
+**Novedades 0.55.0:** Bixie Studio conserva el HTML original al importar páginas completas, separa y mantiene CSS/JavaScript, resuelve recursos HTTPS con una URL base opcional y convierte secciones y tarjetas comunes en bloques editables. Se amplía el espacio de proyectos y se corrige el cambio entre modo visual y código para no sobrescribir documentos importados. La tienda de extensiones permite explorar, instalar, publicar y retirar paquetes propios. La plantilla oficial del servidor organiza soporte y tickets en una categoría privada, prepara el canal generador de salas temporales, asigna roles base a miembros y bots, conserva contadores personalizados y limita los contadores oficiales a miembros y bots. También sincroniza la pantalla nativa de bienvenida y, cuando Comunidad está activada, conecta reglas, anuncios y alertas de seguridad.
 
 **Novedades 0.44.83:** el gestor `/emoji` y `b;emoji` ahora reúne las acciones Agregar, Editar y Eliminar. La eliminación acepta varios nombres o `TODOS` desde el menú y exige confirmación antes de borrar. Se retiran `/emoji-delete`, `/emoji-library`, `/emojis` y los atajos antiguos de biblioteca. Al iniciar, Bixie elimina todos los emojis registrados por la antigua biblioteca, sin importar su etiqueta de origen; los emojis creados con el gestor manual `/emoji` se conservan.
 
@@ -15,7 +19,7 @@ Bixie está creciendo mucho y cada vez llega a más comunidades. Seguimos amplia
 
 **Novedades 0.45.2:** la Torre de Babel ahora tiene una página web pública y animada. Cualquier usuario puede abrirla con `/babel` y aportar desde la web con su cuenta de Discord o directamente con `/babel mensaje`; todas las aportaciones comparten el enfriamiento global de una hora. Se conserva el sistema de entregas programadas de roles y la retirada de viviendas de la versión anterior.
 
-**Versión actual: 0.45.2**
+**Versiones históricas: 0.45.2 y anteriores**
 
 **Novedades 0.44.62:** se corrige la colocación de la vegetación para que algas, pastos, corales, anémonas y arrecifes queden anclados por su base al fondo marino. Los peces comunes vuelven a las aguas superiores; los peces bioluminiscentes permanecen en el abismo. Se corrige la orientación de peces y eventos para que coincida con su dirección de nado, manteniendo los eventos aleatorios.
 **Novedades 0.44.61:** los peces comunes nadan ahora en las aguas superiores y los peces bioluminiscentes quedan separados en la zona abisal. El ecosistema incorpora bosques de algas, pastos marinos, corales, anémonas y formaciones de arrecife. Los eventos aleatorios conservan ballenas, bancos de peces y mantarrayas, y suman delfines y tortugas marinas.
