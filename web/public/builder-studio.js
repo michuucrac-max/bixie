@@ -428,6 +428,29 @@ function refreshPages() {
   }
   select.value=state.activePageId;
   renderPageCategories();
+  renderPageMetadata();
+}
+
+function renderPageMetadata() {
+  const page=activePage();
+  const isHome=state.activePageId==="home";
+  $("page-title").value=page?.title||"";
+  $("page-title").disabled=!page;
+  $("page-slug").value=isHome?($("project-slug").value||""):page?.slug||"";
+  $("page-slug").disabled=isHome||!page;
+  $("page-slug-help").textContent=isHome
+    ?"La página Inicio utiliza la dirección principal del sitio."
+    :"Esta página se publicará dentro del enlace principal del sitio.";
+}
+
+function updateActivePageSlug() {
+  const page=activePage();if(!page||state.activePageId==="home")return;
+  const slug=cleanSlug($("page-slug").value);
+  if(!slug){status("La dirección debe tener letras o números.",true);renderPageMetadata();return;}
+  const used=new Set([cleanSlug($("project-slug").value),...state.pages.filter(item=>item.id!==page.id).map(item=>item.slug)]);
+  if(used.has(slug)){status("Otra página ya utiliza esa dirección. Elige una diferente.",true);renderPageMetadata();return;}
+  page.slug=slug;$("page-slug").value=slug;refreshPages();markDirty();schedulePreview();
+  status("Dirección de página actualizada. Guarda para confirmar el cambio.");
 }
 
 function renderPageCategories() {
@@ -1117,6 +1140,8 @@ function bindEvents() {
   $("page-add").addEventListener("click",addPage);$("page-list").addEventListener("change",()=>changePage($("page-list").value));
   $("page-duplicate").addEventListener("click",duplicatePage);$("page-delete").addEventListener("click",deletePage);
   $("page-category").addEventListener("change",()=>{const page=activePage();if(page){page.categoryId=$("page-category").value;refreshPages();markDirty();schedulePreview();}});
+  $("page-title").addEventListener("input",()=>{const page=activePage();if(!page)return;page.title=$("page-title").value.slice(0,70);if(state.activePageId==="home")state.home.title=page.title;refreshPages();markDirty();schedulePreview();});
+  $("page-slug").addEventListener("change",updateActivePageSlug);
   $("category-add").addEventListener("click",addPageCategory);$("category-rename").addEventListener("click",renamePageCategory);$("category-delete").addEventListener("click",deletePageCategory);
   document.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>addObject(button.dataset.add)));
   $("object-duplicate").addEventListener("click",()=>{const block=stateBlocks()[state.selectedBlock];if(!block)return;const copy=structuredClone(block);copy.id=uuid();copy.layout={...block.layout,y:block.layout.y+block.layout.height+12};stateBlocks().splice(state.selectedBlock+1,0,copy);state.selectedBlock++;renderObjects();renderInspector();markDirty();schedulePreview();});
