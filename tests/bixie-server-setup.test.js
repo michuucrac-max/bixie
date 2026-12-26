@@ -16,15 +16,18 @@ test("official Bixie server setup is exposed as a dedicated Slash command", () =
 test("official server structure includes public help, security, support, community and voice areas", () => {
   const categories = BIXIE_SERVER_SETUP_PLAN.categories;
   const keys = categories.map(category => category.key);
-  for (const key of ["start", "bixie", "community", "support", "stats", "security", "staff", "voice"]) {
+  for (const key of ["start", "bixie", "community", "support", "ticket-rooms", "stats", "security", "staff", "voice", "temporary-rooms"]) {
     assert.ok(keys.includes(key), "missing category " + key);
   }
   const channels = categories.flatMap(category => category.channels);
-  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "create-channel", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general", "invites"]) {
+  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "choose-roles", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general", "voice-games", "voice-create", "invites"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
-  assert.ok(channels.find(channel => channel.key === "create-channel").name.startsWith("🛠️│𝑪𝒓𝒆𝒂𝒓-"));
-  for (const key of ["verification", "help", "create-channel", "choose-roles", "tickets", "report"]) {
+  assert.ok(!channels.some(channel => channel.key === "create-channel"), "developer tools must not be listed publicly");
+  assert.equal(categories.find(category => category.key === "ticket-rooms")?.name, "🎟️│TICKETS");
+  assert.equal(categories.find(category => category.key === "ticket-rooms")?.access, "private-staff");
+  assert.equal(categories.find(category => category.key === "temporary-rooms")?.access, "verified");
+  for (const key of ["verification", "help", "choose-roles", "tickets", "report"]) {
     assert.equal(channels.find(channel => channel.key === key)?.access, "read-only", key + " should be read-only for members");
   }
   for (const key of ["bixie", "community", "support", "voice"]) {
