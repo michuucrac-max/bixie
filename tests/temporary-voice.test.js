@@ -91,6 +91,23 @@ test("private temporary rooms deny the server by default and allow only the owne
   ]);
 });
 
+test("public temporary rooms can be limited to verified members and remain visible to staff", () => {
+  const guildId = "123456789012345678";
+  const botId = "123456789012345679";
+  const verifiedRoleId = "123456789012345680";
+  const moderatorRoleId = "123456789012345681";
+  const permissions = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
+  assert.deepEqual(temporaryRoomPermissions(guildId, botId, {
+    verifiedRoleId,
+    staffRoleIds: [moderatorRoleId]
+  }), [
+    { id: guildId, deny: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] },
+    { id: verifiedRoleId, allow: permissions },
+    { id: moderatorRoleId, allow: permissions },
+    { id: botId, allow: permissions }
+  ]);
+});
+
 test("private room permission helper caps selected members at 25", () => {
   const ids = Array.from({length: 30}, (_, index) => String(123456789012345700n + BigInt(index)));
   const overwrites = temporaryRoomPermissions("123456789012345678", "123456789012345679", {
