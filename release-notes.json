@@ -1,9 +1,13 @@
 {
+  "0.53.0": {
+    "title": "Acceso de desarrolladores, identidad animada y comunidad oficial",
+    "description": "• Bixie Studio permite el acceso sin invitaciones únicamente a las cuentas verificadas en developers.json. Las demás personas mantienen el requisito de cinco invitaciones; los errores de verificación ahora bloquean el acceso en lugar de abrirlo.\n• El avatar y el banner globales de Bixie admiten los GIF configurados por URL y se aplican una sola vez, con estado persistido para evitar subidas repetidas. Se pueden reemplazar mediante BIXIE_PROFILE_AVATAR_URL y BIXIE_PROFILE_BANNER_URL.\n• La Torre de Babel muestra una barra visible del tramo actual de 180 bloques, accesible con atributos de progreso y actualizada al cargar la página y con cada aportación.\n• /bixie-setup queda reservado a desarrolladores verificados y prepara la estructura del servidor oficial: roles, categorías, canales, paneles informativos y filtros básicos de AutoMod. La operación es repetible y conserva el contenido y permisos de los canales existentes.\n• Se documentan los pasos manuales restantes para Community, Rules Screening, Onboarding, CAPTCHA y soporte."
+  },
   "0.52.0": {
     "title": "Bixie Studio: asistente y extensiones",
     "description": "• Bixie Studio incorpora un asistente local que entiende lo que quieres construir, relaciona tus indicaciones con el contenido del proyecto y recomienda extensiones, sin depender de servicios de IA externos.\\n• Añade extensiones listas para usar en animaciones, páginas, textos, optimización de medios, emojis, stickers y enlaces externos seguros.\\n• Selecciona un elemento en el lienzo y pide a Bixie que coloque una extensión en esa zona; las extensiones se guardan de forma independiente en cada página."
   },
-"0.44.97": {
+  "0.44.97": {
     "title": "Panel público para crear salas de voz temporales",
     "description": "• /voice-rooms ahora publica un panel visible para toda la comunidad; solo los administradores pueden publicarlo o reemplazarlo.\\n• Cualquier miembro puede crear su propia sala desde el botón, elegir el nombre y establecer el límite de participantes (0–99; 0 significa sin límite).\\n• Si el miembro ya está en voz, Bixie lo mueve a la sala nueva; si no, recibe el canal para entrar manualmente.\\n• Cada miembro puede mantener una sala activa; las salas se eliminan al quedar vacías y las que no se usan se limpian automáticamente.\\n• La administración puede elegir la categoría donde se crearán las salas."
   },
