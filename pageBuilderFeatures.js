@@ -1,6 +1,7 @@
 import { randomUUID, createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
+import { getStoredJson, setStoredJson } from "./database.js";
 import { sanitizePageExtensions, buildPageExtensionRuntime } from "./pageBuilderExtensions.js";
 
 const STORAGE_TOPIC_PREFIX = "BIXIE_PAGE_BUILDER_STORAGE_V1|";
@@ -11,6 +12,7 @@ const MAX_PROJECT_BYTES = 500_000;
 const MAX_SITE_PAGES = 30;
 const MAX_SITE_CATEGORIES = 20;
 const MAX_HISTORY_PAGES = 100;
+const PAGE_SHORT_LINKS_KEY = "bixie-page-short-links.json";
 const VALID_BLOCK_TYPES = new Set([
   "hero", "heading", "text", "image", "button", "cards", "divider", "spacer",
   "footer", "video", "quote", "list", "faq", "notice", "pageLink", "gallery",
@@ -36,6 +38,9 @@ const channelCache = new Map();
 const channelLoads = new Map();
 const recordsIndexes = new Map();
 const recordsIndexLoads = new Map();
+let pageShortLinksCache = null;
+let pageShortLinksLoad = null;
+let pageShortLinksQueue = Promise.resolve();
 
 const validSnowflake = value => /^[0-9]{17,20}$/.test(String(value || ""));
 const clone = value => structuredClone(value);
@@ -532,6 +537,9 @@ export async function savePageBuilderProject(userId, guildId, input, projectId =
   if (duplicate) throw new Error("Ya tienes una página con ese enlace en este servidor. Elige otra dirección.");
   const now = Date.now();
   const previous = currentIndex >= 0 ? state.projects[currentIndex] : null;
+  if (previous?.published && previous.slug !== next.slug) {
+    throw new Error("Retira la página de publicación antes de cambiar su dirección para no romper el enlace corto.");
+  }
   const project = {
     id: previous?.id || randomUUID(),
     guildId: serverId,
@@ -583,6 +591,10 @@ export async function deletePageBuilderProject(userId, guildId, projectId) {
     state.projects = previous;
     throw error;
   }
+  const removed = previous.find(item => item.id === String(projectId) && item.published);
+  if (removed) await updatePageShortLink(removed.slug, { guildId: serverId, ownerId }, false).catch(error =>
+    console.warn("[BIXIE][PAGE-BUILDER] No se pudo liberar el enlace corto:", error.message)
+  );
   return true;
 }
 
@@ -597,13 +609,29 @@ export async function setPageBuilderProjectPublished(userId, guildId, projectId,
   project.published = Boolean(published);
   project.publishedAt = published ? (project.publishedAt || Date.now()) : null;
   project.updatedAt = Date.now();
+  if (published) {
+    try {
+      await updatePageShortLink(project.slug, { guildId: serverId, ownerId }, true);
+    } catch (error) {
+      Object.assign(project, previous);
+      throw error;
+    }
+  }
   const channel = await resolveStorageChannel(guild);
   try {
     await queueProjectWrite(storageKey(serverId, ownerId), async () => persistUserDocument(guild, channel, ownerId, state));
     projectCache.set(storageKey(serverId, ownerId), state);
   } catch (error) {
     Object.assign(project, previous);
+    if (published && !previous.published) {
+      await updatePageShortLink(project.slug, { guildId: serverId, ownerId }, false).catch(() => {});
+    }
     throw error;
+  }
+  if (!published && previous.published) {
+    await updatePageShortLink(project.slug, { guildId: serverId, ownerId }, false).catch(error =>
+      console.warn("[BIXIE][PAGE-BUILDER] No se pudo liberar el enlace corto:", error.message)
+    );
   }
   return clone(project);
 }
@@ -1014,6 +1042,76 @@ export function renderPublishedPageWrapper(project) {
     'referrerpolicy="no-referrer" srcdoc="' + documentSource + '"></iframe></body></html>';
 }
 
+function normalizeShortDomain() {
+  const raw = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\\.+|\\.+$/g, "");
+  if (!raw || raw.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
+  return raw;
+}
+export function getPageBuilderShortUrl(slug) {
+  const normalized = normalizePageSlug(slug);
+  if (!normalized) return "";
+  const domain = normalizeShortDomain();
+  if (domain) return "https://" + encodeURIComponent(normalized) + "." + domain;
+  const base = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\\/+$/, "");
+  return base + "/s/" + encodeURIComponent(normalized);
+}
+async function loadPageShortLinks() {
+  if (pageShortLinksCache) return pageShortLinksCache;
+  if (pageShortLinksLoad) return pageShortLinksLoad;
+  const loading = (async () => {
+    const stored = await getStoredJson(PAGE_SHORT_LINKS_KEY, { links: {} });
+    const links = stored?.links && typeof stored.links === "object" && !Array.isArray(stored.links)
+      ? stored.links : {};
+    pageShortLinksCache = { links };
+    return pageShortLinksCache;
+  })();
+  pageShortLinksLoad = loading;
+  try { return await loading; }
+  finally { if (pageShortLinksLoad === loading) pageShortLinksLoad = null; }
+}
+async function updatePageShortLink(slug, target, enabled) {
+  const normalized = normalizePageSlug(slug);
+  if (!normalized) throw new Error("El nombre del enlace corto no es válido.");
+  const operation = pageShortLinksQueue.catch(() => {}).then(async () => {
+    const current = await loadPageShortLinks();
+    const next = clone(current);
+    const existing = next.links[normalized];
+    const sameTarget = existing &&
+      String(existing.guildId) === String(target.guildId) &&
+      String(existing.ownerId) === String(target.ownerId);
+    if (enabled) {
+      if (existing && !sameTarget) {
+        throw new Error("Ese nombre corto ya está reservado por otra página publicada. Elige otro enlace.");
+      }
+      next.links[normalized] = {
+        guildId: String(target.guildId),
+        ownerId: String(target.ownerId),
+        projectSlug: normalized,
+        updatedAt: Date.now()
+      };
+    } else if (sameTarget) {
+      delete next.links[normalized];
+    }
+    await setStoredJson(PAGE_SHORT_LINKS_KEY, next);
+    pageShortLinksCache = next;
+    return true;
+  });
+  pageShortLinksQueue = operation.catch(() => {});
+  return operation;
+}
+export async function getPublishedPageByShortSlug(shortSlug) {
+  const normalized = normalizePageSlug(shortSlug);
+  if (!normalized) return null;
+  const state = await loadPageShortLinks();
+  const target = state.links[normalized];
+  if (!target || !validSnowflake(target.guildId) || !validSnowflake(target.ownerId)) return null;
+  const project = await getPublishedPage(target.guildId, target.ownerId, target.projectSlug || normalized);
+  if (!project) return null;
+  return {
+    project,
+    url: getPageBuilderPublicUrl(target.guildId, target.ownerId, project.slug)
+  };
+}
 export function getPageBuilderPublicUrl(guildId, ownerId, slug) {
   const base = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/+$/, "");
   return base + "/p/" + encodeURIComponent(String(guildId)) + "/" +
