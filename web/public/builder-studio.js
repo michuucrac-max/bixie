@@ -434,6 +434,7 @@ function renderPageCategories() {
   const select=$("page-category");if(!select)return;
   select.replaceChildren();
   if(!state.categories.length)state.categories=[{id:"general",name:"General",slug:"general"}];
+  if(!state.categories.some(category=>category.id==="general"))state.categories.unshift({id:"general",name:"General",slug:"general"});
   for(const category of state.categories){
     const option=document.createElement("option");option.value=category.id;option.textContent=category.name;select.append(option);
   }
@@ -1025,7 +1026,7 @@ async function importHtml(file) {
       if(node.hasAttribute("srcset")){const safe=rewriteImportedSrcset(node.getAttribute("srcset"),baseUrl);if(safe)node.setAttribute("srcset",safe);else node.removeAttribute("srcset");}
       if(node.hasAttribute("style"))node.setAttribute("style",rewriteImportedCss(node.getAttribute("style"),baseUrl));
     }
-    page.blocks=blocks;page.mode="html";page.css=importedHtmlStyles(doc,baseUrl);page.js=importedHtmlScripts(doc);
+    page.blocks=blocks;page.mode="html";page.htmlOrigin="imported";page.css=importedHtmlStyles(doc,baseUrl);page.js=importedHtmlScripts(doc);
     doc.querySelectorAll("style,base,meta[http-equiv='refresh'],meta[http-equiv='Content-Security-Policy']").forEach(node=>node.remove());
     for(const node of [...doc.querySelectorAll("script:not([src])")]){
       const type=String(node.getAttribute("type")||"").trim().toLowerCase();
