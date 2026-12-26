@@ -13,14 +13,14 @@ import { decodeBotProfileImageData, getGuildBotProfile, updateGuildBotProfile, r
 import { getCommandUsageSummary } from "../commandStats.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
-import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest, getWebAutoReactionSettings, updateWebAutoReactionSettings, getWebAllianceSettings, updateWebAllianceSettings, getWebVerificationSettings, updateWebVerificationSettings, getWebVerificationProfiles, createWebVerificationProfile, duplicateWebVerificationProfile, deleteWebVerificationProfile, createWebVerificationPanel, deleteWebVerificationPanel, publishWebVerificationPanel, publishAllWebVerificationPanels, completeWebVerification, isWebVerificationCompleted, recordWebVerificationCompletion, getVerificationCooldownRemaining, setVerificationCooldown, clearVerificationCooldown, formatVerificationMessage, refreshCommunityConfig, getWebHoneypotSettings, updateWebHoneypotSettings, refreshWebHoneypotNotice, getWebActivityRoleRules, updateWebActivityRoleRules } from "../communityFeatures.js";
+import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest, getWebAutoReactionSettings, updateWebAutoReactionSettings, getWebAllianceSettings, updateWebAllianceSettings, getWebVerificationSettings, updateWebVerificationSettings, getWebVerificationProfiles, createWebVerificationProfile, duplicateWebVerificationProfile, deleteWebVerificationProfile, createWebVerificationPanel, deleteWebVerificationPanel, publishWebVerificationPanel, publishAllWebVerificationPanels, completeWebVerification, isWebVerificationCompleted, recordWebVerificationCompletion, getVerificationCooldownRemaining, setVerificationCooldown, clearVerificationCooldown, formatVerificationMessage, refreshCommunityConfig, getWebHoneypotSettings, updateWebHoneypotSettings, refreshWebHoneypotNotice, getWebActivityRoleRules, updateWebActivityRoleRules, getUniqueInviteCount } from "../communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate, getDiscordEmbedTextLength } from "../embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "../ticketFeatures.js";
 import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettings } from "../automodFeatures.js";
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug } from "../pageBuilderFeatures.js";
+import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
@@ -463,6 +463,7 @@ function webApiRateLimit(req, res, next) {
 export function mountWebPortal(app, client) {
   portalClient = client;
   configurePageBuilder(client);
+  configurePageBuilderInviteCounter(getUniqueInviteCount);
   app.use("/api", webApiRateLimit);
 
   const resolvePageBuilderGuild = async (req, res, guildId) => {
@@ -542,6 +543,7 @@ export function mountWebPortal(app, client) {
       const guildId = String(req.query.guildId || "");
       if (!await resolvePageBuilderGuild(req, res, guildId)) return;
       const access = await getPageBuilderAccess(req.mollySession.user.id, guildId);
+      if (!access.canUse) return res.status(403).json({ error: access.reason, access });
       const projects = await getPageBuilderProjects(req.mollySession.user.id, guildId);
       return res.json({ projects, access });
     } catch (error) {
@@ -555,7 +557,8 @@ export function mountWebPortal(app, client) {
     try {
       const guildId = String(req.body?.guildId || "");
       if (!await resolvePageBuilderGuild(req, res, guildId)) return;
-      await getPageBuilderAccess(req.mollySession.user.id, guildId);
+      const access = await getPageBuilderAccess(req.mollySession.user.id, guildId);
+      if (!access.canUse) return res.status(403).json({ error: access.reason, access });
       const project = {
         ...sanitizePageBuilderProject(req.body?.project || {}),
         guildId,
