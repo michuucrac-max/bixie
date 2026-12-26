@@ -32,7 +32,7 @@ test("reopening tickets restores authorized participants and the claimed ticket 
   assert.match(reopenBody, /ViewChannel: true, SendMessages: true, ReadMessageHistory: true/);
   assert.match(reopenBody, /molly_ticket_add_member:/);
   assert.match(source, /molly_ticket_close_reason:/);
-  assert.match(source, /setLabel\("Invitar"\)/);
+  assert.match(source, /setLabel\("Añadir"\)/);
 });
 
 
