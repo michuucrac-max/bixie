@@ -55,7 +55,7 @@ test("bot accounts can access verified community channels without receiving staf
   assert.match(source, /const bots = allowRole\(roles\.bots/);
   assert.match(source, /mode === "verified-read-only"/);
   assert.match(source, /mode === "verified-voice"/);
-  assert.match(source, /\? \[PermissionFlagsBits\.ViewChannel, PermissionFlagsBits\.SendMessages, PermissionFlagsBits\.ReadMessageHistory/);
+  assert.match(source, /:\s*\[PermissionFlagsBits\.ViewChannel, PermissionFlagsBits\.SendMessages, PermissionFlagsBits\.ReadMessageHistory/);
   assert.match(source, /mode === "private-staff" \|\| mode === "private-dev" \|\| mode === "private-mod"/);
 });
 
