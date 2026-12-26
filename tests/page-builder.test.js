@@ -560,3 +560,59 @@ test("imported HTML pages remember their origin separately from generated visual
   assert.equal(imported.pages[0].htmlOrigin, "imported");
   assert.equal(generated.htmlOrigin, "generated");
 });
+
+
+test("visual blocks save safe independent design values and clamp out-of-range settings", () => {
+  const project = sanitizePageBuilderProject({
+    title: "Diseño por bloque",
+    mode: "blocks",
+    blocks: [{
+      type: "heading",
+      title: "Tarjeta principal",
+      layout: { x: 8, y: 30, width: 64, height: 120 },
+      style: {
+        backgroundColor: "#123abc",
+        textColor: "#fefefe",
+        accentColor: "url(javascript:alert(1))",
+        borderColor: "#aabbcc",
+        textAlign: "center",
+        padding: 120,
+        radius: -10,
+        fontSize: 90,
+        borderWidth: 20,
+        shadow: true
+      }
+    }]
+  });
+  const style = project.blocks[0].style;
+  assert.equal(style.backgroundColor, "#123abc");
+  assert.equal(style.textColor, "#fefefe");
+  assert.equal(style.accentColor, "");
+  assert.equal(style.borderColor, "#aabbcc");
+  assert.equal(style.textAlign, "center");
+  assert.equal(style.padding, 80);
+  assert.equal(style.radius, 0);
+  assert.equal(style.fontSize, 56);
+  assert.equal(style.borderWidth, 10);
+  assert.equal(style.shadow, true);
+  const document = buildPageDocument({
+    ...project, guildId: "123456789012345678", ownerId: "123456789012345679"
+  }, "home");
+  assert.match(document, /background-color:#123abc/);
+  assert.match(document, /text-align:center/);
+  assert.match(document, /padding:80px/);
+  assert.match(document, /border:10px solid #aabbcc/);
+  assert.match(document, /box-shadow:0 12px 34px rgba\(0,0,0,\.2\)/);
+  assert.doesNotMatch(document, /javascript:alert\(1\)/);
+});
+
+test("page block inspector exposes appearance controls and the preview renderer uses sanitized block style", () => {
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../web/public/builder-studio.css", import.meta.url), "utf8");
+  assert.match(studio, /function addBlockStyleProperty/);
+  for (const key of ["backgroundColor", "textColor", "accentColor", "borderColor", "textAlign", "fontSize", "padding", "radius", "borderWidth", "shadow"]) {
+    assert.match(studio, new RegExp('"' + key + '"'));
+  }
+  assert.match(css, /\.block-style-editor/);
+  assert.match(css, /\.block-style-grid/);
+});
