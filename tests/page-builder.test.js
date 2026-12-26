@@ -306,3 +306,16 @@ test("FAQ entries are escaped and new extensions expose working interactions", (
   assert.ok(runtime.script.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   assert.ok(!runtime.script.includes("<script>alert(1)</script>"));
 });
+
+
+test("block-mode imported pages keep their imported CSS and JavaScript in the isolated document", () => {
+  const document = buildPageDocument({
+    title: "Importación",
+    mode: "blocks",
+    blocks: [{ type: "heading", title: "Página importada" }],
+    css: ".pagina-importada{padding:12px}",
+    js: "document.body.dataset.imported = 'yes';"
+  });
+  assert.match(document, /\\.pagina-importada\\{padding:12px\\}/);
+  assert.match(document, /document\\.body\\.dataset\\.imported = 'yes'/);
+});
