@@ -158,6 +158,30 @@ export function getTicketDashboardSettings(guildId) {
   };
 }
 
+export async function moveOpenTicketsToConfiguredCategory(guild) {
+  if (!guild?.id) return { moved: 0, skipped: 0 };
+  const cfg = cfgFor(String(guild.id));
+  const category = cfg.categoryId ? await guild.channels.fetch(cfg.categoryId).catch(() => null) : null;
+  if (!category || category.type !== ChannelType.GuildCategory) {
+    throw new Error("La categoría configurada para los tickets no existe.");
+  }
+  let moved = 0, skipped = 0;
+  for (const [channelId, record] of Object.entries(cfg.records || {})) {
+    if (record?.status !== "open") continue;
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel || channel.type !== ChannelType.GuildText) { skipped++; continue; }
+    if (channel.parentId === category.id) continue;
+    try {
+      await channel.edit({ parent: category.id }, "Bixie · mover ticket abierto a la categoría Tickets");
+      moved++;
+    } catch (error) {
+      skipped++;
+      console.warn("[BIXIE][TICKETS] No se pudo mover un ticket a la categoría oficial:", channelId, error.message);
+    }
+  }
+  return { moved, skipped };
+}
+
 export async function updateTicketDashboardSettings(guildId, patch = {}) {
   const cfg = cfgFor(String(guildId));
   for (const key of ["panelChannelId", "categoryId", "logsChannelId", "reportChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
@@ -415,9 +439,9 @@ async function openTicket(interaction, key, description) {
       permissionOverwrites: overwrites, reason: "Ticket abierto por " + interaction.user.tag
     });
     const closeRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Tomar ticket").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir participante").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar ticket").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Atender").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     const mentions = validRoles.map(id => "<@&" + id + ">").join(" ");
     try {
@@ -548,7 +572,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
     await channel.setName(("cerrado-" + channel.name).slice(0, 100), "Ticket cerrado").catch(() => {});
     await interaction.editReply("🔒 Ticket cerrado. El canal se conservará como registro.");
     const reopenRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_reopen:" + channel.id).setLabel("Reabrir ticket").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_ticket_reopen:" + channel.id).setLabel("Reabrir").setStyle(ButtonStyle.Secondary)
     );
     if (interaction.message) await interaction.message.edit({ components: [reopenRow] }).catch(() => {});
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.error).setTitle("🔒 Ticket cerrado")
@@ -607,9 +631,9 @@ async function reopenTicket(interaction, channelId) {
       }).catch(error => console.warn("[BIXIE][TICKETS] No se pudo restaurar el acceso al participante " + participantId + ":", error.message));
     }
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Tomar ticket").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir participante").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar ticket").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Atender").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     await interaction.update({ content: "🔓 Ticket reabierto por <@" + interaction.user.id + ">.", components: [row] });
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🔓 Ticket reabierto")
@@ -768,7 +792,7 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
       {label:"Diseñar el embed del ticket",value:"design_ticket",description:"Personaliza el embed que aparece dentro de cada ticket"}
     ])));
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Dashboard").setStyle(ButtonStyle.Secondary)
   ));
   return rows;
 }
@@ -979,8 +1003,8 @@ export async function handleTicketsInteraction(interaction) {
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado a "+interaction.user.username.slice(0,65)).setStyle(ButtonStyle.Success).setDisabled(true),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Añadir participante").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Cerrar ticket").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Invitar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     await interaction.update({components:[row]});
     await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket asignado").setDescription("Canal: <#"+channelId+">\nResponsable: <@"+interaction.user.id+">"));
