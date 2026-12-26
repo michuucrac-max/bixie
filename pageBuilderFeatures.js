@@ -8,8 +8,8 @@ import { sanitizePageExtensions, buildPageExtensionRuntime } from "./pageBuilder
 const STORAGE_TOPIC_PREFIX = "BIXIE_PAGE_BUILDER_STORAGE_V1|";
 const STORAGE_MARKER = "BIXIE_PAGE_BUILDER_V1";
 const MAX_PROJECTS_PER_USER = 5;
-const MAX_PROJECT_BYTES_PER_USER = 5_500_000;
-const MAX_PROJECT_BYTES = 1_100_000;
+const MAX_PROJECT_BYTES_PER_USER = 10_000_000;
+const MAX_PROJECT_BYTES = 2_000_000;
 const MAX_SITE_PAGES = 30;
 const MAX_SITE_CATEGORIES = 20;
 const MAX_HISTORY_PAGES = 100;
@@ -574,9 +574,9 @@ function sanitizePageRecord(input, categories, index) {
     slug: normalizePageSlug(input?.slug || title) || ("pagina-" + (index + 2)),
     categoryId,
     mode,
-    html: plainText(input?.html, 850_000),
-    css: plainText(input?.css, 160_000),
-    js: plainText(input?.js, 160_000),
+    html: plainText(input?.html, 1_200_000),
+    css: plainText(input?.css, 220_000),
+    js: plainText(input?.js, 220_000),
     blocks,
     extensions: sanitizePageExtensions(input?.extensions)
   };
@@ -588,9 +588,9 @@ export function sanitizePageBuilderProject(input = {}) {
   const slug = normalizePageSlug(input.slug || title);
   if (!slug) throw new Error("El enlace debe contener al menos una letra o un número.");
   const mode = input.mode === "blocks" ? "blocks" : "html";
-  const html = plainText(input.html, 850_000);
-  const css = plainText(input.css, 160_000);
-  const js = plainText(input.js, 160_000);
+  const html = plainText(input.html, 1_200_000);
+  const css = plainText(input.css, 220_000);
+  const js = plainText(input.js, 220_000);
   const description = plainText(input.description, 180);
   const faviconUrl = safeHttpUrl(input.faviconUrl);
   const blocks = Array.isArray(input.blocks) ? input.blocks.map(sanitizeBlock).filter(Boolean).slice(0, 80) : [];
