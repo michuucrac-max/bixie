@@ -1904,20 +1904,26 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
   return false;
 }
 export async function configureOfficialBixieCounters(guild, category, roles = {}) {
- if(!guild?.id||!category?.id)throw new Error("No se encontró la categoría de contadores.");
+ if(!guild?.id||!category?.id)throw new Error("No se encontró la categoría de estadísticas.");
  const bot=guild.members.me||await guild.members.fetchMe().catch(()=>null);
  if(!bot?.permissions.has(PermissionFlagsBits.ManageChannels))throw new Error("Bixie necesita Gestionar canales para crear los contadores.");
  const config=cfg(guild.id);
  const specs=[
-  {key:"official-members",label:"📊│Miembros",type:"members"},
-  {key:"official-humans",label:"👥│Personas",type:"humans"},
-  {key:"official-bots",label:"🤖│Bots",type:"bots"},
-  {key:"official-boosts",label:"🚀│Boosts",type:"boosts"},
-  {key:"official-boosters",label:"💗│Potenciadores",type:"boosters"},
-  {key:"official-bans",label:"🔨│Baneos",type:"bans"},
-  {key:"official-channels",label:"📚│Canales",type:"channels"},
-  {key:"official-roles",label:"🎭│Roles",type:"roles"}
+  {key:"official-members",label:"👥│Miembros",type:"members"},
+  {key:"official-bots",label:"🤖│Bots",type:"bots"}
  ];
+ const keepKeys=new Set(specs.map(item=>item.key));
+ const previous=[...(config.counters||[])];
+ for(const item of previous){
+  if(item.officialKey&&keepKeys.has(item.officialKey))continue;
+  const oldChannel=item.channelId?await guild.channels.fetch(item.channelId).catch(()=>null):null;
+  if(oldChannel?.parentId===category.id){
+   await oldChannel.delete("Bixie · sustituir contador antiguo; solo se conservan miembros y bots").catch(error=>
+    console.warn("[BIXIE][COUNTERS] No se pudo retirar un contador anterior:",oldChannel.id,error.message)
+   );
+  }
+ }
+ config.counters=[];
  const staff=[roles.developer,roles.administrator,roles.moderator,roles.support].filter(Boolean);
  const overwrites=[
   {id:guild.id,allow:[],deny:[PermissionFlagsBits.ViewChannel]},
@@ -1927,28 +1933,28 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
  ];
  let created=0,updated=0;
  for(const spec of specs){
-  const entry=config.counters.find(item=>item.officialKey===spec.key);
+  const entry=previous.find(item=>item.officialKey===spec.key);
   let channel=entry?.channelId?await guild.channels.fetch(entry.channelId).catch(()=>null):null;
+  if(channel&&channel.type!==ChannelType.GuildVoice){
+   await channel.delete("Bixie · sustituir contador por canal de voz").catch(()=>{});
+   channel=null;
+  }
   if(!channel){
    channel=await guild.channels.create({
-    name:(spec.label+":0").slice(0,100),type:ChannelType.GuildVoice,parent:category.id,
-    permissionOverwrites:overwrites,reason:"Bixie · contadores oficiales del servidor"
-   });
-   created++;
-  }else if(channel.type!==ChannelType.GuildVoice){
-   config.counters=config.counters.filter(item=>item!==entry);
-   channel=await guild.channels.create({
-    name:(spec.label+":0").slice(0,100),type:ChannelType.GuildVoice,parent:category.id,
-    permissionOverwrites:overwrites,reason:"Bixie · reemplazar contador oficial con tipo correcto"
+    name:spec.label+":0",type:ChannelType.GuildVoice,parent:category.id,
+    permissionOverwrites:overwrites,reason:"Bixie · contadores oficiales de miembros y bots"
    });
    created++;
   }else{
-   await channel.edit({name:(spec.label+":0").slice(0,100),parent:category.id,permissionOverwrites:overwrites},"Bixie · sincronizar contador oficial");
+   await channel.edit({
+    name:spec.label+":0",parent:category.id,permissionOverwrites:overwrites
+   },"Bixie · sincronizar contador oficial");
    updated++;
   }
-  const saved={officialKey:spec.key,channelId:channel.id,label:spec.label,type:spec.type,channelKind:"voice",roleId:null};
-  const index=config.counters.findIndex(item=>item.officialKey===spec.key);
-  if(index>=0)config.counters[index]=saved;else config.counters.push(saved);
+  config.counters.push({
+   officialKey:spec.key,channelId:channel.id,label:spec.label,type:spec.type,
+   channelKind:"voice",roleId:null
+  });
  }
  await save();
  await refresh(guild);
