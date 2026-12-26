@@ -47,18 +47,18 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
         { key: "rules", name: "📜│𝐑𝐞𝐠𝐥𝐚𝐬", access: "read-only", panel: "rules" },
         { key: "announcements", name: "📢│𝐀𝐧𝐮𝐧𝐜𝐢𝐨𝐬", access: "read-only", panel: "announcements" },
         { key: "guide", name: "🧭│𝐄𝐦𝐩𝐢𝐞𝐳𝐚-𝐀𝐪𝐮í", access: "read-only", panel: "guide" },
-        { key: "verification", name: "✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧", access: "public", panel: "verification" }
+        { key: "verification", name: "✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧", access: "read-only", panel: "verification" }
       ]
     },
     {
       key: "bixie", name: "🤖│𝐁𝐈𝐗𝐈𝐄", access: "public",
       channels: [
         { key: "commands", name: "📚│𝐂𝐨𝐦𝐚𝐧𝐝𝐨𝐬", access: "read-only", panel: "commands" },
-        { key: "help", name: "🆘│𝐀𝐲𝐮𝐝𝐚", access: "public", panel: "help" },
+        { key: "help", name: "🆘│𝐀𝐲𝐮𝐝𝐚", access: "read-only", panel: "help" },
         { key: "updates", name: "📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬", access: "read-only", panel: "updates" },
         { key: "status", name: "📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞", access: "read-only", panel: "status" },
-        { key: "create-channel", name: "🛠️│𝑪𝒓𝒆𝒂𝒓-𝑪𝒂𝒏𝒂𝒍", access: "public", panel: "create-channel" },
-        { key: "choose-roles", name: "🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬", access: "public", panel: "roles" }
+        { key: "create-channel", name: "🛠️│𝑪𝒓𝒆𝒂𝒓-𝑪𝒂𝒏𝒂𝒍", access: "read-only", panel: "create-channel" },
+        { key: "choose-roles", name: "🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬", access: "read-only", panel: "roles" }
       ]
     },
     {
@@ -75,8 +75,8 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     {
       key: "support", name: "🎫│𝐒𝐎𝐏𝐎𝐑𝐓𝐄", access: "public",
       channels: [
-        { key: "tickets", name: "🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭", access: "public", panel: "tickets" },
-        { key: "report", name: "🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫", access: "public", panel: "report" }
+        { key: "tickets", name: "🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭", access: "read-only", panel: "tickets" },
+        { key: "report", name: "🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫", access: "read-only", panel: "report" }
       ]
     },
     {
@@ -205,6 +205,7 @@ async function ensureChannel(guild, category, definition, roles, results) {
     results.reusedChannels++;
     if (channel.parentId !== category.id) {
       results.warnings.push("Se conservó " + definition.name + " en su categoría actual para no mover un canal existente.");
+      return channel;
     }
     if (type === ChannelType.GuildText && channel.topic && channel.topic.includes("[BIXIE-SETUP:" + definition.key + "]")) {
       results.warnings.push("Se reutilizó el canal Bixie " + definition.name + "; se conservaron sus permisos y tema actuales.");
@@ -377,9 +378,12 @@ export async function setupOfficialBixieServer(guild) {
 
   const panels = buildPanels(guild);
   for (const [key, embed] of Object.entries(panels)) {
-    const definition = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(item => item.channels).find(item => item.panel === key);
+    const categoryDefinition = BIXIE_SERVER_SETUP_PLAN.categories.find(item => item.channels.some(channel => channel.panel === key));
+    const definition = categoryDefinition?.channels.find(item => item.panel === key);
     const channel = definition ? channels[definition.key] : null;
-    if (channel) await upsertPanel(channel, key, embed, results);
+    const expectedCategory = categoryDefinition ? categories[categoryDefinition.key] : null;
+    if (channel && channel.parentId === expectedCategory?.id) await upsertPanel(channel, key, embed, results);
+    else if (channel) results.warnings.push("No se publicó el panel " + key + " porque el canal existente está en otra categoría.");
   }
 
   await setupAutoMod(guild, roles, results);
