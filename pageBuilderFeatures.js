@@ -31,6 +31,9 @@ const BLOCK_TEXT_KEYS = [
   "poster", "variant", "pageId", "category", "value"
 ];
 let discordClient = null;
+let pageBuilderInviteCounter = () => 0;
+const PAGE_BUILDER_REQUIRED_INVITES = 5;
+const DEFAULT_BIXIE_HOME_GUILD_ID = "1578155596480249927";
 const projectCache = new Map();
 const projectLoads = new Map();
 const projectQueues = new Map();
@@ -50,6 +53,44 @@ const plainText = (value, max = 4000) => String(value ?? "")
   .slice(0, max);
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const storageKey = (guildId, userId) => String(guildId) + ":" + String(userId);
+
+export function configurePageBuilderInviteCounter(counter) {
+  pageBuilderInviteCounter = typeof counter === "function" ? counter : () => 0;
+}
+async function getPageBuilderInviteStatus(userId) {
+  const inviterId = String(userId || "");
+  const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_BIXIE_HOME_GUILD_ID);
+  if (!validSnowflake(homeGuildId) || !validSnowflake(inviterId) || !discordClient?.isReady?.()) {
+    return { enabled: false, unlocked: true, invitedCount: 0, requiredInvites: 0, homeGuildId, inviteUrl: "" };
+  }
+  const homeGuild = discordClient.guilds.cache.get(homeGuildId) ||
+    await discordClient.guilds.fetch(homeGuildId).catch(() => null);
+  const inviteUrl = String(process.env.BIXIE_HOME_GUILD_INVITE || "");
+  if (!homeGuild) {
+    return {
+      enabled: true, unlocked: false, invitedCount: 0,
+      requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl,
+      reason: "Bixie no puede comprobar el servidor oficial en este momento. Vuelve a intentarlo más tarde."
+    };
+  }
+  const member = await homeGuild.members.fetch({ user: inviterId, force: true }).catch(() => null);
+  const invitedCount = Math.max(0, Number(pageBuilderInviteCounter(homeGuildId, inviterId)) || 0);
+  const requiredInvites = PAGE_BUILDER_REQUIRED_INVITES;
+  const unlocked = Boolean(member && invitedCount >= requiredInvites);
+  let reason = "";
+  if (!member) reason = "Primero debes entrar en el servidor oficial de Bixie.";
+  else if (invitedCount < requiredInvites) reason = "Invita a " + requiredInvites + " personas al servidor oficial desde un enlace de invitación creado por ti. Llevas " + invitedCount + " de " + requiredInvites + ".";
+  return { enabled: true, unlocked, invitedCount, requiredInvites, homeGuildId, inviteUrl, reason };
+}
+async function assertPageBuilderInviteAccess(userId) {
+  const access = await getPageBuilderInviteStatus(userId);
+  if (access.enabled && !access.unlocked) {
+    throw Object.assign(new Error(access.reason || "Completa los requisitos de invitación para usar Bixie Studio."), {
+      status: 403, access
+    });
+  }
+  return access;
+}
 
 export function configurePageBuilder(discord) {
   discordClient = discord;
@@ -137,14 +178,13 @@ async function authorizePageBuilderGuild(userId, guildId) {
 
 export async function getPageBuilderAccess(userId, guildId) {
   const { guild } = await authorizePageBuilderGuild(userId, guildId);
+  const invitation = await getPageBuilderInviteStatus(userId);
   return {
-    unlocked: true,
-    canUse: true,
+    ...invitation,
+    canUse: invitation.unlocked,
     guildId: String(guild.id),
     guildName: String(guild.name || "Servidor de Discord"),
-    storage: "discord-guild",
-    invitedCount: 0,
-    requiredInvites: 0
+    storage: "discord-guild"
   };
 }
 
@@ -513,12 +553,14 @@ export function sanitizePageBuilderProject(input = {}) {
 }
 
 export async function getPageBuilderProjects(userId, guildId) {
+  await assertPageBuilderInviteAccess(userId);
   await authorizePageBuilderGuild(userId, guildId);
   const state = await loadUserProjects(guildId, userId);
   return clone(state.projects).sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt));
 }
 
 export async function savePageBuilderProject(userId, guildId, input, projectId = "") {
+  await assertPageBuilderInviteAccess(userId);
   const ownerId = String(userId || "");
   const serverId = String(guildId || "");
   const { guild } = await authorizePageBuilderGuild(ownerId, serverId);
@@ -575,6 +617,7 @@ export async function savePageBuilderProject(userId, guildId, input, projectId =
 }
 
 export async function deletePageBuilderProject(userId, guildId, projectId) {
+  await assertPageBuilderInviteAccess(userId);
   const ownerId = String(userId || "");
   const serverId = String(guildId || "");
   const { guild } = await authorizePageBuilderGuild(ownerId, serverId);
@@ -599,6 +642,7 @@ export async function deletePageBuilderProject(userId, guildId, projectId) {
 }
 
 export async function setPageBuilderProjectPublished(userId, guildId, projectId, published) {
+  await assertPageBuilderInviteAccess(userId);
   const ownerId = String(userId || "");
   const serverId = String(guildId || "");
   const { guild } = await authorizePageBuilderGuild(ownerId, serverId);
