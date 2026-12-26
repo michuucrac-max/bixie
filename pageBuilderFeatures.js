@@ -8,7 +8,7 @@ import { sanitizePageExtensions, buildPageExtensionRuntime } from "./pageBuilder
 const STORAGE_TOPIC_PREFIX = "BIXIE_PAGE_BUILDER_STORAGE_V1|";
 const STORAGE_MARKER = "BIXIE_PAGE_BUILDER_V1";
 const MAX_PROJECTS_PER_USER = 5;
-const MAX_PROJECT_BYTES_PER_USER = 2_400_000;
+const MAX_PROJECT_BYTES_PER_USER = 5_500_000;
 const MAX_PROJECT_BYTES = 1_100_000;
 const MAX_SITE_PAGES = 30;
 const MAX_SITE_CATEGORIES = 20;
@@ -1137,7 +1137,8 @@ export function buildPageDocument(project, pageId = "home", options = {}) {
     '<meta name="theme-color" content="' + escapeAttribute(sanitizeTheme(project?.theme).backgroundColor) + '">' +
     (favicon ? '<link rel="icon" href="' + escapeAttribute(favicon) + '">' : "") +
     '<meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>' +
-    (generated.css + "\n" + importedBlockCss).replace(/<\/style/gi, "<\\/style") + "\n" + extensionRuntime.css + "\n" + themeCss(project?.theme) + "</style>";
+    (generated.css + "\n" + importedBlockCss).replace(/<\/style/gi, "<\\/style") + "\n" + extensionRuntime.css +
+    (active.mode === "blocks" ? "\n" + themeCss(project?.theme) : "") + "</style>";
   if (/<head[\s>]/i.test(source)) {
     source = source.replace(/<head[^>]*>/i, match => match + "<title>" + escapeAttribute(title) + "</title>" + headContent);
   } else {
