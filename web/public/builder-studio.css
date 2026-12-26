@@ -73,3 +73,54 @@
 .marketplace-extension-actions{display:flex;flex-wrap:wrap;gap:7px}.marketplace-extension-actions button{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:#eeeaff;font-size:.66rem;cursor:pointer}.marketplace-extension-actions button:disabled{opacity:.4;cursor:not-allowed}.marketplace-extension-actions .danger{color:#e5a4b2}
 .extension-publish-box{padding:15px;border:1px solid var(--line);border-radius:12px;background:#ffffff04}.extension-publish-box h3{margin:0 0 5px;font-size:.95rem}.extension-publish-box .muted{font-size:.7rem;line-height:1.5}.extension-marketplace-status{min-height:18px;color:#b8a9e6;font-size:.7rem}
 @media(max-width:560px){.extension-marketplace-dialog{padding:15px}.extension-marketplace-header{align-items:center}.extension-marketplace-list{grid-template-columns:1fr}}
+
+
+/* Bixie Studio · panel lateral y organización de páginas */
+.page-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.page-tools .danger{border-color:#e68e9b44;color:#efacb6}
+.page-category-tools{display:flex;flex-wrap:wrap;gap:6px;margin:-3px 0 10px}
+.page-category-tools .text-button{font-size:.62rem;padding:3px 0}
+.page-category-tools .danger-text{color:#e99baa}
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.theme-grid .mini-field{min-width:0}
+.theme-grid input[type=color]{width:100%;height:35px;padding:3px}
+.theme-grid input[type=url],.theme-grid select{width:100%;min-width:0;font-size:.69rem}
+.theme-grid input[type=range]{width:100%;accent-color:#9e8be8}
+.database-column .theme-grid{margin-top:8px}
+.assistant-avatar{position:relative;display:grid;place-items:center}
+.assistant-avatar-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1rem;font-weight:900}
+.assistant-avatar img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+
+/* Editor de código con pestañas, gutter y vista previa simultánea */
+.code-tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px;border:1px solid #ffffff17;border-radius:10px;background:#0e0e1c}
+.code-tabs button{min-height:32px;padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:#bcb8d2;font-size:.7rem;font-weight:800}
+.code-tabs button.active{border-color:#a99af355;background:#927fe52b;color:#fff}
+.code-tabs .code-preview-button{margin-left:auto;border-color:#a99af355;background:#8976d8;color:#fff}
+.code-field[hidden]{display:none!important}
+.code-input-wrap{display:grid;grid-template-columns:44px minmax(0,1fr);min-height:300px;overflow:hidden;border:1px solid #ffffff24;border-radius:12px;background:#0b0c1b}
+.code-line-numbers{margin:0;padding:15px 9px;overflow:hidden;border-right:1px solid #ffffff14;background:#111122;color:#77748f;text-align:right;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none;white-space:pre}
+.code-input-wrap textarea{width:100%;min-width:0;height:100%;min-height:300px;resize:vertical;padding:15px;border:0;border-radius:0;background:transparent;color:#e8e5ff;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
+.code-input-wrap textarea:focus{outline:2px solid #8f83db;outline-offset:-2px}
+.code-editor-status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#9691b1;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+
+/* En código, el editor y el documento se ven a la vez. */
+.stage.code-mode{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);grid-template-rows:auto minmax(0,1fr) auto;min-height:0;overflow:hidden}
+.stage.code-mode .stage-toolbar{grid-column:1/-1;grid-row:1}
+.stage.code-mode .code-editor{grid-column:1;grid-row:2;min-width:0;min-height:0;height:auto;max-height:none;padding:14px;overflow:auto;border-right:1px solid var(--line)}
+.stage.code-mode #preview-frame-wrap{grid-column:2;grid-row:2;min-width:0;min-height:0;width:100%;height:100%;padding:12px;overflow:auto}
+.stage.code-mode #page-preview{width:100%;min-width:0;max-width:none;height:100%;min-height:0;flex:1}
+.stage.code-mode .stage-footer{grid-column:1/-1;grid-row:3;min-width:0}
+.stage.code-mode .stage-tip{display:none}
+@media(max-width:1050px){
+  .stage.code-mode{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(280px,.9fr) minmax(300px,1fr) auto;overflow:auto}
+  .stage.code-mode .stage-toolbar{grid-column:1;grid-row:1}
+  .stage.code-mode .code-editor{grid-column:1;grid-row:2;border-right:0;border-bottom:1px solid var(--line)}
+  .stage.code-mode #preview-frame-wrap{grid-column:1;grid-row:3;min-height:320px}
+  .stage.code-mode .stage-footer{grid-column:1;grid-row:4}
+}
+@media(max-width:620px){
+  .page-tools{grid-template-columns:1fr}
+  .theme-grid{grid-template-columns:1fr}
+  .code-tabs .code-preview-button{margin-left:0;width:100%}
+  .code-editor-status{font-size:10px}
+}
