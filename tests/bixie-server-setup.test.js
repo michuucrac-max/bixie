@@ -56,6 +56,16 @@ test("new members and bots receive the automatic base role", () => {
   assert.match(source, /roles automáticos del servidor/);
 });
 
+test("legacy channels and duplicate text channels are deleted only when their complete history belongs to Bixie", () => {
+  const source = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(source, /async function canSafelyRemoveManagedTextChannel/);
+  assert.match(source, /messages\.fetch\(\{ limit: 100 \}\)/);
+  assert.match(source, /messages\.some\(message => message\.author\?\.id !== botId\)/);
+  assert.match(source, /messages\.size >= 100/);
+  assert.match(source, /cleanupDuplicateManagedChannels/);
+  assert.match(source, /"legacy-dev-tools"/);
+});
+
 test("administrator role exists but setup does not grant it automatically", () => {
   const adminRole = BIXIE_SERVER_SETUP_PLAN.roles.find(role => role.key === "administrator");
   const developerRole = BIXIE_SERVER_SETUP_PLAN.roles.find(role => role.key === "developer");
