@@ -6,6 +6,7 @@ import {
   ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder
@@ -225,14 +226,14 @@ async function showVoiceChannelPicker(interaction) {
   if (!interaction.guild || !canManageGuild(interaction)) {
     await interaction.reply({
       content: "Necesitas Gestionar servidor para publicar el panel de salas temporales.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
   await interaction.reply({
     content: "Selecciona el canal de voz donde se publicará el panel. Aparecerá en el chat integrado del canal.",
     components: voicePanelChannelPickerComponents(),
-    ephemeral: true
+    flags: MessageFlags.Ephemeral
   });
   return true;
 }
@@ -298,7 +299,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
   if (!interaction.guild || !canManageGuild(interaction)) {
     await interaction.reply({
       content: "Necesitas Gestionar servidor para publicar el panel público de salas temporales.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
@@ -308,7 +309,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
   if (!isTemporaryVoicePanelChannel(channel)) {
     await interaction.reply({
       content: "Selecciona un canal de voz válido. El panel se publicará en su chat integrado, no en un canal de texto.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
@@ -319,20 +320,20 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
     ? interaction.options.getChannel("category")
     : null;
   if (selectedCategory && selectedCategory.type !== ChannelType.GuildCategory) {
-    await interaction.reply({ content: "Selecciona una categoría válida.", ephemeral: true });
+    await interaction.reply({ content: "Selecciona una categoría válida.", flags: MessageFlags.Ephemeral });
     return true;
   }
 
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!bot) {
-    await interaction.reply({ content: "No pude verificar los permisos de Bixie en este servidor.", ephemeral: true });
+    await interaction.reply({ content: "No pude verificar los permisos de Bixie en este servidor.", flags: MessageFlags.Ephemeral });
     return true;
   }
   if (!bot.permissions.has(PermissionFlagsBits.ManageChannels) ||
       !bot.permissions.has(PermissionFlagsBits.MoveMembers)) {
     await interaction.reply({
       content: "Bixie necesita Gestionar canales y Mover miembros para crear y asignar las salas.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
@@ -343,7 +344,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
       !permissions?.has(PermissionFlagsBits.EmbedLinks)) {
     await interaction.reply({
       content: "Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de voz seleccionado para publicar el panel.",
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return true;
   }
@@ -357,7 +358,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
       components: []
     });
   } else {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
   await retirePreviousPanel(interaction.guild, config);
 
@@ -711,7 +712,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
 
   if (interaction.isChannelSelectMenu?.() && customId === "bixie_tempvoice:publish_channel") {
     if (!interaction.guild || !canManageGuild(interaction)) {
-      await interaction.reply({ content: "Necesitas Gestionar servidor para publicar el panel de salas temporales.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas Gestionar servidor para publicar el panel de salas temporales.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const selectedId = interaction.values?.[0];
@@ -719,7 +720,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
       ? await interaction.guild.channels.fetch(selectedId).catch(() => null)
       : null;
     if (!isTemporaryVoicePanelChannel(channel)) {
-      await interaction.reply({ content: "Selecciona un canal de voz válido.", ephemeral: true });
+      await interaction.reply({ content: "Selecciona un canal de voz válido.", flags: MessageFlags.Ephemeral });
       return true;
     }
     return publishPublicPanel(interaction, channel);
@@ -727,26 +728,26 @@ export async function handleTemporaryVoiceInteraction(interaction) {
 
   if (interaction.isStringSelectMenu?.() && customId === "bixie_tempvoice:create") {
     if (!interaction.guild || interaction.user?.bot) {
-      await interaction.reply({ content: "Este menú solo está disponible para miembros del servidor.", ephemeral: true });
+      await interaction.reply({ content: "Este menú solo está disponible para miembros del servidor.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await ensureStorage();
     const config = guildConfig(interaction.guild.id);
     if (String(interaction.message?.id || "") !== config.panelMessageId ||
         String(interaction.channelId || "") !== config.panelChannelId) {
-      await interaction.reply({ content: "Este panel ya no está activo. Pide a la administración que publique uno nuevo.", ephemeral: true });
+      await interaction.reply({ content: "Este panel ya no está activo. Pide a la administración que publique uno nuevo.", flags: MessageFlags.Ephemeral });
       return true;
     }
 
     const visibility = String(interaction.values?.[0] || "");
     if (!["public", "private"].includes(visibility)) {
-      await interaction.reply({ content: "Elige una modalidad de sala válida.", ephemeral: true });
+      await interaction.reply({ content: "Elige una modalidad de sala válida.", flags: MessageFlags.Ephemeral });
       return true;
     }
 
     const lockKey = interaction.guild.id + ":" + interaction.user.id;
     if (pendingRoomCreations.has(lockKey)) {
-      await interaction.reply({ content: "Ya tienes una configuración de sala en curso. Termínala antes de comenzar otra.", ephemeral: true });
+      await interaction.reply({ content: "Ya tienes una configuración de sala en curso. Termínala antes de comenzar otra.", flags: MessageFlags.Ephemeral });
       return true;
     }
 
@@ -761,7 +762,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
     if (visibility === "public") {
       pendingRoomCreations.set(lockKey, token);
       try {
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         await createMemberRoom(interaction, config, name, 0, { visibility: "public" });
       } finally {
         if (pendingRoomCreations.get(lockKey) === token) pendingRoomCreations.delete(lockKey);
@@ -786,7 +787,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
       await interaction.reply({
         content: "Selecciona quién podrá ver y entrar en tu sala privada. Tú siempre conservarás el acceso. Puedes elegir hasta 25 personas.",
         components: roomMemberSelectorComponents(token),
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
     } catch (error) {
       clearPendingRoomSetup(token);
@@ -799,12 +800,12 @@ export async function handleTemporaryVoiceInteraction(interaction) {
   if (interaction.isUserSelectMenu?.() && membersMatch) {
     const setup = getPendingRoomSetup(interaction, membersMatch[1]);
     if (!setup) {
-      await interaction.reply({ content: "Esta configuración ya no está activa. Vuelve al panel y crea tu sala otra vez.", ephemeral: true });
+      await interaction.reply({ content: "Esta configuración ya no está activa. Vuelve al panel y crea tu sala otra vez.", flags: MessageFlags.Ephemeral });
       return true;
     }
     if (guildConfig(setup.guildId).panelMessageId !== setup.panelMessageId) {
       clearPendingRoomSetup(setup.token);
-      await interaction.reply({ content: "El panel fue reemplazado. Abre el panel más reciente para crear tu sala.", ephemeral: true });
+      await interaction.reply({ content: "El panel fue reemplazado. Abre el panel más reciente para crear tu sala.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const selectedIds = [...new Set((interaction.values || []).map(normalizeSnowflake).filter(Boolean))];
