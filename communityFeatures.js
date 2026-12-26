@@ -4780,7 +4780,8 @@ async function sendInviteJoinNotice(member, attribution) {
     const fields = [
       { name: "Miembro invitado", value: "<@" + member.id + ">", inline: true },
       { name: "Invitador", value: inviterMention, inline: true },
-      { name: "Invitaciones atribuidas al invitador", value: String(attribution.inviteCount), inline: true }
+      { name: "Personas invitadas únicas", value: String(attribution.uniqueInviteCount || 0), inline: true },
+      { name: "Usos de invitación", value: String(attribution.inviteCount), inline: true }
     ];
     if (attribution.code) fields.push({ name: "Código utilizado", value: String(attribution.code).slice(0, 80), inline: true });
     const inviteEmbed = buildBixieEmbed({
@@ -4816,7 +4817,8 @@ async function sendInviteJoinNotice(member, attribution) {
     inviteCount: String(attribution.inviteCount),
     invitesCount: String(attribution.inviteCount),
     inviterInviteCount: String(attribution.inviteCount),
-    inviteUses: String(attribution.inviteCount)
+    inviteUses: String(attribution.inviteCount),
+    uniqueInviteCount: String(attribution.uniqueInviteCount || 0)
   }).trim().slice(0, 1900);
   if (!content) return;
   await channel.send({ content, allowedMentions })
