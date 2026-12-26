@@ -293,7 +293,6 @@ async function submitQuickReport(interaction) {
     return true;
   }
   quickReportPending.add(reportKey);
-  await interaction.deferReply({ ephemeral: true });
   const report = new EmbedBuilder()
     .setColor(BIXIE_COLORS.warning)
     .setTitle("🚩 Nuevo reporte rápido")
@@ -305,6 +304,7 @@ async function submitQuickReport(interaction) {
     )
     .setTimestamp(new Date());
   try {
+    await interaction.deferReply({ ephemeral: true });
     await channel.send({
       embeds: [report],
       ...(accepted.length ? { files: accepted } : {}),
@@ -318,7 +318,11 @@ async function submitQuickReport(interaction) {
     await interaction.editReply("Tu reporte se ha enviado al equipo de moderación. No se ha creado ningún ticket.");
   } catch (error) {
     console.error("[BIXIE][QUICK-REPORT] No se pudo publicar el reporte:", error.message);
-    await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
+    if (interaction.deferred || interaction.replied) {
+      await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
+    } else {
+      await interaction.reply({ content: "No se pudo enviar el reporte. Avisa al equipo de administración.", ephemeral: true }).catch(() => {});
+    }
   } finally {
     quickReportPending.delete(reportKey);
   }
