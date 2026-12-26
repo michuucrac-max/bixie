@@ -28,7 +28,7 @@ import {
   entersState
 } from "@discordjs/voice";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
-import { TTS_LANGUAGES as languages, TTS_VOICES as VOICES } from "./ttsLanguages.js";
+import { DEFAULT_TTS_LANGUAGE, TTS_LANGUAGES as languages, TTS_VOICES as VOICES } from "./ttsLanguages.js";
 
 const KEY = "tts-config.json";
 const FILE = path.resolve("./tts-config.json");
@@ -74,9 +74,11 @@ function clampProsody(value) {
 
 function settings(userId) {
   const id = String(userId);
-  store.users[id] ||= { enabled: false, language: "es-CO", voice: "female", rate: 0, pitch: 0, volume: 0 };
+  store.users[id] ||= { enabled: false, language: DEFAULT_TTS_LANGUAGE, voice: "female", rate: 0, pitch: 0, volume: 0 };
   const prefs = store.users[id];
-  if (!languages.some(option => option.value === prefs.language)) prefs.language = "es-CO";
+  // Move the former default Spanish locales to Spain Spanish; other regional choices stay available.
+  if (prefs.language === "es-AR" || prefs.language === "es-CO") prefs.language = DEFAULT_TTS_LANGUAGE;
+  if (!languages.some(option => option.value === prefs.language)) prefs.language = DEFAULT_TTS_LANGUAGE;
   if (!["female", "male", "deep", "young_male", "young_female"].includes(prefs.voice)) prefs.voice = "female";
   prefs.enabled = Boolean(prefs.enabled);
   prefs.rate = clampProsody(prefs.rate);
@@ -373,7 +375,7 @@ async function connect(client, guildId, voiceChannelId) {
 
 async function getAudio(text, prefs) {
   const voiceType = ["male", "deep", "young_male"].includes(prefs.voice) ? "male" : "female";
-  const voice = VOICES[prefs.language]?.[voiceType] || VOICES["es-CO"].female;
+  const voice = VOICES[prefs.language]?.[voiceType] || VOICES[DEFAULT_TTS_LANGUAGE].female;
   const basePitch = prefs.voice === "deep" ? -18 :
     prefs.voice === "young_male" ? 20 :
     prefs.voice === "young_female" ? 18 : 0;
@@ -655,7 +657,7 @@ function voiceLabel(type) {
 }
 
 function languageLabel(value) {
-  return languages.find(option => option.value === value)?.name || "Español (Colombia)";
+  return languages.find(option => option.value === value)?.name || "Español (España)";
 }
 
 const lastFailureNoticeAt = new Map();
@@ -666,7 +668,7 @@ function notifyTtsFailure(message, error) {
   if (!userId || now - (lastFailureNoticeAt.get(userId) || 0) < 15000) return;
   lastFailureNoticeAt.set(userId, now);
   // Los detalles técnicos quedan en los registros; el canal solo recibe un aviso claro.
-  message.reply("No pude leer este mensaje después de varios intentos. Podés reenviarlo en un momento; la próxima lectura volverá a intentarlo automáticamente.").catch(() => {});
+  message.reply("No pude leer este mensaje después de varios intentos. Puedes volver a enviarlo dentro de un momento; la próxima lectura volverá a intentarlo automáticamente.").catch(() => {});
 }
 
 export async function handleTtsMessage(message, prefix = "b;") {
