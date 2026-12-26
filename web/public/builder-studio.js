@@ -389,13 +389,13 @@ function importedHtmlStyles(doc,baseUrl="") {
     const css=rewriteImportedCss(node.textContent||"",baseUrl);
     const media=String(node.getAttribute("media")||"").trim();
     return media?"@media "+media+"{"+css+"}":css;
-  }).filter(Boolean).join("\n").slice(0,160000);
+  }).filter(Boolean).join("\n").slice(0,220000);
 }
 function importedHtmlScripts(doc) {
   return [...doc.querySelectorAll("script:not([src])")].filter(node=>{
     const type=String(node.getAttribute("type")||"").trim().toLowerCase();
     return !type||type==="text/javascript"||type==="application/javascript";
-  }).map(node=>node.textContent||"").filter(Boolean).join("\n;\n").slice(0,160000);
+  }).map(node=>node.textContent||"").filter(Boolean).join("\n;\n").slice(0,220000);
 }
 function setProject(project) {
   state.projectId=project.id;
@@ -818,7 +818,7 @@ async function importHtml(file) {
   if(!/\.(?:html?|xhtml)$/.test(filename)&&!["text/html","application/xhtml+xml"].includes(String(file.type||"").toLowerCase())){
     status("Selecciona un archivo HTML (.html, .htm o .xhtml).",true);return;
   }
-  if(file.size>850000){status("El HTML supera 850 KB. Reduce imágenes incrustadas o divide el sitio en varias páginas.",true);return;}
+  if(file.size>1200000){status("El HTML supera 1,2 MB. Reduce imágenes incrustadas o divide el sitio en varias páginas.",true);return;}
   try{
     const buffer=await file.arrayBuffer();
     const sample=new TextDecoder("utf-8").decode(buffer.slice(0,2048));
