@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TTS_LANGUAGES, TTS_VOICES, searchTtsLanguages } from "../ttsLanguages.js";
+import { DEFAULT_TTS_LANGUAGE, TTS_LANGUAGES, TTS_VOICES, getTtsVoice, searchTtsLanguages } from "../ttsLanguages.js";
 
 test("includes all 22 Spanish locales listed by Microsoft Speech", () => {
   const expected = [
@@ -36,4 +36,11 @@ test("language search supports regional codes and accent-insensitive names", () 
 test("autocomplete result count never exceeds Discord's 25-choice limit", () => {
   assert.ok(searchTtsLanguages("", 100).length <= 25);
   assert.ok(searchTtsLanguages("es", 100).length <= 25);
+});
+
+
+test("uses Spanish from Spain as the default TTS locale and fallback voice", () => {
+  assert.equal(DEFAULT_TTS_LANGUAGE, "es-ES");
+  assert.equal(getTtsVoice(""), "es-ES-ElviraNeural");
+  assert.equal(getTtsVoice("unknown-locale"), "es-ES-ElviraNeural");
 });
