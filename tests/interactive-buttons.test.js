@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   normalizeInteractiveButtonState,
   buildPublishedButtonRows,
+  mergePublishedButtonRows,
   questionnaireModalForMember
 } from "../interactiveButtons.js";
 
@@ -112,4 +113,51 @@ test("native questionnaire can disable image uploads", () => {
 
   assert.equal(modal.components.length, 1);
   assert.equal(modal.components[0].component.type, 4);
+});
+
+
+test("linking buttons to a Bixie message preserves existing components and replaces its previous Bixie button rows", () => {
+  const oldBixieRow = {
+    type: 1,
+    components: [{ type: 2, style: 1, label: "Anterior", custom_id: "bixie_btn:old_button" }]
+  };
+  const existingUserRow = {
+    type: 1,
+    components: [{ type: 2, style: 5, label: "Enlace original", url: "https://example.com/original" }]
+  };
+  const generatedRows = buildPublishedButtonRows(guildId, [
+    { id: "roles_new", label: "Nuevo rol", action: "add_roles", roleIds: [roleA], style: "success" }
+  ]);
+  const merged = mergePublishedButtonRows([oldBixieRow, existingUserRow], generatedRows);
+
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].components[0].url, "https://example.com/original");
+  assert.equal(merged[1].components[0].custom_id, "bixie_btn:roles_new");
+});
+
+test("linking buttons refuses to exceed Discord's five action-row limit", () => {
+  const existing = Array.from({ length: 5 }, (_, index) => ({
+    type: 1,
+    components: [{ type: 2, style: 5, label: "Original " + index, url: "https://example.com/" + index }]
+  }));
+  const generated = buildPublishedButtonRows(guildId, [
+    { id: "add_role", label: "Obtener rol", action: "add_roles", roleIds: [roleA], style: "success" }
+  ]);
+  assert.throws(
+    () => mergePublishedButtonRows(existing, generated),
+    /máximo de cinco/
+  );
+});
+
+test("linking a previously configured panel replaces its old Bixie row instead of duplicating it", () => {
+  const previous = buildPublishedButtonRows(guildId, [
+    { id: "roles", label: "Antes", action: "add_roles", roleIds: [roleA], style: "primary" }
+  ]);
+  const next = buildPublishedButtonRows(guildId, [
+    { id: "roles", label: "Actualizado", action: "remove_roles", roleIds: [roleA], style: "danger" }
+  ]);
+  const merged = mergePublishedButtonRows(previous, next);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].components[0].label, "Actualizado");
+  assert.equal(merged[0].components[0].custom_id, "bixie_btn:roles");
 });
