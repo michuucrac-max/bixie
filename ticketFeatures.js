@@ -33,7 +33,7 @@ const DEFAULT_QUICK_REPORT = Object.freeze({
   cooldownSeconds: 120,
   attachmentsEnabled: true,
   maxAttachments: 5,
-  successMessage: "Tu reporte llegó al equipo de moderación. Gracias por informar."
+  successMessage: "Tu reporte llegó al equipo de moderación. No se ha creado ningún ticket. Gracias por informar."
 });
 const quickReportCooldowns = new Map();
 const quickReportPending = new Set();
@@ -301,10 +301,9 @@ async function showQuickReportModal(interaction) {
     return true;
   }
   const bot = await interaction.guild.members.fetchMe().catch(() => null);
-  if (!bot || !channel.permissionsFor(bot)?.has([
-    PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages,
-    PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles
-  ])) {
+  const reportPermissions=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks];
+  if(settings.attachmentsEnabled!==false&&Number(settings.maxAttachments)>0)reportPermissions.push(PermissionFlagsBits.AttachFiles);
+  if (!bot || !channel.permissionsFor(bot)?.has(reportPermissions)) {
     await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", flags: MessageFlags.Ephemeral });
     return true;
   }
@@ -360,9 +359,11 @@ async function submitQuickReport(interaction) {
     await interaction.reply({ content: "El reporte debe tener entre "+minLength+" y "+maxLength+" caracteres.", flags: MessageFlags.Ephemeral });
     return true;
   }
-  const uploaded = settings.attachmentsEnabled===false
-    ? []
-    : [...(interaction.fields.getUploadedFiles("attachments")?.values?.() || [])].slice(0, Math.max(0,Math.min(5,Number(settings.maxAttachments)||0)));
+  const maxAttachments=settings.attachmentsEnabled===false?0:Math.max(0,Math.min(5,Number(settings.maxAttachments)||0));
+  let uploaded=[];
+  if(maxAttachments>0){
+    uploaded=[...(interaction.fields.getUploadedFiles("attachments")?.values?.()||[])].slice(0,maxAttachments);
+  }
   const accepted = [];
   for (const file of uploaded) {
     let host = "";
