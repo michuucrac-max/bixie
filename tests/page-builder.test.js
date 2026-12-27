@@ -230,6 +230,30 @@ test("public page links are scoped to server, owner and normalized slug", () => 
 });
 
 
+test("short links preserve internal page paths with fallback and wildcard domains", () => {
+  const previousBase = process.env.PUBLIC_BASE_URL;
+  const previousShortDomain = process.env.BIXIE_SHORT_DOMAIN;
+  try {
+    process.env.PUBLIC_BASE_URL = "https://bixie.go.altare.global";
+    delete process.env.BIXIE_SHORT_DOMAIN;
+    assert.equal(
+      getPageBuilderShortUrl("Mi Página", "Acerca de"),
+      "https://bixie.go.altare.global/s/mi-pagina/acerca-de"
+    );
+    process.env.BIXIE_SHORT_DOMAIN = "bixie.net";
+    assert.equal(
+      getPageBuilderShortUrl("Mi Página", "Acerca de"),
+      "https://mi-pagina.bixie.net/acerca-de"
+    );
+    assert.equal(getPageBuilderShortUrl("Mi Página", "!!!"), "");
+  } finally {
+    if (previousBase === undefined) delete process.env.PUBLIC_BASE_URL;
+    else process.env.PUBLIC_BASE_URL = previousBase;
+    if (previousShortDomain === undefined) delete process.env.BIXIE_SHORT_DOMAIN;
+    else process.env.BIXIE_SHORT_DOMAIN = previousShortDomain;
+  }
+});
+
 test("multi-page sites sanitize categories, themes and connected page records", () => {
   const project = sanitizePageBuilderProject({
     title: "Sitio multipágina",
