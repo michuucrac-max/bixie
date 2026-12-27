@@ -5,7 +5,9 @@ import {
   readGifDimensions,
   validateBixieGif,
   BIXIE_BRANDING_LIMITS,
-  getBixieBrandingDownloadCandidates
+  getBixieBrandingDownloadCandidates,
+  getBixieBrandingSourceIdentity,
+  refreshBixieAttachmentUrl
 } from "../bixieBranding.js";
 
 function fakeGif(width, height) {
@@ -39,11 +41,33 @@ test("Bixie global banner supports Discord's minimum profile dimensions", () => 
 });
 
 
-test("Bixie branding retries an expired signed attachment URL through its canonical CDN path", () => {
+test("Bixie branding keeps signed Discord CDN URLs intact instead of stripping the signature", () => {
   const signed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
-  assert.deepEqual(getBixieBrandingDownloadCandidates(signed), [
-    signed,
+  assert.deepEqual(getBixieBrandingDownloadCandidates(signed), [signed]);
+  assert.equal(
+    getBixieBrandingSourceIdentity(signed),
     "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif"
-  ]);
+  );
   assert.throws(() => getBixieBrandingDownloadCandidates("https://example.com/banner.gif"), /cdn.discordapp.com/);
+});
+
+test("Bixie asks Discord to refresh an expired attachment URL and verifies the returned resource", async () => {
+  const signed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
+  const refreshed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=3&is=2&hm=def";
+  const calls = [];
+  const client = {
+    rest: {
+      async post(route, options) {
+        calls.push({ route, options });
+        return { refreshed_urls: [{ original: signed, refreshed }] };
+      }
+    }
+  };
+  assert.equal(await refreshBixieAttachmentUrl(client, signed), refreshed);
+  assert.equal(calls[0].route, "/attachments/refresh-urls");
+  assert.deepEqual(calls[0].options.body, { attachment_urls: [signed] });
+  await assert.rejects(
+    refreshBixieAttachmentUrl({ rest: { post: async () => ({ refreshed_urls: [{ refreshed: "https://example.com/banner.gif" }] }) } }, signed),
+    /cdn.discordapp.com/
+  );
 });
