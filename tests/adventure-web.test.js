@@ -47,12 +47,12 @@ test("save data is bounded and companion identifiers are allow-listed", () => {
     hearts: 0,
     shards: 999999,
     alliesMet: ["muna", "unknown-user-value", "oru"],
-    collected: ["campanilla", "<script>", "cristal"]
+    collected: ["bosque-echo-0", "<script>", "cristal"]
   }, userId);
   assert.equal(save.hearts, 1);
   assert.equal(save.shards, ADVENTURE_SAVE_RULES.maxShards);
   assert.deepEqual(save.alliesMet, ["muna", "oru"]);
-  assert.deepEqual(save.collected, ["campanilla", "cristal"]);
+  assert.deepEqual(save.collected, ["bosque-echo-0"]);
 });
 
 test("a later device cannot erase unlocked bosses, companions, collected items or shards", () => {
@@ -63,7 +63,7 @@ test("a later device cannot erase unlocked bosses, companions, collected items o
     explored: { bosque: 2, ruinas: 2 },
     bossesDefeated: ["vigia"],
     alliesMet: ["muna"],
-    collected: ["campanilla"],
+    collected: ["bosque-echo-0"],
     shards: 8,
     hearts: 3
   }, userId);
@@ -82,7 +82,7 @@ test("a later device cannot erase unlocked bosses, companions, collected items o
   assert.deepEqual(merged.bossesDefeated, ["vigia"]);
   assert.ok(merged.visitedAreas.includes("ruinas"));
   assert.deepEqual(merged.alliesMet, ["muna"]);
-  assert.deepEqual(merged.collected, ["campanilla"]);
+  assert.deepEqual(merged.collected, ["bosque-echo-0"]);
   assert.equal(merged.shards, 8);
   assert.equal(merged.explored.bosque, 2);
 });
