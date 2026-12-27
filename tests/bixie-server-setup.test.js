@@ -18,7 +18,7 @@ test("official Bixie server setup is exposed as a dedicated Slash command", () =
 test("official server structure includes public help, security, support, community and voice areas", () => {
   const categories = BIXIE_SERVER_SETUP_PLAN.categories;
   const keys = categories.map(category => category.key);
-  for (const key of ["start", "bixie", "community", "support", "ticket-rooms", "stats", "security", "staff", "voice", "temporary-rooms"]) {
+  for (const key of ["start", "bixie", "community", "interests", "support", "ticket-rooms", "stats", "security", "staff", "voice", "temporary-rooms"]) {
     assert.ok(keys.includes(key), "missing category " + key);
   }
   const channels = categories.flatMap(category => category.channels);
@@ -124,7 +124,7 @@ test("optional interests, color palette, booster and rank roles are permission-s
   const inviteChannel = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels).find(channel => channel.key === "invites");
   assert.equal(inviteChannel?.access, "read-only");
   const channels = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels);
-  for (const key of ["reaction-roles", "level-ups", "off-topic", "questions"]) {
+  for (const key of ["reaction-roles", "level-ups", "off-topic", "questions", "video-games", "anime-manga", "music", "memes", "creations", "recommendations"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
   assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.key === "separator-colors"));
