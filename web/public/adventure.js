@@ -617,7 +617,7 @@
     const target=nearestTarget();
     if(!target||target.distance>112){addMessage("No hay nadie cerca con quien interactuar.");return;}
     if(target.type==="practiceNpc"){
-      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. Para enfrentarte al Vigía, abre Interactuar y pulsa Desafiar al Vigía: entrarás en su propio santuario. W mira arriba, S mira abajo y Q/C + J hacen los golpes verticales. Observa los avisos antes de saltar o esquivar.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
+      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. E sirve para hablar con los personajes. W y S hacen que Bixie mire arriba o abajo; con J, W golpea hacia arriba y S hace el pogo. Los hechizos se lanzan con K, L y U.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
     }
     if(target.type==="boss"){openBoss();return;}
     if(target.type==="ally"){const area=currentArea();showStory(area.ally.icon||"✦",area.ally.name||"Habitante del valle",area.ally.text||"¡Qué bueno verte por aquí! El sendero está tranquilo hoy.","Bixie: Gracias por recibirme.");return;}
@@ -1878,9 +1878,19 @@
     $("boss-hud-phase").textContent=String(bossFight.phase);$("boss-hud").dataset.phase=String(bossFight.phase);
   }
     function startBossAttack(boss){
-    const pool=boss.phase===1?["volley","wave"]:boss.phase===2?["double-volley","roots","wave"]:["triple-volley","roots","lunge","wave"];
+    const pools=[
+      ["volley","wave","blink-strike"],
+      ["double-volley","roots","sweep","seed-rain","blink-strike"],
+      ["triple-volley","roots","lunge","thorn-ring","seed-rain","blink-strike","sweep"]
+    ];
+    const pool=pools[boss.phase-1]||pools[2];
     boss.attackType=pool[boss.patternIndex%pool.length];boss.patternIndex++;
-    boss.attackState="tell";boss.tellTimer=boss.attackType==="lunge"?.72:boss.attackType==="roots"?.62:.48;
+    boss.attackState="tell";
+    const tells={"volley":.58,"wave":.62,"double-volley":.72,"triple-volley":.82,"roots":.68,"lunge":.78,"blink-strike":.9,"thorn-ring":.88,"seed-rain":.82,"sweep":.7};
+    boss.tellTimer=tells[boss.attackType]||.62;
+    const target=player.x+player.w/2;
+    boss.telegraphTargets=boss.attackType==="roots"?(boss.phase===3?[-84,0,84]:[0]).map(offset=>Math.max(70,Math.min(ROOM_WIDTH-70,target+offset))):
+      boss.attackType==="seed-rain"?[-132,-66,0,66,132].map(offset=>Math.max(70,Math.min(ROOM_WIDTH-70,target+offset))):[target];
     boss.attackTimer=0;playSfx("hit");
   }
   function emitBossAttack(boss){
@@ -1888,34 +1898,95 @@
     if(boss.attackType.includes("volley")){
       const count=boss.attackType==="triple-volley"?3:boss.attackType==="double-volley"?2:1;
       const angle=Math.atan2(player.y+player.h/2-fromY,target-fromX);
-      for(let i=0;i<count;i++){const spread=(i-(count-1)/2)*.24,speed=235+boss.phase*26;projectiles.push({friendly:false,type:"seed",x:fromX,y:fromY,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,life:3.2,radius:9,w:17,h:17,damage:1});}
+      for(let i=0;i<count;i++){
+        const spread=(i-(count-1)/2)*.24,speed=235+boss.phase*35;
+        projectiles.push({friendly:false,type:"seed",x:fromX,y:fromY,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,life:3.2,radius:9,w:17,h:17,damage:1});
+      }
     }else if(boss.attackType==="wave"){
-      const direction=target<boss.x?-1:1;projectiles.push({friendly:false,type:"wave",x:boss.x-36,y:GROUND-19,vx:direction*(300+boss.phase*35),vy:0,life:3.4,radius:8,w:46,h:18,damage:1});
+      const direction=target<boss.x?-1:1;
+      projectiles.push({friendly:false,type:"wave",x:boss.x-36,y:GROUND-19,vx:direction*(330+boss.phase*48),vy:0,life:3.4,radius:8,w:50,h:18,damage:1});
     }else if(boss.attackType==="roots"){
-      const offsets=boss.phase===3?[-72,0,72]:[0];boss.hazards=offsets.map(offset=>({x:Math.max(50,Math.min(ROOM_WIDTH-55,target+offset)),width:30,state:"warn",timer:.64,activeTimer:.46,hit:false}));
+      boss.hazards=boss.telegraphTargets.map(x=>({kind:"root",x,width:34,state:"warn",timer:.66,activeTimer:.5,hit:false}));
     }else if(boss.attackType==="lunge"){
-      boss.lungeStart=boss.x;boss.lungeTarget=Math.max(180,Math.min(ROOM_WIDTH-170,target+(target<boss.x?28:-28)));boss.lungeTimer=.42;boss.attackState="lunge";return;
+      boss.lungeStart=boss.x;
+      boss.lungeTarget=Math.max(170,Math.min(ROOM_WIDTH-150,target+(target<boss.x?24:-24)));
+      boss.lungeTimer=.46;boss.attackState="lunge";return;
+    }else if(boss.attackType==="blink-strike"){
+      boss.teleportTarget=Math.max(150,Math.min(ROOM_WIDTH-150,target+(target<boss.x?190:-190)));
+      boss.teleportTimer=.24;boss.teleportAlpha=1;boss.attackState="teleport-out";return;
+    }else if(boss.attackType==="thorn-ring"){
+      const count=boss.phase===3?10:8,speed=190+boss.phase*18,centerY=GROUND-94;
+      for(let i=0;i<count;i++){
+        const angle=(Math.PI*2/count)*i;
+        projectiles.push({friendly:false,type:"thorn",x:boss.x,y:centerY,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:2.5,radius:9,w:17,h:17,damage:1});
+      }
+    }else if(boss.attackType==="seed-rain"){
+      for(const x of boss.telegraphTargets){
+        projectiles.push({friendly:false,type:"seed-fall",x,y:95,vx:(target-x)*.08,vy:320+boss.phase*28,life:2.3,radius:10,w:18,h:20,damage:1});
+      }
+    }else if(boss.attackType==="sweep"){
+      const direction=target<boss.x?-1:1;
+      projectiles.push({friendly:false,type:"sweep",x:boss.x-30,y:GROUND-86,vx:direction*(390+boss.phase*35),vy:0,life:2.6,radius:10,w:66,h:26,damage:1});
     }
     boss.attackState="recover";boss.attackTimer=.72;
   }
   function updateBossFight(dt){
-    if(!bossFight)return;const boss=bossFight;boss.elapsed+=dt;boss.anim+=dt;boss.flash=Math.max(0,boss.flash-dt);boss.hitCooldown=Math.max(0,boss.hitCooldown-dt);
-    const ratio=boss.hp/boss.maxHp,nextPhase=ratio<=.28?3:ratio<=.62?2:1;
-    if(nextPhase!==boss.phase){boss.phase=nextPhase;boss.attackClock=.45;boss.patternIndex=0;spawnImpact(boss.x,GROUND-115,"#c7edcc",18);addMessage(nextPhase===2?"El Vigía acelera: ¡cuidado con las raíces!":"¡Última fase! Sus ataques serán más rápidos.");}
-    if(boss.attackState==="idle"){boss.attackClock-=dt;if(boss.attackClock<=0)startBossAttack(boss);}
-    else if(boss.attackState==="tell"){boss.tellTimer-=dt;if(boss.tellTimer<=0)emitBossAttack(boss);}
-    else if(boss.attackState==="lunge"){
-      boss.lungeTimer-=dt;const progress=1-Math.max(0,boss.lungeTimer)/.42,eased=progress*progress*(3-2*progress);
+    if(!bossFight)return;
+    const boss=bossFight;boss.elapsed+=dt;boss.anim+=dt;
+    boss.flash=Math.max(0,boss.flash-dt);boss.hitCooldown=Math.max(0,boss.hitCooldown-dt);
+    const ratio=boss.hp/boss.maxHp,nextPhase=ratio<=.3?3:ratio<=.66?2:1;
+    if(nextPhase!==boss.phase){
+      boss.phase=nextPhase;boss.attackClock=.42;boss.patternIndex=0;
+      spawnImpact(boss.x,GROUND-115,"#aab99b",7);
+      addMessage(nextPhase===2?"El guardián agita sus ramas: los patrones cambian.":"El santuario se agita: el Vigía combina todos sus movimientos.");
+    }
+    if(boss.attackState==="idle"){
+      boss.attackClock-=dt;
+      boss.x=boss.originX+Math.sin(boss.elapsed*1.12)*18;
+      if(boss.attackClock<=0)startBossAttack(boss);
+    }else if(boss.attackState==="tell"){
+      boss.tellTimer-=dt;
+      if(boss.tellTimer<=0)emitBossAttack(boss);
+    }else if(boss.attackState==="lunge"){
+      boss.lungeTimer-=dt;
+      const progress=1-Math.max(0,boss.lungeTimer)/.46,eased=progress*progress*(3-2*progress);
       boss.x=boss.lungeStart+(boss.lungeTarget-boss.lungeStart)*eased;
       if(rectsOverlap(getPlayerHitbox(),getBossHitbox())&&boss.lungeTimer>.04)takeDamage("El Vigía se ha lanzado hacia ti. ¡Esquiva con Shift!");
-      if(boss.lungeTimer<=0){boss.attackState="recover";boss.attackTimer=.9;boss.x=boss.originX;spawnImpact(boss.lungeTarget,GROUND-9,"#c5e8c5",12);projectiles.push({friendly:false,type:"wave",x:boss.lungeTarget,y:GROUND-18,vx:player.x<boss.lungeTarget?-260:260,vy:0,life:2.2,w:42,h:16,radius:8,damage:1});}
-    }else if(boss.attackState==="recover"){boss.attackTimer-=dt;if(boss.attackTimer<=0){boss.attackState="idle";boss.attackClock=Math.max(.62,1.5-boss.phase*.19);}}
+      if(boss.lungeTimer<=0){
+        boss.attackState="recover";boss.attackTimer=.82;boss.x=boss.originX;
+        spawnImpact(boss.lungeTarget,GROUND-9,"#9ba98f",7);
+        const direction=player.x<boss.lungeTarget?-1:1;
+        projectiles.push({friendly:false,type:"wave",x:boss.lungeTarget,y:GROUND-18,vx:direction*300,vy:0,life:2.2,w:44,h:16,radius:8,damage:1});
+      }
+    }else if(boss.attackState==="teleport-out"){
+      boss.teleportTimer-=dt;boss.teleportAlpha=Math.max(0,boss.teleportTimer/.24);
+      if(boss.teleportTimer<=0){
+        boss.x=boss.teleportTarget;boss.originX=boss.x;boss.teleportTimer=.3;
+        boss.attackState="teleport-in";spawnImpact(boss.x,GROUND-8,"#aebc9e",6);
+      }
+    }else if(boss.attackState==="teleport-in"){
+      boss.teleportTimer-=dt;boss.teleportAlpha=1-Math.max(0,boss.teleportTimer/.3);
+      if(boss.teleportTimer<=0){
+        boss.teleportAlpha=1;boss.attackState="recover";boss.attackTimer=.56;
+        const direction=player.x<boss.x?-1:1;
+        projectiles.push({friendly:false,type:"wave",x:boss.x-direction*24,y:GROUND-18,vx:-direction*420,vy:0,life:2,w:54,h:18,radius:8,damage:1});
+        addMessage("El Vigía se ha desplazado. ¡Vigila el lado opuesto!");
+      }
+    }else if(boss.attackState==="recover"){
+      boss.attackTimer-=dt;
+      if(boss.attackTimer<=0){boss.attackState="idle";boss.attackClock=Math.max(.55,1.42-boss.phase*.2);}
+    }
     for(const hazard of boss.hazards){
-      if(hazard.state==="warn"){hazard.timer-=dt;if(hazard.timer<=0){hazard.state="active";spawnImpact(hazard.x,GROUND-8,"#d8e6a9",7);}}
-      else{hazard.activeTimer-=dt;const box={x:hazard.x-hazard.width/2,y:GROUND-32,w:hazard.width,h:32};if(!hazard.hit&&rectsOverlap(getPlayerHitbox(),box)){hazard.hit=true;takeDamage("¡Las raíces han brotado! Salta antes del siguiente aviso.");}}
+      if(hazard.state==="warn"){
+        hazard.timer-=dt;
+        if(hazard.timer<=0){hazard.state="active";spawnImpact(hazard.x,GROUND-8,"#aebc9e",4);}
+      }else{
+        hazard.activeTimer-=dt;
+        const box=hazard.kind==="rain"?{x:hazard.x-hazard.width/2,y:hazard.y,w:hazard.width,h:hazard.height}:{x:hazard.x-hazard.width/2,y:GROUND-34,w:hazard.width,h:34};
+        if(!hazard.hit&&rectsOverlap(getPlayerHitbox(),box)){hazard.hit=true;takeDamage("¡Las raíces han brotado! Muévete antes del siguiente aviso.");}
+      }
     }
     boss.hazards=boss.hazards.filter(h=>h.state==="warn"||h.activeTimer>0);
-    if(boss.attackState==="idle"&&boss.attackClock>0&&boss.x!==boss.originX)boss.x+=(boss.originX-boss.x)*Math.min(1,dt*4);
     updateBossHud();
   }
   function updateCombat(dt){
@@ -2010,7 +2081,9 @@
     $("world-location").textContent="🌿 Santuario del Vigía";
     $("world-weather").textContent="Raíces antiguas · desafío";$("world-mode").textContent="DESAFÍO";
     syncBossRoomControls();renderHud();renderPracticeMap();drawWorld(0);
-    openBoss();syncBossRoomControls();return true;
+    if(currentArea().boss.challengeMode==="direct"){openBoss();addMessage("El Vigía ha despertado. ¡Prepárate!");}
+    else addMessage("Sube a la placa antigua y pulsa W o S para desafiar al Vigía.");
+    syncBossRoomControls();return true;
   }
   function returnToPracticeRoom(){
     if(!bossArenaActive)return false;
@@ -2036,7 +2109,7 @@
     const bossX=currentRoom().bossX??PRACTICE_BOSS_X;
     bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.35,elapsed:0,flash:0,
       x:bossX,originX:bossX,anim:0,attackState:"idle",attackType:"",tellTimer:0,attackTimer:0,patternIndex:0,
-      lungeStart:0,lungeTarget:0,lungeTimer:0,hitCooldown:0,hazards:[]};
+      lungeStart:0,lungeTarget:0,lungeTimer:0,teleportTarget:0,teleportTimer:0,teleportAlpha:1,telegraphTargets:[],hitCooldown:0,hazards:[]};
     modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
     $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
     $("boss-hud-phase").textContent="1";$("world-mode").textContent=trainingMode?"JEFE · PRUEBA":"Combate · Guardián";
