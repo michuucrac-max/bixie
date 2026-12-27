@@ -47,8 +47,31 @@ test("tickets publish a fast-report button and accept reports with optional Disc
 
 
 test("quick reports limit repeat submissions and keep a short per-user cooldown", () => {
-  assert.match(source, /QUICK_REPORT_COOLDOWN_MS = 2 \* 60 \* 1000/);
+  assert.match(source, /cooldownSeconds/);
+  assert.match(source, /const cooldownMs=Math\.max\(30,Math\.min\(86400/);
   assert.match(source, /quickReportPending\.has\(reportKey\)/);
   assert.match(source, /quickReportCooldowns\.set\(reportKey/);
   assert.match(source, /finally \{\s*quickReportPending\.delete\(reportKey\)/);
+  assert.match(source, /quickReportRow\(cfg\)/);
+  assert.match(source, /attachmentsEnabled/);
+  assert.match(source, /maxAttachments/);
+});
+
+
+test("ticket creator supports custom categories while preserving the five default categories", () => {
+  assert.match(source, /const DEFAULT_TYPES =/);
+  assert.match(source, /const nextTypes = structuredClone\(DEFAULT_TYPES\)/);
+  assert.match(source, /Object\.keys\(nextTypes\)\.length > 25/);
+  assert.match(source, /nextTypes\[key\]\.emoji/);
+  assert.match(source, /quickReport: \{ \.\.\.cfg\.quickReport \}/);
+});
+
+test("quick report settings personalize the modal, evidence upload and staff confirmation", () => {
+  assert.match(source, /DEFAULT_QUICK_REPORT/);
+  assert.match(source, /settings\.fieldLabel/);
+  assert.match(source, /settings\.fieldDescription/);
+  assert.match(source, /settings\.placeholder/);
+  assert.match(source, /settings\.minLength/);
+  assert.match(source, /settings\.successMessage/);
+  assert.match(source, /No se ha creado ningún ticket/);
 });
