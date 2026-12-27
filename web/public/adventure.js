@@ -1305,7 +1305,9 @@
   function resizeCanvas(){
     const rect=canvas.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return;
-    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const qualityScale=gameSettings.graphics==="low"?.78:gameSettings.graphics==="medium"?.9:1;
+    const maxDpr=gameSettings.graphics==="low"?1:gameSettings.graphics==="medium"?1.35:1.75;
+    const dpr=Math.min(maxDpr,window.devicePixelRatio||1)*qualityScale;
     const targetWidth=Math.max(1,Math.round(rect.width*dpr));
     const targetHeight=Math.max(1,Math.round(rect.height*dpr));
     if(canvas.width!==targetWidth||canvas.height!==targetHeight){
@@ -1945,7 +1947,8 @@
       visualEffects.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-18,
         life:.22+Math.random()*.24,maxLife:.46,size:1.8+Math.random()*2.7,color,gravity:140});
     }
-    if(visualEffects.length>90)visualEffects=visualEffects.slice(-90);
+    const particleCap=gameSettings.graphics==="low"?28:gameSettings.graphics==="medium"?48:72;
+    if(visualEffects.length>particleCap)visualEffects=visualEffects.slice(-particleCap);
   }
   function updateVisualEffects(dt){
     for(const effect of visualEffects){
@@ -1955,17 +1958,25 @@
     visualEffects=visualEffects.filter(effect=>effect.life>0);
   }
   function drawVisualEffects(){
+    const glow=gameSettings.graphics!=="low";
     for(const effect of visualEffects){
-      ctx.save();ctx.globalAlpha=Math.max(0,effect.life/effect.maxLife);
-      ctx.fillStyle=effect.color;ctx.shadowColor=effect.color;ctx.shadowBlur=7;
+      ctx.save();ctx.globalAlpha=Math.max(0,effect.life/effect.maxLife);ctx.fillStyle=effect.color;
+      if(glow){ctx.shadowColor=effect.color;ctx.shadowBlur=gameSettings.graphics==="high"?7:3;}
       ctx.beginPath();ctx.arc(effect.x,effect.y,effect.size*Math.max(.25,effect.life/effect.maxLife),0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
   function drawCombatProjectiles(){
     for(const projectile of projectiles){
-      ctx.save();ctx.globalAlpha=.86;ctx.fillStyle=projectile.friendly?"#b8a6ff":"#ffaecc";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=18;
-      ctx.beginPath();ctx.arc(projectile.x,projectile.y,projectile.radius||12,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.save();ctx.globalAlpha=.9;ctx.fillStyle=projectile.friendly?"#b8a6ff":projectile.type==="wave"?"#cde4aa":"#ffcb9f";
+      if(projectile.type==="wave"){
+        if(gameSettings.graphics!=="low"){ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;}
+        roundRect(ctx,projectile.x-(projectile.w||42)/2,projectile.y-(projectile.h||16)/2,projectile.w||42,projectile.h||16,6,true);
+      }else{
+        if(gameSettings.graphics!=="low"){ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=gameSettings.graphics==="high"?10:4;}
+        ctx.beginPath();ctx.arc(projectile.x,projectile.y,projectile.radius||9,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
     }
   }
   function drawAttackEffect(){
@@ -2221,7 +2232,7 @@
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.tab)));
   document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.openTab)));
   document.querySelectorAll("[data-pause-tab]").forEach(button=>button.addEventListener("click",()=>setPauseTab(button.dataset.pauseTab)));
-  $("graphics-quality").addEventListener("change",event=>{gameSettings.graphics=event.target.value;saveSettings();applySettings();});
+  $("graphics-quality").addEventListener("change",event=>{gameSettings.graphics=event.target.value;saveSettings();applySettings();resizeCanvas();});
   $("master-volume").addEventListener("input",event=>{gameSettings.volume=Number(event.target.value);saveSettings();applySettings();});
   $("mobile-hud-enabled").addEventListener("change",event=>{gameSettings.mobileHud=event.target.checked;saveSettings();applySettings();});
   $("mobile-hud-scale").addEventListener("input",event=>{gameSettings.mobileScale=Number(event.target.value);saveSettings();applySettings();});
