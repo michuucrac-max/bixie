@@ -17,7 +17,7 @@ test("official server structure is managed manually and the setup Slash command 
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
   assert.match(communitySource, /"bixie-setup"/);
   const help = fs.readFileSync(new URL("../web/public/help.html", import.meta.url), "utf8");
-  assert.doesNotMatch(help, /<code>\\/bixie-setup<\\/code>/);
+  assert.ok(!help.includes("<code>/bixie-setup</code>"));
   assert.match(help, /se organiza manualmente desde Discord/);
 });
 
