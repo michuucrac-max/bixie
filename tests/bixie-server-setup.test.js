@@ -163,19 +163,19 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.equal(new Set(activeRoleNames).size, activeRoleNames.length, "the official role plan must not create duplicate names");
 
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
-  assert.match(setupSource, /bixie’s heaven \\| factory/);
-  assert.match(setupSource, /boostRoleId: roles\\.booster\\.id/);
+  assert.match(setupSource, /bixie’s heaven \| factory/);
+  assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
   assert.match(setupSource, /welcomeMode: "both"/);
   assert.match(setupSource, /goodbyeMode: "public"/);
-  assert.match(setupSource, /guide: \\[\\["Ir a verificación"/);
+  assert.match(setupSource, /guide: \[\["Ir a verificación"/);
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
   assert.match(setupSource, /separator-supporters/);
   assert.match(communitySource, /finalizó el boost activo/);
   assert.doesNotMatch(setupSource, /bixie_self_colors_open|bixie_self_roles_open|bixie_self_roles_select/);
-  assert.doesNotMatch(setupSource, /\\.setEmoji\\(/);
-  assert.match(setupSource, /reactionPanel\\.react\\(emoji\\)/);
+  assert.doesNotMatch(setupSource, /\.setEmoji\(/);
+  assert.match(setupSource, /reactionPanel\.react\(emoji\)/);
   assert.match(setupSource, /exclusiveGroup/);
-  assert.match(setupSource, /removeManagedPanel\\(channels\\["reaction-roles"\\], "reaction-roles"/);
+  assert.match(setupSource, /removeManagedPanel\(channels\["reaction-roles"\], "reaction-roles"/);
   assert.match(setupSource, /welcomeDmEmbedTitle: "Bienvenida"/);
   assert.match(setupSource, /Términos de servicio/);
   assert.match(setupSource, /welcomeDmEmbedImage:/);
@@ -192,11 +192,11 @@ test("the public status reflects Discord-primary storage and the official panel 
   const status = JSON.parse(fs.readFileSync(new URL("../status.json", import.meta.url), "utf8"));
   assert.equal(status.version, 14);
   assert.ok(status.statuses.length >= 3);
-  assert.match(entry, /const primaryStorageReady = storageStatus\\.primary \\? storageStatus\\.ready : isPostgresReady\\(\\)/);
-  assert.match(entry, /discordStorageReady: storageStatus\\.ready/);
-  assert.match(entry, /postgresSecondaryReady: isPostgresReady\\(\\)/);
-  assert.match(entry, /refreshOfficialBixieStatusPanel\\(homeGuild\\)/);
-  assert.match(entry, /5 \\* 60 \\* 1000/);
+  assert.match(entry, /const primaryStorageReady = storageStatus\.primary \? storageStatus\.ready : isPostgresReady\(\)/);
+  assert.match(entry, /discordStorageReady: storageStatus\.ready/);
+  assert.match(entry, /postgresSecondaryReady: isPostgresReady\(\)/);
+  assert.match(entry, /refreshOfficialBixieStatusPanel\(homeGuild\)/);
+  assert.match(entry, /5 \* 60 \* 1000/);
   assert.match(setup, /refreshOfficialBixieStatusPanel/);
 });
 test("the web page creator is absent from the public portal and its assets", () => {
