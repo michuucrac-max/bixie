@@ -9003,6 +9003,17 @@ export async function handleInteractionRoleReaction(reaction,user,add) {
               member.roles.cache.has(otherRole.id)) {
             await member.roles.remove(otherRole, "Bixie · reemplazar color anterior por una única elección");
           }
+          const previousReaction = message.reactions.cache.find(candidate => {
+            const reactionCandidates = new Set([
+              normalize(candidate.emoji?.id),
+              normalize(candidate.emoji?.name),
+              normalize(candidate.emoji?.toString?.())
+            ].filter(Boolean));
+            return reactionCandidates.has(normalize(otherRule.emoji));
+          });
+          if (previousReaction) {
+            await previousReaction.users.remove(user.id).catch(() => {});
+          }
         }
       }
       if(!member.roles.cache.has(role.id)) await member.roles.add(role,"Rol asignado por reacción de Bixie");
