@@ -156,6 +156,7 @@ const ROOT_DESCRIPTIONS_ES = {
   tools:"Abre las herramientas de embeds, contadores y autorreacciones del servidor.",
   "economy-dashboard":"Abre los ajustes del mercado y de las funciones de la economía global.",
   economy:"Abre tu economía global: saldo, inventario, tienda, banco, trabajos, misiones y colecciones.",
+  adventure:"Abre tu aventura narrativa: explora regiones, recupera páginas, conoce aliados y desbloquea habilidades para superar guardianes.",
   social:"Abre Social para consultar perfiles, conexiones e interacciones.",
   "welcome-settings":"Configura el canal, el mensaje y el rol que Bixie usa al recibir miembros.",
   "goodbye-settings":"Configura el canal y el mensaje que Bixie publica cuando alguien se va.",
@@ -923,7 +924,7 @@ const PREFIX_COMMAND_NAMES_ES = {
   diario:"daily", saldo:"balance", inventario:"inventory", trabajo:"work", banco:"bank", fabricar:"craft", misiones:"missions", coleccion:"collection", usar:"use", razas:"race", esencia:"race", boda:"wedding", "personalizar-perfil":"profile-customize",
   minar:"mine", pescar:"fish", recolectar:"gather", tienda:"shop", comprar:"buy",
   vender:"sell", mercado:"market", "juego-palabras":"wordgame", 
-  "tiro-arco":"archery", interacciones:"interactions", raza:"race", dado:"roll", latencia:"ping", invitar:"invite", economia:"economy", potenciadores:"boost", mejorar:"upgrade",
+  "tiro-arco":"archery", interacciones:"interactions", raza:"race", dado:"roll", latencia:"ping", invitar:"invite", economia:"economy", aventura:"adventure", valle:"adventure", potenciadores:"boost", mejorar:"upgrade",
   toquecito:"boop", abrazar:"hug", abrazo:"hug", abrazos:"hug", besar:"kiss", beso:"kiss", besos:"kiss", acariciar:"pat", caricia:"pat", acurrucar:"cuddle", bofetada:"slap",
   "tomar-mano":"handhold", morder:"bite", tocar:"poke", saludar:"wave", bailar:"dance",
   sonrojarse:"blush", llorar:"cry", sonreir:"smile", golpecito:"bonk", animar:"cheer",
@@ -939,7 +940,7 @@ const PREFIX_COMMAND_NAMES_ES = {
 };
 
 const PREFIX_SUBCOMMANDS_ES = {
-  depositar:"deposit", retirar:"withdraw", recetas:"recipes", crear:"make", reclamar:"claim", ver:"view", semanal:"weekly", semanales:"weekly",
+  depositar:"deposit", retirar:"withdraw", iniciar:"start", continuar:"continue", mapa:"map", explorar:"explore", viajar:"travel", jefe:"boss", guardian:"boss", diario:"journal", historia:"journal", habilidades:"skills", campamento:"camp", descansar:"camp", recetas:"recipes", crear:"make", reclamar:"claim", ver:"view", semanal:"weekly", semanales:"weekly",
   solicitar:"apply", turno:"shift", caña:"rod", pico:"pickaxe", bolsa:"bag", arco:"bow", suerte:"luck", pesca:"fishing", "tiro-arco":"archery", saldo:"balance", inventario:"inventory", tienda:"shop", comprar:"buy", vender:"sell", diario:"daily", minar:"mine", pescar:"fish", recolectar:"gather", mercado:"market",
   "agregar-recompensa":"reward-add",
   "quitar-recompensa":"reward-remove", activar:"enable", desactivar:"disable", idioma:"language", voz:"voice", estado:"status", probar:"test", catalogo:"catalog", girar:"roll", equipar:"equip", proponer:"propose", aceptar:"accept", rechazar:"decline",
