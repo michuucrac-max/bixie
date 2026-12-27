@@ -1706,11 +1706,30 @@
     }
   }
   function drawAttackEffect(){
-    if(player.attackTimer<=0)return;ctx.save();
-    ctx.translate(player.x+player.w/2+player.facing*39,player.y+player.h/2);ctx.scale(player.facing,1);
-    ctx.strokeStyle="#fff0c9";ctx.lineWidth=7;ctx.lineCap="round";ctx.globalAlpha=Math.min(1,player.attackTimer/.12);
-    ctx.beginPath();ctx.arc(0,0,39,-.95,.95);ctx.stroke();ctx.strokeStyle="#bdaaff";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(0,0,47,-.9,.9);ctx.stroke();ctx.restore();
+    if(player.attackTimer<=0)return;
+    const progress=1-player.attackTimer/player.attackDuration,alpha=Math.max(0,Math.sin(progress*Math.PI));
+    ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+    if(player.attackDirection==="up"){
+      ctx.translate(player.x+player.w/2,player.y+player.h/2-9);
+      ctx.globalAlpha=alpha*.95;ctx.strokeStyle="#fff2cf";ctx.lineWidth=8;
+      ctx.beginPath();ctx.arc(0,-8,48,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+      ctx.globalAlpha=alpha*.72;ctx.strokeStyle="#cbb9ff";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,-8,59,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+      for(let index=0;index<3;index++){
+        ctx.globalAlpha=alpha*.8;ctx.fillStyle="#fff6da";
+        ctx.beginPath();ctx.arc((index-1)*22,-59-Math.sin(progress*Math.PI)*12,3,0,Math.PI*2);ctx.fill();
+      }
+    }else if(player.attackDirection==="side"){
+      ctx.translate(player.x+player.w/2+player.facing*40,player.y+player.h/2);ctx.scale(player.facing,1);
+      ctx.globalAlpha=alpha;ctx.strokeStyle="#fff0c9";ctx.lineWidth=8;
+      ctx.beginPath();ctx.arc(0,0,41,-.98,.98);ctx.stroke();
+      ctx.globalAlpha=alpha*.75;ctx.strokeStyle="#bdaaff";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,51,-.9,.9);ctx.stroke();
+    }else{
+      ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.globalAlpha=alpha*.8;
+      ctx.strokeStyle="#ffe6a9";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,34+progress*24,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
   }
 
   let roomTransition=null;
