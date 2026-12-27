@@ -917,19 +917,24 @@ export async function setupOfficialBixieServer(guild) {
     deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
     assignedMembers: 0, assignedBots: 0, assignedBixie: 0, assignedBoosters: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
-    descriptionUpdated: 0, welcomeScreenUpdated: 0, communityChannelsConnected: 0,
+    nameUpdated: 0, descriptionUpdated: 0, welcomeScreenUpdated: 0, communityChannelsConnected: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
     countersCreated: 0, countersUpdated: 0, voiceConnected: 0,
     rankRewardsConfigured: 0, reactionRolesConfigured: 0, warnings: []
   };
   try {
+    const name = "bixie’s heaven | factory";
     const description = "Comunidad oficial de Bixie: participa en actividades, comparte tus proyectos, conoce a otras personas y descubre todas las funciones del bot. Lee las reglas y verifica tu cuenta para empezar.";
-    if (guild.description !== description) {
-      await guild.edit({ description });
-      results.descriptionUpdated++;
+    const changes = {};
+    if (guild.name !== name) changes.name = name;
+    if (guild.description !== description) changes.description = description;
+    if (Object.keys(changes).length) {
+      await guild.edit(changes);
+      if (changes.name) results.nameUpdated++;
+      if (changes.description) results.descriptionUpdated++;
     }
   } catch (error) {
-    results.warnings.push("No se pudo actualizar la descripción del servidor; revisa que Discord permita editarla: " + String(error.message || error).slice(0, 120));
+    results.warnings.push("No se pudo actualizar el nombre o la descripción del servidor; revisa que Discord permita editarlo: " + String(error.message || error).slice(0, 120));
   }
 
   const existingRoles = [...guild.roles.cache.values()];
