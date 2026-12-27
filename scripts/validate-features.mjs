@@ -343,14 +343,15 @@ assert.ok(races.includes("export async function awardRaceEssence(userId,amount)"
 assert.ok(economy.includes("if([\"work\",\"mine\",\"fish\",\"gather\",\"archery\",\"crime\"].includes(s.type)"), "Essence drops must be limited to completed work and eligible activities.");
 assert.ok(economy.includes("s.jobId=jobId"), "Work sessions must retain the job that created them.");
 assert.ok(economy.includes("u.job.id!==s.jobId"), "Work sessions must be cancelled when the user's active job changes.");
-assert.equal(statusConfig.version, 13, "The new status catalogue version must replace older persisted rotations.");
-assert.equal(statusConfig.interval, 15000, "Presence rotation must run every 15 seconds.");
-assert.equal(statusConfig.statuses.length, 1, "The file catalogue must contain only the /help custom bubble; streaming is added from BIXIE_STREAM_URL at runtime.");
-assert.equal(statusConfig.statuses[0].type, "Custom", "The only configured status must be the custom /help bubble.");
-assert.equal(statusConfig.statuses[0].text, "/help", "The custom bubble must direct users to /help.");
-assert.ok(index.includes("activityType === ActivityType.Custom") && index.includes("type: ActivityType.Custom") && index.includes("state: text"), "Custom presence must send its visible text through the Discord state property.");
-assert.ok(index.includes('Number(stored.version) >= 13'), "The DB loader must migrate old stored presence catalogues.");
-assert.ok(index.includes("BIXIE_STREAM_URL") && index.includes('type: "Streaming"'), "The sole additional presence must be the configured streaming activity.");
+assert.equal(statusConfig.version, 14, "The status catalogue must replace older persisted rotations.");
+assert.equal(statusConfig.interval, 30000, "The Bixie presence refresh must run every 30 seconds.");
+assert.equal(statusConfig.statuses.length, 3, "The file catalogue must contain three factual Spanish activity rotations.");
+assert.ok(statusConfig.statuses.every(item => item.status === "online"), "Normal presence rotations should indicate online only when runtime health is confirmed.");
+assert.ok(statusConfig.statuses.some(item => item.text.includes("{servers}") && item.text.includes("{members}")), "Presence must use live server and member counters.");
+assert.ok(statusConfig.statuses.some(item => item.text.includes("{uptime}")), "Presence must expose real process uptime.");
+assert.ok(index.includes('Number(stored.version) >= 14'), "The DB loader must migrate older persisted presence catalogues.");
+assert.ok(index.includes("const primaryStorageReady = storageStatus.primary ? storageStatus.ready : isPostgresReady()"), "Presence health must follow the configured primary storage.");
+assert.ok(index.includes('const configuredStreamUrl = String(status.url || process.env.BIXIE_STREAM_URL || "").trim()') && !index.includes("statuses.splice("), "Streaming should only be shown when an activity explicitly requests it, not injected from a URL alone.");
 assert.ok(index.includes("Math.min(3, statuses.length)"), "The streaming activity must be appended after the sole custom status.");
 
 const verificationPage = fs.readFileSync("web/public/verify.html", "utf8");
