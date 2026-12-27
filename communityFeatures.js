@@ -5235,36 +5235,60 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
   }
   const settings = guildSettings("guildEvents", newMember.guild.id);
   if (!oldMember.premiumSince && newMember.premiumSince) {
-    if (settings.boostRoleId) {
-      const role=await newMember.guild.roles.fetch(settings.boostRoleId).catch(()=>null);
-      const botMember=newMember.guild.members.me||await newMember.guild.members.fetchMe().catch(()=>null);
-      if(role&&!role.managed&&role.id!==newMember.guild.id&&botMember?.permissions.has(PermissionFlagsBits.ManageRoles)&&role.position<botMember.roles.highest.position){
-        if(!newMember.roles.cache.has(role.id)){
-          await newMember.roles.add(role,"Rol personalizado por impulsar el servidor").catch(error=>console.warn("[BIXIE] No se pudo asignar el rol de boost "+role.id+" a "+newMember.id+":",error.message));
-        }
-      }else{
-        console.warn("[BIXIE] El rol configurado para boost no existe o Bixie no puede asignarlo en "+newMember.guild.id+".");
+    const role = settings.boostRoleId
+      ? await newMember.guild.roles.fetch(settings.boostRoleId).catch(() => null)
+      : null;
+    const botMember = newMember.guild.members.me || await newMember.guild.members.fetchMe().catch(() => null);
+    let hasManagedBoostRole = false;
+    if (role && !role.managed && role.id !== newMember.guild.id &&
+        botMember?.permissions.has(PermissionFlagsBits.ManageRoles) &&
+        role.position < botMember.roles.highest.position) {
+      if (!newMember.roles.cache.has(role.id)) {
+        await newMember.roles.add(role, "Bixie · reconocimiento por boost activo").catch(error =>
+          console.warn("[BIXIE] No se pudo asignar el rol de boost " + role.id + " a " + newMember.id + ":", error.message)
+        );
+      }
+      hasManagedBoostRole = newMember.roles.cache.has(role.id);
+    } else if (settings.boostRoleId) {
+      console.warn("[BIXIE] El rol configurado para boost no existe o Bixie no puede asignarlo en " + newMember.guild.id + ".");
+    }
+    if (hasManagedBoostRole && botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      const supporterSeparator = newMember.guild.roles.cache.find(item => item.name === "━━━━ APOYOS ━━━━");
+      if (supporterSeparator && !supporterSeparator.managed &&
+          supporterSeparator.position < botMember.roles.highest.position &&
+          !newMember.roles.cache.has(supporterSeparator.id)) {
+        await newMember.roles.add(supporterSeparator, "Bixie · agrupar apoyos activos").catch(() => {});
       }
     }
     if (settings.boostChannelId) {
       const channel = await newMember.guild.channels.fetch(settings.boostChannelId).catch(() => null);
-      if (channel?.isTextBased()) await sendGuildEvent(channel,settings,"boost","¡Gracias {member} por impulsar {server}!",newMember.guild,newMember,[newMember.id]);
+      if (channel?.isTextBased()) await sendGuildEvent(channel, settings, "boost", "¡Gracias {member} por impulsar {server}!", newMember.guild, newMember, [newMember.id]);
     }
     await sendConfiguredLog(newMember.guild, "🚀 " + newMember.user.tag + " impulsó el servidor.");
   } else if (oldMember.premiumSince && !newMember.premiumSince) {
+    const botMember = newMember.guild.members.me || await newMember.guild.members.fetchMe().catch(() => null);
+    let canRemoveSupporterSeparator = true;
     if (settings.boostRoleId) {
       const role = await newMember.guild.roles.fetch(settings.boostRoleId).catch(() => null);
-      const botMember = newMember.guild.members.me || await newMember.guild.members.fetchMe().catch(() => null);
-      if (role && !role.managed && role.id !== newMember.guild.id &&
-          botMember?.permissions.has(PermissionFlagsBits.ManageRoles) &&
-          role.position < botMember.roles.highest.position &&
-          newMember.roles.cache.has(role.id)) {
-        await newMember.roles.remove(role, "Bixie · finalizó el boost activo").catch(error =>
-          console.warn("[BIXIE] No se pudo retirar el rol de boost " + role.id + " a " + newMember.id + ":", error.message)
-        );
+      if (newMember.roles.cache.has(role?.id)) {
+        if (role && !role.managed && role.id !== newMember.guild.id &&
+            botMember?.permissions.has(PermissionFlagsBits.ManageRoles) &&
+            role.position < botMember.roles.highest.position) {
+          try {
+            await newMember.roles.remove(role, "Bixie · finalizó el boost activo");
+          } catch (error) {
+            canRemoveSupporterSeparator = false;
+            console.warn("[BIXIE] No se pudo retirar el rol de boost " + role.id + " a " + newMember.id + ":", error.message);
+          }
+        } else {
+          canRemoveSupporterSeparator = false;
+        }
       }
+    }
+    if (canRemoveSupporterSeparator && botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
       const supporterSeparator = newMember.guild.roles.cache.find(item => item.name === "━━━━ APOYOS ━━━━");
-      if (supporterSeparator && !supporterSeparator.managed && supporterSeparator.position < botMember?.roles.highest.position &&
+      if (supporterSeparator && !supporterSeparator.managed &&
+          supporterSeparator.position < botMember.roles.highest.position &&
           newMember.roles.cache.has(supporterSeparator.id)) {
         await newMember.roles.remove(supporterSeparator, "Bixie · terminó el grupo de apoyos activos").catch(() => {});
       }
