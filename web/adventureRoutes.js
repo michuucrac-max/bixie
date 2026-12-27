@@ -46,6 +46,8 @@ export function sanitizeAdventureSave(input, userId) {
 
   const collectedInput = uniqueKnown(source.collected, new Set(["campanilla", "semilla", "cristal", "pluma", "flor", "nota", "estrella", "recuerdo"]));
   const pagesFound = REGION_ORDER.filter((id, index) => index < unlockedCount && visitedAreas.includes(id));
+  const allyIds = new Set(["muna","pipo","nara","oru","lila","taro","alba"]);
+  const alliesMet = uniqueKnown(source.alliesMet, allyIds);
   const shards = Math.max(0, Math.min(MAX_SHARDS, Math.floor(Number(source.shards) || 0)));
   const hearts = Math.max(1, Math.min(3, Math.floor(Number(source.hearts) || 3)));
   const started = source.started === true;
@@ -68,7 +70,7 @@ export function sanitizeAdventureSave(input, userId) {
     bossesDefeated,
     abilities,
     pagesFound,
-    alliesMet: pagesFound,
+    alliesMet: alliesMet,
     collected: collectedInput,
     shards,
     hearts,
@@ -142,6 +144,7 @@ export function mountAdventureRoutes(app, { getSession, requireSession, requireC
           : REGION_ORDER[unlockedCount - 1];
         for (const id of REGION_ORDER) incoming.explored[id] = Math.max(previous.explored[id] || 0, incoming.explored[id] || 0);
         incoming.collected = [...new Set([...previous.collected, ...incoming.collected])];
+        incoming.alliesMet = [...new Set([...previous.alliesMet, ...incoming.alliesMet])];
         incoming.shards = Math.max(previous.shards, incoming.shards);
         incoming.started = previous.started || incoming.started;
         incoming.completed = monotonicBosses.includes("aurora");
