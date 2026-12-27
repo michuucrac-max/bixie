@@ -108,6 +108,7 @@ import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfile
 import { handleBixieServerMemberAdd, refreshOfficialBixieStatusPanel } from "./bixieServerSetup.js";
 import { startDiscordStorageGuard } from "./discordStorageGuard.js";
 import { configureDiscordJsonStorage, getDiscordJsonStorageStatus, readDiscordStoredJson } from "./discordJsonStorage.js";
+import { handleInteractiveButtons, initializeInteractiveButtons, openInteractiveButtonManager, flushInteractiveButtonStorage } from "./interactiveButtons.js";
 import { runBixieMessageVisualMigration } from "./bixieMessageVisualMigration.js";
 import { applyGlobalBixieBranding } from "./bixieBranding.js";
 
@@ -680,6 +681,7 @@ client.once(
             ["economía", initializeEconomyStorage],
             ["configuración multi-servidor", initializeMultiServerStorage],
             ["herramientas del servidor", initializeServerToolsStorage],
+            ["botones independientes", initializeInteractiveButtons],
             ["biblioteca de emojis", initializeEmojiLibraryStorage],
             ["tickets", initializeTicketStorage],
             ["Social", refreshSocialStorage],
@@ -1180,6 +1182,7 @@ client.on(
                 if (action === "embed") { await openEmbedBuilderFromDashboard(interaction); return; }
                 if (action === "counters") { await openServerToolsDashboardPanel(interaction, "counters"); return; }
                 if (action === "counting") { await openServerToolsDashboardPanel(interaction, "counting"); return; }
+                if (action === "buttons") { await openInteractiveButtonManager(interaction); return; }
                 await interaction.reply({ content: "Selecciona una herramienta válida.", flags: MessageFlags.Ephemeral });
                 return;
             }
@@ -1380,6 +1383,7 @@ client.on(
                 ["interaction-buttons", handleInteractionFeatureButton],
                 ["moderation-components", handleModerationComponent],
                 ["server-tools-dashboard", handleServerToolsDashboardInteraction],
+                ["interactive-buttons", handleInteractiveButtons],
                 ["temporary-voice-dashboard", handleTemporaryVoiceInteraction],
                 ["channel-creator", handleChannelCreatorInteraction],
                 ["babel-tower-components", handleBabelTowerInteraction],
@@ -1440,6 +1444,7 @@ async function gracefulShutdown(signal) {
         ["perfiles e interacciones", flushLogicStorage],
         ["perfiles sociales y borradores", flushSocialStorage],
         ["embeds guardados", flushEmbedStorage],
+        ["botones independientes", flushInteractiveButtonStorage],
         ["actividad de comunidad", flushEngagementStorage],
         ["configuración y estado de comunidad", flushCommunityStorage],
         ["tickets", flushTicketStorage],
