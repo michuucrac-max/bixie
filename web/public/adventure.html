@@ -12,7 +12,7 @@
 <meta property="og:description" content="Un mundo de regiones conectadas, refugios, salas y combates originales.">
 <meta property="og:url" content="https://bixie.go.altare.global/adventure">
 <meta name="twitter:card" content="summary">
-<title>El Valle de las Campanas · Bixie</title>
+<title>Bixie · Campo de pruebas</title>
 <link rel="stylesheet" href="/seasonal.css?v=0.58.5">
 <link rel="stylesheet" href="/site-minimal.css?v=0.58.5">
 <link rel="stylesheet" href="/adventure.css?v=0.58.5">
@@ -54,14 +54,11 @@
     <div class="hud-item hud-progress"><span class="hud-label">GUARDIANES</span><strong id="hud-bosses">0 / 7</strong><span class="hud-progress-track"><i id="hud-progress-fill"></i></span></div>
   </section>
         <div class="canvas-topline">
-          <span class="world-location" id="world-location">🌲 Bosque de las Campanas</span>
-          <span class="world-weather" id="world-weather">✦ Brisa tranquila</span>
-          <span class="world-mode" id="world-mode">Exploración</span>
-          <button class="world-tool" type="button" data-open-tab="map" aria-label="Abrir mapa" title="Mapa">⌖</button>
-          <button class="world-tool" type="button" data-open-tab="inventory" aria-label="Abrir inventario" title="Bolsa">▣</button>
-          <button class="world-tool" type="button" data-open-tab="skills" aria-label="Abrir habilidades" title="Habilidades">✧</button>
-          <button class="world-tool" type="button" data-open-tab="journal" aria-label="Abrir diario" title="Diario">▤</button>
-          <button class="world-tool" id="practice-toggle" type="button" aria-label="Abrir campo de pruebas" title="Campo de pruebas">⌁</button>
+          <span class="world-location" id="world-location">🧪 Campo de pruebas</span>
+          <span class="world-mode" id="world-mode">PRÁCTICA</span>
+          <button class="world-tool" type="button" data-open-tab="map" aria-label="Abrir mapa (M)" title="Mapa · M">⌖<kbd>M</kbd></button>
+          <button class="world-tool" type="button" data-open-tab="inventory" aria-label="Abrir inventario (I)" title="Inventario · I">▣<kbd>I</kbd></button>
+          <button class="world-tool" type="button" id="pause-toggle" aria-label="Pausar" title="Pausa">Ⅱ</button>
           <button class="world-tool fullscreen-toggle" id="fullscreen-toggle" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
           <button class="music-toggle" id="music-toggle" type="button" aria-label="Silenciar música" title="Silenciar música">♫</button>
         </div>
@@ -71,9 +68,13 @@
             <span class="action-glyph">J</span><span class="action-copy"><strong>Golpe</strong><small>Horizontal</small></span>
             <span class="action-cooldown" id="attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="attack-cooldown-mask"></i>
           </button>
-          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, tecla I o arriba más J">
-            <span class="action-glyph">↑</span><span class="action-copy"><strong>Golpe alto</strong><small>I / ↑ + J</small></span>
+          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, W más J">
+            <span class="action-glyph">↑J</span><span class="action-copy"><strong>Golpe alto</strong><small>W + J</small></span>
             <span class="action-cooldown" id="up-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="up-attack-cooldown-mask"></i>
+          </button>
+          <button class="combat-action" id="action-down-attack" type="button" aria-label="Ataque hacia abajo, S más J">
+            <span class="action-glyph">↓J</span><span class="action-copy"><strong>Golpe bajo</strong><small>S + J</small></span>
+            <span class="action-cooldown" id="down-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="down-attack-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-pulse" type="button" aria-label="Pulso de campana, tecla K">
             <span class="action-glyph">✦</span><span class="action-copy"><strong>Campana</strong><small>K · 25 energía</small></span>
@@ -91,12 +92,15 @@
         </div>
         <div class="game-notice" id="game-notice" aria-live="polite" hidden></div>
         <div class="game-start-card" id="start-card">
-          <div class="start-emblem" aria-hidden="true">🔔</div>
-          <p class="start-kicker">CAPÍTULO I · UN VALLE EN SILENCIO</p>
-          <h2>Las campanas dejaron de sonar.</h2>
-          <p>Una pequeña viajera ha llegado para descubrir por qué. ¿La acompañas?</p>
-          <button class="game-primary-button" id="start-game">Comenzar aventura <span>✦</span></button>
-          <small>Descansa en la cabaña del claro para guardar tu aventura. Conecta Discord para sincronizarla entre dispositivos.</small>
+          <div class="start-emblem" aria-hidden="true">🧪</div>
+          <p class="start-kicker">BIXIE · LABORATORIO DE MOVIMIENTO</p>
+          <h2>Campo de pruebas</h2>
+          <p>Una arena independiente para probar movimiento, combate, muñecos y amuletos. Sin campaña ni progreso narrativo.</p>
+          <div class="start-actions">
+            <button class="game-primary-button" id="start-game">Entrar al campo <span>→</span></button>
+            <button class="game-secondary-button" id="open-start-settings" type="button">Configuración</button>
+          </div>
+          <small>W + J: ataque hacia arriba · S + J: ataque hacia abajo · M: mapa · I: inventario · Esc: pausa.</small>
         </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
           <div class="story-card" role="dialog" aria-live="polite" aria-label="Conversación">
@@ -109,34 +113,59 @@
             <button class="game-primary-button" id="story-continue">Continuar <span>→</span></button>
           </div>
         </div>
+
+        <section class="pause-menu-overlay" id="pause-menu-overlay" hidden>
+          <div class="pause-card">
+            <header class="pause-heading"><div><span class="panel-kicker">BIXIE · SISTEMA</span><h2 id="pause-title">Pausa</h2></div><button class="menu-close" id="pause-resume" type="button">Continuar</button></header>
+            <div class="pause-layout">
+              <nav class="pause-nav" aria-label="Configuración">
+                <button data-pause-tab="graphics" class="is-active" type="button">Gráficos</button><button data-pause-tab="audio" type="button">Sonido</button><button data-pause-tab="mobile" type="button">HUD móvil</button><button data-pause-tab="keys" type="button">Teclas</button>
+              </nav>
+              <div class="pause-settings">
+                <section class="pause-panel" id="pause-panel-graphics"><h3>Calidad gráfica</h3><p>Reduce partículas y efectos para mejorar el rendimiento.</p><label class="setting-row">Calidad <select id="graphics-quality"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label></section>
+                <section class="pause-panel" id="pause-panel-audio" hidden><h3>Volumen</h3><p>Controla el volumen general del juego.</p><label class="setting-row">Volumen <input id="master-volume" type="range" min="0" max="100"><output id="volume-output">70%</output></label><button class="game-secondary-button" id="music-toggle-settings" type="button">Activar / silenciar música</button></section>
+                <section class="pause-panel" id="pause-panel-mobile" hidden><h3>HUD de móvil</h3><p>Personaliza la disposición de los controles táctiles.</p><label class="setting-row"><span>Mostrar controles</span><input type="checkbox" id="mobile-hud-enabled" checked></label><label class="setting-row">Tamaño <input id="mobile-hud-scale" type="range" min="70" max="140" step="5"><output id="mobile-scale-output">100%</output></label><label class="setting-row">Opacidad <input id="mobile-hud-opacity" type="range" min="35" max="100" step="5"><output id="mobile-opacity-output">92%</output></label><label class="setting-row">Posición <select id="mobile-hud-position"><option value="bottom">Abajo</option><option value="left">Izquierda</option><option value="right">Derecha</option></select></label></section>
+                <section class="pause-panel" id="pause-panel-keys" hidden><h3>Asignación de teclas</h3><p>Selecciona una acción y pulsa la nueva tecla. E o Enter equipan o retiran.</p><div id="keybind-list" class="keybind-list"></div><button class="game-secondary-button" id="keybind-reset" type="button">Restaurar controles</button></section>
+              </div>
+            </div>
+            <footer class="pause-footer"><button class="game-secondary-button" id="return-to-main" type="button">Volver al menú inicial</button><span>Los ajustes se guardan en este dispositivo.</span></footer>
+          </div>
+        </section>
           <aside class="adventure-sidebar" id="adventure-sidebar" hidden>
       <button class="menu-close" id="close-adventure-menu" type="button" aria-label="Cerrar menú">×</button>
       <nav class="adventure-tabs" aria-label="Panel de aventura">
-        <button class="adventure-tab is-active" data-tab="map" aria-selected="true">🗺️ Mapa</button>
-        <button class="adventure-tab" data-tab="skills" aria-selected="false">✨ Habilidades</button>
-        <button class="adventure-tab" data-tab="inventory" aria-selected="false">🎒 Bolsa</button>
-        <button class="adventure-tab" data-tab="journal" aria-selected="false">📖 Diario</button>
+        <button class="adventure-tab is-active" data-tab="map" aria-selected="true" type="button">Mapa</button>
+        <button class="adventure-tab" data-tab="inventory" aria-selected="false" type="button">Inventario</button>
+        <button class="adventure-tab" data-tab="charms" aria-selected="false" type="button">Amuletos</button>
+        <button class="adventure-tab" data-tab="interact" aria-selected="false" type="button">Interactuar</button>
       </nav>
 
       <section class="adventure-panel" id="panel-map">
-        <div class="panel-heading">
-          <span class="panel-kicker">EL MUNDO CONECTADO</span>
-          <h2>Mapa del valle</h2>
-          <p>Selecciona una región desbloqueada para viajar a ella.</p>
-        </div>
-        <div class="world-map" id="world-map" aria-label="Mapa de las siete regiones"></div>
-        <div class="room-map-wrap">
-          <span class="room-map-label">SALAS DE ESTA REGIÓN</span>
-          <div class="room-map" id="room-map" aria-label="Salas descubiertas de esta región"></div>
-        </div>
-        <div class="region-list" id="region-list"></div>
-        <div class="next-objective">
-          <span class="objective-icon">✧</span>
-          <div><small>PRÓXIMO OBJETIVO</small><strong id="next-objective">Encuentra el primer sendero.</strong></div>
-        </div>
+        <div class="panel-heading"><span class="panel-kicker">VISTA DE SALA</span><h2>Campo de pruebas</h2><p>Mapa de la arena, sus plataformas y muñecos de entrenamiento.</p></div>
+        <div class="practice-map-frame"><svg id="practice-map-svg" viewBox="0 0 1280 540" role="img" aria-label="Mapa del campo de pruebas"></svg></div>
+        <div class="map-legend"><span><i class="legend-player"></i>Bixie</span><span><i class="legend-dummy"></i>Muñecos</span></div>
+        <p class="panel-tip">Pulsa M para abrir o cerrar el mapa.</p>
       </section>
-
-      <section class="adventure-panel" id="panel-skills" hidden>
+      <section class="adventure-panel" id="panel-inventory" hidden>
+        <div class="panel-heading"><span class="panel-kicker">OBJETOS DE PRUEBA</span><h2>Inventario</h2><p>Todos los consumibles están disponibles para probar sus efectos.</p></div>
+        <div id="inventory-list" class="inventory-list"></div><p id="inventory-summary" class="inventory-summary">Vida 5/5 · Energía 100/100</p>
+      </section>
+      <section class="adventure-panel" id="panel-charms" hidden>
+        <div class="panel-heading"><span class="panel-kicker">EQUIPAMIENTO</span><h2>Amuletos</h2><p>Todos están desbloqueados. Equipa hasta tres al mismo tiempo.</p></div>
+        <div class="amulet-slots" id="amulet-slots"></div><strong id="amulet-selected-name" class="amulet-selected-name">Garra afilada</strong>
+        <p class="panel-tip">Selecciona un amuleto y pulsa E o Enter para equiparlo o retirarlo.</p><div class="amulet-list" id="amulet-list"></div>
+      </section>
+      <section class="adventure-panel" id="panel-interact" hidden>
+        <div class="panel-heading"><span class="panel-kicker">HERRAMIENTAS</span><h2>Interactuar</h2><p>Prueba diálogos, objetivos y estados de Bixie.</p></div>
+        <div class="interaction-tools">
+          <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Probar diálogo</strong><small>Entrada suave y nombre revelado letra por letra.</small></button>
+          <button class="interaction-tool" id="reset-dummies" type="button"><span>◎</span><strong>Reiniciar muñecos</strong><small>Restaura los tres objetivos de práctica.</small></button>
+          <button class="interaction-tool" id="restore-test-stats" type="button"><span>♡</span><strong>Restaurar vida y energía</strong><small>Rellena los indicadores del HUD.</small></button>
+          <button class="interaction-tool" id="simulate-test-hit" type="button"><span>◈</span><strong>Simular impacto</strong><small>Comprueba la protección y el amuleto Caparazón lunar.</small></button>
+        </div>
+        <p id="interaction-position" class="panel-tip">Bixie: 130 / 1280 · Objetivos: 3/3</p>
+      </section>
+            <section class="adventure-panel" id="panel-skills" hidden>
         <div class="panel-heading">
           <span class="panel-kicker">APRENDIZAJES</span>
           <h2>Habilidades</h2>
@@ -176,24 +205,28 @@
 
       <div class="touch-controls" aria-label="Controles táctiles">
         <div class="touch-direction">
-          <button class="touch-button" data-key="ArrowLeft" aria-label="Mover a la izquierda">←</button>
-          <button class="touch-button" data-key="ArrowRight" aria-label="Mover a la derecha">→</button>
+          <button class="touch-button" data-key="ArrowLeft" aria-label="Mover izquierda">←</button>
+          <button class="touch-button" data-key="ArrowRight" aria-label="Mover derecha">→</button>
         </div>
         <div class="touch-actions">
-          <button class="touch-button touch-small" data-key="KeyE" aria-label="Interactuar">E</button>
-          <button class="touch-button touch-attack" data-key="KeyJ" aria-label="Atacar">⚔</button>
-          <button class="touch-button touch-up-attack" data-key="KeyI" aria-label="Atacar hacia arriba">↑⚔</button>
-          <button class="touch-button touch-small" data-key="KeyK" aria-label="Pulso de campana">✦</button>
+          <button class="touch-button touch-up-attack" data-direction="up" aria-label="Atacar arriba">↑J</button>
+          <button class="touch-button touch-attack" data-direction="side" aria-label="Atacar">J</button>
+          <button class="touch-button touch-down-attack" data-direction="down" aria-label="Atacar abajo">↓J</button>
+          <button class="touch-button touch-small" data-key="KeyK" aria-label="Campana">✦</button>
           <button class="touch-button touch-jump" data-key="Space" aria-label="Saltar">↑</button>
-          <button class="touch-button touch-small" data-key="ShiftLeft" aria-label="Esquivar">↝</button>
+          <button class="touch-button touch-small" data-key="ShiftLeft" aria-label="Impulso">↝</button>
+          <button class="touch-button" data-key="KeyI" hidden aria-hidden="true" tabindex="-1"></button>
         </div>
       </div>
     </div>
 
 
+  </section>    </div>
+
+
   </section>
 
   <footer class="adventure-footer"><a href="/">Bixie</a> · El Valle de las Campanas · Una aventura original de exploración</footer>
-</main>
+<button id="practice-toggle" type="button" hidden aria-hidden="true"></button><div id="world-map" hidden></div><div id="room-map" hidden></div><div id="region-list" hidden></div><span id="next-objective" hidden></span><div id="skill-list" hidden></div><div id="page-list" hidden></div><div id="ally-list" hidden></div></main>
 </body>
 </html>
