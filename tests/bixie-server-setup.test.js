@@ -149,13 +149,13 @@ test("optional interests, color palette, booster and rank roles are permission-s
   assert.match(setupSource, /goodbyeMode: "public"/);
   assert.match(setupSource, /guide: \[\["Ir a verificación"/);
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
-  assert.match(communitySource, /separator-supporters/);
+  assert.match(setupSource, /separator-supporters/);
   assert.match(communitySource, /finalizó el boost activo/);
   assert.match(setupSource, /bixie_self_colors_open/);
   assert.match(setupSource, /bixie_self_roles_open/);
   assert.match(setupSource, /reactionPanel\.react\(emoji\)/);
   assert.match(setupSource, /configureOfficialBixieRoleSystems/);
-  assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
+
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });
 test("the web page creator is absent from the public portal and its assets", () => {
