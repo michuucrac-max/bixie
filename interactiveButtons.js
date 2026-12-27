@@ -279,7 +279,7 @@ function managerEmbed(guildId, selectedId) {
   const buttons = getGuildButtons(guildId);
   const selected = buttons.find(item => item.id === selectedId) || null;
   const lines = [
-    "Aquí puedes crear botones independientes de los embeds, configurar qué hacen y publicar un panel en un canal del servidor.",
+    "Crea botones aquí y úsalos en un mensaje nuevo o vincúlalos mediante el ID de un mensaje existente, incluidos embeds. El editor de embeds no tiene una función propia para añadir botones.",
     "",
     "**Botones configurados:** " + buttons.length + "/" + MAX_BUTTONS_PER_GUILD,
     "Los paneles publicados conservan sus acciones aunque Bixie se reinicie."
@@ -320,7 +320,7 @@ function makeManagerPayload(guildId, userId, selectedId = null) {
   components.push(new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("bixie_buttons_create").setLabel("Crear botón").setStyle(ButtonStyle.Success)
       .setDisabled(buttons.length >= MAX_BUTTONS_PER_GUILD),
-    new ButtonBuilder().setCustomId("bixie_buttons_publish").setLabel("Publicar panel").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("bixie_buttons_publish").setLabel("Publicar / vincular").setStyle(ButtonStyle.Primary)
       .setDisabled(!buttons.some(isPublishable))
   ));
   if (selected) {
@@ -485,9 +485,19 @@ function questionnaireModal(button) {
 function publishModal() {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_publish_modal")
-    .setTitle("Publicar panel de botones")
+    .setTitle("Publicar panel nuevo")
     .addLabelComponents(
       makeTextLabel("Mensaje que acompañará los botones", "content", TextInputStyle.Paragraph, "", false, 1900, "Puedes dejarlo vacío para usar el mensaje predeterminado.")
+    );
+}
+
+function existingMessageModal() {
+  return new ModalBuilder()
+    .setCustomId("bixie_buttons_existing_message_modal")
+    .setTitle("Vincular botones mediante ID")
+    .addLabelComponents(
+      makeTextLabel("ID del mensaje", "message_id", TextInputStyle.Short, "", true, 20, "Pega el ID del mensaje de Discord"),
+      makeTextLabel("Texto del panel de respuesta (si hace falta)", "reply_content", TextInputStyle.Paragraph, "", false, 500, "Solo se usará si Discord no permite editar el mensaje original.")
     );
 }
 
@@ -541,12 +551,13 @@ export function buildPublishedButtonRows(guildId, buttons) {
   return rows;
 }
 
-async function checkBotCanSend(channel, guild, requireFiles = false, requireEmbed = false) {
+async function checkBotCanSend(channel, guild, requireFiles = false, requireEmbed = false, requireHistory = false) {
   const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
   const permissions = botMember ? channel.permissionsFor(botMember) : null;
   const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages];
   if (requireFiles) required.push(PermissionFlagsBits.AttachFiles);
   if (requireEmbed) required.push(PermissionFlagsBits.EmbedLinks);
+  if (requireHistory) required.push(PermissionFlagsBits.ReadMessageHistory);
   if (!permissions?.has(required)) throw new Error("Bixie no tiene todos los permisos necesarios en ese canal.");
 }
 
@@ -628,6 +639,80 @@ async function publishPanel(interaction, channelId, contentText) {
     allowedMentions: { parse: [] }
   });
   return { channelId: channel.id, count: buttons.length };
+}
+
+export function mergePublishedButtonRows(existingComponents, generatedRows) {
+  const normalized = (Array.isArray(existingComponents) ? existingComponents : [])
+    .map(row => row?.toJSON?.() || row)
+    .filter(row => row && Array.isArray(row.components));
+  // Replace a previous Bixie button set rather than duplicating custom IDs on the same message.
+  const kept = normalized.filter(row => !row.components.length ||
+    !row.components.every(component => String(component.custom_id || component.customId || "").startsWith("bixie_btn:")));
+  const additions = (Array.isArray(generatedRows) ? generatedRows : [])
+    .map(row => row?.toJSON?.() || row)
+    .filter(Boolean);
+  if (kept.length + additions.length > 5) {
+    throw new Error("Ese mensaje ya utiliza demasiadas filas de componentes. Discord permite un máximo de cinco; retira alguna fila existente o publica el panel como respuesta.");
+  }
+  return [...kept, ...additions];
+}
+
+async function validateTargetChannelPermissions(interaction, channel) {
+  const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  const actorPermissions = actor ? channel.permissionsFor(actor) : null;
+  if (!actorPermissions?.has(PermissionFlagsBits.ManageMessages) &&
+      !actorPermissions?.has(PermissionFlagsBits.ManageGuild) &&
+      !actorPermissions?.has(PermissionFlagsBits.Administrator) &&
+      interaction.guild.ownerId !== interaction.user.id) {
+    throw new Error("Necesitas Administrar mensajes o Administrar servidor en el canal seleccionado.");
+  }
+}
+
+async function publishToExistingMessage(interaction, channelId, messageId, replyContent = "") {
+  if (!/^\\d{17,20}$/.test(String(messageId || ""))) {
+    throw new Error("El ID del mensaje debe tener entre 17 y 20 dígitos.");
+  }
+  const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+  if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type) ||
+      typeof channel.messages?.fetch !== "function") {
+    throw new Error("El canal seleccionado no admite la búsqueda de mensajes.");
+  }
+  await validateTargetChannelPermissions(interaction, channel);
+  await checkBotCanSend(channel, interaction.guild, false, false, true);
+  const message = await channel.messages.fetch(String(messageId)).catch(() => null);
+  if (!message || message.guildId !== interaction.guildId || message.channelId !== channel.id) {
+    throw new Error("No encontré ese mensaje en el canal seleccionado. Comprueba el ID y el canal.");
+  }
+  const buttons = getValidButtons(interaction.guildId);
+  if (!buttons.length) throw new Error("No hay botones configurados y listos para vincular.");
+  const generatedRows = buildPublishedButtonRows(interaction.guildId, buttons);
+  const isComponentsV2 = Boolean(
+    message.flags?.has?.(32768) ||
+    ((Number(message.flags?.bitfield) || 0) & 32768) !== 0
+  );
+
+  if (message.author?.id === interaction.client.user.id && !isComponentsV2) {
+    const components = mergePublishedButtonRows(message.components || [], generatedRows);
+    await message.edit({ components, allowedMentions: { parse: [] } });
+    return { channelId: channel.id, count: buttons.length, mode: "attached", messageId: message.id };
+  }
+
+  const content = String(replyContent || "").trim().slice(0, 500) ||
+    "Panel de botones vinculado a este mensaje mediante Bixie:";
+  const reply = await message.reply({
+    content,
+    components: generatedRows,
+    allowedMentions: { parse: [] },
+    failIfNotExists: true
+  });
+  return {
+    channelId: channel.id,
+    count: buttons.length,
+    mode: "reply",
+    messageId: message.id,
+    replyId: reply.id,
+    reason: isComponentsV2 ? "components-v2" : "different-author"
+  };
 }
 
 function managerKey(guildId, userId) {
@@ -847,8 +932,8 @@ async function handleModal(interaction) {
     }
     const key = managerKey(interaction.guildId, interaction.user.id);
     const pending = pendingPublishes.get(key);
-    if (!pending?.channelId || pending.expiresAt < Date.now()) {
-      await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar panel.", flags: MessageFlags.Ephemeral });
+    if (!pending?.channelId || pending.mode !== "new" || pending.expiresAt < Date.now()) {
+      await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar / vincular.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -859,6 +944,40 @@ async function handleModal(interaction) {
       await interaction.editReply({ content: "Panel publicado en <#" + result.channelId + "> con " + result.count + " botones." });
     } catch (error) {
       await interaction.editReply({ content: String(error.message || "No se pudo publicar el panel.").slice(0, 1800) });
+    }
+    return true;
+  }
+
+  if (customId === "bixie_buttons_existing_message_modal") {
+    if (!canManageButtons(interaction)) {
+      await interaction.reply({ content: "No tienes permiso para vincular botones a mensajes.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
+    const key = managerKey(interaction.guildId, interaction.user.id);
+    const pending = pendingPublishes.get(key);
+    if (!pending?.channelId || pending.mode !== "existing" || pending.expiresAt < Date.now()) {
+      await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar / vincular.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      const messageId = String(interaction.fields.getTextInputValue("message_id") || "").trim();
+      const replyContent = String(interaction.fields.getTextInputValue("reply_content") || "");
+      const result = await publishToExistingMessage(interaction, pending.channelId, messageId, replyContent);
+      pendingPublishes.delete(key);
+      if (result.mode === "attached") {
+        await interaction.editReply({
+          content: "Se añadieron " + result.count + " botones directamente al mensaje [ID " + result.messageId + "](https://discord.com/channels/" +
+            interaction.guildId + "/" + result.channelId + "/" + result.messageId + "). Su texto y sus embeds se conservaron."
+        });
+      } else {
+        await interaction.editReply({
+          content: "Discord no permite editar los componentes de mensajes enviados por otra cuenta. Para mantener la relación con el mensaje original, publiqué un panel como respuesta a [ese mensaje](https://discord.com/channels/" +
+            interaction.guildId + "/" + result.channelId + "/" + result.messageId + ")."
+        });
+      }
+    } catch (error) {
+      await interaction.editReply({ content: String(error.message || "No se pudieron vincular los botones.").slice(0, 1800) });
     }
     return true;
   }
@@ -934,22 +1053,62 @@ export async function handleInteractiveButtons(interaction) {
         return true;
       }
       if (!getValidButtons(interaction.guildId).length) {
-        await interaction.reply({ content: "Configura al menos un botón válido antes de publicar.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Configura al menos un botón válido antes de publicar o vincular.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.update({
-        content: "Selecciona dónde quieres publicar el panel de botones.",
+        content: "Elige cómo quieres utilizar los botones configurados.",
         embeds: [buildBixieEmbed({
-          title: "Bixie · Publicar botones",
-          description: "Elige un canal de texto de este servidor. Después podrás escribir el mensaje que acompañará al panel.",
+          title: "Bixie · Publicar o vincular botones",
+          description: "Puedes crear un mensaje nuevo o seleccionar un mensaje existente mediante su ID. Si el mensaje pertenece a Bixie, los botones se añadirán directamente sin cambiar el texto ni los embeds. Si pertenece a otra cuenta, Discord solo permite publicar el panel como respuesta.",
+          color: BIXIE_COLORS.brand,
+          category: "tools"
+        })],
+        components: [
+          new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder()
+              .setCustomId("bixie_buttons_publish_mode")
+              .setPlaceholder("Elige dónde colocar los botones")
+              .addOptions([
+                { label: "Publicar un mensaje nuevo", value: "new", description: "Crea un mensaje de Bixie con los botones" },
+                { label: "Vincular a un mensaje mediante ID", value: "existing", description: "Añade los botones a un mensaje de Bixie o responde al mensaje si es de otra cuenta" }
+              ])
+          ),
+          new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId("bixie_buttons_back:").setLabel("Volver al gestor").setStyle(ButtonStyle.Secondary)
+          )
+        ]
+      });
+      return true;
+    }
+
+    if (interaction.isStringSelectMenu?.() && customId === "bixie_buttons_publish_mode") {
+      if (!canManageButtons(interaction)) {
+        await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
+        return true;
+      }
+      const mode = String(interaction.values?.[0] || "");
+      if (!["new", "existing"].includes(mode)) {
+        await interaction.reply({ content: "Selecciona un modo de publicación válido.", flags: MessageFlags.Ephemeral });
+        return true;
+      }
+      await interaction.update({
+        content: mode === "new"
+          ? "Selecciona el canal donde se publicará el mensaje nuevo."
+          : "Selecciona el canal que contiene el mensaje cuyo ID quieres utilizar.",
+        embeds: [buildBixieEmbed({
+          title: mode === "new" ? "Bixie · Nuevo panel" : "Bixie · Vincular mediante ID",
+          description: mode === "new"
+            ? "Bixie publicará un mensaje independiente con los botones configurados."
+            : "Elige primero el canal y después pega el ID del mensaje. Los embeds y el texto originales se conservan.",
           color: BIXIE_COLORS.brand,
           category: "tools"
         })],
         components: [
           new ActionRowBuilder().addComponents(
             new ChannelSelectMenuBuilder()
-              .setCustomId("bixie_buttons_publish_channel")
-              .setPlaceholder("Canal donde se publicará el panel")
+              .setCustomId("bixie_buttons_publish_channel:" + mode)
+              .setPlaceholder("Selecciona un canal de texto")
               .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
               .setMinValues(1)
               .setMaxValues(1)
@@ -1067,19 +1226,24 @@ export async function handleInteractiveButtons(interaction) {
       return true;
     }
 
-    if (interaction.isChannelSelectMenu?.() && customId === "bixie_buttons_publish_channel") {
+    if (interaction.isChannelSelectMenu?.() && customId.startsWith("bixie_buttons_publish_channel:")) {
       if (!canManageButtons(interaction)) {
         await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
         return true;
       }
+      const mode = customId.split(":")[1];
       const channelId = String(interaction.values?.[0] || "");
       const channel = interaction.channels?.get?.(channelId) || interaction.guild.channels.cache.get(channelId);
-      if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.reply({ content: "No pude recuperar ese canal desde la selección. Vuelve a elegir un canal de texto del servidor.", flags: MessageFlags.Ephemeral });
+      if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type) || !["new", "existing"].includes(mode)) {
+        await interaction.reply({ content: "Selecciona un canal de texto válido del servidor.", flags: MessageFlags.Ephemeral });
         return true;
       }
-      pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), { channelId, expiresAt: Date.now() + 10 * 60_000 });
-      await interaction.showModal(publishModal());
+      pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), {
+        channelId,
+        mode,
+        expiresAt: Date.now() + 10 * 60_000
+      });
+      await interaction.showModal(mode === "existing" ? existingMessageModal() : publishModal());
       return true;
     }
 
