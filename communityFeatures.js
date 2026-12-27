@@ -8799,6 +8799,52 @@ export async function updateWebLevelRoleRewards(guildId, rewards = []) {
   await flushCommunityStorage();
   return getWebLevelRoleRewards(id);
 }
+export async function configureOfficialBixieRoleSystems(guildId, levelChannelId, rewards = [], reactionRules = []) {
+  const id = String(guildId || "");
+  if (!/^\d{17,20}$/.test(id)) throw new Error("El servidor oficial no es válido.");
+  if (!/^\d{17,20}$/.test(String(levelChannelId || ""))) throw new Error("El canal de niveles no es válido.");
+  const milestones = new Set(WEB_LEVEL_ROLE_MILESTONES);
+  const usedRewardRoles = new Set();
+  const safeRewards = [];
+  for (const item of Array.isArray(rewards) ? rewards : []) {
+    const level = Number(item?.level);
+    const roleId = String(item?.roleId || "");
+    if (!milestones.has(level) || !/^\d{17,20}$/.test(roleId) || usedRewardRoles.has(roleId)) {
+      throw new Error("Una recompensa de nivel no es válida o está repetida.");
+    }
+    usedRewardRoles.add(roleId);
+    safeRewards.push({ level, roleId });
+  }
+  const seenReactions = new Set();
+  const safeRules = [];
+  for (const item of Array.isArray(reactionRules) ? reactionRules : []) {
+    const channelId = String(item?.channelId || "");
+    const messageId = String(item?.messageId || "");
+    const roleId = String(item?.roleId || "");
+    const emoji = String(item?.emoji || "").trim().slice(0, 80);
+    const key = channelId + ":" + messageId + ":" + emoji.replace(/^<a?:[A-Za-z0-9_]+:(\d+)>$/, "$1");
+    if (!/^\d{17,20}$/.test(channelId) || !/^\d{17,20}$/.test(messageId) ||
+        !/^\d{17,20}$/.test(roleId) || !emoji || seenReactions.has(key)) {
+      throw new Error("Una regla de rol por reacción no es válida o está repetida.");
+    }
+    seenReactions.add(key);
+    safeRules.push({ channelId, messageId, roleId, emoji, managedBy: "bixie-official-setup" });
+  }
+  config.rankup ||= {};
+  config.rankup[id] = { ...(config.rankup[id] || {}), enabled: true, channelId: String(levelChannelId) };
+  config.rankRewards ||= {};
+  config.rankRewards[id] = safeRewards;
+  config.interactionRoles ||= {};
+  const existing = Array.isArray(config.interactionRoles[id]) ? config.interactionRoles[id] : [];
+  config.interactionRoles[id] = [
+    ...existing.filter(item => item?.managedBy !== "bixie-official-setup"),
+    ...safeRules
+  ];
+  saveConfig();
+  await flushCommunityStorage();
+  return { rewards: safeRewards.length, reactionRules: safeRules.length };
+}
+
 export function isRankupEnabled(guildId) { return config.rankup?.[String(guildId)]?.enabled === true; }
 
 
