@@ -1975,37 +1975,65 @@
   }
 
   document.addEventListener("keydown",onKeyDown);
-  document.addEventListener("keydown",event=>{
-    if(event.repeat)return;
-    if(event.code==="KeyC")useItem("heartPotion");
-    if(event.code==="KeyK")inputKeys.add("special-pressed");
-  });
   document.addEventListener("keyup",event=>releaseKey(event.code));
   window.addEventListener("blur",()=>{inputKeys.clear();touchInputs.clear();});
   $("start-game").addEventListener("click",startGame);
-  $("practice-toggle").addEventListener("click",()=>trainingMode?leaveTrainingMap():enterTrainingMap());
-  $("action-attack").addEventListener("click",()=>performMelee("side"));
-  $("action-up-attack").addEventListener("click",()=>performMelee("up"));
-  $("action-pulse").addEventListener("click",launchBellPulse);
-  $("action-dash").addEventListener("click",()=>{if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();});
+  $("open-start-settings").addEventListener("click",()=>openPauseMenu("main","graphics"));
+  $("pause-toggle").addEventListener("click",togglePause);
+  $("pause-resume").addEventListener("click",closePauseMenu);
+  $("return-to-main").addEventListener("click",returnToMainMenu);
   $("fullscreen-toggle").addEventListener("click",toggleFullscreen);
   document.addEventListener("fullscreenchange",refreshFullscreenButton);
   $("music-toggle").addEventListener("click",toggleMusic);
+  $("music-toggle-settings").addEventListener("click",toggleMusic);
+  $("story-continue").addEventListener("click",closeStory);
+  $("close-adventure-menu").addEventListener("click",closeAdventureMenu);
+  $("test-dialogue").addEventListener("click",runTestInteraction);
+  $("reset-dummies").addEventListener("click",resetPracticeDummies);
+  $("restore-test-stats").addEventListener("click",()=>{
+    state.hearts=MAX_HEARTS+(amuletEquipped("spring-heart")?1:0);
+    state.energy=100;renderHud();renderInventory();addMessage("Vida y energía restauradas.");
+  });
+  $("simulate-test-hit").addEventListener("click",simulatePracticeHit);
+  $("action-attack").addEventListener("click",()=>performMelee("side"));
+  $("action-up-attack").addEventListener("click",()=>performMelee("up"));
+  $("action-down-attack").addEventListener("click",()=>performMelee("down"));
+  $("action-pulse").addEventListener("click",launchBellPulse);
+  $("action-dash").addEventListener("click",()=>{if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();});
+  document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.tab)));
+  document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.openTab)));
+  document.querySelectorAll("[data-pause-tab]").forEach(button=>button.addEventListener("click",()=>setPauseTab(button.dataset.pauseTab)));
+  $("graphics-quality").addEventListener("change",event=>{gameSettings.graphics=event.target.value;saveSettings();applySettings();});
+  $("master-volume").addEventListener("input",event=>{gameSettings.volume=Number(event.target.value);saveSettings();applySettings();});
+  $("mobile-hud-enabled").addEventListener("change",event=>{gameSettings.mobileHud=event.target.checked;saveSettings();applySettings();});
+  $("mobile-hud-scale").addEventListener("input",event=>{gameSettings.mobileScale=Number(event.target.value);saveSettings();applySettings();});
+  $("mobile-hud-opacity").addEventListener("input",event=>{gameSettings.mobileOpacity=Number(event.target.value);saveSettings();applySettings();});
+  $("mobile-hud-position").addEventListener("change",event=>{gameSettings.mobilePosition=event.target.value;saveSettings();applySettings();});
+  $("keybind-reset").addEventListener("click",()=>{gameSettings.bindings={...DEFAULT_BINDINGS};rebindAction=null;saveSettings();renderKeybinds();});
+  $("practice-toggle").addEventListener("click",resetPracticeDummies);
+  document.querySelectorAll(".touch-button").forEach(button=>{
+    const key=button.dataset.key;
+    const down=event=>{
+      event.preventDefault();
+      if(key)touchInputs.add(key);
+      if(button.dataset.direction==="up"){touchInputs.add("KeyW");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="down"){touchInputs.add("KeyS");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="side")touchInputs.add("KeyJ");
+      if(key==="Space")inputKeys.add("jump-pressed");
+      if(key==="ShiftLeft")inputKeys.add("dash-pressed");
+    };
+    const up=event=>{
+      event.preventDefault();
+      if(key)touchInputs.delete(key);
+      touchInputs.delete("KeyW");touchInputs.delete("KeyS");touchInputs.delete("KeyJ");
+    };
+    button.addEventListener("pointerdown",down);
+    button.addEventListener("pointerup",up);
+    button.addEventListener("pointercancel",up);
+    button.addEventListener("pointerleave",up);
+  });
   document.addEventListener("pointerdown",()=>{if(musicEnabled)ensureAudio();},{once:true});
   document.addEventListener("keydown",()=>{if(musicEnabled)ensureAudio();},{once:true});
-  $("story-continue").addEventListener("click",closeStory);
-  document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
-  document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.openTab)));
-  $("close-adventure-menu").addEventListener("click",closeAdventureMenu);
-  document.querySelectorAll(".touch-button").forEach(button=>{
-    const code=button.dataset.key;
-    const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");if(code==="ShiftLeft")inputKeys.add("dash-pressed");if(code==="KeyE"&&!modal)interactWithGate();};
-    const end=event=>{event.preventDefault();touchInputs.delete(code);};
-    button.addEventListener("pointerdown",start);
-    button.addEventListener("pointerup",end);
-    button.addEventListener("pointercancel",end);
-    button.addEventListener("pointerleave",end);
-  });
 
   // Prevent browser zoom and page scrolling only while the user is playing on the canvas.
   canvas.addEventListener("pointerdown",event=>{canvas.focus?.();if(event.button===0&&!modal)inputKeys.add("KeyJ");});
