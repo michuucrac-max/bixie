@@ -564,12 +564,23 @@ export function mountWebPortal(app, client) {
       const access = await getPageBuilderAccess(req.mollySession.user.id, guildId);
       if (!access.canUse) return res.status(403).json({ error: access.reason, access });
       const projects = await getPageBuilderProjects(req.mollySession.user.id, guildId);
-      const projectsWithLinks = projects.map(project => ({
-        ...project,
-        shortUrl: getPageBuilderShortUrl(project.slug),
-        canonicalUrl: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug),
-        isPublic: project.published === true
-      }));
+      const projectsWithLinks = projects.map(project => {
+        const canonicalUrl = getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug);
+        const pageLinks = (Array.isArray(project.pages) ? project.pages : []).map(page => ({
+          id: String(page.id || ""),
+          title: String(page.title || "Página"),
+          slug: String(page.slug || ""),
+          shortUrl: getPageBuilderShortUrl(project.slug, page.slug),
+          canonicalUrl: canonicalUrl + "/" + encodeURIComponent(String(page.slug || ""))
+        }));
+        return {
+          ...project,
+          shortUrl: getPageBuilderShortUrl(project.slug),
+          canonicalUrl,
+          pageLinks,
+          isPublic: project.published === true
+        };
+      });
       return res.json({ projects: projectsWithLinks, access });
     } catch (error) {
       console.error("[BIXIE][PAGE-BUILDER][PROJECTS]", error.message);
@@ -724,17 +735,24 @@ export function mountWebPortal(app, client) {
     }
   });
 
-  app.get("/s/:shortSlug", async (req, res) => {
+  const redirectPageBuilderShortLink = async (req, res) => {
     try {
-      const destination = await getPublishedPageByShortSlug(req.params.shortSlug);
-      if (!destination) return res.status(404).send("Este enlace corto no existe o su página ya no está publicada.");
+      const destination = await getPublishedPageByShortSlug(req.params.shortSlug, req.params.pageSlug || "");
+      if (!destination) {
+        const message = req.params.pageSlug
+          ? "Esta página corta no existe o el sitio ya no está publicado."
+          : "Este enlace corto no existe o su página ya no está publicada.";
+        return res.status(404).send(message);
+      }
       res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
       return res.redirect(302, destination.url);
     } catch (error) {
       console.error("[BIXIE][PAGE-BUILDER][SHORT-LINK]", error.message);
       return res.status(503).send("No se pudo resolver este enlace corto.");
     }
-  });
+  };
+  app.get("/s/:shortSlug", redirectPageBuilderShortLink);
+  app.get("/s/:shortSlug/:pageSlug", redirectPageBuilderShortLink);
 
   app.get("/p/:guildId/:userId/:slug/:pageSlug", async (req, res) => {
     try {
