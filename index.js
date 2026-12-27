@@ -105,7 +105,7 @@ import { attachDiscordRestDiagnostics } from "./discordRestDiagnostics.js";
 // Multi-server community systems: anonymous messages, exact auto replies, museum and persistent roles.
 import { handleMultiServerInteraction, handleMultiServerPrefix, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove, initializeMultiServerStorage } from "./multiServerFeatures.js";
 import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfileFeatures.js";
-import { handleBixieServerMemberAdd } from "./bixieServerSetup.js";
+import { handleBixieServerMemberAdd, refreshOfficialBixieStatusPanel } from "./bixieServerSetup.js";
 import { startDiscordStorageGuard } from "./discordStorageGuard.js";
 import { configureDiscordJsonStorage, getDiscordJsonStorageStatus, readDiscordStoredJson } from "./discordJsonStorage.js";
 import { runBixieMessageVisualMigration } from "./bixieMessageVisualMigration.js";
@@ -125,6 +125,7 @@ const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
 let voiceXpInterval = null;
 let statusRotationInterval = null;
+let officialBixieStatusInterval = null;
 
 
 // =========================================================
@@ -155,12 +156,12 @@ async function loadStatus() {
     try {
         if (!fs.existsSync(STATUS_PATH)) {
             console.warn("[BIXIE] No existe status.json.");
-            return { version: 13, language: "es", interval: 15000, statuses: [] };
+            return { version: 14, language: "es", interval: 30000, statuses: [] };
         }
         const data = JSON.parse(fs.readFileSync(STATUS_PATH, "utf8"));
         if (!Array.isArray(data.statuses)) throw new Error("status.json no contiene una lista válida de estados.");
         const stored = isDatabaseReady() ? await getStoredJson("status.json", null) : null;
-        if (stored && Number(stored.version) >= 13 && stored.language === "es" && Array.isArray(stored.statuses)) {
+        if (stored && Number(stored.version) >= 14 && stored.language === "es" && Array.isArray(stored.statuses)) {
             return stored;
         }
         if (isDatabaseReady()) {
@@ -170,7 +171,7 @@ async function loadStatus() {
         return data;
     } catch (error) {
         console.error("[BIXIE] Error leyendo status.json:", error.message);
-        return { version: 13, language: "es", interval: 15000, statuses: [] };
+        return { version: 14, language: "es", interval: 30000, statuses: [] };
     }
 }
 
@@ -185,12 +186,6 @@ function startStatusRotation(client) {
 
     if (statusRotationInterval) clearInterval(statusRotationInterval);
     const statuses = Array.isArray(statusConfig.statuses) ? [...statusConfig.statuses] : [];
-    const streamUrl = String(process.env.BIXIE_STREAM_URL || "").trim();
-    const supportedStreamUrl = /^https:\/\/(www\.)?(twitch\.tv|youtube\.com)\//i.test(streamUrl);
-    if (supportedStreamUrl) {
-        const liveStatus = { status: "online", type: "Streaming", text: "Bixie · En directo", url: streamUrl };
-        statuses.splice(Math.min(3, statuses.length), 0, liveStatus);
-    }
 
     if (!statuses.length) {
         console.warn(
@@ -209,15 +204,25 @@ function startStatusRotation(client) {
         const status = typeof rawStatus === "string" ? { text: rawStatus, type: "Watching", status: "online" } : rawStatus;
         const guildCount = client.guilds.cache.size;
         const memberCount = client.guilds.cache.reduce((sum, guild) => sum + (guild.memberCount || 0), 0);
-        const text = String(status?.text || "")
+        const storageStatus = getDiscordJsonStorageStatus();
+        const primaryStorageReady = storageStatus.primary ? storageStatus.ready : isPostgresReady();
+        const runtimeReady = Boolean(client.isReady() && primaryStorageReady);
+        const configuredText = String(status?.text || "")
             .replaceAll("{servers}", String(guildCount))
             .replaceAll("{members}", String(memberCount))
             .replaceAll("{users}", String(memberCount))
             .replaceAll("{uptime}", String(Math.floor(process.uptime() / 60)));
+        const text = !client.isReady()
+            ? "Bixie · iniciando conexión"
+            : !primaryStorageReady
+                ? "Bixie · sincronizando almacenamiento"
+                : configuredText;
         const allowedStatuses = new Set(["online", "idle", "dnd", "invisible"]);
-        const presenceStatus = allowedStatuses.has(String(status?.status || "").toLowerCase())
-            ? String(status.status).toLowerCase()
-            : "online";
+        const presenceStatus = !runtimeReady
+            ? "idle"
+            : allowedStatuses.has(String(status?.status || "").toLowerCase())
+                ? String(status.status).toLowerCase()
+                : "online";
         const activityType = status?.type ? (ActivityType[status.type] ?? ActivityType.Watching) : null;
         const activities = [];
         if (activityType === ActivityType.Streaming) {
@@ -388,7 +393,9 @@ async function getPublicCommands() {
 
 app.get("/api/public-status", async (req, res) => {
     const ready = client.isReady();
-    const online = ready && isDatabaseReady();
+    const storageStatus = getDiscordJsonStorageStatus();
+    const primaryStorageReady = storageStatus.primary ? storageStatus.ready : isPostgresReady();
+    const online = ready && primaryStorageReady;
     const latencyMs = ready && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null;
     const memberCount = ready
         ? client.guilds.cache.reduce((sum, guild) => sum + (Number(guild.memberCount) || 0), 0)
@@ -411,7 +418,12 @@ app.get("/api/public-status", async (req, res) => {
         version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version,
         build: BUILD_MARKER,
         discordReady: ready,
-        databaseReady: isDatabaseReady(),
+        databaseReady: primaryStorageReady,
+        primaryStorageReady,
+        storageMode: storageStatus.mode,
+        discordStorageReady: storageStatus.ready,
+        postgresSecondaryReady: isPostgresReady(),
+        pendingStorageDocuments: storageStatus.pendingDocuments,
         latencyMs,
         guildCount: ready ? client.guilds.cache.size : 0,
         memberCount,
@@ -690,6 +702,18 @@ client.once(
         // =====================================================
 
         startStatusRotation(readyClient);
+
+        const refreshOfficialStatus = async () => {
+            const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || "1578155596480249927");
+            const homeGuild = readyClient.guilds.cache.get(homeGuildId);
+            if (!homeGuild) return;
+            await refreshOfficialBixieStatusPanel(homeGuild).catch(error =>
+                console.warn("[BIXIE][STATUS-PANEL] No se pudo actualizar el panel oficial:", error.message)
+            );
+        };
+        await refreshOfficialStatus();
+        if (officialBixieStatusInterval) clearInterval(officialBixieStatusInterval);
+        officialBixieStatusInterval = setInterval(refreshOfficialStatus, 5 * 60 * 1000);
 
         await initializeTts(readyClient);
         await initializeBirthdayStorage();
@@ -1396,7 +1420,9 @@ let shutdownStarted = false;
 
 async function gracefulShutdown(signal) {
     if (shutdownStarted) return;
-    shutdownStarted = true; if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
+    shutdownStarted = true;
+    if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
+    if (officialBixieStatusInterval) { clearInterval(officialBixieStatusInterval); officialBixieStatusInterval = null; }
     if (voiceXpInterval) clearInterval(voiceXpInterval);
 
     // Detener los servicios periódicos únicamente durante el apagado.
