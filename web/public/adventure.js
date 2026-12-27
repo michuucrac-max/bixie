@@ -468,6 +468,10 @@
 
   function enterArea(id,{silent=false,roomId=null,spawnX=null,skipSave=false}={}){
     const area=AREAS.find(item=>item.id===id);if(!area||!areaUnlocked(id))return false;
+    if(state.started&&!skipSave&&state.currentArea!==id){
+      const destination=ROOMS.find(room=>room.areaId===id&&room.index===0);
+      if(destination){transitionRoom(destination,1);return true;}
+    }
     state.currentArea=id;
     const selectedRoom=ROOMS.find(room=>room.id===roomId&&room.areaId===id)||ROOMS.find(room=>room.areaId===id);
     state.currentRoom=selectedRoom.id;loadAreaRuntime(area);
@@ -601,8 +605,9 @@
     $("hud-progress-fill").style.width=(state.bossesDefeated.length/AREAS.length*100)+"%";
   }
 
-  function setTab(name) {
+  function setTab(name){
     activeTab=name;
+    const menu=$("adventure-sidebar");if(menu)menu.hidden=false;
     document.querySelectorAll(".adventure-tab").forEach(button=>{
       const active=button.dataset.tab===name;
       button.classList.toggle("is-active",active);
@@ -610,6 +615,10 @@
     });
     document.querySelectorAll(".adventure-panel").forEach(panel=>{panel.hidden=panel.id!=="panel-"+name;});
     if(name==="inventory")renderInventory();
+    if(name==="map"){renderWorldMap();renderRoomMap();}
+  }
+  function closeAdventureMenu(){
+    const menu=$("adventure-sidebar");if(menu)menu.hidden=true;
   }
 
   function pressKey(code) {
@@ -1112,8 +1121,9 @@
   function onKeyDown(event) {
     const code=event.code;
     if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(code)) event.preventDefault();
-    if (code==="Escape") {
-      if (modal==="story") closeStory();
+    if(code==="Escape"){
+      if(modal==="story")closeStory();
+      else closeAdventureMenu();
       return;
     }
     if (code==="KeyE"||code==="Enter") {
@@ -1702,6 +1712,8 @@
   document.addEventListener("keydown",()=>{if(musicEnabled)ensureAudio();},{once:true});
   $("story-continue").addEventListener("click",closeStory);
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
+  document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.openTab)));
+  $("close-adventure-menu").addEventListener("click",closeAdventureMenu);
   document.querySelectorAll(".touch-button").forEach(button=>{
     const code=button.dataset.key;
     const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");if(code==="ShiftLeft")inputKeys.add("dash-pressed");if(code==="KeyE"&&!modal)interactWithGate();};
