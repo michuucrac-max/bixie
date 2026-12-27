@@ -61,6 +61,8 @@ jobs:
         run: npm run test:turnstile
       - name: Test friendly Bixie embeds and progress feedback
         run: npm run test:bixie-presentation
+      - name: Test independent buttons and native questionnaires
+        run: npm run test:interactive-buttons
       - name: Test one-time Bixie message visual migration
         run: npm run test:bixie-visual-migration
       - name: Validate command section JSON
