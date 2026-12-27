@@ -208,21 +208,27 @@ test("practice arena starts without campaign saves and exposes the new test pane
   assert.match(client,/function resetPracticeDummies\(\)/);
   assert.match(client,/function renderPracticeMap\(\)/);
   assert.match(client,/speakerRevealTimer=setInterval/);
-  for(const id of ["start-card","pause-menu-overlay","panel-map","panel-inventory","panel-charms","panel-interact","practice-map-svg","amulet-list","test-dialogue"])assert.ok(page.includes('id="'+id+'"'));
+  for(const id of ["start-card","pause-menu-overlay","panel-map","panel-inventory","panel-charms","panel-spells","panel-interact","practice-map-svg","amulet-list","spell-list","test-dialogue"])assert.ok(page.includes('id="'+id+'"'));
 });
 
-test("W/S are look controls and vertical attacks use independent keys",()=>{
+test("W/S look alone and combine with J for vertical attacks and pogo",()=>{
   const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
   const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
   assert.match(client,/performMelee\(upAttack\?"up":downAttack\?"down":"side"\)/);
   assert.match(client,/lookUp:"KeyW",lookDown:"KeyS"/);
-  assert.match(client,/upAttack:"KeyQ",downAttack:"KeyC"/);
-  assert.match(client,/player.lookDirection=up\?-1:down\?1:0/);
+  assert.match(client,/const upAttack=inputKeys\.has\("KeyW"\)/);
+  assert.match(client,/const downAttack=inputKeys\.has\("KeyS"\)/);
+  assert.match(client,/const attackHeld=inputKeys\.has\("KeyJ"\)/);
+  assert.match(client,/player.lookDirection=attackHeld\?0:up\?-1:down\?1:0/);
+  assert.match(client,/interact:"KeyE",equip:"KeyR"/);
+  assert.doesNotMatch(client,/upAttack:"KeyQ"|downAttack:"KeyC"/);
   assert.match(client,/direction==="up"/);
   assert.match(client,/direction==="down"/);
   assert.doesNotMatch(client,/inputKeys\.has\("KeyI"\)/);
   assert.ok(page.includes('id="action-up-attack"'));
   assert.ok(page.includes('id="action-down-attack"'));
+  assert.match(page,/W \+ J/);
+  assert.match(page,/S \+ J/);
 });
 
 test("pause options save graphics, volume, mobile HUD and configurable keybindings",()=>{
@@ -280,6 +286,12 @@ test("the Vigia challenge opens its own room and can return to practice",()=>{
   assert.match(client,/function returnToPracticeRoom\(/);
   assert.match(client,/function updateBossFight\(/);
   assert.match(client,/function drawBossTelegraphs\(/);
+  assert.match(client,/challengeMode:"plate"/);
+  assert.match(client,/function updateBossChallengePlate\(/);
+  assert.match(client,/const challengePose=cat\.challengeTimer>0/);
+  assert.match(client,/blink-strike/);
+  assert.match(client,/thorn-ring/);
+  assert.match(client,/seed-rain/);
   for(const id of ["challenge-boss","boss-return","story-continue"])assert.ok(page.includes('id="'+id+'"'));
 });
 
@@ -296,4 +308,28 @@ test("practice inventory is compact and translucent and rendering adapts to qual
   assert.match(css,/#panel-inventory\{[\s\S]*?background:rgba\(13,21,19,.56\)/);
   assert.match(client,/const qualityScale=gameSettings\.graphics==="low"\?\.78/);
   assert.match(client,/const particleCap=gameSettings\.graphics==="low"\?28/);
+});
+
+
+test("spellbook has three castable spells and four new functional charm modifiers",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  for(const id of ["echo-bell","spore-fan","root-wave"])assert.ok(client.includes('id:"'+id+'"'));
+  for(const fn of ["function castSporeFan(","function castRootWave(","function renderSpells("])assert.ok(client.includes(fn));
+  for(const id of ["reed-heart","storm-seed","root-braid","dawn-shell"])assert.ok(client.includes('id:"'+id+'"'));
+  for(const id of ["action-spore-fan","action-root-wave","panel-spells","spell-list"])assert.ok(page.includes('id="'+id+'"'));
+});
+
+test("combat presentation uses movement and readable attacks instead of global bloom flashes",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  assert.doesNotMatch(client,/flashTimer/);
+  const particles=client.slice(client.indexOf("function drawVisualEffects()"),client.indexOf("function drawAttackEffect()"));
+  assert.doesNotMatch(particles,/shadowBlur/);
+  assert.match(client,/function drawGuardian\(area,time\)/);
+});
+
+test("the illustrated atlas uses original place names and a separate sanctum layout",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  for(const label of ["ATLAS DEL BREÑAL","LINDE DE LINO","PASO DE LAS SEMILLAS","POZO DE SAVIA","BORDE DE JUNCO","RECINTO DE LAS RAÍCES"])assert.ok(client.includes(label));
+  assert.match(client,/if\(bossArenaActive\)\{/);
 });
