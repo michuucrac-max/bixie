@@ -643,7 +643,8 @@
     if(!bossArenaActive||!room.challengePlate||bossFight||player.challengeTimer>0||currentArea().boss.challengeMode!=="plate")return;
     const plate=room.challengePlate,center=player.x+player.w/2;
     const standing=player.grounded&&Math.abs(center-plate.x)<=plate.w/2;
-    if(!standing||(!lookedUp&&!lookedDown))return;
+    const striking=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
+    if(!standing||striking||(!lookedUp&&!lookedDown))return;
     player.challengeDirection=lookedUp?-1:1;player.challengeTimer=.88;player.lookDirection=player.challengeDirection;
     player.vx=0;player.vy=0;addMessage(lookedUp?"Bixie levanta la mirada y acepta el desafío.":"Bixie inclina la cabeza y acepta el desafío.");
     playSfx("save");
@@ -1607,7 +1608,7 @@
     $("amulet-detail-cost").textContent=selected.cost+" muesca"+(selected.cost===1?"":"s");
     const action=$("amulet-equip-button");
     const isEquipped=amuletEquipped(selected.id);
-    action.textContent=isEquipped?"Retirar amuleto · E":"Equipar amuleto · E";
+    action.textContent=isEquipped?"Retirar amuleto · R":"Equipar amuleto · R";
     action.disabled=!isEquipped&&used+selected.cost>MAX_AMULET_NOTCHES;
     action.title=action.disabled?"No quedan suficientes muescas":"";
   }
@@ -1981,6 +1982,7 @@
     const target=player.x+player.w/2;
     boss.telegraphTargets=boss.attackType==="roots"?(boss.phase===3?[-84,0,84]:[0]).map(offset=>Math.max(70,Math.min(ROOM_WIDTH-70,target+offset))):
       boss.attackType==="seed-rain"?[-132,-66,0,66,132].map(offset=>Math.max(70,Math.min(ROOM_WIDTH-70,target+offset))):[target];
+    if(boss.attackType==="blink-strike")boss.teleportTarget=Math.max(150,Math.min(ROOM_WIDTH-150,target+(target<boss.x?190:-190)));
     boss.attackTimer=0;playSfx("hit");
   }
   function emitBossAttack(boss){
