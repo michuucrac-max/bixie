@@ -329,6 +329,7 @@
       $("start-card").hidden=true;
       enterArea(state.currentArea,{silent:true});
       player.x=state.playerX||76;
+      player.checkpoint=player.x;
     }
     refreshPanels();
     renderHud();
@@ -662,7 +663,7 @@
     if (area.mechanic==="darkBridge"&&area.bridgeX&&player.x>area.bridgeX+70&&player.x<area.bridgeX+150&&!lightActive) {
       player.x=area.bridgeX+62;player.vx=0;
       if (!inputKeys.has("bridge-notice")) { addMessage("El puente está oculto. Pulsa Q para encender tu luz.");inputKeys.add("bridge-notice"); }
-    } else if (area.mechanic==="dashWall"&&area.wallX&&player.x>area.wallX&&player.x<area.wallX+30&&player.dashTimer<=0) {
+    } else if (area.mechanic==="dashWall"&&area.wallX&&player.x>area.wallX&&player.x<area.wallX+30&&(!skillUnlocked("dash")||player.dashTimer<=0)) {
       player.x=area.wallX-10;player.vx=0;
       addMessage("La pared está agrietada. Usa Shift para atravesarla.");
     } else if (area.mechanic==="windGate"&&area.gateX&&player.x>area.gateX&&player.x<area.gateX+35&&!inputKeys.has("wind-gate-open")) {
