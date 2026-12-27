@@ -1,9 +1,11 @@
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, StringSelectMenuBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
   PermissionFlagsBits, MessageFlags, SlashCommandBuilder
 } from "discord.js";
 import { BIXIE_COLORS } from "./bixiePresentation.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "./bixieDevelopers.js";
+import { getDiscordJsonStorageStatus } from "./discordJsonStorage.js";
+import { isPostgresReady } from "./database.js";
 
 const DEFAULT_HOME_GUILD_ID = "1578155596480249927";
 const BOT_TEXT_PERMS = [
@@ -346,9 +348,10 @@ function makePanel(guild, key, title, description, fields = []) {
     .setTimestamp();
   const avatar = guild.client.user?.displayAvatarURL?.({ extension: guild.client.user.avatar?.startsWith("a_") ? "gif" : "png", size: 128 });
   const banner = guild.bannerURL?.({ size: 1024 }) ||
-    guild.client.user?.bannerURL?.({ extension: guild.client.user.banner?.startsWith("a_") ? "gif" : "png", size: 1024 });
+    guild.client.user?.bannerURL?.({ extension: guild.client.user.banner?.startsWith("a_") ? "gif" : "png", size: 1024 }) ||
+    getBixiePublicBaseUrl() + "/assets/molly-banner.webp";
   if (avatar) embed.setThumbnail(avatar);
-  if (banner && ["welcome", "announcements", "updates"].includes(key)) embed.setImage(banner);
+  if (banner && ["welcome", "rules", "announcements", "updates", "reaction-roles", "events", "status"].includes(key)) embed.setImage(banner);
   return embed;
 }
 
@@ -364,29 +367,39 @@ function getBixiePublicBaseUrl() {
 
 function buildPanels(guild) {
   const base = getBixiePublicBaseUrl();
+  const client = guild.client;
+  const storage = getDiscordJsonStorageStatus();
+  const primaryStorageReady = storage.primary ? storage.ready : isPostgresReady();
+  const ready = Boolean(client?.isReady?.() && primaryStorageReady);
+  const latency = client?.isReady?.() && Number.isFinite(client.ws?.ping) ? Math.max(0, Math.round(client.ws.ping)) : null;
+  const guildCount = client?.isReady?.() ? client.guilds.cache.size : 0;
+  const memberCount = client?.isReady?.()
+    ? client.guilds.cache.reduce((sum, entry) => sum + (Number(entry.memberCount) || 0), 0)
+    : 0;
+  const uptimeSeconds = Math.floor(process.uptime());
+  const uptimeLabel = uptimeSeconds < 3600
+    ? Math.floor(uptimeSeconds / 60) + " min"
+    : Math.floor(uptimeSeconds / 3600) + " h " + Math.floor((uptimeSeconds % 3600) / 60) + " min";
   return {
-    welcome: makePanel(guild, "welcome", "🌷 ¡Hellows! Tu comunidad empieza aquí", "¡Nos alegra tenerte en la casa de Bixie! Este servidor reúne a personas que disfrutan crear, conversar, jugar, aprender y participar en proyectos compartidos. No necesitas conocerlo todo de inmediato: sigue la ruta de llegada y explora a tu ritmo.", [
-      { name: "🧭 Tu primer recorrido", value: "① Lee las reglas en el canal de reglas.\n② Completa el CAPTCHA en verificación.\n③ Elige intereses y color en el selector de roles.\n④ Preséntate cuando tengas ganas." },
-      { name: "✨ Rincones de la comunidad", value: "💬 Chat y conversaciones casuales\n🎨 Galería y proyectos\n🎉 Eventos, juegos y sugerencias\n🎙️ Salas de voz\n🗼 Torre de Babel global" },
-      { name: "💜 Una comunidad cuidada", value: "Respeta los límites de cada persona, acredita las creaciones ajenas y utiliza los canales de soporte para temas privados. El equipo nunca te pedirá contraseñas, tokens ni códigos de acceso." },
-      { name: "🆘 ¿Necesitas orientación?", value: "Consulta el manual, revisa el dashboard de Bixie o abre un ticket privado. No publiques información sensible en canales públicos." }
+    welcome: makePanel(guild, "welcome", "🌷 Bienvenido a bixie’s heaven | factory", "Te damos la bienvenida a la comunidad oficial de Bixie. Este servidor es el punto de información y comunicación del proyecto: aquí encontrarás novedades, documentación, asistencia, sugerencias y espacios para compartir tus ideas.", [
+      { name: "¿Qué es Bixie?", value: "Bixie es un bot de Discord que reúne herramientas de administración, moderación, seguridad, automatización y entretenimiento. Su dashboard web permite configurar las funciones del bot y consultar la información de cada servidor." },
+      { name: "Antes de empezar", value: "Lee las reglas, completa el CAPTCHA y revisa el panel de roles por reacción. Puedes presentarte con el apodo que prefieras; no necesitas publicar tu edad, ubicación ni datos personales." },
+      { name: "Documentos y enlaces oficiales", value: "[Página web](" + base + ") · [Dashboard](" + base + "/dashboard)\n[Términos de servicio](" + base + "/terms) · [Privacidad y cookies](" + base + "/privacy)\n[Donaciones](" + base + "/donate) · [Repositorio oficial](https://github.com/michuucrac-max/molly)\n[Servidor oficial](https://discord.gg/Ep5PucrYQP)" }
     ]),
-    rules: makePanel(guild, "rules", "Reglas de la comunidad", [
-      "**1. Respeto.** No se permiten acoso, amenazas, discriminación ni ataques personales.",
-      "**2. Convivencia.** Evita spam, flood, menciones masivas y publicidad sin autorización.",
-      "**3. Privacidad.** No publiques direcciones, datos personales, contraseñas, códigos, tokens ni conversaciones privadas de otras personas.",
-      "**4. Seguridad.** No compartas archivos sospechosos, enlaces engañosos ni instrucciones que puedan perjudicar a la comunidad.",
-      "**5. Canales.** Publica cada tema en el espacio correspondiente y respeta las indicaciones del equipo.",
-      "**6. Contenido.** Mantén las publicaciones dentro de las normas de Discord y de la temática de cada canal.",
-      "**7. Moderación.** Si tienes una duda sobre una medida, solicita una revisión respetuosa mediante el sistema de soporte.",
-      "**8. Reportes.** No expongas conflictos ni información privada en el chat general; utiliza el canal de reportes o un ticket.",
-      "**9. Identidad y cuentas.** No suplantes a otras personas, no te hagas pasar por el equipo y no utilices cuentas alternativas para evadir sanciones.",
-      "**10. Enlaces y promociones.** No envíes phishing, descargas dudosas, enlaces acortados engañosos ni invitaciones repetidas. La publicidad y las colaboraciones necesitan autorización.",
-      "**11. Contenido y consentimiento.** Respeta los límites de edad, las normas de Discord y el consentimiento de quienes participan. No compartas contenido íntimo ni material privado de terceros.",
-      "**12. Voz y convivencia.** Evita el ruido intencional, las grabaciones sin consentimiento, el acoso y las interrupciones deliberadas.",
-      "**13. Reportes de buena fe.** No inventes pruebas ni utilices el sistema para acosar. El equipo revisará la información con discreción.",
-      "**14. Medidas y apelaciones.** La moderación puede retirar contenido o limitar el acceso cuando sea necesario. Si crees que hubo un error, solicita una revisión mediante soporte."
-    ].join("\n\n")),
+    rules: makePanel(guild, "rules", "📜 Reglas de bixie’s heaven | factory", [
+      "**01 · Respeto y convivencia.** Trata a todas las personas con educación. No se permiten acoso, amenazas, discriminación, humillaciones ni ataques personales.",
+      "**02 · Privacidad primero.** No solicites ni publiques direcciones, teléfonos, centro educativo, ubicación, edad exacta, documentos, contraseñas, tokens o conversaciones privadas. Comparte solo lo imprescindible.",
+      "**03 · Seguridad y protección.** No envíes phishing, archivos sospechosos, enlaces engañosos, suplantaciones ni instrucciones para perjudicar cuentas o servidores. Informa los riesgos al equipo mediante un ticket.",
+      "**04 · Contenido apropiado.** Mantén el contenido dentro de las normas de Discord y de la temática de cada canal. No publiques material sexual, íntimo, explotador o que sexualice a menores.",
+      "**05 · Consentimiento y límites.** Respeta un “no”, una petición de parar y los límites que indique otra persona. No presiones a nadie para compartir imágenes, datos, conversaciones privadas o continuar una interacción.",
+      "**06 · Canales correctos.** Publica cada tema en el canal correspondiente. Utiliza avisos de spoiler y no conviertas los espacios de soporte o anuncios en chats generales.",
+      "**07 · Sin spam ni publicidad no autorizada.** Evita flood, menciones masivas, mensajes repetidos, invitaciones insistentes y promociones sin permiso del equipo.",
+      "**08 · Identidad e integridad.** No suplantes a miembros, moderadores ni a Bixie. No uses cuentas alternativas para evadir sanciones ni manipules reportes, sorteos o sistemas de actividad.",
+      "**09 · Voz y actividades.** No interrumpas deliberadamente, no reproduzcas sonidos molestos y no grabes ni difundas conversaciones sin permiso de quienes participan.",
+      "**10 · Creaciones y derechos.** Acredita el trabajo ajeno, respeta las licencias y no presentes contenido de otras personas como propio.",
+      "**11 · Reportes responsables.** Envía pruebas relevantes por los canales privados. No publiques acusaciones, datos personales ni capturas sensibles en el chat general.",
+      "**12 · Moderación y apelaciones.** El equipo puede retirar contenido, limitar funciones o aplicar sanciones proporcionales según la gravedad y los antecedentes. Si consideras que hubo un error, solicita una revisión privada."
+    ].join("\n\n") + "\n\n**Documentación:** [Términos de servicio](" + base + "/terms) · [Política de privacidad](" + base + "/privacy)"),
     announcements: makePanel(guild, "announcements", "Anuncios oficiales", "Este canal reúne los avisos importantes de la comunidad: cambios de organización, novedades, mantenimientos y comunicados del equipo. Es un espacio de solo lectura para que la información oficial no se pierda entre conversaciones. Revisa las fechas de cada publicación y consulta el centro de ayuda cuando necesites contexto."),
     guide: makePanel(guild, "guide", "🧭 Guía de llegada", "**1 · Conoce el espacio.** Lee las reglas y utiliza cada canal para el tema que le corresponde.\n\n**2 · Verifica tu cuenta.** Entra en verificación y completa el CAPTCHA privado. Bixie nunca te pedirá tu contraseña, token ni códigos de autenticación.\n\n**3 · Personaliza tu perfil.** Elige intereses, avisos y un color para tu nombre. Puedes cambiarlo cuando quieras.\n\n**4 · Encuentra tu lugar.** Preséntate, participa en conversaciones, comparte proyectos o entra a las salas de voz.\n\n**5 · Participa en actividades.** Consulta eventos, retos y la Torre de Babel global.\n\n**6 · Pide ayuda.** Abre un ticket privado para consultas y utiliza reportes para avisar de errores o problemas de seguridad."),
     verification: makePanel(guild, "verification", "Verificación", "Este espacio está reservado para el CAPTCHA de entrada. Pulsa **Verificarme** en el panel interactivo y sigue las instrucciones que recibas por privado. Cuando termines correctamente, Bixie asignará el rol **Verificado** y permitirá el acceso a los canales de la comunidad.\n\nBixie nunca te pedirá tu contraseña ni tu token. No compartas códigos de un solo uso con otras personas."),
@@ -397,8 +410,17 @@ function buildPanels(guild) {
       { name: "🗼 Torre de Babel", value: base + "/babel", inline: true }
     ]),
     updates: makePanel(guild, "updates", "Novedades de Bixie", "Aquí se publican nuevas funciones, mejoras y correcciones. Cada aviso debe explicar qué cambió y si administradores o miembros tienen que hacer algo. Consulta el manual actualizado y el registro de cambios en: " + base + "/help"),
-    status: makePanel(guild, "status", "Estado de Bixie", "Consulta la disponibilidad pública del bot y de los servicios web. Si una función no responde, revisa primero el estado y después abre un ticket con el nombre del comando, el servidor y una explicación breve de lo que ocurrió. No incluyas tokens ni datos privados. Estado: " + base + "/api/public-status"),
-    roles: makePanel(guild, "roles", "🎨 Elige cómo participar", "Después de verificarte, puedes seleccionar tus intereses, un color para tu nombre y las categorías de avisos que quieres recibir. Los roles de interés, color y avisos son voluntarios: puedes cambiarlos o retirarlos cuando quieras, incluida la preferencia de recibir menos avisos. Los roles de staff, seguridad y equipo se asignan por separado y nunca se obtienen mediante este panel."),
+    status: makePanel(guild, "status", ready ? "🟢 Bixie está en línea" : "🟠 Bixie está iniciando o tiene una incidencia", ready
+      ? "Estado calculado desde la conexión real con Discord y el almacenamiento principal. El panel se actualiza automáticamente; consulta la API pública para ver la última lectura."
+      : "Bixie aún no confirma todos los servicios principales. El panel volverá a comprobar el estado automáticamente cuando la conexión y el almacenamiento estén disponibles.", [
+        { name: "Conexión de Discord", value: ready ? "Conectada" : "No disponible", inline: true },
+        { name: "Almacenamiento principal", value: primaryStorageReady ? (storage.primary ? "Discord · disponible" : "PostgreSQL · disponible") : "No disponible", inline: true },
+        { name: "Latencia de Gateway", value: latency === null ? "Sin medición" : latency + " ms", inline: true },
+        { name: "Servidores", value: String(guildCount), inline: true },
+        { name: "Miembros aproximados", value: memberCount.toLocaleString("es-CO"), inline: true },
+        { name: "Tiempo activo", value: uptimeLabel, inline: true },
+        { name: "Comprobación pública", value: "[Consultar estado en vivo](" + base + "/api/public-status)", inline: false }
+      ]),
     invites: makePanel(guild, "invites", "Invitaciones de la comunidad", "Bixie registra las invitaciones para mostrar la participación de cada persona en el crecimiento del servidor. Usa \x60/invites status\x60 para consultar tus estadísticas. El registro distingue los usos totales de las personas únicas y no convierte las invitaciones en permisos especiales ni en una obligación para participar."),
     introductions: makePanel(guild, "introductions", "Preséntate", "¡Te damos la bienvenida! Comparte cómo quieres que te llamemos, tus intereses y qué espacios de la comunidad te gustaría conocer. Puedes hablar de tus proyectos o juegos favoritos, pero evita publicar datos personales, enlaces privados o información que permita localizarte fuera de Discord."),
     suggestions: makePanel(guild, "suggestions", "Sugerencias", "Explica qué te gustaría mejorar, qué problema resolvería tu propuesta y cómo podría funcionar. Mantén una idea por mensaje para que el equipo pueda revisarla y responder con claridad. Los errores de funcionamiento y los problemas que incluyan información privada deben enviarse mediante el canal de reportes o un ticket."),
@@ -406,9 +428,12 @@ function buildPanels(guild) {
     tickets: makePanel(guild, "tickets", "Centro de soporte", "Selecciona una categoría en el menú para abrir una conversación privada con el equipo. Describe tu consulta con contexto suficiente y adjunta solo la información necesaria. El canal será visible para ti y para el personal autorizado; puedes añadir participantes cuando sea necesario. No incluyas contraseñas, tokens ni datos de pago."),
     report: makePanel(guild, "report", "Reportar un problema", "Utiliza el botón de reporte para enviar una incidencia al equipo sin publicarla en el chat general. Describe qué estabas haciendo, qué esperabas que ocurriera y qué sucedió. Puedes adjuntar capturas o archivos de prueba. No incluyas contraseñas, códigos, tokens ni datos personales de terceros."),
     security: makePanel(guild, "security", "🔐 Centro de seguridad", "Área privada para alertas, revisiones y registros del equipo autorizado. La entrada se protege con CAPTCHA y las reglas de AutoMod ayudan a frenar spam y menciones masivas. Los reportes de miembros se revisan con discreción. No compartas capturas con datos personales fuera de los canales privados autorizados."),
-    "reaction-roles": makePanel(guild, "reaction-roles", "🎟️ Roles por reacción", "Reacciona a este mensaje para añadir el rol que representa cada emoji. Si retiras tu reacción, Bixie quitará el rol correspondiente. Todos los roles del panel son voluntarios y no conceden permisos especiales."),
-    "events": makePanel(guild, "events", "🎉 Agenda de la comunidad", "Consulta aquí los encuentros, actividades y convocatorias de Bixie. Cada publicación debe indicar qué se hará, la fecha, la hora de Colombia (o la zona horaria correspondiente), el lugar y cualquier requisito. Activa el rol de Eventos si deseas recibir avisos."),
-    "level-ups": makePanel(guild, "level-ups", "🏆 Rangos y logros", "Tu actividad positiva ayuda a que la comunidad siga viva. Al alcanzar determinados hitos de experiencia, Bixie puede entregar un rol de rango y anunciar tu progreso aquí. Los rangos son reconocimientos decorativos: no sustituyen la verificación ni conceden permisos de equipo o moderación.")  };
+    "reaction-roles": makePanel(guild, "reaction-roles", "🎭 Intereses y colores", "Reacciona directamente a este mensaje para configurar tu perfil. En intereses puedes elegir varias opciones y añadir o retirar las reacciones cuando quieras. En colores puedes elegir una sola opción: al reaccionar a otro color, Bixie retirará el anterior. Si eliminas una reacción, también se elimina su rol. Ninguna elección da permisos de moderación o administración.", [
+      { name: "Intereses y avisos · puedes elegir varios", value: "🎨 Arte y diseño\n💻 Desarrollo y tecnología\n🎮 Videojuegos\n🎵 Música\n🍥 Anime y manga\n🎉 Eventos\n📣 Novedades" },
+      { name: "Colores · solo uno a la vez", value: "🧡 Naranja\n💛 Amarillo\n💙 Azul\n❤️ Rojo\n🖤 Negro\n💜 Mora\n🩷 Rosa\n💚 Verde\n🤎 Café" }
+    ]),
+    "events": makePanel(guild, "events", "Agenda de la comunidad", "Consulta aquí los encuentros, actividades y convocatorias de Bixie. Cada publicación debe incluir una descripción, fecha, hora con zona horaria, lugar, requisitos y forma de participar. Activa la reacción de Eventos en el panel de roles para recibir avisos."),
+    "level-ups": makePanel(guild, "level-ups", "🏆 Rangos y logros", "Tu participación positiva suma experiencia y permite desbloquear reconocimientos en determinados hitos. Bixie asigna automáticamente los rangos 10, 50, 100, 150, 200, 250 y 300. Son roles decorativos: no sustituyen la verificación ni conceden permisos de equipo o moderación.")  };
 }
 
 function buildPanelComponents(guild, key, channels) {
