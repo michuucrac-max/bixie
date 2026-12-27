@@ -601,6 +601,7 @@
     return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
   }
   function interact(){
+    if(bossArenaActive){addMessage("El Vigía es el único objetivo de este santuario.");return;}
     const target=nearestTarget();
     if(!target||target.distance>112){runTestInteraction();return;}
     if(target.type==="practiceNpc"){
