@@ -31,10 +31,14 @@ export function validateBixieGif(value, name = "imagen") {
   if (buffer.length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
   const dimensions = readGifDimensions(buffer);
   if (!dimensions) throw new Error("El recurso de " + name + " no es un GIF válido.");
-  if (name === "banner" && (dimensions.width < 680 || dimensions.height < 240)) {
-    throw new Error("El banner animado debe medir al menos 680 × 240 píxeles.");
+  if (dimensions.width < 1 || dimensions.height < 1) {
+    throw new Error("El GIF de " + name + " tiene dimensiones inválidas.");
   }
-  return { buffer, dimensions };
+  // 680×240 is a recommended canvas size, not a local upload requirement.
+  // Let Discord validate the original GIF instead of rejecting smaller valid files.
+  const recommendedBannerDimensions = name !== "banner" ||
+    (dimensions.width >= 680 && dimensions.height >= 240);
+  return { buffer, dimensions, recommendedBannerDimensions };
 }
 
 function validateDiscordCdnUrl(value) {
@@ -61,33 +65,9 @@ export function getBixieBrandingSourceIdentity(value) {
   return source.href;
 }
 
-/** Fetch the original message directly to obtain Discord's current attachment URL. */
-export async function getFreshBixieAttachmentUrlFromMessage(client, value) {
-  const source = validateDiscordCdnUrl(value);
-  const match = source.pathname.match(/^\/attachments\/(\d{17,20})\/(\d{17,20})\/([^/]+)$/);
-  if (!match) return null;
-  const [, channelId, messageId] = match;
-  const channel = await client?.channels?.fetch?.(channelId);
-  if (typeof channel?.messages?.fetch !== "function") return null;
-  const message = await channel.messages.fetch(messageId);
-  const attachment = [...(message.attachments?.values?.() || [])]
-    .find(item => {
-      try { return new URL(item.url).pathname === source.pathname; }
-      catch { return false; }
-    });
-  return attachment?.url ? validateDiscordCdnUrl(attachment.url).href : null;
-}
-
-/** Obtain a fresh signed CDN URL, first from its source message, then Discord's refresh endpoint. */
+/** Refresh the signed URL directly; the second ID in an attachment URL is an attachment ID, not a message ID. */
 export async function refreshBixieAttachmentUrl(client, value) {
   const source = validateDiscordCdnUrl(value);
-  let messageUrl = null;
-  try {
-    messageUrl = await getFreshBixieAttachmentUrlFromMessage(client, source.href);
-  } catch (error) {
-    console.warn("[BIXIE][BRANDING] No se pudo recuperar el mensaje original del GIF:", error?.message || error);
-  }
-  if (messageUrl) return messageUrl;
   if (typeof client?.rest?.post !== "function") {
     throw new Error("El cliente REST de Discord no está disponible para renovar el enlace del GIF.");
   }
@@ -97,7 +77,10 @@ export async function refreshBixieAttachmentUrl(client, value) {
   const refreshedEntry = Array.isArray(response?.refreshed_urls)
     ? response.refreshed_urls.find(entry => entry?.original === source.href) || response.refreshed_urls[0]
     : null;
-  const refreshed = validateDiscordCdnUrl(refreshedEntry?.refreshed);
+  if (!refreshedEntry?.refreshed) {
+    throw new Error("Discord no devolvió una URL renovada para el GIF.");
+  }
+  const refreshed = validateDiscordCdnUrl(refreshedEntry.refreshed);
   if (refreshed.pathname !== source.pathname) {
     throw new Error("Discord devolvió un adjunto distinto al GIF solicitado.");
   }
@@ -203,7 +186,11 @@ export async function applyGlobalBixieBranding(client) {
     }
     try {
       console.info("[BIXIE][BRANDING] Comprobando recurso global de " + name + ".", { source: getBixieBrandingSourceIdentity(sourceUrl) });
-      const { buffer, dimensions } = await downloadBixieGif(client, sourceUrl, name);
+      const { buffer, dimensions, recommendedBannerDimensions } = await downloadBixieGif(client, sourceUrl, name);
+      if (name === "banner" && !recommendedBannerDimensions) {
+        console.warn("[BIXIE][BRANDING] El GIF del banner mide " + dimensions.width + "×" + dimensions.height +
+          "; se recomienda 680×240 o superior, pero se intentará subir el archivo original.");
+      }
       if (name === "avatar") await client.user.setAvatar(buffer);
       else await client.user.setBanner(buffer);
 
@@ -235,4 +222,4 @@ export async function applyGlobalBixieBranding(client) {
   return { skipped: false, results };
 }
 
-export const BIXIE_BRANDING_LIMITS = Object.freeze({ maxGifBytes: MAX_GIF_BYTES, minBannerWidth: 680, minBannerHeight: 240 });
+export const BIXIE_BRANDING_LIMITS = Object.freeze({ maxGifBytes: MAX_GIF_BYTES, recommendedBannerWidth: 680, recommendedBannerHeight: 240 });
