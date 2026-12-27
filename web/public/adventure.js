@@ -706,19 +706,23 @@
     const jump=inputKeys.has("Space")||inputKeys.has("ArrowUp")||touchInputs.has("Space");
     const up=inputKeys.has("KeyW");
     const move=(right?1:0)-(left?1:0),previousY=player.y;
+    const wasGrounded=player.grounded;
     if(move)player.anim+=dt*9;
     if(move){player.facing=move;if(player.dashTimer<=0)player.vx=move*228;}
     else if(player.dashTimer<=0)player.vx*=Math.pow(.002,dt);
-    if(player.dashTimer>0){player.dashTimer-=dt;player.vx=player.facing*810;}
+    if(player.dashTimer>0){
+      player.dashTimer=Math.max(0,player.dashTimer-dt);player.vx=player.facing*810;
+      if(Math.random()<dt*34)spawnImpact(player.x+player.w/2-player.facing*22,player.y+player.h*.7,"#bfaeff",1);
+    }
     player.dashCooldown=Math.max(0,player.dashCooldown-dt);
     if(inputKeys.has("dash-pressed")){
       inputKeys.delete("dash-pressed");
-      if(player.dashCooldown<=0&&useDashEnergy()){player.dashTimer=.19;player.dashCooldown=.8;}
+      if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();
     }
     if(inputKeys.has("jump-pressed")){
       inputKeys.delete("jump-pressed");
-      if(player.grounded){player.vy=-710;player.grounded=false;player.jumps=1;playSfx("jump");}
-      else if(skillUnlocked("doubleJump")&&player.jumps<2){player.vy=-630;player.jumps=2;flashTimer=.22;playSfx("jump");}
+      if(player.grounded){player.vy=-710;player.grounded=false;player.jumps=1;player.landTimer=0;spawnImpact(player.x+player.w/2,player.y+player.h,"#c4b5ff",5);playSfx("jump");}
+      else if(skillUnlocked("doubleJump")&&player.jumps<2){player.vy=-630;player.jumps=2;player.landTimer=0;flashTimer=.22;spawnImpact(player.x+player.w/2,player.y+player.h,"#d4c5ff",7);playSfx("jump");}
     }
 
     const mechanicX=room.mechanicX;
@@ -751,7 +755,10 @@
       const overlaps=player.x+player.w>segment.x&&player.x<segment.x+segment.w;
       if(overlaps&&player.vy>=0&&previousY+player.h<=segment.y+10&&player.y+player.h>=segment.y&&segment.y<landingY)landingY=segment.y;
     }
-    if(landingY!==Infinity){player.y=landingY-player.h;player.vy=0;player.grounded=true;player.jumps=0;}
+    if(landingY!==Infinity){
+      player.y=landingY-player.h;player.vy=0;player.grounded=true;player.jumps=0;
+      if(!wasGrounded){player.landTimer=.2;spawnImpact(player.x+player.w/2,landingY,"#bdb3dc",6);playSfx("land");}
+    }
     for(const platform of room.platforms){
       const overlaps=player.x+player.w>platform.x&&player.x<platform.x+platform.w;
       if(overlaps&&player.vy>=0&&previousY+player.h<=platform.y+8&&player.y+player.h>=platform.y){
@@ -764,6 +771,10 @@
       if(!state.collected.includes(id)&&Math.hypot(player.x+player.w/2-orb.x,player.y+player.h/2-orb.y)<38)collectOrb(orb.index);
     }
     updateCombat(dt);
+    updateVisualEffects(dt);
+    player.landTimer=Math.max(0,player.landTimer-dt);
+    player.attackKick=Math.max(0,player.attackKick-dt*2.8);
+    player.hurtTimer=Math.max(0,player.hurtTimer-dt);
     const target=nearestTarget();
     $("world-location").textContent=area.emoji+" "+area.name+" · "+room.name;
     const hint=$("interaction-hint");
@@ -1424,8 +1435,9 @@
     if(player.invulnerabilityTimer>0)return;
     player.invulnerabilityTimer=1.05;state.hearts=Math.max(0,state.hearts-1);
     state.energy=Math.max(0,state.energy-8);renderHud();
+    player.hurtTimer=.28;spawnImpact(player.x+player.w/2,player.y+player.h/2,"#ffb3cf",12);
     if(state.hearts<=0){returnToCabin("Bixie ha vuelto a la cabaña. La aventura está a salvo.");return;}
-    addMessage(message);saveGame(true);
+    addMessage(message);if(!trainingMode)saveGame(true);
   }
   function hitEnemy(enemy,damage){
     if(!enemy||!enemy.alive)return;
@@ -1440,41 +1452,59 @@
       renderHud();renderInventory();saveGame(true);
     }
   }
-  function performMelee(){
-    player.attackTimer=.2;player.attackCooldown=.34;const direction=player.facing;let connected=false;playSfx("hit");
+  function performMelee(direction="side"){
+    if(player.attackCooldown>0||modal)return false;
+    player.attackDuration=.24;player.attackTimer=player.attackDuration;
+    player.attackCooldown=.43;player.attackDirection=direction;player.attackKick=.22;
+    let connected=false;playSfx("hit");
+    const centerX=player.x+player.w/2,centerY=player.y+player.h/2;
     for(const enemy of areaEnemies){
-      const distance=(enemy.x-(player.x+player.w/2))*direction;
-      if(enemy.alive&&distance>0&&distance<108&&Math.abs(enemy.y-(player.y+player.h/2))<78){
-        hitEnemy(enemy,1);enemy.x+=direction*18;connected=true;
-      }
+      if(!enemy.alive)continue;
+      const dx=enemy.x-centerX,dy=enemy.y-centerY;
+      const hit=direction==="up"
+        ?Math.abs(dx)<74&&dy<-18&&dy>-154
+        :(dx*player.facing)>0&&(dx*player.facing)<116&&Math.abs(dy)<82;
+      if(hit){hitEnemy(enemy,1);if(direction==="side")enemy.x+=player.facing*18;connected=true;}
     }
-    for(const object of areaObjects){
-      const distance=(object.x-player.x)*direction;
-      if(object.type==="crate"&&!object.used&&distance>0&&distance<96){
-        object.hp--;object.flash=.12;connected=true;
-        if(object.hp<=0){
-          object.used=true;state.collected.push(object.id);state.shards=Math.min(9999,state.shards+3);
-          state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);
-          addMessage("Caja rota · +3 esquirlas y una carga de campana.");
-          renderHud();renderInventory();saveGame(true);
+    if(direction==="side"){
+      for(const object of areaObjects){
+        const distance=(object.x-centerX)*player.facing;
+        if(object.type==="crate"&&!object.used&&distance>0&&distance<96){
+          object.hp--;object.flash=.12;connected=true;
+          if(object.hp<=0){
+            object.used=true;state.collected.push(object.id);state.shards=Math.min(9999,state.shards+3);
+            state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);
+            addMessage("Caja rota · +3 esquirlas y una carga de campana.");
+            renderHud();renderInventory();saveGame(true);
+          }
         }
       }
     }
     if(bossFight){
-      const distance=(currentRoom().bossX-(player.x+player.w/2))*direction;
-      if(distance>0&&distance<158){
-        bossFight.hp=Math.max(0,bossFight.hp-12);bossFight.flash=.18;connected=true;updateBossHud();
-        if(bossFight.hp<=0){completeBoss();return;}
-      }
+      const bossX=currentRoom().bossX,bossY=GROUND-103,dx=bossX-centerX,dy=bossY-centerY;
+      const hit=direction==="up"?Math.abs(dx)<86&&dy<-12&&dy>-170:(dx*player.facing)>0&&(dx*player.facing)<158&&Math.abs(dy)<105;
+      if(hit){bossFight.hp=Math.max(0,bossFight.hp-(direction==="up"?14:12));bossFight.flash=.18;connected=true;updateBossHud();if(bossFight.hp<=0){completeBoss();return true;}}
     }
-    if(connected)flashTimer=.17;
+    spawnImpact(direction==="up"?centerX:centerX+player.facing*45,direction==="up"?player.y-5:centerY,"#f6e6ff",connected?7:4);
+    if(connected)flashTimer=.14;
+    refreshCombatHud();
+    return true;
+  }
+
+  function startPlayerDash(){
+    player.dashTimer=.2;player.dashCooldown=.92;player.attackKick=0;
+    spawnImpact(player.x+player.w/2-player.facing*20,player.y+player.h*.75,"#c8bcff",9);
+    playSfx("dash");refreshCombatHud();
   }
   function launchBellPulse(){
-    if(state.energy<25){player.specialCooldown=.35;addMessage("Necesitas 25 puntos de energía para el pulso de campana.");return;}
-    state.energy-=25;player.specialCooldown=.9;
+    if(player.specialCooldown>0){addMessage("La campana aún está recuperándose.");return;}
+    if(state.energy<25){addMessage("Necesitas 25 puntos de energía para el pulso de campana.");return;}
+    state.energy-=25;player.specialCooldown=1.35;player.attackDirection="pulse";
+    player.attackTimer=.16;player.attackDuration=.16;
     projectiles.push({friendly:true,x:player.x+player.w/2+player.facing*25,y:player.y+player.h/2,
       vx:player.facing*570,vy:-12,life:1.2,radius:17,damage:3});
-    renderHud();saveGame(true);
+    spawnImpact(player.x+player.w/2,player.y+player.h/2,"#f4dfaa",11);
+    renderHud();refreshCombatHud();if(!trainingMode)saveGame(true);
   }
   function updateBossHud(){
     if(!bossFight)return;const ratio=Math.max(0,bossFight.hp/bossFight.maxHp);
@@ -1486,21 +1516,28 @@
     player.attackCooldown=Math.max(0,player.attackCooldown-dt);
     player.specialCooldown=Math.max(0,player.specialCooldown-dt);
     player.invulnerabilityTimer=Math.max(0,player.invulnerabilityTimer-dt);
-    player.attackTimer=Math.max(0,player.attackTimer-dt);state.energy=Math.min(100,state.energy+9*dt);
-    if((inputKeys.has("KeyJ")||touchInputs.has("KeyJ"))&&player.attackCooldown<=0&&!modal)performMelee();
-    if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&player.specialCooldown<=0&&!modal){
-      inputKeys.delete("special-pressed");launchBellPulse();
+    player.attackTimer=Math.max(0,player.attackTimer-dt);
+    state.energy=Math.min(100,state.energy+9*dt);
+    const attackPressed=inputKeys.has("KeyJ")||inputKeys.has("KeyI")||touchInputs.has("KeyJ")||touchInputs.has("KeyI");
+    if(attackPressed&&!modal&&player.attackCooldown<=0){
+      const direction=(inputKeys.has("KeyI")||touchInputs.has("KeyI")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowUp"))||(inputKeys.has("KeyJ")&&inputKeys.has("KeyW"))||inputKeys.has("KeyI"))?"up":"side";
+      performMelee(direction);
+    }
+    if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&!modal){
+      inputKeys.delete("special-pressed");if(player.specialCooldown<=0)launchBellPulse();
     }
     for(const enemy of areaEnemies){
       if(!enemy.alive)continue;
       enemy.phase+=dt*(1.4+enemy.speed/90);
-      const distance=player.x+player.w/2-enemy.x;
-      if(Math.abs(distance)<245)enemy.x+=Math.sign(distance)*enemy.speed*.58*dt;
-      else enemy.x=enemy.baseX+Math.sin(enemy.phase)*44;
-      enemy.x=Math.max(enemy.roamMin,Math.min(enemy.roamMax,enemy.x));
+      if(!enemy.dummy){
+        const distance=player.x+player.w/2-enemy.x;
+        if(Math.abs(distance)<245)enemy.x+=Math.sign(distance)*enemy.speed*.58*dt;
+        else enemy.x=enemy.baseX+Math.sin(enemy.phase)*44;
+        enemy.x=Math.max(enemy.roamMin,Math.min(enemy.roamMax,enemy.x));
+      }
       enemy.cooldown=Math.max(0,enemy.cooldown-dt);
       const verticallyAligned=Math.abs((player.y+player.h/2)-enemy.y)<52;
-      if(Math.abs(distance)<38&&verticallyAligned&&enemy.cooldown<=0){
+      if(!trainingMode&&Math.abs(player.x+player.w/2-enemy.x)<38&&verticallyAligned&&enemy.cooldown<=0){
         enemy.cooldown=1.05;takeDamage("Una criatura te ha alcanzado. Esquiva o contraataca.");
       }
     }
@@ -1521,7 +1558,7 @@
         projectile.life=0;takeDamage("El pulso del guardián te ha alcanzado.");
       }
     }
-    projectiles=projectiles.filter(p=>p.life>0&&p.x>-40&&p.x<WORLD_WIDTH+40);
+    projectiles=projectiles.filter(projectile=>projectile.life>0&&projectile.x>-40&&projectile.x<ROOM_WIDTH+40);
     if(bossFight){
       bossFight.elapsed+=dt;bossFight.attackClock-=dt;bossFight.flash=Math.max(0,bossFight.flash-dt);
       const ratio=bossFight.hp/bossFight.maxHp;bossFight.phase=ratio<=.28?3:ratio<=.62?2:1;
@@ -1537,11 +1574,28 @@
       }
       updateBossHud();
     }
-    combatHudClock+=dt;if(combatHudClock>.18){combatHudClock=0;renderHud();}
+    combatHudClock+=dt;
+    if(combatHudClock>.08){combatHudClock=0;refreshCombatHud();renderHud();}
   }
-  function useDashEnergy(){
+  function refreshCombatHud(){
+    const ready=state.started;
+    const set=(prefix,remaining,total,disabled)=>{
+      const value=$(prefix+"-cooldown"),mask=$(prefix+"-cooldown-mask"),button=$("action-"+(prefix==="attack"?"attack":prefix==="up-attack"?"up-attack":prefix==="pulse"?"pulse":"dash"));
+      const ratio=Math.max(0,Math.min(1,remaining/total));
+      if(value)value.textContent=remaining>.03?remaining.toFixed(1)+"s":"LISTO";
+      if(mask)mask.style.height=(ratio*100)+"%";
+      if(button)button.disabled=!ready||disabled||remaining>.02;
+      if(button)button.classList.toggle("is-cooling",remaining>.02);
+    };
+    set("attack",player.attackCooldown,.43,false);
+    set("up-attack",player.attackCooldown,.43,false);
+    set("pulse",player.specialCooldown,1.35,state.energy<25);
+    set("dash",player.dashCooldown,.92,state.energy<18);
+    const pulseText=$("pulse-cooldown");if(pulseText&&player.specialCooldown<=.02&&state.energy<25)pulseText.textContent="ENERGÍA";
+    const dashText=$("dash-cooldown");if(dashText&&player.dashCooldown<=.02&&state.energy<18)dashText.textContent="ENERGÍA";
+  }  function useDashEnergy(){
     if(state.energy<18){addMessage("Necesitas 18 puntos de energía para esquivar.");return false;}
-    state.energy-=18;player.invulnerabilityTimer=Math.max(player.invulnerabilityTimer,.24);renderHud();return true;
+    state.energy-=18;player.invulnerabilityTimer=Math.max(player.invulnerabilityTimer,.24);renderHud();refreshCombatHud();return true;
   }
   function openBoss(){
     const area=currentArea(),found=state.explored[area.id]||0;
