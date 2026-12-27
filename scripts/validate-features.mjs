@@ -205,7 +205,7 @@ assert.ok(logic.includes("const value = await collectDashboardText("), "Editing 
 assert.ok(logic.includes('if (command === "embed") {\n        return await openEmbedBuilderFromDashboard(interaction);\n    }'), "The /embed Slash handler must open the editor directly.");
 assert.ok(logic.includes("Biblioteca de plantillas:") && logic.includes('customId.startsWith("molly_embed_catalog:")') && logic.includes('selected === "action:delete_selected"'), "The private embed dashboard must use the saved-template catalog for save and delete actions.");
 assert.ok(logic.includes('collectDashboardText(interaction, "Escribe el nombre de la plantilla que quieres guardar."'), "Saving a template must use the prior chat-based flow.");
-assert.ok(logic.includes('collectDashboardText(interaction, "Escribe el texto del botón."'), "Adding an embed link button must use the prior chat-based flow.");
+assert.ok(!logic.includes('collectDashboardText(interaction, "Escribe el texto del botón."') && !logic.includes("action:add_button"), "Embed editing must not add buttons; the independent Tools manager owns button creation.");
 assert.ok(logic.includes('"authorUrl"') && logic.includes('"footerIcon"'), "Embed editor must expose author and footer links/icons.");
 const embedButtonController = logic.slice(logic.indexOf('if (interaction.isButton() && interaction.customId.startsWith("molly_embed:"))'));
 const embedButtonControllerEnd = embedButtonController.indexOf("\n    }\n\n    return false;");
