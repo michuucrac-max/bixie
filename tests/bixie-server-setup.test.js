@@ -22,14 +22,14 @@ test("official server structure includes public help, security, support, communi
     assert.ok(keys.includes(key), "missing category " + key);
   }
   const channels = categories.flatMap(category => category.channels);
-  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "choose-roles", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general", "voice-games", "voice-create", "invites"]) {
+  for (const key of ["welcome", "rules", "announcements", "verification", "commands", "help", "reaction-roles", "general", "babel", "tickets", "report", "security-alerts", "mod-log", "staff-chat", "dev-lab", "voice-general", "voice-games", "voice-create", "invites"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
   assert.ok(!channels.some(channel => channel.key === "create-channel"), "developer tools must not be listed publicly");
   assert.equal(categories.find(category => category.key === "ticket-rooms")?.name, "🎟️│TICKETS");
   assert.equal(categories.find(category => category.key === "ticket-rooms")?.access, "private-staff");
   assert.equal(categories.find(category => category.key === "temporary-rooms")?.access, "verified");
-  for (const key of ["verification", "help", "choose-roles", "tickets", "report"]) {
+  for (const key of ["verification", "help", "reaction-roles", "tickets", "report"]) {
     assert.equal(channels.find(channel => channel.key === key)?.access, "read-only", key + " should be read-only for members");
   }
   for (const key of ["bixie", "community", "support", "voice"]) {
@@ -182,7 +182,7 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.match(setupSource, /refreshOfficialBixieStatusPanel/);
   assert.match(setupSource, /configureOfficialBixieRoleSystems/);
   assert.match(communitySource, /exclusiveGroup === "colors"/);
-  assert.match(communitySource, /separator-colors/);
+  assert.match(setupSource, /separator-colors/);
   assert.match(communitySource, /separator-creators/);
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });
