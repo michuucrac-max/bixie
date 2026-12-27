@@ -212,3 +212,44 @@ kbd{display:inline-grid;place-items:center;min-width:23px;height:22px;padding:0 
 @media(max-width:820px){.adventure-hud{grid-template-columns:repeat(2,minmax(0,1fr))}.adventure-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.dialogue-overlay{inset:auto 7px 7px}.story-card{grid-template-columns:42px minmax(0,1fr);gap:8px;padding:9px}.story-icon{width:40px;height:40px;font-size:1.35rem}.story-card .game-primary-button{grid-column:2;justify-self:end;min-height:32px}.story-lines #story-text{font-size:.7rem}.dialogue-reply{font-size:.64rem!important}.game-notice{bottom:128px}.world-map{height:120px}}
 @media(max-width:520px){.boss-hud{top:52px;width:86%}.world-mode{display:none}.inventory-entry{grid-template-columns:34px minmax(0,1fr) auto}.inventory-entry button{grid-column:2/4;justify-self:start}.story-card{grid-template-columns:34px minmax(0,1fr);gap:7px;padding:8px}.story-icon{width:32px;height:32px;font-size:1.1rem}.dialogue-speaker{font-size:.56rem}.story-lines #story-text{font-size:.66rem}.dialogue-reply{font-size:.59rem!important}.game-notice{bottom:135px}}
 @media(prefers-reduced-motion:reduce){.world-map-node,.hud-energy-track i,.boss-hud-track i{transition:none!important}}
+
+/* Section map, cabin interaction and low-profile audio control. */
+.adventure-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.canvas-topline{align-items:center}
+.music-toggle{display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;padding:0;border:1px solid #ffffff35;border-radius:50%;background:#11172dcc;color:#efe9ff;font-size:1rem;font-weight:900;cursor:pointer;backdrop-filter:blur(8px);pointer-events:auto}
+.music-toggle:hover{border-color:#bdaeff;background:#51477b}
+.interaction-hint{position:absolute;z-index:5;left:15px;bottom:15px;display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #c6b7ff66;border-radius:10px;background:#11182de8;color:#f6f0ff;font-size:.72rem;font-weight:850;box-shadow:0 6px 20px #05091788;pointer-events:none;backdrop-filter:blur(9px)}
+.interaction-hint[hidden]{display:none}
+.interaction-hint kbd{min-width:23px;height:22px;border-color:#d4c8ff55;background:#554b82;color:white}
+.game-notice{bottom:62px}
+.room-map-wrap{margin:14px 0 12px;padding:10px;border:1px solid #a8b4df1c;border-radius:11px;background:#111a30}
+.room-map-label{display:block;margin:0 0 8px;color:#96a6d1;font-size:.56rem;font-weight:950;letter-spacing:.13em}
+.room-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.room-map-node{display:flex;align-items:center;gap:5px;min-height:44px;padding:6px 7px;border:1px solid #9da8d42a;border-radius:8px;background:#1a2440;color:#b7c1df;font:inherit;text-align:left;cursor:pointer}
+.room-map-node span{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:#ffffff0d;color:#9de4d6;font-size:.65rem}
+.room-map-node strong{font-size:.6rem;line-height:1.25;font-weight:800}
+.room-map-node.is-current{border-color:#b9a5ff88;background:#a38cf52b;color:#fff}
+.room-map-node.is-current span{background:#b9a5ff2e;color:#dfd5ff}
+.room-map-node.is-locked{opacity:.36;cursor:not-allowed}
+.room-map-node:not(:disabled):hover{border-color:#9de4d6;color:white}
+.room-map-node:focus-visible,.music-toggle:focus-visible{outline:2px solid #cbbaff;outline-offset:3px}
+.game-controls{min-height:42px}
+.controls-copy span{max-width:580px}
+@media(max-width:820px){
+  .room-map{grid-template-columns:1fr}
+  .room-map-node{min-height:34px}
+  .room-map-node strong{font-size:.67rem}
+  .music-toggle{width:29px;height:29px;flex-basis:29px}
+  .interaction-hint{left:8px;bottom:8px;padding:6px 9px;font-size:.67rem}
+}
+@media(max-width:520px){
+  .canvas-topline{left:8px;right:8px;top:8px;gap:5px}
+  .world-location,.world-weather{padding:6px 8px;font-size:.62rem}
+  .world-mode{display:none}
+  .interaction-hint{bottom:8px;left:8px}
+  .game-notice{bottom:52px}
+  .adventure-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  .room-map-node,.music-toggle{transition:none!important}
+}
