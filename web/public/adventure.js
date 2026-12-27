@@ -93,9 +93,18 @@
     platforms:[{x:270,y:386,w:150},{x:555,y:348,w:145},{x:820,y:386,w:150}],
     spikes:[{x:452,w:68},{x:710,w:72}],
     orbs:[],enemyIndices:[],enemySpots:[350,600,810],
-    allyX:null,pageX:null,bossX:PRACTICE_BOSS_X,objects:[],style:"training-arena",
+    allyX:null,pageX:null,bossX:null,objects:[],style:"training-arena",
     mechanic:"none",mechanicX:null,gateX:null,wallX:null,bridgeX:null,vineX:null,
     water:false,ambientSeed:77
+  });
+  const BOSS_ROOM=Object.freeze({
+    id:"training-vigia-sanctum",areaId:"bosque",index:-1,name:"Santuario del Vigía",
+    startX:0,endX:ROOM_WIDTH,width:ROOM_WIDTH,spawnX:220,exitLeftX:null,exitRightX:null,
+    groundSegments:[{x:0,y:GROUND,w:ROOM_WIDTH}],
+    platforms:[{x:270,y:390,w:160},{x:540,y:342,w:170},{x:835,y:390,w:170}],
+    spikes:[],orbs:[],enemyIndices:[],enemySpots:[],allyX:null,pageX:null,bossX:1015,
+    objects:[],style:"boss-sanctum",mechanic:"none",mechanicX:null,gateX:null,
+    wallX:null,bridgeX:null,vineX:null,water:false,ambientSeed:204
   });
   const ROOMS=Object.freeze(AREAS.flatMap(area=>ROOM_BLUEPRINTS[area.id].map((scene,index)=>({
     id:area.id+"-room-"+(index+1),areaId:area.id,index,name:ROOM_NAMES[area.id][index],
@@ -251,14 +260,26 @@
   let touchInputs = new Set();
   let trainingMode=true;
   let trainingReturn=null;
+  let bossArenaActive=false;
   let speakerRevealTimer=null;
   let pauseOpen=false;
   let pauseMenuMode="pause";
   let rebindAction=null;
   let selectedAmuletId="sharp-claw";
-  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",upAttack:"KeyW",downAttack:"KeyS",attack:"KeyJ",pulse:"KeyK",dash:"ShiftLeft",interact:"KeyF",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
+  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",lookUp:"KeyW",lookDown:"KeyS",attack:"KeyJ",upAttack:"KeyQ",downAttack:"KeyC",pulse:"KeyK",dash:"ShiftLeft",interact:"KeyF",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
   const DEFAULT_SETTINGS=Object.freeze({volume:70,graphics:"high",mobileHud:true,mobileScale:100,mobileOpacity:92,mobilePosition:"bottom",bindings:{...DEFAULT_BINDINGS}});
-  let gameSettings=(()=>{try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null")||{};return {...DEFAULT_SETTINGS,...saved,bindings:{...DEFAULT_BINDINGS,...(saved.bindings||{})}};}catch{return {...DEFAULT_SETTINGS,bindings:{...DEFAULT_BINDINGS}};}})();
+  let gameSettings=(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null")||{};
+      const old=saved.bindings||{};
+      const bindings={...DEFAULT_BINDINGS,...old};
+      bindings.lookUp=old.lookUp||"KeyW";
+      bindings.lookDown=old.lookDown||"KeyS";
+      bindings.upAttack=old.upAttack&&old.upAttack!=="KeyW"?old.upAttack:"KeyQ";
+      bindings.downAttack=old.downAttack&&old.downAttack!=="KeyS"?old.downAttack:"KeyC";
+      return {...DEFAULT_SETTINGS,...saved,bindings};
+    }catch{return {...DEFAULT_SETTINGS,bindings:{...DEFAULT_BINDINGS}};}
+  })();
   let visualEffects=[];
   let landingTimer=0;
   let cooldownHudClock=0;
@@ -267,7 +288,7 @@
     x:76,y:GROUND-44,w:40,h:44,vx:0,vy:0,grounded:true,jumps:0,facing:1,
     dashTimer:0,dashCooldown:0,climbing:false,wallCling:false,wallSide:0,wingTimer:0,pogoTimer:0,anim:0,checkpoint:76,
     attackTimer:0,attackDuration:.24,attackCooldown:0,attackDirection:"side",
-    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0,safeSurface:{x:130,y:GROUND-44,roomId:"training-test-room"}
+    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0,lookDirection:0,safeSurface:{x:130,y:GROUND-44,roomId:"training-test-room"}
   };
   const ambient = Array.from({length:36},(_,index)=>({
     x:(index*179+37)%WORLD_WIDTH,
@@ -338,7 +359,7 @@
     state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
     trainingMode=true;authenticated=false;syncAvailable=false;account=null;csrfToken="";
     player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;
-    player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
+    player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.lookDirection=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
     player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
     loadRoomRuntime(currentArea(),TRAINING_ROOM);
     setSaveStatus("Campo de pruebas · guardado desactivado");
@@ -383,6 +404,7 @@
 
   function currentArea(){return AREAS.find(area=>area.id===state.currentArea)||AREAS[0];}
   function currentRoom(){
+    if(bossArenaActive)return BOSS_ROOM;
     return trainingMode?TRAINING_ROOM:(ROOMS.find(room=>room.id===state.currentRoom)||ROOMS.find(room=>room.areaId===state.currentArea)||ROOMS[0]);
   }
   function roomFor(areaId,index){return ROOMS.find(room=>room.areaId===areaId&&room.index===index)||null;}
@@ -560,7 +582,7 @@
   }
   function releaseKey(code) {
     inputKeys.delete(code);
-    const aliases={left:"ArrowLeft",right:"ArrowRight",jump:"Space",attack:"KeyJ",upAttack:"KeyW",downAttack:"KeyS"};
+    const aliases={left:"ArrowLeft",right:"ArrowRight",jump:"Space",attack:"KeyJ",lookUp:"KeyW",lookDown:"KeyS",upAttack:"KeyQ",downAttack:"KeyC"};
     for(const [action,alias] of Object.entries(aliases))if(binding(action)===code)inputKeys.delete(alias);
     if(binding("dash")===code)inputKeys.delete("dash-pressed");
     if(binding("pulse")===code)inputKeys.delete("special-pressed");
@@ -569,12 +591,11 @@
   function nearestTarget(){
     const area=currentArea(),room=currentRoom(),center=player.x+player.w/2,candidates=[];
     if(room.allyX!==null)candidates.push({type:"ally",x:room.allyX,distance:Math.abs(center-room.allyX)});
-    if(trainingMode)candidates.push({type:"practiceNpc",x:PRACTICE_NPC_X,distance:Math.abs(center-PRACTICE_NPC_X)});
+    if(trainingMode&&!bossArenaActive)candidates.push({type:"practiceNpc",x:PRACTICE_NPC_X,distance:Math.abs(center-PRACTICE_NPC_X)});
     if(room.pageX!==null)candidates.push({type:"page",x:room.pageX,distance:Math.abs(center-room.pageX)});
     for(const object of areaObjects){
       if(!object.used&&["chest","shrine","cabin"].includes(object.type))candidates.push({type:object.type,x:object.x,distance:Math.abs(center-object.x),object});
     }
-    if(room.bossX!==null&&!bossFight&&!hasBoss(area.boss.id))candidates.push({type:"boss",x:room.bossX,distance:Math.abs(center-room.bossX)});
     if(room.exitLeftX!==null){const destination=roomFor(area.id,room.index-1);candidates.push({type:"door",x:room.exitLeftX,distance:Math.abs(center-room.exitLeftX),destination,direction:-1});}
     if(room.exitRightX!==null){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.exitRightX,distance:Math.abs(center-room.exitRightX),destination,direction:1});}
     return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
@@ -612,6 +633,8 @@
     const right=inputKeys.has("ArrowRight")||inputKeys.has("KeyD")||touchInputs.has("ArrowRight");
     const jump=inputKeys.has("Space")||inputKeys.has("ArrowUp")||touchInputs.has("Space");
     const up=inputKeys.has("KeyW")||touchInputs.has("KeyW");
+    const down=inputKeys.has("KeyS")||touchInputs.has("KeyS");
+    player.lookDirection=up?-1:down?1:0;
     const move=(right?1:0)-(left?1:0),previousY=player.y;
     const wasGrounded=player.grounded;
     if(move)player.anim+=dt*9;
@@ -662,7 +685,7 @@
     player.x+=player.vx*dt;
     player.x=Math.max(10,Math.min(ROOM_WIDTH-player.w-10,player.x));
     player.wallCling=false;
-    if(trainingMode&&!wasGrounded&&player.y+player.h>198){
+    if(trainingMode&&!bossArenaActive&&!wasGrounded&&player.y+player.h>198){
       const climbWalls=[238,505,785,1055];
       for(const wallX of climbWalls){
         const touchingRight=move>0&&player.x+player.w>=wallX&&player.x+player.w<=wallX+18;
@@ -740,7 +763,7 @@
     drawSpikes(room,time);
     for(const platform of room.platforms)drawPlatform(platform,area);
     drawDecor(area,time);
-    if(trainingMode)drawPracticeClimbWalls(time);
+    if(trainingMode&&!bossArenaActive)drawPracticeClimbWalls(time);
     drawAtmosphere(area,time);
     drawGate(area,time);
     drawRoomDoors(area,time);
@@ -751,7 +774,7 @@
     drawVisualEffects();
     drawMemory(area,time);
     drawAlly(area,time);
-    if(trainingMode)drawPracticeNpc(time);
+    if(trainingMode&&!bossArenaActive)drawPracticeNpc(time);
     drawGuardian(area,time);
     drawBossTelegraphs(time);
     drawCat(player,time);
@@ -832,6 +855,29 @@
   function drawRoomArchitecture(area,room,time){
     const pulse=.5+.5*Math.sin(time*.0015+room.ambientSeed);
     ctx.save();
+    if(room.style==="boss-sanctum"){
+      const sky=ctx.createLinearGradient(0,0,0,GROUND);
+      sky.addColorStop(0,"#111d27");sky.addColorStop(.55,"#1c3935");sky.addColorStop(1,"#101d1c");
+      ctx.globalAlpha=1;ctx.fillStyle=sky;ctx.fillRect(0,0,ROOM_WIDTH,GROUND);
+      ctx.globalAlpha=.19;ctx.fillStyle="#8db79a";ctx.beginPath();ctx.ellipse(1015,205,270,190,0,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.48;ctx.strokeStyle="#92b99a";ctx.lineWidth=5;ctx.lineCap="round";
+      for(const x of [80,210,370,1130,1210]){
+        ctx.beginPath();ctx.moveTo(x,GROUND);ctx.bezierCurveTo(x-48,350,x+42,175,x,85);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(x,GROUND-88);ctx.quadraticCurveTo(x+40,GROUND-145,x+82,GROUND-180);ctx.stroke();
+      }
+      ctx.globalAlpha=.38;ctx.strokeStyle="#c3d8aa";ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(1015,255,150,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.2;ctx.lineWidth=2;ctx.beginPath();ctx.arc(1015,255,178,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.7;ctx.fillStyle="#e0e9ca";ctx.textAlign="center";ctx.font="bold 16px Georgia";
+      ctx.fillText("SANTUARIO DEL VIGÍA",640,78);
+      ctx.globalAlpha=.38;ctx.font="12px system-ui";ctx.fillText("UN RECINTO AISLADO ENTRE RAÍCES ANTIGUAS",640,101);
+      for(let i=0;i<16;i++){
+        const x=(i*173+67)%ROOM_WIDTH,y=70+(i*89)%260;
+        ctx.globalAlpha=.28+.2*Math.sin(time*.002+i);ctx.fillStyle="#c6dfb5";
+        ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();ctx.globalAlpha=1;return;
+    }
     if(room.style==="training-arena"){
       ctx.fillStyle="#1c2544";ctx.globalAlpha=.9;ctx.fillRect(0,72,ROOM_WIDTH,GROUND-72);
       ctx.globalAlpha=.25;ctx.strokeStyle="#c4bcff";ctx.lineWidth=2;
@@ -840,9 +886,9 @@
       for(const x of [360,625,915]){ctx.beginPath();ctx.arc(x,GROUND-180,38,0,Math.PI*2);ctx.stroke();ctx.fillRect(x-3,GROUND-150,6,15);}
       ctx.globalAlpha=.85;ctx.fillStyle="#dce0ff";ctx.font="bold 15px system-ui";ctx.textAlign="center";
       ctx.fillText("CAMPO DE PRUEBAS",640,112);
-      ctx.globalAlpha=.62;ctx.font="12px system-ui";ctx.fillText("MOVIMIENTO · SALTO · ATAQUE LATERAL · ATAQUE ALTO",640,134);
+      ctx.globalAlpha=.62;ctx.font="12px system-ui";ctx.fillText("W · MIRAR ARRIBA     S · MIRAR ABAJO     J · GOLPE",640,134);
       ctx.globalAlpha=.28;ctx.fillStyle="#b8aaff";roundRect(ctx,50,160,180,84,12,true);roundRect(ctx,1045,160,180,84,12,true);
-      ctx.globalAlpha=.8;ctx.fillStyle="#eeeaff";ctx.font="bold 11px system-ui";ctx.fillText("J · GOLPE",140,193);ctx.fillText("I · ATAQUE ALTO",1135,193);
+      ctx.globalAlpha=.8;ctx.fillStyle="#eeeaff";ctx.font="bold 11px system-ui";ctx.fillText("J · GOLPE",140,193);ctx.fillText("W · MIRAR ARRIBA",1135,193);
       ctx.restore();ctx.globalAlpha=1;return;
     }
     ctx.globalAlpha=.42;ctx.fillStyle=area.near;
@@ -1098,7 +1144,7 @@
     const run=moving?Math.sin(cat.anim*1.85)*10:0;
     const landing=cat.landTimer>0?Math.sin(cat.landTimer/.2*Math.PI):0;
     const squash=(cat.grounded&&!moving ? .012*Math.sin(time*.002) : 0)+landing*.07;
-    const tilt=cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:cat.attackDirection==="down"?.14*attackPose:moving?.075: .02*Math.sin(time*.002);
+    const tilt=(cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:cat.attackDirection==="down"?.14*attackPose:moving?.075:.02*Math.sin(time*.002))+(cat.lookDirection===-1?-.055:cat.lookDirection===1?.085:0);
     ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob+landing*2);ctx.rotate(tilt);
     ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
     if(cat.invulnerabilityTimer>0&&Math.floor(cat.invulnerabilityTimer*18)%2===0)ctx.globalAlpha=.35;
@@ -1138,13 +1184,14 @@
     ctx.beginPath();ctx.moveTo(18,-17);ctx.lineTo(17,-38);ctx.lineTo(2,-26);ctx.closePath();ctx.fill();
     ctx.fillStyle="#c6a7f8";ctx.beginPath();ctx.arc(0,-15,23,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#edc5f4";ctx.beginPath();ctx.moveTo(-14,-25);ctx.lineTo(-16,-33);ctx.lineTo(-7,-27);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(14,-25);ctx.lineTo(16,-33);ctx.lineTo(7,-27);ctx.closePath();ctx.fill();
+    const eyeY=cat.lookDirection===-1?-21:cat.lookDirection===1?-12:-17;
     ctx.fillStyle="#29244c";ctx.beginPath();
-    if(moving)ctx.ellipse(7,-17,3.1,4.8,0,0,Math.PI*2);
-    else{ctx.ellipse(-8,-17,3.3,5,0,0,Math.PI*2);ctx.ellipse(8,-17,3.3,5,0,0,Math.PI*2);}
+    if(moving)ctx.ellipse(7,eyeY,3.1,4.8,0,0,Math.PI*2);
+    else{ctx.ellipse(-8,eyeY,3.3,5,0,0,Math.PI*2);ctx.ellipse(8,eyeY,3.3,5,0,0,Math.PI*2);}
     ctx.fill();
     ctx.fillStyle="#fff";ctx.beginPath();
-    if(moving)ctx.arc(6,-19,1.1,0,Math.PI*2);
-    else{ctx.arc(-9,-19,1.1,0,Math.PI*2);ctx.arc(7,-19,1.1,0,Math.PI*2);}
+    if(moving)ctx.arc(6,eyeY-2,1.1,0,Math.PI*2);
+    else{ctx.arc(-9,eyeY-2,1.1,0,Math.PI*2);ctx.arc(7,eyeY-2,1.1,0,Math.PI*2);}
     ctx.fill();
     ctx.fillStyle="#f2d7ee";ctx.beginPath();ctx.ellipse(moving?7:0,-7,moving?7:8,5,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#8c5a9d";ctx.beginPath();ctx.arc(moving?12:0,-9,2,0,Math.PI*2);ctx.fill();
@@ -1234,7 +1281,7 @@
     const scale=$("mobile-scale-output");if(scale)scale.textContent=gameSettings.mobileScale+"%";
     const opacity=$("mobile-opacity-output");if(opacity)opacity.textContent=gameSettings.mobileOpacity+"%";
   }
-  const KEY_LABELS={left:"Mover a la izquierda",right:"Mover a la derecha",jump:"Saltar",upAttack:"Modificador de ataque arriba",downAttack:"Modificador de ataque abajo",attack:"Ataque",pulse:"Pulso",dash:"Impulso",interact:"Interactuar",equip:"Equipar / retirar",map:"Mapa",inventory:"Inventario",pause:"Pausa"};
+  const KEY_LABELS={left:"Mover a la izquierda",right:"Mover a la derecha",jump:"Saltar",lookUp:"Mirar arriba",lookDown:"Mirar abajo",upAttack:"Golpe alto",downAttack:"Golpe bajo",attack:"Golpe lateral",pulse:"Pulso",dash:"Impulso",interact:"Interactuar",equip:"Equipar / retirar",map:"Mapa",inventory:"Inventario",pause:"Pausa"};
   function prettyKey(code){return String(code||"").replace("Key","").replace("Arrow","").replace("ShiftLeft","Shift").replace("ShiftRight","Shift").replace("Space","Espacio");}
   function renderKeybinds(){
     const list=$("keybind-list");if(!list)return;list.innerHTML="";
@@ -1296,8 +1343,10 @@
     if(code===binding("dash")&&!event.repeat){inputKeys.add("dash-pressed");return;}
     if(code===binding("jump")){inputKeys.add("Space");if(!event.repeat)inputKeys.add("jump-pressed");return;}
     if(code===binding("attack")){inputKeys.add("KeyJ");return;}
-    if(code===binding("upAttack")){inputKeys.add("KeyW");return;}
-    if(code===binding("downAttack")){inputKeys.add("KeyS");return;}
+    if(code===binding("lookUp")){inputKeys.add("KeyW");return;}
+    if(code===binding("lookDown")){inputKeys.add("KeyS");return;}
+    if(code===binding("upAttack")){inputKeys.add("KeyQ");return;}
+    if(code===binding("downAttack")){inputKeys.add("KeyC");return;}
     if(code===binding("left")){inputKeys.add("ArrowLeft");return;}
     if(code===binding("right")){inputKeys.add("ArrowRight");return;}
     inputKeys.add(code);
@@ -1355,14 +1404,14 @@
     state.hearts=MAX_HEARTS;state.energy=100;state.inventory={heartPotion:99,bellCharge:99};state.equippedAmulets=[];
     state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];state.explored={bosque:0};
     state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
-    trainingMode=true;trainingReturn=null;roomTransition=null;modal=null;pauseOpen=false;
+    trainingMode=true;trainingReturn=null;bossArenaActive=false;roomTransition=null;modal=null;pauseOpen=false;
     player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
     player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
     cameraX=0;visualEffects=[];loadRoomRuntime(currentArea(),TRAINING_ROOM);
     $("start-card").hidden=true;$("dialogue-overlay").hidden=true;$("pause-menu-overlay").hidden=true;
     $("world-location").textContent="🧪 Campo de pruebas";$("world-weather").textContent="Movimiento · combate";$("world-mode").textContent="PRÁCTICA";
-    ensureAudio();applySettings();renderHud();renderInventory();renderAmulets();renderPracticeMap();refreshCombatHud();
-    addMessage("Arena lista. Prueba W + J hacia arriba y S + J hacia abajo.");
+    ensureAudio();applySettings();renderHud();renderInventory();renderAmulets();renderPracticeMap();refreshCombatHud();syncBossRoomControls();
+    addMessage("Arena lista. W mira arriba · S mira abajo · J golpea · Q/C + J atacan en vertical.");
   }
 
 
@@ -1409,13 +1458,15 @@
   }
   function loadRoomRuntime(area,room){
     if(trainingMode){
+      if(bossArenaActive){areaEnemies=[];}else{
       areaEnemies=[
         {id:"training-dummy-0",index:0,x:360,baseX:360,roamMin:360,roamMax:360,y:GROUND-34,hp:5,maxHp:5,speed:0,phase:0,cooldown:0,alive:true,flash:0,dummy:true,color:"#a8a3c9"},
         {id:"training-dummy-1",index:1,x:625,baseX:625,roamMin:625,roamMax:625,y:331,hp:5,maxHp:5,speed:0,phase:1,cooldown:0,alive:true,flash:0,dummy:true,color:"#8fc4d0"},
         {id:"training-dummy-2",index:2,x:915,baseX:915,roamMin:915,roamMax:915,y:GROUND-34,hp:5,maxHp:5,speed:0,phase:2,cooldown:0,alive:true,flash:0,dummy:true,color:"#d5a9c8"}
       ];
+      }
       areaObjects=[];projectiles=[];bossFight=null;currentBoss=null;
-      $("boss-hud").hidden=true;$("world-mode").textContent="Práctica";
+      $("boss-hud").hidden=true;$("world-mode").textContent=bossArenaActive?"DESAFÍO":"PRÁCTICA";
       return;
     }
     areaEnemies=room.enemyIndices.map((index,slot)=>{
@@ -1498,7 +1549,17 @@
       Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,String(value)));
       if(textValue)node.textContent=textValue;svg.append(node);return node;
     };
-    add("path",{d:"M72 305 C124 260 125 170 213 158 L390 153 C447 110 531 112 580 164 L770 164 C830 128 917 145 958 198 L1127 205 C1195 221 1202 292 1152 326 L1076 369 L900 368 C844 419 752 415 708 374 L514 383 C450 422 364 405 328 362 L164 369 C94 365 51 340 72 305Z",class:"map-region map-moss"});
+    if(bossArenaActive){
+      add("rect",{x:24,y:34,width:1232,height:420,rx:28,class:"map-region map-moss"});
+      add("path",{d:"M88 370 L1190 370 M220 370 L220 170 Q640 14 1060 170 L1060 370",class:"map-corridor"});
+      add("circle",{cx:1015,cy:250,r:68,class:"map-bench"});
+      add("circle",{cx:1015,cy:250,r:38,class:"map-junction"});
+      add("circle",{cx:Math.max(40,Math.min(1240,player.x+player.w/2)),cy:390,r:11,class:"map-player"});
+      add("text",{x:42,y:65,class:"map-title"},"SANTUARIO DEL VIGÍA");
+      add("text",{x:1238,y:65,class:"map-subtitle","text-anchor":"end"},"M · CERRAR");
+      return;
+    }
+    add("path",{d:"M72 305 C124 260 125 170 213 158 L390 153 C447 110 531 112 580 164 L770 164 C830 128 917 145 958 198 L1127 205 C1195 221 1202 292 1152 326 L1076 369 L900 368 C844 419 752 415 708 374 L514 383 C450 422 364 405 328 362 L164 369 C94 365 51 340 72 305Z",class:"map-region map-moss"});    add("path",{d:"M72 305 C124 260 125 170 213 158 L390 153 C447 110 531 112 580 164 L770 164 C830 128 917 145 958 198 L1127 205 C1195 221 1202 292 1152 326 L1076 369 L900 368 C844 419 752 415 708 374 L514 383 C450 422 364 405 328 362 L164 369 C94 365 51 340 72 305Z",class:"map-region map-moss"});
     add("path",{d:"M115 286 L275 286 L325 250 L493 250 L547 214 L705 214 L753 250 L919 250 L982 286 L1136 286",class:"map-corridor"});
     add("path",{d:"M115 286 L275 286 L325 250 L493 250 L547 214 L705 214 L753 250 L919 250 L982 286 L1136 286",class:"map-corridor-glow"});
     add("path",{d:"M226 162 L226 245 M391 155 L391 250 M581 164 L581 212 M770 164 L770 250 M958 198 L958 284 M328 362 L328 286 M708 374 L708 286 M900 368 L900 286",class:"map-rooms"});
@@ -1522,7 +1583,7 @@
     renderPracticeMap();refreshInteractionPanel();addMessage("Muñecos restaurados. La arena está lista.");
   }
   function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura y aquí puedes enfrentarte al Vigía del Claro cuando quieras.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
-  function resetPracticeBoss(){if(bossFight){bossFight=null;currentBoss=null;$("boss-hud").hidden=true;}$("world-mode").textContent="PRÁCTICA";addMessage("El Vigía está listo para otra prueba.");}
+  function resetPracticeBoss(){if(bossArenaActive){bossFight=null;currentBoss=null;$("boss-hud").hidden=true;openBoss();}else startBossChallenge();}
   function simulatePracticeHit(){takeDamage("Impacto simulado. Comprueba la protección y los corazones.");renderHud();renderInventory();}
 
   function renderInventory(){
@@ -1807,8 +1868,8 @@
     player.attackTimer=Math.max(0,player.attackTimer-dt);
     state.energy=Math.min(100,state.energy+(9+(amuletEquipped("spring-heart")?8:0)+(amuletEquipped("moss-bead")?4:0))*dt);
     const attackPressed=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
-    const upAttack=inputKeys.has("KeyW")||touchInputs.has("KeyW")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowUp"));
-    const downAttack=inputKeys.has("KeyS")||touchInputs.has("KeyS")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowDown"));
+    const upAttack=inputKeys.has("KeyQ")||touchInputs.has("KeyQ");
+    const downAttack=inputKeys.has("KeyC")||touchInputs.has("KeyC");
     if(attackPressed&&!modal&&player.attackCooldown<=0){performMelee(upAttack?"up":downAttack?"down":"side");}
     if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&!modal){
       inputKeys.delete("special-pressed");if(player.specialCooldown<=0)launchBellPulse();
@@ -1863,7 +1924,43 @@
     if(state.energy<18){addMessage("Necesitas 18 puntos de energía para esquivar.");return false;}
     state.energy-=18;player.invulnerabilityTimer=Math.max(player.invulnerabilityTimer,.24);renderHud();refreshCombatHud();return true;
   }
+  function syncBossRoomControls(){
+    const challenge=$("challenge-boss"),back=$("boss-return");
+    if(challenge){challenge.hidden=bossArenaActive;challenge.disabled=false;}
+    if(back){back.hidden=!bossArenaActive;back.disabled=false;}
+  }
+  function startBossChallenge(){
+    if(!state.started)startGame();
+    if(bossArenaActive){if(!bossFight)openBoss();return;}
+    closeAdventureMenu();modal=null;roomTransition=null;inputKeys.clear();touchInputs.clear();
+    bossArenaActive=true;loadRoomRuntime(currentArea(),BOSS_ROOM);
+    player.x=BOSS_ROOM.spawnX;player.y=GROUND-player.h;player.vx=0;player.vy=0;
+    player.grounded=true;player.jumps=0;player.facing=1;player.dashTimer=0;player.attackTimer=0;
+    player.wallCling=false;player.climbing=false;player.lookDirection=0;
+    player.safeSurface={x:player.x,y:player.y,roomId:BOSS_ROOM.id};
+    cameraX=0;visualEffects=[];$("dialogue-overlay").hidden=true;
+    $("world-location").textContent="🌿 Santuario del Vigía";
+    $("world-weather").textContent="Raíces antiguas · desafío";$("world-mode").textContent="DESAFÍO";
+    syncBossRoomControls();renderHud();renderPracticeMap();drawWorld(0);
+    openBoss();syncBossRoomControls();return true;
+  }
+  function returnToPracticeRoom(){
+    if(!bossArenaActive)return false;
+    bossArenaActive=false;bossFight=null;currentBoss=null;modal=null;roomTransition=null;
+    inputKeys.clear();touchInputs.clear();projectiles=[];visualEffects=[];
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);
+    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
+    player.jumps=0;player.facing=1;player.dashTimer=0;player.attackTimer=0;
+    player.wallCling=false;player.climbing=false;player.lookDirection=0;
+    player.safeSurface={x:player.x,y:player.y,roomId:TRAINING_ROOM.id};
+    cameraX=0;$("boss-hud").hidden=true;$("dialogue-overlay").hidden=true;
+    $("world-location").textContent="🧪 Campo de pruebas";
+    $("world-weather").textContent="Movimiento · combate";$("world-mode").textContent="PRÁCTICA";
+    syncBossRoomControls();renderHud();renderPracticeMap();refreshInteractionPanel();drawWorld(0);
+    addMessage("Has vuelto al campo de pruebas.");return true;
+  }
   function openBoss(){
+    if(trainingMode&&!bossArenaActive){startBossChallenge();return;}
     const area=currentArea(),found=state.explored[area.id]||0;
     if(found<area.required){addMessage("Aún no se puede despertar al guardián.");return;}
     if((!trainingMode&&hasBoss(area.boss.id))||bossFight)return;
@@ -1875,15 +1972,15 @@
     modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
     $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
     $("boss-hud-phase").textContent="1";$("world-mode").textContent=trainingMode?"JEFE · PRUEBA":"Combate · Guardián";
-    addMessage("¡El Vigía despierta! Observa sus avisos y aprovecha los momentos de descanso.");playSfx("boss");saveGame(true);
+    addMessage("¡El Vigía despierta! Observa sus avisos y aprovecha los momentos de descanso.");playSfx("boss");syncBossRoomControls();saveGame(true);
   }
   function completeBoss(){
     const area=currentArea();if(!bossFight||(!trainingMode&&state.bossesDefeated.includes(area.boss.id)))return;
     if(!trainingMode)state.bossesDefeated.push(area.boss.id);
-    bossFight=null;currentBoss=null;musicProfileKey="";$("boss-hud").hidden=true;$("world-mode").textContent=trainingMode?"PRÁCTICA":"Exploración";
+    bossFight=null;currentBoss=null;musicProfileKey="";$("boss-hud").hidden=true;$("world-mode").textContent=bossArenaActive?"JEFE SUPERADO":trainingMode?"PRÁCTICA":"Exploración";
     state.hearts=Math.min(MAX_HEARTS+(amuletEquipped("spring-heart")?1:0),state.hearts+2);state.energy=100;
-    renderHud();refreshPanels();saveGame(true);playSfx("boss-clear");
-    if(trainingMode)showStory("🌿","El Vigía se calma","Has superado el primer desafío del campo. El Vigía se retira entre las raíces; puedes descansar, ajustar tus amuletos y comenzar otra prueba.","Bixie: ¡Lo conseguí! Ahora puedo probar otra estrategia.");
+    renderHud();refreshPanels();saveGame(true);playSfx("boss-clear");syncBossRoomControls();
+    if(trainingMode)showStory("🌿","El Vigía se calma","Has superado el desafío en su santuario. Puedes volver al campo de pruebas con el botón de la esquina superior.","Bixie: ¡Lo conseguí!");
     else if(area.boss.reward)showAbilityTutorial(area.boss.reward);
     else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa.");
     addMessage("Guardián superado. Has recuperado salud y energía.");
@@ -2215,8 +2312,8 @@
   $("story-continue").addEventListener("click",closeStory);
   $("close-adventure-menu").addEventListener("click",closeAdventureMenu);
   $("test-dialogue").addEventListener("click",runTestInteraction);
-  $("test-boss").addEventListener("click",openBoss);
-  $("reset-practice-boss").addEventListener("click",resetPracticeBoss);
+  $("challenge-boss").addEventListener("click",startBossChallenge);
+  $("boss-return").addEventListener("click",returnToPracticeRoom);
   $("amulet-equip-button").addEventListener("click",equipSelectedAmulet);
   $("reset-dummies").addEventListener("click",resetPracticeDummies);
   $("restore-test-stats").addEventListener("click",()=>{
@@ -2245,8 +2342,8 @@
     const down=event=>{
       event.preventDefault();
       if(key)touchInputs.add(key);
-      if(button.dataset.direction==="up"){touchInputs.add("KeyW");touchInputs.add("KeyJ");}
-      if(button.dataset.direction==="down"){touchInputs.add("KeyS");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="up"){touchInputs.add("KeyQ");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="down"){touchInputs.add("KeyC");touchInputs.add("KeyJ");}
       if(button.dataset.direction==="side")touchInputs.add("KeyJ");
       if(key==="Space")inputKeys.add("jump-pressed");
       if(key==="ShiftLeft")inputKeys.add("dash-pressed");
@@ -2254,7 +2351,7 @@
     const up=event=>{
       event.preventDefault();
       if(key)touchInputs.delete(key);
-      touchInputs.delete("KeyW");touchInputs.delete("KeyS");touchInputs.delete("KeyJ");
+      touchInputs.delete("KeyQ");touchInputs.delete("KeyC");touchInputs.delete("KeyJ");
     };
     button.addEventListener("pointerdown",down);
     button.addEventListener("pointerup",up);
@@ -2271,7 +2368,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true);});
 
   loadSave().then(()=>{
-    loadRoomRuntime(currentArea(),TRAINING_ROOM);renderInventory();renderAmulets();renderHud();refreshPanels();renderPracticeMap();refreshCombatHud();refreshFullscreenButton();
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);renderInventory();renderAmulets();renderHud();refreshPanels();renderPracticeMap();refreshCombatHud();refreshFullscreenButton();syncBossRoomControls();
     resizeCanvas();
     requestAnimationFrame(loop);
   }).catch(error=>{
