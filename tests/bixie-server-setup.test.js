@@ -183,7 +183,7 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.match(setupSource, /configureOfficialBixieRoleSystems/);
   assert.match(communitySource, /exclusiveGroup === "colors"/);
   assert.match(setupSource, /separator-colors/);
-  assert.match(communitySource, /separator-creators/);
+  assert.match(communitySource, /━━━━ CREADORES ━━━━/);
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });
 test("the public status reflects Discord-primary storage and the official panel refreshes", () => {
