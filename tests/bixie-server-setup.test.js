@@ -37,6 +37,12 @@ test("official server structure includes public help, security, support, communi
   }
   assert.equal(channels.find(channel => channel.key === "general")?.access, "public");
   assert.equal(channels.find(channel => channel.key === "voice-general")?.access, "voice");
+  for (const channel of channels) {
+    assert.ok(channel.description && channel.description.length >= 35, "channel needs a useful description: " + channel.key);
+  }
+  for (const key of ["security-alerts", "mod-log", "reports-log", "staff-chat", "staff-planning", "dev-lab", "voice-general", "voice-games", "voice-create"]) {
+    assert.ok(channels.find(channel => channel.key === key)?.description.length >= 80, "internal channel guidance must be specific: " + key);
+  }
 });
 
 test("official counters are only members and bots and do not wipe custom counters", () => {
