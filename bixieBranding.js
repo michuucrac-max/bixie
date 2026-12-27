@@ -61,9 +61,33 @@ export function getBixieBrandingSourceIdentity(value) {
   return source.href;
 }
 
-/** Obtain a fresh signed CDN URL without depending on a message-history scan. */
+/** Fetch the original message directly to obtain Discord's current attachment URL. */
+export async function getFreshBixieAttachmentUrlFromMessage(client, value) {
+  const source = validateDiscordCdnUrl(value);
+  const match = source.pathname.match(/^\/attachments\/(\d{17,20})\/(\d{17,20})\/([^/]+)$/);
+  if (!match) return null;
+  const [, channelId, messageId] = match;
+  const channel = await client?.channels?.fetch?.(channelId);
+  if (typeof channel?.messages?.fetch !== "function") return null;
+  const message = await channel.messages.fetch(messageId);
+  const attachment = [...(message.attachments?.values?.() || [])]
+    .find(item => {
+      try { return new URL(item.url).pathname === source.pathname; }
+      catch { return false; }
+    });
+  return attachment?.url ? validateDiscordCdnUrl(attachment.url).href : null;
+}
+
+/** Obtain a fresh signed CDN URL, first from its source message, then Discord's refresh endpoint. */
 export async function refreshBixieAttachmentUrl(client, value) {
   const source = validateDiscordCdnUrl(value);
+  let messageUrl = null;
+  try {
+    messageUrl = await getFreshBixieAttachmentUrlFromMessage(client, source.href);
+  } catch (error) {
+    console.warn("[BIXIE][BRANDING] No se pudo recuperar el mensaje original del GIF:", error?.message || error);
+  }
+  if (messageUrl) return messageUrl;
   if (typeof client?.rest?.post !== "function") {
     throw new Error("El cliente REST de Discord no está disponible para renovar el enlace del GIF.");
   }
@@ -144,6 +168,7 @@ async function persistAppliedState(state) {
  * URLs do not need to remain valid after a successful upload.
  */
 export async function applyGlobalBixieBranding(client) {
+  console.info("[BIXIE][BRANDING] Iniciando comprobación del avatar y banner globales.");
   if (!client?.user) return { skipped: true, reason: "Discord todavía no está conectado." };
   if (typeof client.user.setAvatar !== "function" || typeof client.user.setBanner !== "function") {
     return { skipped: true, reason: "La versión actual de Discord.js no admite actualizar avatar y banner globales." };
@@ -173,9 +198,11 @@ export async function applyGlobalBixieBranding(client) {
     if (previous?.sourceHash === sourceHash && previous?.applied === true &&
         previous?.discordHash && previous.discordHash === remoteHash) {
       results[name] = { status: "already-applied", discordHash: remoteHash };
+      console.info("[BIXIE][BRANDING] El GIF global de " + name + " ya está aplicado y verificado.");
       continue;
     }
     try {
+      console.info("[BIXIE][BRANDING] Comprobando recurso global de " + name + ".", { source: getBixieBrandingSourceIdentity(sourceUrl) });
       const { buffer, dimensions } = await downloadBixieGif(client, sourceUrl, name);
       if (name === "avatar") await client.user.setAvatar(buffer);
       else await client.user.setBanner(buffer);
