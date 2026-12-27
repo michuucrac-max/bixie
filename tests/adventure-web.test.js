@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { sanitizeAdventureSave, mergeAdventureSaves, ADVENTURE_SAVE_RULES } from "../web/adventureRoutes.js";
 
@@ -175,3 +176,25 @@ test("the new room schema keeps checkpoints and player coordinates inside a 1280
   assert.equal(save.playerX,1180);
 });
 
+
+
+test("the practice arena is isolated from campaign save and unlock progress",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  assert.match(client,/const TRAINING_ROOM=Object\.freeze/);
+  assert.match(client,/function enterTrainingMap\(\)/);
+  assert.match(client,/function leaveTrainingMap\(\)/);
+  assert.match(client,/if\(trainingMode\)return;/);
+  assert.match(client,/if\(trainingMode\)\{setSaveStatus\("Campo de pruebas · guardado pausado";return;\}/);
+  assert.match(client,/trainingReturn=\{/);
+  assert.match(client,/state\.inventory=\{\.\.\.saved\.inventory\}/);
+});
+
+test("upward and horizontal attacks use a visible cooldown and dedicated effect",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  assert.match(client,/function performMelee\(direction="side"\)/);
+  assert.match(client,/direction==="up"/);
+  assert.match(client,/function refreshCombatHud\(\)/);
+  assert.match(client,/player\.attackCooldown=\.43/);
+  assert.match(client,/function drawAttackEffect\(\)/);
+  assert.match(client,/function spawnImpact\(/);
+});
