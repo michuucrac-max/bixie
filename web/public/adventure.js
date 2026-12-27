@@ -3,7 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $("adventure-canvas");
-  const gameFrame=canvas?.closest(".game-frame");
+  const gameFrame=canvas?.closest(".game-column");
   const ctx = canvas?.getContext("2d");
   if (!canvas || !ctx) return;
 
@@ -620,7 +620,7 @@
 
   function renderHud() {
     const area=currentArea();
-    $("hud-region").textContent=area.name;
+    $("hud-region").textContent=trainingMode?"Campo de pruebas":area.name;
     $("hud-hearts").textContent="♥ ".repeat(state.hearts).trim()+(state.hearts<MAX_HEARTS?" ♡".repeat(MAX_HEARTS-state.hearts):"");
     $("hud-shards").textContent="◇ "+state.shards;
     $("hud-energy-text").textContent=Math.floor(state.energy)+" / 100";
@@ -998,7 +998,7 @@
         ctx.globalAlpha=.18+.48*(.5+.5*Math.sin(time*.002+index*2));
         ctx.fillStyle=phase==="dawn"?"#ffe7bd":area.accent;
         if(phase==="crystal"&&index%3===0) {
-          ctx.translate(x,y);ctx.rotate(time*.0007+index);ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(3,0);ctx.lineTo(0,8);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();ctx.setTransform(1,0,0,1,-cameraX,0);
+          ctx.save();ctx.translate(x,y);ctx.rotate(time*.0007+index);ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(3,0);ctx.lineTo(0,8);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();ctx.restore();
         } else {
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
           if(phase==="fireflies"&&index%4===0) {
@@ -1303,6 +1303,7 @@
     $("world-location").textContent="🧪 Campo de pruebas";
     $("world-weather").textContent="Prueba ataques, saltos y habilidades";
     $("world-mode").textContent="Práctica";
+    $("practice-toggle").textContent="↩";$("practice-toggle").title="Salir del campo de pruebas";$("practice-toggle").setAttribute("aria-label","Salir del campo de pruebas");
     addMessage("Campo de pruebas: J golpea; ↑ + J o I ataca hacia arriba. Practica con los muñecos.");
   }
   function leaveTrainingMap(){
@@ -1316,6 +1317,7 @@
     cameraX=saved.cameraX;visualEffects=[];refreshPanels();renderHud();
     $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
     $("world-weather").textContent=currentArea().weather;$("world-mode").textContent="Exploración";
+    $("practice-toggle").textContent="⌁";$("practice-toggle").title="Campo de pruebas";$("practice-toggle").setAttribute("aria-label","Abrir campo de pruebas");
     addMessage("Has vuelto a tu aventura. El campo de pruebas no altera tu progreso.");
   }
   function loadRoomRuntime(area,room){
