@@ -38,9 +38,9 @@
     "test:channel-creator": "node --test tests/channel-creator.test.js",
     "test:multi-server-community": "node --test tests/multi-server-community.test.js",
     "test:ticket-professional": "node --test tests/ticket-professional.test.js",
-    "test:page-builder": "node --test tests/page-builder.test.js",
     "test:bixie-branding": "node --test tests/bixie-branding.test.js",
-    "test:bixie-server-setup": "node --test tests/bixie-server-setup.test.js"
+    "test:bixie-server-setup": "node --test tests/bixie-server-setup.test.js",
+    "test:archived-page-data": "node --test tests/page-builder.test.js"
   },
   "author": "nachi",
   "license": "MIT",
