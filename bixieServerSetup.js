@@ -313,10 +313,20 @@ function makePanel(guild, key, title, description, fields = []) {
   return embed;
 }
 
+function getBixiePublicBaseUrl() {
+  const fallback = "https://bixie.go.altare.global";
+  try {
+    const parsed = new URL(String(process.env.PUBLIC_BASE_URL || fallback));
+    return parsed.protocol === "https:" ? parsed.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function buildPanels(guild) {
-  const base = "https://bixie.go.altare.global";
+  const base = getBixiePublicBaseUrl();
   return {
-    welcome: makePanel(guild, "welcome", "¡Hellows! Bienvenido a Bixie", "Este es el punto de entrada a la comunidad oficial. Aquí encontrarás las reglas, la verificación, las novedades y los espacios de convivencia. Lee la información inicial antes de participar y mantén siempre protegidos tus datos personales.", [
+    welcome: makePanel(guild, "welcome", "¡Hellows! Bienvenido a Bixie", "¡Hellows! Este es el punto de encuentro de la comunidad oficial de Bixie. Empieza por las reglas y la verificación; después descubre las conversaciones, las presentaciones, la galería, los eventos, las sugerencias, las salas de voz y la Torre de Babel. Cuida tu privacidad y ayuda a que este espacio sea cómodo para todos.", [
       { name: "Primeros pasos", value: "1. Lee las reglas.\n2. Completa el CAPTCHA.\n3. Explora los canales disponibles cuando recibas el rol Verificado." },
       { name: "Ayuda", value: "Para una consulta privada, abre un ticket desde el canal de soporte. Para informar de un problema, utiliza el canal de reportes." },
       { name: "Web oficial", value: base }
@@ -338,7 +348,7 @@ function buildPanels(guild) {
       "**14. Medidas y apelaciones.** La moderación puede retirar contenido o limitar el acceso cuando sea necesario. Si crees que hubo un error, solicita una revisión mediante soporte."
     ].join("\n\n")),
     announcements: makePanel(guild, "announcements", "Anuncios oficiales", "Este canal reúne los avisos importantes de la comunidad: cambios de organización, novedades, mantenimientos y comunicados del equipo. Es un espacio de solo lectura para que la información oficial no se pierda entre conversaciones. Revisa las fechas de cada publicación y consulta el centro de ayuda cuando necesites contexto."),
-    guide: makePanel(guild, "guide", "Guía para empezar", "**Paso 1 · Revisa las reglas.** Conoce las normas y los canales disponibles.\n\n**Paso 2 · Verifica tu cuenta.** Abre el canal de verificación y pulsa el botón del CAPTCHA. Sigue las instrucciones que Bixie te envíe; nunca compartas códigos ni contraseñas.\n\n**Paso 3 · Accede a la comunidad.** Al completar la prueba recibirás el rol **Verificado** y se habilitarán los espacios correspondientes.\n\n**Paso 4 · Configura tu experiencia.** Elige tus roles de interés y consulta la guía de comandos.\n\n**Paso 5 · Pide ayuda.** Abre un ticket privado para consultas y utiliza el canal de reportes para avisar de fallos."),
+    guide: makePanel(guild, "guide", "Guía para empezar", "**Paso 1 · Revisa las reglas.** Conoce las normas y los canales disponibles.\n\n**Paso 2 · Verifica tu cuenta.** Abre el canal de verificación y pulsa el botón del CAPTCHA. Sigue las instrucciones que Bixie te envíe; nunca compartas códigos ni contraseñas.\n\n**Paso 3 · Accede a la comunidad.** Al completar la prueba recibirás el rol **Verificado** y se habilitarán los espacios correspondientes.\n\n**Paso 4 · Configura tu experiencia.** Elige roles de interés y decide qué avisos quieres recibir; puedes cambiar tus elecciones cuando quieras.\n\n**Paso 5 · Pide ayuda.** Descubre presentaciones, conversaciones, eventos, galería, voz y Torre de Babel. Bixie Studio también es gratuito: crea páginas desde la web sin tener que invitar a nadie. Abre un ticket privado para consultas y utiliza el canal de reportes para avisar de fallos."),
     verification: makePanel(guild, "verification", "Verificación", "Este espacio está reservado para el CAPTCHA de entrada. Pulsa **Verificarme** en el panel interactivo y sigue las instrucciones que recibas por privado. Cuando termines correctamente, Bixie asignará el rol **Verificado** y permitirá el acceso a los canales de la comunidad.\n\nBixie nunca te pedirá tu contraseña ni tu token. No compartas códigos de un solo uso con otras personas."),
     commands: makePanel(guild, "commands", "Guía de comandos", "Puedes utilizar los comandos Slash desde el menú de Discord o escribir un comando con alguno de estos prefijos: \x60b;\x60, \x60b!\x60, \x60bix\x60 o \x60bixie\x60. Las descripciones de los comandos están en español. Usa \x60/help\x60 para consultar la lista disponible y recuerda que algunos comandos solo aparecen cuando el servidor o tu rol tienen los permisos correspondientes."),
     help: makePanel(guild, "help", "Centro de ayuda", "Consulta aquí la documentación y las herramientas web oficiales de Bixie. El manual explica las funciones del bot; el dashboard reúne los ajustes del servidor; el creador web permite construir páginas; y la Torre de Babel muestra las aportaciones globales.", [
@@ -347,9 +357,9 @@ function buildPanels(guild) {
       { name: "Creador web", value: base + "/builder", inline: true },
       { name: "Torre de Babel", value: base + "/babel", inline: true }
     ]),
-    updates: makePanel(guild, "updates", "Novedades de Bixie", "Aquí se publican las nuevas funciones, correcciones y cambios de versión. Cada aviso debe indicar qué se modificó y, cuando corresponda, si requiere alguna acción de administradores o miembros. También puedes consultar el historial en la web oficial: " + base + "/help"),
+    updates: makePanel(guild, "updates", "Novedades de Bixie", "Aquí se publican nuevas funciones, mejoras y correcciones. Cada aviso debe explicar qué cambió y si administradores o miembros tienen que hacer algo. Consulta el manual actualizado y el registro de cambios en: " + base + "/help"),
     status: makePanel(guild, "status", "Estado de Bixie", "Consulta la disponibilidad pública del bot y de los servicios web. Si una función no responde, revisa primero el estado y después abre un ticket con el nombre del comando, el servidor y una explicación breve de lo que ocurrió. No incluyas tokens ni datos privados. Estado: " + base + "/api/public-status"),
-    roles: makePanel(guild, "roles", "🎨 Elige cómo participar", "Después de verificarte, puedes seleccionar tus intereses, un color para tu nombre y las categorías de avisos que quieres recibir. Los roles de color y de ping son voluntarios; puedes cambiarlos o retirarlos cuando quieras. Los roles de staff, seguridad y equipo se asignan por separado y nunca se obtienen mediante este panel."),
+    roles: makePanel(guild, "roles", "🎨 Elige cómo participar", "Después de verificarte, puedes seleccionar tus intereses, un color para tu nombre y las categorías de avisos que quieres recibir. Los roles de interés, color y avisos son voluntarios: puedes cambiarlos o retirarlos cuando quieras, incluida la preferencia de recibir menos avisos. Los roles de staff, seguridad y equipo se asignan por separado y nunca se obtienen mediante este panel."),
     invites: makePanel(guild, "invites", "Invitaciones de la comunidad", "Bixie registra las invitaciones para mostrar la participación de cada persona en el crecimiento del servidor. Usa \x60/invites status\x60 para consultar tus estadísticas. El registro distingue los usos totales de las personas únicas y no convierte las invitaciones en permisos especiales ni en una obligación para participar."),
     introductions: makePanel(guild, "introductions", "Preséntate", "¡Te damos la bienvenida! Comparte cómo quieres que te llamemos, tus intereses y qué espacios de la comunidad te gustaría conocer. Puedes hablar de tus proyectos o juegos favoritos, pero evita publicar datos personales, enlaces privados o información que permita localizarte fuera de Discord."),
     suggestions: makePanel(guild, "suggestions", "Sugerencias", "Explica qué te gustaría mejorar, qué problema resolvería tu propuesta y cómo podría funcionar. Mantén una idea por mensaje para que el equipo pueda revisarla y responder con claridad. Los errores de funcionamiento y los problemas que incluyan información privada deben enviarse mediante el canal de reportes o un ticket."),
@@ -364,7 +374,7 @@ function buildPanelComponents(guild, key, channels) {
   const channelUrl = channelKey => channels[channelKey]
     ? "https://discord.com/channels/" + guild.id + "/" + channels[channelKey].id
     : "";
-  const web = "https://bixie.go.altare.global";
+  const web = getBixiePublicBaseUrl();
   const links = {
     welcome: [["Ver reglas", channelUrl("rules")]],
     guide: [["Verificarme", channelUrl("verification")]],
