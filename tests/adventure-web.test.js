@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { sanitizeAdventureSave, mergeAdventureSaves, ADVENTURE_SAVE_RULES } from "../web/adventureRoutes.js";
+
+const userId = "123456789012345678";
+
+test("a new player begins in the first region with only the starter route available", () => {
+  const save = sanitizeAdventureSave({}, userId);
+  assert.equal(save.userId, userId);
+  assert.equal(save.currentArea, "bosque");
+  assert.deepEqual(save.bossesDefeated, []);
+  assert.deepEqual(save.abilities, ["jump"]);
+  assert.deepEqual(save.visitedAreas, ["bosque"]);
+  assert.equal(save.started, false);
+});
+
+test("bosses unlock sequentially and require enough exploration in their region", () => {
+  const save = sanitizeAdventureSave({
+    started: true,
+    currentArea: "lago",
+    visitedAreas: ["bosque", "ruinas", "cantera", "lago"],
+    explored: { bosque: 2, ruinas: 2, cantera: 3, lago: 3 },
+    bossesDefeated: ["vigia", "relojero", "eco", "marea"]
+  }, userId);
+  assert.deepEqual(save.bossesDefeated, ["vigia"]);
+  assert.equal(save.currentArea, "ruinas");
+  assert.deepEqual(save.abilities, ["jump", "doubleJump"]);
+  assert.deepEqual(save.visitedAreas, ["bosque", "ruinas"]);
+});
+
+test("an incomplete earlier guardian prevents skipping to later regions", () => {
+  const save = sanitizeAdventureSave({
+    started: true,
+    currentArea: "palacio",
+    explored: { bosque: 2, ruinas: 3, cantera: 3, lago: 3, jardin: 3, torre: 3, palacio: 4 },
+    bossesDefeated: ["relojero", "eco", "marea", "polen", "torbellino", "aurora"]
+  }, userId);
+  assert.deepEqual(save.bossesDefeated, []);
+  assert.equal(save.currentArea, "bosque");
+  assert.deepEqual(save.abilities, ["jump"]);
+});
+
+test("save data is bounded and companion identifiers are allow-listed", () => {
+  const save = sanitizeAdventureSave({
+    started: true,
+    currentArea: "bosque",
+    hearts: 0,
+    shards: 999999,
+    alliesMet: ["muna", "unknown-user-value", "oru"],
+    collected: ["campanilla", "<script>", "cristal"]
+  }, userId);
+  assert.equal(save.hearts, 1);
+  assert.equal(save.shards, ADVENTURE_SAVE_RULES.maxShards);
+  assert.deepEqual(save.alliesMet, ["muna", "oru"]);
+  assert.deepEqual(save.collected, ["campanilla", "cristal"]);
+});
+
+test("a later device cannot erase unlocked bosses, companions, collected items or shards", () => {
+  const previous = sanitizeAdventureSave({
+    started: true,
+    currentArea: "ruinas",
+    visitedAreas: ["bosque", "ruinas"],
+    explored: { bosque: 2, ruinas: 2 },
+    bossesDefeated: ["vigia"],
+    alliesMet: ["muna"],
+    collected: ["campanilla"],
+    shards: 8,
+    hearts: 3
+  }, userId);
+  const incoming = sanitizeAdventureSave({
+    started: true,
+    currentArea: "bosque",
+    visitedAreas: ["bosque"],
+    explored: { bosque: 0 },
+    bossesDefeated: [],
+    alliesMet: [],
+    collected: [],
+    shards: 1,
+    hearts: 1
+  }, userId);
+  const merged = mergeAdventureSaves(previous, incoming, userId);
+  assert.deepEqual(merged.bossesDefeated, ["vigia"]);
+  assert.ok(merged.visitedAreas.includes("ruinas"));
+  assert.deepEqual(merged.alliesMet, ["muna"]);
+  assert.deepEqual(merged.collected, ["campanilla"]);
+  assert.equal(merged.shards, 8);
+  assert.equal(merged.explored.bosque, 2);
+});
