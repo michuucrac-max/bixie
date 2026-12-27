@@ -11,7 +11,7 @@
   const GROUND = 466;
   const ROOM_WIDTH = 1280;
   const WORLD_WIDTH = ROOM_WIDTH;
-  const SAVE_KEY = "bixie-valle-save-v2";
+  const SAVE_KEY = "bixie-valle-save-v3";
   const MAX_HEARTS = 5;
   const SKILLS = Object.freeze({
     jump: { name: "Salto ligero", icon: "🪽", description: "Salta sobre obstáculos y plataformas." },
@@ -137,37 +137,37 @@
     bosque:[
       {style:"forest-clearing",ground:[[0,466,360],[430,466,360],[870,466,410]],platforms:[[205,382,140],[397,325,150],[645,374,145],[930,312,165]],orbs:[[245,338],[708,326]],enemySpots:[315,740],allyX:650,objects:[{type:"cabin",id:"bosque-cabin",x:145},{type:"chest",id:"bosque-chest-0",x:1055,reward:"heartPotion"}]},
       {style:"root-gallery",ground:[[0,466,270],[345,466,360],[790,466,490]],platforms:[[145,390,120],[330,335,155],[555,280,145],[760,360,165],[1005,315,150]],orbs:[[395,293],[855,318]],enemySpots:[390,905,1060],pageX:660,objects:[{type:"crate",id:"bosque-crate-0",x:455},{type:"chest",id:"bosque-chest-1",x:1020,reward:"bellCharge"}]},
-      {style:"bell-sanctum",ground:[[0,466,320],[395,466,355],[830,466,450]],platforms:[[175,392,145],[385,345,135],[595,292,155],[825,350,150],[1015,300,145]],orbs:[[365,305],[755,310]],enemySpots:[300,600,845],bossX:1055,objects:[{type:"crate",id:"bosque-crate-1",x:440},{type:"crate",id:"bosque-crate-2",x:805}]}
+      {style:"bell-sanctum",ground:[[0,466,320],[395,466,355],[830,466,450]],platforms:[[175,392,145],[385,345,135],[595,292,155],[825,350,150],[1015,300,145]],orbs:[[365,305],[755,310]],enemySpots:[300,600,845],bossX:1055,objects:[{type:"crate",id:"bosque-crate-1",x:440},{type:"crate",id:"bosque-crate-2",x:890}]}
     ],
     ruinas:[
       {style:"clockwork-courtyard",ground:[[0,466,390],[470,466,330],[870,466,410]],platforms:[[180,375,135],[390,310,155],[635,360,145],[895,295,160]],orbs:[[250,326],[720,305]],enemySpots:[320,760],allyX:665,objects:[{type:"shrine",id:"ruinas-shrine",x:145},{type:"chest",id:"ruinas-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"pendulum-hall",ground:[[0,466,285],[365,466,350],[805,466,475]],platforms:[[110,390,130],[305,333,150],[535,280,150],[755,345,150],[995,300,160]],orbs:[[400,295],[870,278]],enemySpots:[380,880,1070],pageX:655,objects:[{type:"crate",id:"ruinas-crate-0",x:460},{type:"chest",id:"ruinas-chest-1",x:1035,reward:"bellCharge"}]},
-      {style:"clockmaker-vault",ground:[[0,466,335],[420,466,340],[840,466,440]],platforms:[[155,385,145],[365,325,150],[590,275,160],[815,340,155],[1020,285,145]],orbs:[[330,288],[760,300]],enemySpots:[300,610,845],bossX:1050,objects:[{type:"crate",id:"ruinas-crate-1",x:430},{type:"crate",id:"ruinas-crate-2",x:790}]}
+      {style:"clockmaker-vault",ground:[[0,466,335],[420,466,340],[840,466,440]],platforms:[[155,385,145],[365,325,150],[590,275,160],[815,340,155],[1020,285,145]],orbs:[[330,288],[760,300]],enemySpots:[300,610,845],bossX:1050,objects:[{type:"crate",id:"ruinas-crate-1",x:430},{type:"crate",id:"ruinas-crate-2",x:900}]}
     ],
     cantera:[
-      {style:"crystal-mouth",ground:[[0,466,330],[410,466,360],[850,466,430]],platforms:[[150,385,145],[360,325,155],[590,365,145],[820,305,150],[1020,355,135]],orbs:[[260,335],[725,270]],enemySpots:[330,780],allyX:665,objects:[{type:"shrine",id:"cantera-shrine",x:145},{type:"chest",id:"cantera-chest-0",x:1050,reward:"heartPotion"}]},
+      {style:"crystal-mouth",ground:[[0,466,330],[410,466,360],[850,466,430]],platforms:[[150,385,145],[360,325,155],[590,365,145],[820,305,150],[1020,355,135]],orbs:[[260,335],[725,270]],enemySpots:[270,900],allyX:665,objects:[{type:"shrine",id:"cantera-shrine",x:145},{type:"chest",id:"cantera-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"prism-galleries",ground:[[0,466,275],[355,466,390],[825,466,455]],platforms:[[100,390,135],[300,330,155],[535,275,150],[760,355,160],[1010,300,160]],orbs:[[395,292],[875,268]],enemySpots:[360,860,1080],pageX:650,mechanic:"dashWall",mechanicX:640,objects:[{type:"crate",id:"cantera-crate-0",x:465},{type:"chest",id:"cantera-chest-1",x:1030,reward:"bellCharge"}]},
-      {style:"echo-cathedral",ground:[[0,466,340],[425,466,330],[835,466,445]],platforms:[[175,390,135],[380,330,140],[590,275,155],[800,345,145],[1025,285,150]],orbs:[[355,290],[770,295]],enemySpots:[305,620,865],bossX:1050,objects:[{type:"crate",id:"cantera-crate-1",x:425},{type:"crate",id:"cantera-crate-2",x:790}]}
+      {style:"echo-cathedral",ground:[[0,466,340],[425,466,330],[835,466,445]],platforms:[[175,390,135],[380,330,140],[590,275,155],[800,345,145],[1025,285,150]],orbs:[[355,290],[770,295]],enemySpots:[305,620,865],bossX:1050,objects:[{type:"crate",id:"cantera-crate-1",x:425},{type:"crate",id:"cantera-crate-2",x:900}]}
     ],
     lago:[
-      {style:"mirror-shore",ground:[[0,466,310],[390,466,385],[860,466,420]],platforms:[[140,380,145],[355,320,150],[585,360,150],[820,300,155],[1040,350,135]],orbs:[[245,325],[715,280]],enemySpots:[330,810],allyX:660,objects:[{type:"shrine",id:"lago-shrine",x:145},{type:"chest",id:"lago-chest-0",x:1050,reward:"heartPotion"}]},
+      {style:"mirror-shore",ground:[[0,466,310],[390,466,385],[860,466,420]],platforms:[[140,380,145],[355,320,150],[585,360,150],[820,300,155],[1040,350,135]],orbs:[[245,325],[715,280]],enemySpots:[250,920],allyX:660,objects:[{type:"shrine",id:"lago-shrine",x:145},{type:"chest",id:"lago-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"floating-isles",ground:[[0,466,260],[365,466,285],[760,466,520]],platforms:[[105,392,130],[300,340,140],[500,285,145],[705,345,145],[930,295,155],[1090,365,120]],orbs:[[420,246],[870,260]],enemySpots:[370,830,1080],pageX:650,mechanic:"glideGap",mechanicX:640,objects:[{type:"crate",id:"lago-crate-0",x:460},{type:"chest",id:"lago-chest-1",x:1035,reward:"bellCharge"}]},
-      {style:"tide-dome",ground:[[0,466,330],[415,466,345],[850,466,430]],platforms:[[150,385,150],[365,320,145],[585,270,155],[810,340,150],[1020,285,145]],orbs:[[340,285],[785,285]],enemySpots:[310,630,875],bossX:1050,objects:[{type:"crate",id:"lago-crate-1",x:440},{type:"crate",id:"lago-crate-2",x:800}]}
+      {style:"tide-dome",ground:[[0,466,330],[415,466,345],[850,466,430]],platforms:[[150,385,150],[365,320,145],[585,270,155],[810,340,150],[1020,285,145]],orbs:[[340,285],[785,285]],enemySpots:[310,630,875],bossX:1050,objects:[{type:"crate",id:"lago-crate-1",x:440},{type:"crate",id:"lago-crate-2",x:910}]}
     ],
     jardin:[
-      {style:"petal-terrace",ground:[[0,466,360],[440,466,330],[850,466,430]],platforms:[[170,380,145],[375,320,150],[610,365,145],[835,300,160],[1045,350,130]],orbs:[[255,325],[735,275]],enemySpots:[320,795],allyX:660,objects:[{type:"shrine",id:"jardin-shrine",x:145},{type:"chest",id:"jardin-chest-0",x:1050,reward:"heartPotion"}]},
+      {style:"petal-terrace",ground:[[0,466,360],[440,466,330],[850,466,430]],platforms:[[170,380,145],[375,320,150],[610,365,145],[835,300,160],[1045,350,130]],orbs:[[255,325],[735,275]],enemySpots:[320,700],allyX:660,objects:[{type:"shrine",id:"jardin-shrine",x:145},{type:"chest",id:"jardin-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"hanging-greenhouse",ground:[[0,466,270],[350,466,370],[800,466,480]],platforms:[[115,385,135],[310,330,150],[535,275,150],[755,340,155],[990,290,160]],orbs:[[405,290],[870,255]],enemySpots:[360,845,1070],pageX:650,mechanic:"darkBridge",mechanicX:650,objects:[{type:"crate",id:"jardin-crate-0",x:460},{type:"chest",id:"jardin-chest-1",x:1030,reward:"bellCharge"}]},
-      {style:"pollen-sanctuary",ground:[[0,466,320],[405,466,365],[850,466,430]],platforms:[[155,385,145],[370,325,150],[595,275,155],[825,340,150],[1030,290,145]],orbs:[[355,292],[780,285]],enemySpots:[310,625,875],bossX:1050,objects:[{type:"crate",id:"jardin-crate-1",x:430},{type:"crate",id:"jardin-crate-2",x:800}]}
+      {style:"pollen-sanctuary",ground:[[0,466,320],[405,466,365],[850,466,430]],platforms:[[155,385,145],[370,325,150],[595,275,155],[825,340,150],[1030,290,145]],orbs:[[355,292],[780,285]],enemySpots:[310,625,875],bossX:1050,objects:[{type:"crate",id:"jardin-crate-1",x:430},{type:"crate",id:"jardin-crate-2",x:910}]}
     ],
     torre:[
-      {style:"wind-foundation",ground:[[0,466,340],[420,466,350],[850,466,430]],platforms:[[155,390,140],[365,330,155],[600,370,145],[825,305,150],[1030,350,145]],orbs:[[245,335],[720,280]],enemySpots:[330,800],allyX:660,objects:[{type:"shrine",id:"torre-shrine",x:145},{type:"chest",id:"torre-chest-0",x:1050,reward:"heartPotion"}]},
+      {style:"wind-foundation",ground:[[0,466,340],[420,466,350],[850,466,430]],platforms:[[155,390,140],[365,330,155],[600,370,145],[825,305,150],[1030,350,145]],orbs:[[245,335],[720,280]],enemySpots:[285,700],allyX:660,objects:[{type:"shrine",id:"torre-shrine",x:145},{type:"chest",id:"torre-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"wind-stairwell",ground:[[0,466,270],[350,466,390],[820,466,460]],platforms:[[110,390,140],[315,330,150],[545,270,150],[770,335,155],[1005,285,150]],orbs:[[410,280],[875,250]],enemySpots:[370,850,1080],pageX:650,mechanic:"vine",mechanicX:650,objects:[{type:"crate",id:"torre-crate-0",x:470},{type:"chest",id:"torre-chest-1",x:1030,reward:"bellCharge"}]},
-      {style:"storm-observatory",ground:[[0,466,330],[410,466,350],[840,466,440]],platforms:[[160,385,140],[375,325,145],[595,270,155],[815,340,155],[1030,285,150]],orbs:[[350,285],[785,280]],enemySpots:[315,630,865],bossX:1050,objects:[{type:"crate",id:"torre-crate-1",x:435},{type:"crate",id:"torre-crate-2",x:800}]}
+      {style:"storm-observatory",ground:[[0,466,330],[410,466,350],[840,466,440]],platforms:[[160,385,140],[375,325,145],[595,270,155],[815,340,155],[1030,285,150]],orbs:[[350,285],[785,280]],enemySpots:[315,630,865],bossX:1050,objects:[{type:"crate",id:"torre-crate-1",x:435},{type:"crate",id:"torre-crate-2",x:900}]}
     ],
     palacio:[
-      {style:"dawn-atrium",ground:[[0,466,365],[445,466,345],[865,466,415]],platforms:[[185,385,145],[395,325,155],[630,365,145],[855,305,160],[1055,350,130]],orbs:[[255,330],[745,280]],enemySpots:[330,810],allyX:665,objects:[{type:"shrine",id:"palacio-shrine",x:145},{type:"chest",id:"palacio-chest-0",x:1050,reward:"heartPotion"}]},
+      {style:"dawn-atrium",ground:[[0,466,365],[445,466,345],[865,466,415]],platforms:[[185,385,145],[395,325,155],[630,365,145],[855,305,160],[1055,350,130]],orbs:[[255,330],[745,280]],enemySpots:[325,700],allyX:665,objects:[{type:"shrine",id:"palacio-shrine",x:145},{type:"chest",id:"palacio-chest-0",x:1050,reward:"heartPotion"}]},
       {style:"mirror-gallery",ground:[[0,466,275],[350,466,390],[820,466,460]],platforms:[[110,390,135],[310,330,155],[540,275,150],[765,340,160],[1000,290,160]],orbs:[[410,282],[870,255]],enemySpots:[360,850,1080],pageX:650,mechanic:"windGate",mechanicX:650,objects:[{type:"crate",id:"palacio-crate-0",x:465},{type:"chest",id:"palacio-chest-1",x:1030,reward:"bellCharge"}]},
-      {style:"aurora-throne",ground:[[0,466,330],[410,466,355],[845,466,435]],platforms:[[160,385,145],[375,325,150],[600,270,155],[820,340,155],[1030,285,150]],orbs:[[350,285],[785,280]],enemySpots:[315,635,875],bossX:1050,objects:[{type:"crate",id:"palacio-crate-1",x:435},{type:"crate",id:"palacio-crate-2",x:800}]}
+      {style:"aurora-throne",ground:[[0,466,330],[410,466,355],[845,466,435]],platforms:[[160,385,145],[375,325,150],[600,270,155],[820,340,155],[1030,285,150]],orbs:[[350,285],[785,280]],enemySpots:[315,635,875],bossX:1050,objects:[{type:"crate",id:"palacio-crate-1",x:435},{type:"crate",id:"palacio-crate-2",x:910}]}
     ]
   });
   const ROOM_NAMES=Object.freeze({
@@ -215,7 +215,7 @@
 
   function defaultState() {
     return {
-      version:2,started:false,currentArea:"bosque",currentRoom:"bosque-room-1",
+      version:3,started:false,currentArea:"bosque",currentRoom:"bosque-room-1",
       visitedAreas:[],visitedRooms:["bosque-room-1"],tutorialsSeen:[],
       checkpoint:{area:"bosque",room:"bosque-room-1",x:170,savedAt:0},
       explored:{},bossesDefeated:[],alliesMet:[],collected:[],defeatedEnemies:[],
@@ -282,7 +282,7 @@
     candidate.playerX=Math.max(50,Math.min(WORLD_WIDTH-100,Number(raw.playerX)||170));
     candidate.updatedAt = Number(raw.updatedAt) || Date.now();
     candidate.started = Boolean(raw.started);
-    candidate.version=2;
+    candidate.version=3;
     return candidate;
   }
 
@@ -378,7 +378,7 @@
 
   async function loadSave() {
     let local=null;
-    try{localStorage.removeItem("bixie-valle-save-v1");}catch{}
+    try{localStorage.removeItem("bixie-valle-save-v1");localStorage.removeItem("bixie-valle-save-v2");}catch{}
     try {
       const parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
       if (parsed) local=normalizeState(parsed);
@@ -410,11 +410,10 @@
       $("adventure-user").hidden=true;
     }
     state=normalizeState(state);
-    if (state.started) {
+    if(state.started){
       $("start-card").hidden=true;
-      enterArea(state.currentArea,{silent:true});
-      player.x=state.playerX||76;
-      player.checkpoint=player.x;
+      enterArea(state.currentArea,{silent:true,roomId:state.currentRoom,spawnX:state.playerX,skipSave:true});
+      player.checkpoint=Number(state.checkpoint?.x)||player.x;
     }
     refreshPanels();
     renderHud();
@@ -1179,8 +1178,13 @@
   function loadRoomRuntime(area,room){
     areaEnemies=room.enemyIndices.map((index,slot)=>{
       const id=area.id+"-enemy-"+index,hp=2+index%3,x=room.enemySpots[slot]??(300+slot*250);
-      return {id,index,x,baseX:x,y:GROUND-34,hp,maxHp:hp,
-        speed:48+(index%3)*13,phase:index*.91,cooldown:.35+(index%4)*.22,
+      const floor=room.groundSegments.reduce((best,segment)=>{
+        const gap=x<segment.x?segment.x-x:x>segment.x+segment.w?x-(segment.x+segment.w):0;
+        return !best||gap<best.gap?{segment,gap}:best;
+      },null).segment;
+      const safeX=Math.max(floor.x+24,Math.min(floor.x+floor.w-24,x));
+      return {id,index,x:safeX,baseX:safeX,roamMin:floor.x+24,roamMax:floor.x+floor.w-24,
+        y:GROUND-34,hp,maxHp:hp,speed:48+(index%3)*13,phase:index*.91,cooldown:.35+(index%4)*.22,
         alive:!state.defeatedEnemies.includes(id),flash:0,
         color:["#8db3a8","#ba91c9","#d0ad78","#7da6c9"][index%4]};
     });
@@ -1383,11 +1387,12 @@
       inputKeys.delete("special-pressed");launchBellPulse();
     }
     for(const enemy of areaEnemies){
-      if(!enemy.alive)continue;enemy.phase+=dt*(1.4+enemy.speed/90);
-      const distance=player.x-enemy.x;
+      if(!enemy.alive)continue;
+      enemy.phase+=dt*(1.4+enemy.speed/90);
+      const distance=player.x+player.w/2-enemy.x;
       if(Math.abs(distance)<245)enemy.x+=Math.sign(distance)*enemy.speed*.58*dt;
       else enemy.x=enemy.baseX+Math.sin(enemy.phase)*44;
-      enemy.x=Math.max(enemy.baseX-62,Math.min(enemy.baseX+62,enemy.x));
+      enemy.x=Math.max(enemy.roamMin,Math.min(enemy.roamMax,enemy.x));
       enemy.cooldown=Math.max(0,enemy.cooldown-dt);
       const verticallyAligned=Math.abs((player.y+player.h/2)-enemy.y)<52;
       if(Math.abs(distance)<38&&verticallyAligned&&enemy.cooldown<=0){
