@@ -22,9 +22,21 @@ const DEFAULT_TYPES = {
   pedir_rol: { label: "Pedir rol", description: "Solicitar un rol del servidor", emoji: "🏷️" },
   reclamar_recompensa: { label: "Reclamar recompensa", description: "Reclamar una recompensa pendiente", emoji: "🎁" }
 };
+const DEFAULT_QUICK_REPORT = Object.freeze({
+  title: "🚩 Reportar un problema",
+  intro: "Gracias por ayudar a cuidar la comunidad. El equipo revisará la información de forma privada.",
+  fieldLabel: "¿Qué ha ocurrido?",
+  fieldDescription: "Describe los hechos con claridad. Evita incluir contraseñas o datos privados.",
+  placeholder: "Explica qué ocurrió, en qué canal y aproximadamente cuándo.",
+  minLength: 20,
+  maxLength: 1800,
+  cooldownSeconds: 120,
+  attachmentsEnabled: true,
+  maxAttachments: 5,
+  successMessage: "Tu reporte llegó al equipo de moderación. Gracias por informar."
+});
 const quickReportCooldowns = new Map();
 const quickReportPending = new Set();
-const QUICK_REPORT_COOLDOWN_MS = 2 * 60 * 1000;
 const TICKET_PANEL_MARKER = "\u2063BIXIE_TICKET_PANEL\u2063";
 const NAME_FORMATS = [
   { name: "ticket 001", value: "number" },
@@ -91,6 +103,12 @@ function cfgFor(id) {
   cfg.supportRoleIds = Array.isArray(cfg.supportRoleIds) ? cfg.supportRoleIds.map(String) : (cfg.supportRoleId ? [String(cfg.supportRoleId)] : []);
   cfg.ticketCounter = Number(cfg.ticketCounter) || 0;
   cfg.nameFormat ||= "number_username";
+  cfg.quickReport = { ...structuredClone(DEFAULT_QUICK_REPORT), ...(cfg.quickReport || {}) };
+  cfg.quickReport.minLength = Math.max(10, Math.min(500, Number(cfg.quickReport.minLength) || 20));
+  cfg.quickReport.maxLength = Math.max(cfg.quickReport.minLength, Math.min(1800, Number(cfg.quickReport.maxLength) || 1800));
+  cfg.quickReport.cooldownSeconds = Math.max(30, Math.min(86400, Number(cfg.quickReport.cooldownSeconds) || 120));
+  cfg.quickReport.maxAttachments = Math.max(0, Math.min(5, Number(cfg.quickReport.maxAttachments) || 0));
+  cfg.quickReport.attachmentsEnabled = cfg.quickReport.attachmentsEnabled !== false;
   return cfg;
 }
 function slug(s) {
@@ -155,7 +173,10 @@ export function getTicketDashboardSettings(guildId) {
     nameFormat: cfg.nameFormat || "number_username",
     panelEmbedKey: cfg.panelEmbedKey || "",
     ticketEmbedKey: cfg.ticketEmbedKey || "",
-    types: Object.fromEntries(Object.entries(cfg.types).map(([key, value]) => [key, { label: value.label, description: value.description, enabled: value.enabled !== false }]))
+    types: Object.fromEntries(Object.entries(cfg.types).map(([key, value]) => [key, {
+      label: value.label, description: value.description, emoji: value.emoji || "🎟️", enabled: value.enabled !== false
+    }])),
+    quickReport: { ...cfg.quickReport }
   };
 }
 
@@ -190,13 +211,44 @@ export async function updateTicketDashboardSettings(guildId, patch = {}) {
   if (patch.nameFormat !== undefined) cfg.nameFormat = patch.nameFormat;
   if (patch.panelEmbedKey !== undefined) cfg.panelEmbedKey = patch.panelEmbedKey || null;
   if (patch.ticketEmbedKey !== undefined) cfg.ticketEmbedKey = patch.ticketEmbedKey || null;
-  if (patch.types && typeof patch.types === "object") {
-    for (const [key, value] of Object.entries(patch.types)) {
-      if (!cfg.types[key] || !value || typeof value !== "object") continue;
-      if (value.label !== undefined) cfg.types[key].label = String(value.label).slice(0, 80);
-      if (value.description !== undefined) cfg.types[key].description = String(value.description).slice(0, 100);
-      if (value.enabled !== undefined) cfg.types[key].enabled = Boolean(value.enabled);
+  if (patch.types !== undefined) {
+    if (!patch.types || typeof patch.types !== "object" || Array.isArray(patch.types)) throw new Error("Los tipos de solicitud no tienen un formato válido.");
+    const entries = Object.entries(patch.types);
+    if (entries.length > 25) throw new Error("Discord admite hasta 25 tipos de solicitud por panel.");
+    const nextTypes = structuredClone(DEFAULT_TYPES);
+    for (const [rawKey, value] of entries) {
+      const key = String(rawKey || "").trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,32}$/.test(key) || !value || typeof value !== "object" || Array.isArray(value)) continue;
+      if (!nextTypes[key] && entries.length <= 25) nextTypes[key] = {
+        label: "", description: "", emoji: "🎟️", enabled: true
+      };
+      if (!nextTypes[key]) continue;
+      nextTypes[key].label = String(value.label ?? nextTypes[key].label ?? key).trim().slice(0, 80) || key;
+      nextTypes[key].description = String(value.description ?? nextTypes[key].description ?? "Solicita ayuda al equipo.").trim().slice(0, 100);
+      nextTypes[key].emoji = String(value.emoji ?? nextTypes[key].emoji ?? "🎟️").trim().slice(0, 100) || "🎟️";
+      nextTypes[key].enabled = value.enabled !== false;
     }
+    if (Object.keys(nextTypes).length > 25) throw new Error("Puedes conservar hasta 25 tipos de solicitud. Retira alguno antes de agregar otro.");
+    cfg.types = nextTypes;
+  }
+  if (patch.quickReport && typeof patch.quickReport === "object" && !Array.isArray(patch.quickReport)) {
+    const q = patch.quickReport;
+    cfg.quickReport = {
+      ...cfg.quickReport,
+      title: String(q.title ?? cfg.quickReport.title).trim().slice(0, 45) || DEFAULT_QUICK_REPORT.title,
+      intro: String(q.intro ?? cfg.quickReport.intro).trim().slice(0, 800),
+      fieldLabel: String(q.fieldLabel ?? cfg.quickReport.fieldLabel).trim().slice(0, 45) || DEFAULT_QUICK_REPORT.fieldLabel,
+      fieldDescription: String(q.fieldDescription ?? cfg.quickReport.fieldDescription).trim().slice(0, 100),
+      placeholder: String(q.placeholder ?? cfg.quickReport.placeholder).trim().slice(0, 100),
+      minLength: Math.max(10, Math.min(500, Number(q.minLength ?? cfg.quickReport.minLength) || 20)),
+      maxLength: Math.max(10, Math.min(1800, Number(q.maxLength ?? cfg.quickReport.maxLength) || 1800)),
+      cooldownSeconds: Math.max(30, Math.min(86400, Number(q.cooldownSeconds ?? cfg.quickReport.cooldownSeconds) || 120)),
+      attachmentsEnabled: q.attachmentsEnabled === undefined ? cfg.quickReport.attachmentsEnabled : Boolean(q.attachmentsEnabled),
+      maxAttachments: Math.max(0, Math.min(5, Number(q.maxAttachments ?? cfg.quickReport.maxAttachments) || 0)),
+      successMessage: String(q.successMessage ?? cfg.quickReport.successMessage).trim().slice(0, 300) || DEFAULT_QUICK_REPORT.successMessage
+    };
+    if (cfg.quickReport.maxLength < cfg.quickReport.minLength) cfg.quickReport.maxLength = cfg.quickReport.minLength;
+    if (!cfg.quickReport.attachmentsEnabled) cfg.quickReport.maxAttachments = 0;
   }
   if (!await save()) throw new Error("No se pudo guardar la configuración de tickets.");
   return getTicketDashboardSettings(guildId);
