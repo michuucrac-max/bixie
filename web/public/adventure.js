@@ -129,7 +129,7 @@
     {id:"glass-step",name:"Paso de cristal",icon:"⟡",cost:2,tone:"#a9d6ef",description:"Mejora el control en el aire y permite corregir la trayectoria con suavidad.",effect:"Control aéreo +15%."},
     {id:"thorn-mark",name:"Marca de espinas",icon:"♧",cost:2,tone:"#e6a5ad",description:"Cuando la vitalidad está baja, los ataques se vuelven más contundentes.",effect:"Daño +1 con 2 corazones o menos."}
   ]);
-  const TUTORIALS=  const TUTORIALS=Object.freeze({
+  const TUTORIALS=Object.freeze({
     doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
     dash:"Pulsa Shift para impulsarte en la dirección que miras. Consume energía y te ayuda a esquivar.",
     glide:"Mantén Espacio mientras desciendes para planear y cruzar distancias largas.",
