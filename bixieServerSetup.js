@@ -33,19 +33,19 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
       PermissionFlagsBits.BanMembers, PermissionFlagsBits.ViewAuditLog, PermissionFlagsBits.ManageThreads
     ] },
     { key: "support", name: "🎫 Soporte", legacyNames: ["🎫│𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], color: 0x69B7A4, hoist: true, permissions: [] },
-    { key: "verified", name: "✅ Verificado", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐝𝐨"], color: 0x75B995, hoist: false, permissions: [] },
-    { key: "member", name: "🌸 Miembro", legacyNames: ["🌸│𝐌𝐢𝐞𝐦𝐛𝐫𝐨"], color: 0xB99BE8, hoist: false, permissions: [] },
-    { key: "bots", name: "🤖 Bots", legacyNames: ["🤖│Bots"], color: 0x8791A8, hoist: false, permissions: [] },
+    { key: "verified", name: "✅ Verificado", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐝𝐨"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "member", name: "🌸 Miembro", legacyNames: ["🌸│𝐌𝐢𝐞𝐦𝐛𝐫𝐨"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "bots", name: "🤖 Bots", legacyNames: ["🤖│Bots"], color: 0x000000, hoist: false, permissions: [] },
     { key: "bixie-bot", name: "💜 Bixie", legacyNames: ["🤖│Bixie"], color: 0xA98DF3, hoist: true, permissions: [] },
-    { key: "contributor", name: "⭐ Colaborador", legacyNames: ["🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫"], color: 0xE4B77C, hoist: false, permissions: [] },
-    { key: "artist", name: "🎨 Artista", legacyNames: ["🎨│𝐀𝐫𝐭𝐢𝐬𝐭𝐚"], color: 0xE6A8CB, hoist: false, permissions: [] },
-    { key: "developer-interest", name: "🧩 Desarrollo", legacyNames: ["🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨"], color: 0x8CA8E8, hoist: false, permissions: [] },
-    { key: "gamer", name: "🎮 Videojuegos", legacyNames: ["🎮│𝐉𝐮𝐞𝐠𝐨𝐬"], color: 0x91B8A2, hoist: false, permissions: [] },
-    { key: "news", name: "📣 Avisos", legacyNames: ["📣│𝐀𝐯𝐢𝐬𝐨𝐬"], color: 0xD6B47C, hoist: false, permissions: [] },
-    { key: "music", name: "🎵 Música", legacyNames: [], color: 0x82C9CF, hoist: false, permissions: [] },
-    { key: "anime", name: "🍥 Anime", legacyNames: [], color: 0xE5A8C8, hoist: false, permissions: [] },
-    { key: "events", name: "🎉 Eventos", legacyNames: [], color: 0xE7B66F, hoist: false, permissions: [] },
-    { key: "booster", name: "🚀 Impulsor", legacyNames: ["💜 Booster", "✨ Impulsor"], color: 0xD8A1E8, hoist: true, permissions: [] },
+    { key: "contributor", name: "⭐ Colaborador", legacyNames: ["🌟│𝐂𝐨𝐥𝐚𝐛𝐨𝐫𝐚𝐝𝐨𝐫"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "artist", name: "🎨 Artista", legacyNames: ["🎨│𝐀𝐫𝐭𝐢𝐬𝐭𝐚"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "developer-interest", name: "🧩 Desarrollo", legacyNames: ["🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "gamer", name: "🎮 Videojuegos", legacyNames: ["🎮│𝐉𝐮𝐞𝐠𝐨𝐬"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "news", name: "📣 Avisos", legacyNames: ["📣│𝐀𝐯𝐢𝐬𝐨𝐬"], color: 0x000000, hoist: false, permissions: [] },
+    { key: "music", name: "🎵 Música", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "anime", name: "🍥 Anime", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "events", name: "🎉 Eventos", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "booster", name: "🚀 Impulsor", legacyNames: ["💜 Booster", "✨ Impulsor"], color: 0x000000, hoist: true, permissions: [] },
     { key: "color-rose", name: "🎨 Rosa", legacyNames: [], color: 0xF39BCB, hoist: false, permissions: [] },
     { key: "color-peach", name: "🎨 Durazno", legacyNames: [], color: 0xF2B18D, hoist: false, permissions: [] },
     { key: "color-gold", name: "🎨 Dorado", legacyNames: [], color: 0xE8C66D, hoist: false, permissions: [] },
@@ -54,13 +54,13 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     { key: "color-lavender", name: "🎨 Lavanda", legacyNames: [], color: 0xB9A3ED, hoist: false, permissions: [] },
     { key: "color-violet", name: "🎨 Violeta", legacyNames: [], color: 0x916BD0, hoist: false, permissions: [] },
     { key: "color-silver", name: "🎨 Plata", legacyNames: [], color: 0xAEB8C8, hoist: false, permissions: [] },
-    { key: "rank-10", name: "🌱 Semilla · Nv. 10", legacyNames: [], color: 0xA7C98A, hoist: false, permissions: [] },
-    { key: "rank-50", name: "🌿 Brote · Nv. 50", legacyNames: [], color: 0x79BD8B, hoist: false, permissions: [] },
-    { key: "rank-100", name: "🌸 Floreciente · Nv. 100", legacyNames: [], color: 0xE8A8C7, hoist: false, permissions: [] },
-    { key: "rank-150", name: "🌷 Flor de luna · Nv. 150", legacyNames: [], color: 0xC59BE5, hoist: false, permissions: [] },
-    { key: "rank-200", name: "⭐ Estrella · Nv. 200", legacyNames: [], color: 0xE4C66F, hoist: false, permissions: [] },
-    { key: "rank-250", name: "💎 Cristal · Nv. 250", legacyNames: [], color: 0x77C5D7, hoist: false, permissions: [] },
-    { key: "rank-300", name: "✨ Constelación · Nv. 300", legacyNames: [], color: 0xA98DF3, hoist: false, permissions: [] },
+    { key: "rank-10", name: "🌱 Semilla · Nv. 10", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-50", name: "🌿 Brote · Nv. 50", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-100", name: "🌸 Floreciente · Nv. 100", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-150", name: "🌷 Flor de luna · Nv. 150", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-200", name: "⭐ Estrella · Nv. 200", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-250", name: "💎 Cristal · Nv. 250", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
+    { key: "rank-300", name: "✨ Constelación · Nv. 300", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
     { key: "separator-staff", name: "━━━━ EQUIPO ━━━━", legacyNames: ["──── EQUIPO ────"], color: 0x56506F, hoist: true, permissions: [] },
     { key: "separator-community", name: "━━━━ COMUNIDAD ━━━━", legacyNames: ["──── COMUNIDAD ────"], color: 0x5B647D, hoist: true, permissions: [] },
     { key: "separator-creators", name: "━━━━ CREADORES ━━━━", legacyNames: ["──── CREADORES ────"], color: 0x765A7D, hoist: true, permissions: [] },
@@ -1134,6 +1134,9 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     return true;
   }
   if (customId === "bixie_self_roles_open" || customId === "bixie_self_colors_open") {
+    const selectedColorRoleId = colorMode
+      ? available.find(({ role }) => member.roles.cache.has(role.id))?.role.id || ""
+      : "";
     const menu = new StringSelectMenuBuilder()
       .setCustomId(colorMode ? "bixie_self_colors_select" : "bixie_self_roles_select")
       .setPlaceholder(colorMode ? "Elige un color para tu nombre" : "Selecciona tus intereses y avisos")
@@ -1143,7 +1146,9 @@ export async function handleBixieSelfRoleInteraction(interaction) {
         label: colorMode ? BIXIE_SELF_COLOR_LABELS[definition.key] : BIXIE_SELF_ROLE_LABELS[definition.key].label,
         description: colorMode ? "Color opcional para tu nombre." : BIXIE_SELF_ROLE_LABELS[definition.key].description,
         value: definition.key,
-        default: member.roles.cache.has(role.id)
+        default: colorMode
+          ? role.id === selectedColorRoleId
+          : member.roles.cache.has(role.id)
       })));
     await interaction.reply({
       content: colorMode
