@@ -79,6 +79,37 @@ export function sanitizeAdventureSave(input, userId) {
   };
 }
 
+export function mergeAdventureSaves(previousInput, incomingInput, userId) {
+  const previous = sanitizeAdventureSave(previousInput, userId);
+  const incoming = sanitizeAdventureSave(incomingInput, userId);
+  const explored = {};
+  for (const id of REGION_ORDER) explored[id] = Math.max(previous.explored[id] || 0, incoming.explored[id] || 0);
+  const bossesDefeated = [...previous.bossesDefeated];
+  for (const boss of incoming.bossesDefeated) {
+    const index = BOSS_IDS.indexOf(boss);
+    if (index === bossesDefeated.length && explored[REGION_ORDER[index]] >= EXPLORE_REQUIREMENTS[index]) bossesDefeated.push(boss);
+  }
+  const unlockedCount = Math.min(REGION_ORDER.length, bossesDefeated.length + 1);
+  const visitedAreas = REGION_ORDER.slice(0, unlockedCount).filter(id => previous.visitedAreas.includes(id) || incoming.visitedAreas.includes(id));
+  const requestedIndex = REGION_ORDER.indexOf(incoming.currentArea);
+  const previousIndex = REGION_ORDER.indexOf(previous.currentArea);
+  const currentArea = requestedIndex >= 0 && requestedIndex < unlockedCount
+    ? incoming.currentArea
+    : REGION_ORDER[Math.max(0, Math.min(unlockedCount - 1, previousIndex))];
+  return sanitizeAdventureSave({
+    ...incoming,
+    started: previous.started || incoming.started,
+    currentArea,
+    visitedAreas,
+    explored,
+    bossesDefeated,
+    alliesMet: [...new Set([...previous.alliesMet, ...incoming.alliesMet])],
+    collected: [...new Set([...previous.collected, ...incoming.collected])],
+    shards: Math.max(previous.shards, incoming.shards),
+    hearts: Math.max(previous.hearts, incoming.hearts)
+  }, userId);
+}
+
 async function loadStore() {
   if (store) return store;
   const stored = isDatabaseReady() ? await getStoredJson(STORE_KEY, null) : null;
@@ -124,31 +155,10 @@ export function mountAdventureRoutes(app, { getSession, requireSession, requireC
     try {
       const userId = String(req.mollySession.user.id);
       const data = await loadStore();
-      const incoming = sanitizeAdventureSave(req.body?.save, userId);
       const existing = data.players[userId];
-      if (existing) {
-        const previous = sanitizeAdventureSave(existing, userId);
-        const monotonicBosses = [...previous.bossesDefeated];
-        for (const boss of incoming.bossesDefeated) {
-          if (!monotonicBosses.includes(boss)) {
-            const index = BOSS_IDS.indexOf(boss);
-            if (index === monotonicBosses.length) monotonicBosses.push(boss);
-          }
-        }
-        incoming.bossesDefeated = monotonicBosses;
-        incoming.abilities = ["jump", ...SKILL_REWARDS.slice(0, monotonicBosses.length).filter(Boolean)];
-        const unlockedCount = Math.min(REGION_ORDER.length, monotonicBosses.length + 1);
-        incoming.visitedAreas = REGION_ORDER.slice(0, unlockedCount).filter(id => previous.visitedAreas.includes(id) || incoming.visitedAreas.includes(id));
-        incoming.currentArea = REGION_ORDER.includes(incoming.currentArea) && REGION_ORDER.indexOf(incoming.currentArea) < unlockedCount
-          ? incoming.currentArea
-          : REGION_ORDER[unlockedCount - 1];
-        for (const id of REGION_ORDER) incoming.explored[id] = Math.max(previous.explored[id] || 0, incoming.explored[id] || 0);
-        incoming.collected = [...new Set([...previous.collected, ...incoming.collected])];
-        incoming.alliesMet = [...new Set([...previous.alliesMet, ...incoming.alliesMet])];
-        incoming.shards = Math.max(previous.shards, incoming.shards);
-        incoming.started = previous.started || incoming.started;
-        incoming.completed = monotonicBosses.includes("aurora");
-      }
+      const incoming = existing
+        ? mergeAdventureSaves(existing, req.body?.save, userId)
+        : sanitizeAdventureSave(req.body?.save, userId);
       data.players[userId] = incoming;
       await saveStore();
       return res.json({ ok: true, save: incoming });
