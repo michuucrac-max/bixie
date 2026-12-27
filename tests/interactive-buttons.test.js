@@ -149,15 +149,19 @@ test("linking buttons refuses to exceed Discord's five action-row limit", () => 
   );
 });
 
-test("linking a previously configured panel replaces its old Bixie row instead of duplicating it", () => {
-  const previous = buildPublishedButtonRows(guildId, [
-    { id: "roles", label: "Antes", action: "add_roles", roleIds: [roleA], style: "primary" }
-  ]);
-  const next = buildPublishedButtonRows(guildId, [
-    { id: "roles", label: "Actualizado", action: "remove_roles", roleIds: [roleA], style: "danger" }
-  ]);
-  const merged = mergePublishedButtonRows(previous, next);
+test("linking a previously configured panel replaces its mixed Bixie role and URL row", () => {
+  const configured = [
+    { id: "roles", label: "Obtener rol", action: "add_roles", roleIds: [roleA], style: "primary" },
+    { id: "website", label: "Página", action: "url", url: "https://example.com/guide", style: "secondary" }
+  ];
+  const previous = buildPublishedButtonRows(guildId, configured);
+  const next = buildPublishedButtonRows(guildId, configured.map(button => ({
+    ...button,
+    label: button.id === "roles" ? "Rol actualizado" : button.label
+  })));
+  const merged = mergePublishedButtonRows(previous, next, configured, guildId);
   assert.equal(merged.length, 1);
-  assert.equal(merged[0].components[0].label, "Actualizado");
+  assert.equal(merged[0].components[0].label, "Rol actualizado");
   assert.equal(merged[0].components[0].custom_id, "bixie_btn:roles");
+  assert.equal(merged[0].components[1].url, "https://example.com/guide");
 });
