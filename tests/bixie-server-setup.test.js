@@ -13,7 +13,8 @@ test("official server structure is managed manually and the setup Slash command 
   const toolsSource = fs.readFileSync(new URL("../serverToolsFeatures.js", import.meta.url), "utf8");
   assert.doesNotMatch(toolsSource, /bixie-setup|bixieServerSetupSlashCommand|handleBixieServerSetupSlash/);
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
-  assert.doesNotMatch(setupSource, /setName\\(["']bixie-setup["']\\)|handleBixieServerSetupSlash/);
+  assert.ok(!setupSource.includes('.setName("bixie-setup")'));
+  assert.ok(!setupSource.includes("handleBixieServerSetupSlash"));
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
   assert.match(communitySource, /"bixie-setup"/);
   const help = fs.readFileSync(new URL("../web/public/help.html", import.meta.url), "utf8");
