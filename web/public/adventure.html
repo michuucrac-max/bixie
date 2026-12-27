@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101528">
-<meta name="description" content="Explora el Valle de las Campanas con Bixie. Descubre caminos, conoce aliados, resuelve los desafíos de sus guardianes y desbloquea habilidades.">
+<meta name="description" content="Explora un mundo de regiones conectadas, salas secretas, refugios, combates y habilidades por descubrir junto a Bixie.">
 <link rel="canonical" href="https://bixie.go.altare.global/adventure">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bixie">
 <meta property="og:title" content="El Valle de las Campanas · Aventura de Bixie">
-<meta property="og:description" content="Una aventura de exploración, secretos y habilidades por descubrir.">
+<meta property="og:description" content="Un mundo de regiones conectadas, refugios, salas y combates originales.">
 <meta property="og:url" content="https://bixie.go.altare.global/adventure">
 <meta name="twitter:card" content="summary">
 <title>El Valle de las Campanas · Bixie</title>
-<link rel="stylesheet" href="/seasonal.css?v=0.58.2">
-<link rel="stylesheet" href="/site-minimal.css?v=0.58.2">
-<link rel="stylesheet" href="/adventure.css?v=0.58.2">
-<script defer src="/site-effects.js?v=0.58.2"></script>
-<script defer src="/seasonal.js?v=0.58.2"></script>
-<script defer src="/global-nav.js?v=0.58.2"></script>
-<script defer src="/adventure.js?v=0.58.2"></script>
+<link rel="stylesheet" href="/seasonal.css?v=0.58.3">
+<link rel="stylesheet" href="/site-minimal.css?v=0.58.3">
+<link rel="stylesheet" href="/adventure.css?v=0.58.3">
+<script defer src="/site-effects.js?v=0.58.3"></script>
+<script defer src="/seasonal.js?v=0.58.3"></script>
+<script defer src="/global-nav.js?v=0.58.3"></script>
+<script defer src="/adventure.js?v=0.58.3"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
@@ -27,7 +27,7 @@
     <div class="adventure-heading-copy">
       <span class="adventure-eyebrow"><span class="adventure-live-dot"></span> UNA AVENTURA DE BIXIE</span>
       <h1>El Valle de las <span>Campanas</span></h1>
-      <p>Un mundo tranquilo que ha olvidado su canción. Explora sus regiones, ayuda a sus habitantes y descubre habilidades que abrirán nuevos caminos.</p>
+      <p>Un mundo interconectado que ha olvidado su canción. Explora sus salas, descansa en refugios y descubre habilidades que abrirán nuevos caminos.</p>
     </div>
     <div class="adventure-account">
       <div class="adventure-save-state" id="save-state" role="status" aria-live="polite">Preparando la partida…</div>
@@ -51,12 +51,14 @@
   <section class="adventure-layout">
     <div class="game-column">
       <div class="game-frame">
-        <canvas id="adventure-canvas" width="960" height="540" aria-label="Mundo de plataformas de El Valle de las Campanas. Muévete con las flechas o A y D, salta con espacio e interactúa con E."></canvas>
+        <canvas id="adventure-canvas" width="960" height="540" aria-label="Mundo de aventura de Bixie con regiones y salas conectadas, combate y exploración."></canvas>
         <div class="canvas-topline">
           <span class="world-location" id="world-location">🌲 Bosque de las Campanas</span>
           <span class="world-weather" id="world-weather">✦ Brisa tranquila</span>
           <span class="world-mode" id="world-mode">Exploración</span>
+          <button class="music-toggle" id="music-toggle" type="button" aria-label="Silenciar música" title="Silenciar música">♫</button>
         </div>
+        <div class="interaction-hint" id="interaction-hint" hidden aria-live="polite"></div>
         <div class="boss-hud" id="boss-hud" hidden>
           <div class="boss-hud-heading"><strong id="boss-hud-name">Guardián</strong><span id="boss-hud-value">100 / 100</span></div>
           <div class="boss-hud-track"><i id="boss-hud-fill"></i></div>
@@ -69,7 +71,7 @@
           <h2>Las campanas dejaron de sonar.</h2>
           <p>Una pequeña viajera ha llegado para descubrir por qué. ¿La acompañas?</p>
           <button class="game-primary-button" id="start-game">Comenzar aventura <span>✦</span></button>
-          <small>Tu partida se guarda en este dispositivo. Conecta Discord para sincronizarla en tu cuenta.</small>
+          <small>Descansa en la cabaña del claro para guardar tu aventura. Conecta Discord para sincronizarla entre dispositivos.</small>
         </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
           <div class="story-card" role="dialog" aria-live="polite" aria-label="Conversación">
@@ -86,17 +88,8 @@
 
       <div class="game-controls">
         <div class="controls-copy">
-          <strong>Explora a tu ritmo</strong>
-          <span>Explora, combate, recoge objetos y encuentra puntos de descanso.</span>
-        </div>
-        <div class="keyboard-legend">
-          <span><kbd>A</kbd> <kbd>D</kbd> Mover</span>
-          <span><kbd>Espacio</kbd> Saltar</span>
-          <span><kbd>J</kbd> Atacar</span>
-          <span><kbd>K</kbd> Pulso</span>
-          <span><kbd>Shift</kbd> Esquivar</span>
-          <span><kbd>E</kbd> Interactuar</span>
-          <span><kbd>C</kbd> Poción</span>
+          <strong>Aprende explorando</strong>
+          <span>Las habilidades explican sus controles cuando las descubres. Acércate a puertas y personajes para interactuar.</span>
         </div>
       </div>
 
@@ -130,6 +123,10 @@
           <p>Selecciona una región desbloqueada para viajar a ella.</p>
         </div>
         <div class="world-map" id="world-map" aria-label="Mapa de las siete regiones"></div>
+        <div class="room-map-wrap">
+          <span class="room-map-label">SALAS DE ESTA REGIÓN</span>
+          <div class="room-map" id="room-map" aria-label="Salas descubiertas de esta región"></div>
+        </div>
         <div class="region-list" id="region-list"></div>
         <div class="next-objective">
           <span class="objective-icon">✧</span>
@@ -144,7 +141,7 @@
           <p>Cada guardián enseña una forma distinta de recorrer el valle.</p>
         </div>
         <div class="skill-list" id="skill-list"></div>
-        <div class="skill-tip">J ataca, K consume energía para lanzar un pulso y Shift esquiva. Salta y usa las habilidades desbloqueadas para evitar ataques.</div>
+        <div class="skill-tip">Cada habilidad nueva incluye una breve explicación y una práctica al desbloquearla.</div>
       </section>
 
       <section class="adventure-panel" id="panel-inventory" hidden>
