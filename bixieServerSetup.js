@@ -812,29 +812,47 @@ export async function handleBixieServerMemberAdd(member) {
   if (!member?.guild?.id ||
       String(member.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) return false;
   const definitions = BIXIE_SERVER_SETUP_PLAN.roles;
-  const baseKey = member.user?.bot ? "bots" : "member";
-  const baseDefinition = definitions.find(item => item.key === baseKey);
-  const role = member.guild.roles.cache.find(item =>
-    item.name === baseDefinition?.name || (baseDefinition?.legacyNames || []).includes(item.name)
-  );
-  const boosterDefinition = definitions.find(item => item.key === "booster");
-  const boosterRole = member.premiumSince
-    ? member.guild.roles.cache.find(item => item.name === boosterDefinition?.name || (boosterDefinition?.legacyNames || []).includes(item.name))
-    : null;
-  const botRoleDef = definitions.find(item => item.key === "bixie-bot");
-  const bixieRole = member.id === member.client.user?.id
-    ? member.guild.roles.cache.find(item => item.name === botRoleDef?.name || (botRoleDef?.legacyNames || []).includes(item.name))
-    : null;
+  const findRole = key => {
+    const definition = definitions.find(item => item.key === key);
+    return definition
+      ? member.guild.roles.cache.find(item => item.name === definition.name || (definition.legacyNames || []).includes(item.name))
+      : null;
+  };
+  const botMember = member.guild.members.me || await member.guild.members.fetchMe().catch(() => null);
+  if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) return false;
+  const canAssign = role => Boolean(role && !role.managed && role.id !== member.guild.id && role.position < botMember.roles.highest.position);
+  const addRole = async (role, reason) => {
+    if (!canAssign(role) || member.roles.cache.has(role.id)) return false;
+    await member.roles.add(role, reason);
+    return true;
+  };
   try {
-    if (role && !member.roles.cache.has(role.id)) await member.roles.add(role, "Bixie · rol base automático al entrar");
-    const separatorCommunity = member.guild.roles.cache.find(item => item.name === "━━━━ COMUNIDAD ━━━━");
-    if (separatorCommunity && !member.roles.cache.has(separatorCommunity.id)) await member.roles.add(separatorCommunity, "Bixie · agrupar miembros de la comunidad");
-    if (boosterRole && !member.roles.cache.has(boosterRole.id)) {
-      await member.roles.add(boosterRole, "Bixie · reconocimiento por boost activo");
-      const separatorSupporters = member.guild.roles.cache.find(item => item.name === "━━━━ APOYOS ━━━━");
-      if (separatorSupporters && !member.roles.cache.has(separatorSupporters.id)) await member.roles.add(separatorSupporters, "Bixie · agrupar apoyos activos");
+    const baseRole = findRole(member.user?.bot ? "bots" : "member");
+    await addRole(baseRole, "Bixie · rol base automático al entrar");
+
+    const developerRole = findRole("developer");
+    const isListedDeveloper = getBixieDeveloperIds().map(String).includes(String(member.id));
+    if (isListedDeveloper && await addRole(developerRole, "Bixie · lista verificada de desarrolladores")) {
+      const staffSeparator = findRole("separator-staff");
+      await addRole(staffSeparator, "Bixie · agrupar al equipo");
     }
-    if (bixieRole && !member.roles.cache.has(bixieRole.id)) await member.roles.add(bixieRole, "Bixie · identificar el bot oficial");
+
+    const communitySeparator = findRole("separator-community");
+    await addRole(communitySeparator, "Bixie · agrupar miembros de la comunidad");
+
+    const boosterRole = member.premiumSince ? findRole("booster") : null;
+    let hasBoosterRole = Boolean(boosterRole && member.roles.cache.has(boosterRole.id));
+    if (boosterRole && canAssign(boosterRole) && !hasBoosterRole) {
+      hasBoosterRole = await addRole(boosterRole, "Bixie · reconocimiento por boost activo");
+    }
+    if (hasBoosterRole) {
+      const supporterSeparator = findRole("separator-supporters");
+      await addRole(supporterSeparator, "Bixie · agrupar apoyos activos");
+    }
+
+    if (member.id === member.client.user?.id) {
+      await addRole(findRole("bixie-bot"), "Bixie · identificar el bot oficial");
+    }
     return true;
   } catch (error) {
     console.warn("[BIXIE][SERVER-SETUP] No se pudo asignar el rol automático:", member.id, error.message);
