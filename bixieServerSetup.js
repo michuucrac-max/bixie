@@ -709,6 +709,10 @@ async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
           if (member.user.bot) results.assignedBots++;
           else results.assignedMembers++;
         }
+        if (member.premiumSince && roles.booster && !member.roles.cache.has(roles.booster.id)) {
+          await member.roles.add(roles.booster, "Bixie · reconocimiento por boost activo");
+          results.assignedBoosters++;
+        }
         if (member.id === botMember.id && roles["bixie-bot"] && !member.roles.cache.has(roles["bixie-bot"].id)) {
           await member.roles.add(roles["bixie-bot"], "Bixie · identificar el bot oficial");
           results.assignedBixie++;
@@ -778,12 +782,17 @@ export async function handleBixieServerMemberAdd(member) {
   const role = member.guild.roles.cache.find(item =>
     item.name === baseDefinition?.name || (baseDefinition?.legacyNames || []).includes(item.name)
   );
+  const boosterDefinition = definitions.find(item => item.key === "booster");
+  const boosterRole = member.premiumSince
+    ? member.guild.roles.cache.find(item => item.name === boosterDefinition?.name || (boosterDefinition?.legacyNames || []).includes(item.name))
+    : null;
   const botRoleDef = definitions.find(item => item.key === "bixie-bot");
   const bixieRole = member.id === member.client.user?.id
     ? member.guild.roles.cache.find(item => item.name === botRoleDef?.name || (botRoleDef?.legacyNames || []).includes(item.name))
     : null;
   try {
     if (role && !member.roles.cache.has(role.id)) await member.roles.add(role, "Bixie · rol base automático al entrar");
+    if (boosterRole && !member.roles.cache.has(boosterRole.id)) await member.roles.add(boosterRole, "Bixie · reconocimiento por boost activo");
     if (bixieRole && !member.roles.cache.has(bixieRole.id)) await member.roles.add(bixieRole, "Bixie · identificar el bot oficial");
     return true;
   } catch (error) {
@@ -834,7 +843,8 @@ export async function setupOfficialBixieServer(guild) {
   const {
     updateWebGuildEventSettings,
     updateWebVerificationSettings,
-    publishWebVerificationPanel
+    publishWebVerificationPanel,
+    configureOfficialBixieRoleSystems
   } = await import("./communityFeatures.js");
   const {
     updateTicketDashboardSettings,
@@ -864,14 +874,15 @@ export async function setupOfficialBixieServer(guild) {
     deletedOldEmptyChannels: 0, preservedOldChannels: 0, deletedOldEmptyCategories: 0, preservedOldCategories: 0,
     deletedDuplicateChannels: 0, preservedDuplicateChannels: 0,
     deletedDuplicateCategories: 0, preservedDuplicateCategories: 0,
-    assignedMembers: 0, assignedBots: 0, assignedBixie: 0,
+    assignedMembers: 0, assignedBots: 0, assignedBixie: 0, assignedBoosters: 0,
     deletedDuplicateRoles: 0, migratedDuplicateRoleMembers: 0, preservedDuplicateRoles: 0,
     descriptionUpdated: 0, welcomeScreenUpdated: 0, communityChannelsConnected: 0,
     ticketsConnected: 0, verificationConnected: 0, welcomeConnected: 0,
-    countersCreated: 0, countersUpdated: 0, voiceConnected: 0, warnings: []
+    countersCreated: 0, countersUpdated: 0, voiceConnected: 0,
+    rankRewardsConfigured: 0, reactionRolesConfigured: 0, warnings: []
   };
   try {
-    const description = "Comunidad oficial de Bixie · novedades, soporte, herramientas y comunidad. Lee las reglas y verifica tu cuenta.";
+    const description = "Comunidad oficial de Bixie: participa en actividades, comparte tus proyectos, conoce a otras personas y descubre todas las funciones del bot. Lee las reglas y verifica tu cuenta para empezar.";
     if (guild.description !== description) {
       await guild.edit({ description });
       results.descriptionUpdated++;
@@ -954,30 +965,31 @@ export async function setupOfficialBixieServer(guild) {
     await updateWebGuildEventSettings(guild.id, {
       welcomeChannelId: channels.welcome.id,
       welcomeMode: "both",
-      welcomeMessage: "🌷 ¡Hellows, {member}! Qué bueno tenerte en **{server}**. Tu recorrido empieza aquí: revisa las reglas, completa la verificación y, cuando se abra el acceso, preséntate en la comunidad. Si algo no queda claro, el equipo está para ayudarte.",
-      welcomeEmbedTitle: "✨ Una nueva historia comienza, {member}",
-      welcomeEmbedDescription: "¡Bienvenido/a a **{server}**!\n\n**Tu ruta de llegada**\n① Revisa <#"+channels.rules.id+"> y conoce cómo cuidamos este espacio.\n② Completa el CAPTCHA en <#"+channels.verification.id+">.\n③ Preséntate en <#"+channels.introductions.id+"> y elige tus intereses.\n\n**¿Necesitas una mano?** Abre un ticket privado en <#"+channels.tickets.id+">. Disfruta la comunidad a tu ritmo. 💜",
+      welcomeMessage: "🌷 ¡Hellows, {member}! Te damos la bienvenida a **{server}**. Revisa las reglas, completa la verificación y configura tus roles para encontrar los espacios que más disfrutes. ¡La comunidad ya tiene un lugar para ti!",
+      welcomeEmbedTitle: "🌷 ¡Qué bueno tenerte aquí, {member}!",
+      welcomeEmbedDescription: "¡Has llegado a **{server}**! Nos alegra que formes parte de esta comunidad.\n\n**Tu ruta de llegada**\n① Lee las reglas en <#"+channels.rules.id+">.\n② Completa el CAPTCHA en <#"+channels.verification.id+"> para desbloquear los canales.\n③ Elige intereses y color en <#"+channels["choose-roles"].id+">.\n④ Preséntate en <#"+channels.introductions.id+"> cuando te apetezca.\n\n**Explora a tu ritmo**\nConversaciones, proyectos, juegos, eventos, voz y la Torre de Babel global. Si necesitas ayuda, abre un ticket privado en <#"+channels.tickets.id+">. 💜",
       welcomeEmbedColor: "A98DF3",
       welcomeEmbedThumbnail: guild.iconURL({ size: 256 }) || "",
       welcomeEmbedImage: guild.bannerURL({ size: 1024 }) || "",
       welcomeEmbedFooter: "Bixie · Primeros pasos, sin prisas",
-      welcomeDmMessage: "¡Hellows, {member}! 🌷 Gracias por entrar a **{server}**. Recuerda: Bixie nunca te pedirá contraseñas, tokens ni códigos privados. Lee las reglas en Discord y termina el CAPTCHA desde el canal de verificación. ¡Nos vemos dentro!",
-      welcomeDmEmbedTitle: "Tu guía de llegada a {server}",
-      welcomeDmEmbedDescription: "Empieza por las reglas, verifica tu cuenta desde el canal oficial y luego descubre los espacios que más te gusten. Si tienes dudas, abre un ticket desde Discord.",
+      welcomeDmMessage: "¡Hellows, {member}! 🌷 Gracias por unirte a **{server}**. Empieza por las reglas y el CAPTCHA de entrada. Bixie nunca te pedirá contraseñas, tokens ni códigos privados. Cuando tengas acceso, elige tus roles y participa a tu ritmo. ¡Que disfrutes tu estancia!",
+      welcomeDmEmbedTitle: "💜 Tu primer mapa en {server}",
+      welcomeDmEmbedDescription: "① Lee las reglas.\n② Completa el CAPTCHA desde el canal de verificación.\n③ Elige tus intereses y color.\n④ Explora la comunidad y abre un ticket si necesitas ayuda.\n\nNo compartas códigos de acceso, contraseñas ni tokens con nadie.",
       welcomeDmEmbedColor: "A98DF3",
       welcomeDmEmbedThumbnail: guild.iconURL({ size: 256 }) || "",
       goodbyeChannelId: channels.goodbye.id,
       goodbyeMode: "public",
-      goodbyeMessage: "🌙 {member} ha cerrado su visita a **{server}**. Gracias por el tiempo compartido y por formar parte de esta etapa. ¡Te deseamos lo mejor!",
-      goodbyeEmbedTitle: "🌙 Gracias por pasar por {server}",
-      goodbyeEmbedDescription: "{member} ha salido de la comunidad. Cada visita forma parte de la historia de este espacio; esperamos que te lleves algo bonito de tu paso por aquí.",
+      goodbyeMessage: "🌙 {member} ha salido de **{server}**. Gracias por compartir un tramo de esta comunidad con nosotros. ¡Te deseamos lo mejor en lo que venga!",
+      goodbyeEmbedTitle: "🌙 Una visita que recordaremos",
+      goodbyeEmbedDescription: "{member} ha dejado la comunidad. Gracias por el tiempo, las conversaciones y los momentos compartidos. No hay presión ni reproches: las puertas siguen abiertas si algún día decides volver.",
       goodbyeEmbedColor: "7D78AE",
       goodbyeEmbedThumbnail: guild.iconURL({ size: 256 }) || "",
       goodbyeEmbedFooter: "Bixie · Las puertas siguen aquí",
       boostChannelId: channels.boosts.id,
-      boostMessage: "💜 ¡{member} ha impulsado **{server}**! Gracias por apoyar este rincón y ayudarnos a desbloquear nuevas posibilidades. Tu gesto se celebra.",
-      boostEmbedTitle: "✨ Un impulso para {server}",
-      boostEmbedDescription: "¡Gracias, {member}!\n\nTu boost ayuda a que esta comunidad tenga más opciones para personalizar su espacio. Cada apoyo suma y hace posible seguir mejorando el servidor. 💜",
+      boostRoleId: roles.booster.id,
+      boostMessage: "🚀 ¡{member} acaba de impulsar **{server}**! Gracias por apoyar a la comunidad y ayudar a que este espacio siga creciendo. ¡Este reconocimiento es para ti!",
+      boostEmbedTitle: "🚀 ¡Nuevo impulso para {server}!",
+      boostEmbedDescription: "¡Muchísimas gracias, {member}! 💜\n\nTu apoyo contribuye a desbloquear ventajas de Discord y a mantener este espacio en crecimiento. Como agradecimiento, recibirás el rol **Impulsor** mientras mantengas tu boost activo. ¡Qué alegría tenerte de nuestro lado!",
       boostEmbedColor: "D8A1E8",
       boostEmbedThumbnail: guild.iconURL({ size: 256 }) || "",
       boostEmbedImage: guild.bannerURL({ size: 1024 }) || "",
@@ -1041,6 +1053,7 @@ export async function setupOfficialBixieServer(guild) {
   }
 
   const panels = buildPanels(guild);
+  const publishedPanels = {};
   for (const [key, embed] of Object.entries(panels)) {
     const categoryDefinition = BIXIE_SERVER_SETUP_PLAN.categories.find(item => item.channels.some(channel => channel.panel === key));
     const definition = categoryDefinition?.channels.find(item => item.panel === key);
@@ -1048,8 +1061,32 @@ export async function setupOfficialBixieServer(guild) {
     const expectedCategory = categoryDefinition ? categories[categoryDefinition.key] : null;
     if (channel && channel.parentId === expectedCategory?.id) {
       if (key === "tickets" || key === "verification") continue;
-      await upsertPanel(channel, key, embed, results, buildPanelComponents(guild, key, channels));
+      publishedPanels[key] = await upsertPanel(channel, key, embed, results, buildPanelComponents(guild, key, channels));
     } else if (channel) results.warnings.push("No se publicó el panel " + key + " porque el canal existente está en otra categoría.");
+  }
+
+  try {
+    const reactionPanel = publishedPanels["reaction-roles"];
+    const reactionChannel = channels["reaction-roles"];
+    const reactionDefinitions = [
+      ["🎨", roles.artist], ["💻", roles["developer-interest"]], ["🎮", roles.gamer],
+      ["🎵", roles.music], ["🍥", roles.anime], ["🎉", roles.events], ["📣", roles.news]
+    ].filter(([, role]) => role && !role.managed && role.permissions.bitfield === 0n && role.position < botMember.roles.highest.position);
+    const reactionRules = [];
+    if (reactionPanel && reactionChannel) {
+      for (const [emoji, role] of reactionDefinitions) {
+        await reactionPanel.react(emoji);
+        reactionRules.push({ channelId: reactionChannel.id, messageId: reactionPanel.id, emoji, roleId: role.id });
+      }
+    }
+    const rewards = [10, 50, 100, 150, 200, 250, 300]
+      .map(level => ({ level, roleId: roles["rank-" + level]?.id || "" }))
+      .filter(item => item.roleId);
+    const roleSystems = await configureOfficialBixieRoleSystems(guild.id, channels["level-ups"].id, rewards, reactionRules);
+    results.rankRewardsConfigured = roleSystems.rewards;
+    results.reactionRolesConfigured = roleSystems.reactionRules;
+  } catch (error) {
+    results.warnings.push("Roles por reacción y rangos: " + String(error.message || error).slice(0, 160));
   }
 
   await setupAutoMod(guild, roles, results);
@@ -1171,10 +1208,10 @@ export async function handleBixieServerSetupSlash(interaction) {
         { name: "Limpieza", value: item.deletedLegacyChannels + " canales Bixie antiguos · " + item.deletedOldEmptyChannels + " canales vacíos antiguos · " + item.deletedDuplicateChannels + " duplicados · " + item.deletedDuplicateCategories + " categorías duplicadas · " + item.deletedOldEmptyCategories + " categorías vacías antiguas. Conservados: " + item.legacyChannelsPreserved + " antiguos, " + item.preservedOldChannels + " canales con historial o actividad y " + item.preservedOldCategories + " categorías con contenido.", inline: false },
         { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
         { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
-        { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedDevelopers + " desarrolladores", inline: true },
+        { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedBoosters + " impulsores · " + item.assignedDevelopers + " desarrolladores", inline: true },
         { name: "Entrada y Comunidad", value: (item.descriptionUpdated ? "Descripción actualizada" : "Descripción sin cambios") + " · " + (item.welcomeScreenUpdated ? "pantalla de bienvenida lista" : "pantalla nativa no modificada") + " · " + item.communityChannelsConnected + "/3 canales nativos configurados", inline: true },
         { name: "Roles duplicados", value: item.migratedDuplicateRoleMembers + " miembros migrados · " + item.deletedDuplicateRoles + " roles retirados · " + item.preservedDuplicateRoles + " conservados", inline: true },
-        { name: "Funciones", value: item.voiceConnected + " voz temporal · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
+        { name: "Roles y seguridad", value: item.voiceConnected + " voz temporal · " + item.rankRewardsConfigured + " rangos · " + item.reactionRolesConfigured + " roles por reacción · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
       );
     if (item.warnings.length) embed.addFields({ name: "Pendiente de revisar", value: item.warnings.slice(0, 6).map(value => "• " + value).join("\n").slice(0, 1000) });
     embed.setFooter({ text: "Bixie · Configuración idempotente" });
