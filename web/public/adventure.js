@@ -12,7 +12,8 @@
   const GROUND = 466;
   const ROOM_WIDTH = 1280;
   const WORLD_WIDTH = ROOM_WIDTH;
-  const SAVE_KEY = "bixie-valle-save-v3";
+  const SAVE_KEY = "bixie-adventure-practice-v1";
+  const SETTINGS_KEY = "bixie-adventure-practice-settings-v1";
   const MAX_HEARTS = 5;
   const SKILLS = Object.freeze({
     jump: { name: "Salto ligero", icon: "🪽", description: "Salta sobre obstáculos y plataformas." },
@@ -26,113 +27,13 @@
     windStep: { name: "Paso del viento", icon: "🌪️", description: "Cruza corrientes y alcanza plataformas lejanas." }
   });
 
-  const AREAS = Object.freeze([
-    {
-      id:"bosque",name:"Bosque de las Campanas",emoji:"🌲",weather:"✦ Brisa tranquila",sky:["#172344","#293b59","#526f79"],far:"#334d5c",near:"#233e4b",ground:"#263e48",accent:"#b9e8c7",
-      intro:"Los árboles guardan pequeñas luces entre sus ramas. Una campana lejana responde cuando te acercas.",
-      memory:"Hace mucho tiempo, las campanas del valle compartían una canción que mantenía unidos todos los senderos. Una noche, la melodía se apagó.",
-      ally:{id:"muna",name:"Muna, la cartógrafa",icon:"🐭",text:"Muna dibuja mapas de caminos que aún no existen. Te entrega una brújula de hojas para que nunca pierdas el rumbo."},
-      boss:{id:"vigia",name:"El Vigía de Musgo",icon:"🌳",intro:"Una figura antigua despierta entre los faroles. Parece más curiosa que peligrosa; quiere saber si puedes escuchar al bosque.",reward:"doubleJump",
-        phases:[
-          {clue:"Dos plataformas flotan una sobre otra, separadas por un pequeño espacio.",answer:"jump",hint:"Piensa en el movimiento que te permite elevarte."},
-          {clue:"Tres campanillas vibran sin que nadie las toque. Cada una responde a una nota distinta.",answer:"listen",hint:"Presta atención a los sonidos del sendero."},
-          {clue:"Una runa aparece bajo una hoja. Sus detalles forman una pequeña espiral.",answer:"inspect",hint:"Observa el símbolo muy de cerca."}
-        ]},
-      allyX:360,pageX:790,bossX:1340,required:2,orbs:[{x:220,y:380},{x:580,y:340},{x:980,y:390}],
-      platforms:[{x:300,y:388,w:130},{x:520,y:340,w:135},{x:760,y:375,w:155},{x:1040,y:332,w:140}],
-      particles:"fireflies",mechanic:"none"
-    },
-    {
-      id:"ruinas",name:"Ruinas del Campanario",emoji:"🔔",weather:"✦ Relojes dormidos",sky:["#1b2444","#3a3c62","#6c6078"],far:"#4a4a69",near:"#363b58",ground:"#373954",accent:"#d6c5ff",
-      intro:"El campanario se eleva sobre una plaza de piedra. Los relojes están quietos, pero sus péndulos siguen soñando.",
-      memory:"El campanario no medía las horas. Sus engranajes mantenían conectadas las rutas del valle y cada campanada señalaba un camino seguro.",
-      ally:{id:"pipo",name:"Pipo, el reparador",icon:"🐿️",text:"Pipo arregla un ascensor que lleva años detenido. A cambio, te enseña a reconocer los mecanismos antiguos."},
-      boss:{id:"relojero",name:"El Relojero de Piedra",icon:"⏳",intro:"Una esfera enorme se abre como una flor mecánica. El guardián necesita que alguien vuelva a sincronizar sus engranajes.",reward:"dash",
-        phases:[
-          {clue:"Dos anillos flotan uno sobre otro. El primero queda fuera del alcance de un solo salto.",answer:"doubleJump",hint:"Usa la habilidad que aprendiste del Vigía."},
-          {clue:"Un péndulo dibuja un ritmo: lento, rápido, pausa, lento.",answer:"listen",hint:"Sigue el ritmo antes de elegir."},
-          {clue:"Una pequeña marca aparece bajo el número doce.",answer:"inspect",hint:"Fíjate en el detalle del reloj."}
-        ]},
-      allyX:360,pageX:840,bossX:1340,required:3,orbs:[{x:230,y:350},{x:620,y:365},{x:1010,y:335}],
-      platforms:[{x:200,y:370,w:120},{x:420,y:310,w:150},{x:690,y:360,w:130},{x:900,y:300,w:145},{x:1130,y:365,w:115}],
-      particles:"clock",mechanic:"high"
-    },
-    {
-      id:"cantera",name:"Cantera de Cristal",emoji:"💎",weather:"✦ Ecos luminosos",sky:["#172d42","#25566a","#547a87"],far:"#31566d",near:"#24495a",ground:"#24424e",accent:"#91e9ed",
-      intro:"Los cristales repiten sonidos de otras épocas. Sus reflejos forman un sendero que cambia con cada paso.",
-      memory:"Los cristales conservan recuerdos de quienes cruzaron la cantera. En sus ecos se escucha que la niebla apareció para proteger una memoria olvidada.",
-      ally:{id:"nara",name:"Nara, la cuidadora",icon:"🦝",text:"Nara cultiva semillas luminosas. Te regala una que florece cuando hay un secreto cerca."},
-      boss:{id:"eco",name:"El Eco de Cristal",icon:"🔷",intro:"Una figura cristalina aparece entre los reflejos. Sus voces se superponen y esperan que encuentres la nota correcta.",reward:"glide",
-        phases:[
-          {clue:"Un corredor de cristales se cierra y se abre con rapidez. La señal pide un movimiento veloz.",answer:"dash",hint:"Necesitas una ráfaga que te lleve más lejos."},
-          {clue:"Un pequeño arco flota por encima de dos plataformas.",answer:"doubleJump",hint:"Combina dos saltos seguidos."},
-          {clue:"Un cristal repite una nota distinta a todas las demás.",answer:"listen",hint:"Escucha el eco que no encaja."}
-        ]},
-      allyX:350,pageX:850,bossX:1340,required:3,orbs:[{x:240,y:390},{x:700,y:345},{x:1080,y:380}],
-      platforms:[{x:190,y:365,w:120},{x:430,y:340,w:130},{x:660,y:300,w:145},{x:930,y:350,w:145},{x:1160,y:315,w:120}],
-      particles:"crystal",mechanic:"dashWall",wallX:610
-    },
-    {
-      id:"lago",name:"Lago de los Reflejos",emoji:"🌊",weather:"✦ Agua de espejo",sky:["#192c52","#326c86","#82aab3"],far:"#436e86",near:"#2f6579",ground:"#275569",accent:"#98e5ef",
-      intro:"El lago refleja islas que parecen estar a kilómetros. Pequeñas corrientes de aire dibujan puentes sobre el agua.",
-      memory:"En el reflejo del lago aparece una silueta junto al palacio. Lleva mucho tiempo esperando que alguien recuerde su nombre.",
-      ally:{id:"oru",name:"Oru, el barquero",icon:"🦦",text:"Oru conoce cada corriente del lago. Te muestra un paso entre los islotes que solo aparece al atardecer."},
-      boss:{id:"marea",name:"La Marea de Espejo",icon:"🫧",intro:"El agua se eleva formando un espejo inmenso. El guardián te invita a descubrir el ritmo de las corrientes.",reward:"light",
-        phases:[
-          {clue:"Una corriente sostiene hojas por encima del agua y las lleva hasta la otra orilla.",answer:"glide",hint:"Déjate llevar por el aire."},
-          {clue:"Un símbolo aparece bajo la superficie, visible solo desde el ángulo correcto.",answer:"inspect",hint:"Observa el reflejo con atención."},
-          {clue:"El agua repite tres notas y deja una pausa al final.",answer:"listen",hint:"Escucha el patrón completo."}
-        ]},
-      allyX:360,pageX:950,bossX:1370,required:3,orbs:[{x:250,y:380},{x:740,y:360},{x:1110,y:350}],
-      platforms:[{x:180,y:360,w:135},{x:440,y:345,w:130},{x:760,y:330,w:145},{x:1070,y:355,w:160}],
-      particles:"water",mechanic:"glideGap"
-    },
-    {
-      id:"jardin",name:"Jardín Suspendido",emoji:"🌸",weather:"✦ Pétalos flotantes",sky:["#28284c","#685074","#b27b9a"],far:"#795b7b",near:"#59496b",ground:"#48405d",accent:"#f4c0e4",
-      intro:"Terrazas de flores flotan sobre el valle. Los senderos aparecen y desaparecen bajo una luz muy tenue.",
-      memory:"Cada pétalo conserva una nota de la canción que mantenía unido al valle. El jardín recuerda la melodía completa, pero necesita que alguien la reúna.",
-      ally:{id:"lila",name:"Lila, la archivista",icon:"🦋",text:"Lila ordena páginas antiguas y encuentra una canción escrita en los bordes del mapa."},
-      boss:{id:"polen",name:"El Jardín de los Susurros",icon:"🌺",intro:"Las flores despiertan a tu alrededor. Una voz suave pide que reveles los caminos ocultos.",reward:"climb",
-        phases:[
-          {clue:"Un arco de runas apagadas bloquea el sendero. Una luz tenue espera ser encendida.",answer:"light",hint:"Usa la luz de luciérnaga."},
-          {clue:"Una ráfaga atraviesa el puente antes de que los pétalos toquen el suelo.",answer:"dash",hint:"Cruza con una ráfaga rápida."},
-          {clue:"Una flor flota por encima del jardín y deja una corriente debajo.",answer:"glide",hint:"Aprovecha el aire para avanzar."}
-        ]},
-      allyX:360,pageX:900,bossX:1360,required:3,orbs:[{x:240,y:360},{x:730,y:380},{x:1120,y:345}],
-      platforms:[{x:200,y:345,w:130},{x:440,y:300,w:150},{x:700,y:360,w:140},{x:960,y:310,w:145},{x:1180,y:350,w:120}],
-      particles:"petals",mechanic:"darkBridge",bridgeX:690
-    },
-    {
-      id:"torre",name:"Torre del Viento",emoji:"🌬️",weather:"✦ Corrientes danzantes",sky:["#20294c","#53627c","#a6a4bc"],far:"#59627b",near:"#414d6d",ground:"#343f5b",accent:"#b8d7f0",
-      intro:"La torre está abierta al cielo. Sus paredes se convierten en caminos cuando el viento cambia de dirección.",
-      memory:"Desde lo alto se ve que la niebla rodea el palacio, pero deja una pequeña puerta abierta. Las corrientes han guiado a todos los viajeros hasta aquí.",
-      ally:{id:"taro",name:"Taro, el afinador",icon:"🕊️",text:"Taro distingue las notas de cada corriente. Te enseña a subir por los muros cubiertos de marcas."},
-      boss:{id:"torbellino",name:"El Torbellino Dormido",icon:"🌪️",intro:"La torre cambia de orientación y las paredes se convierten en senderos. El guardián espera una respuesta serena.",reward:"windStep",
-        phases:[
-          {clue:"Una pared cubierta de marcas ofrece pequeñas presas para subir.",answer:"climb",hint:"Usa la escalada serena."},
-          {clue:"Una señal escondida aparece dentro de una corriente oscura.",answer:"light",hint:"Revela lo que permanece oculto."},
-          {clue:"Un arco muy alto pide encadenar dos impulsos verticales.",answer:"doubleJump",hint:"Combina dos saltos."}
-        ]},
-      allyX:360,pageX:920,bossX:1360,required:3,orbs:[{x:240,y:385},{x:730,y:330},{x:1110,y:365}],
-      platforms:[{x:180,y:390,w:140},{x:450,y:320,w:130},{x:700,y:265,w:145},{x:960,y:330,w:145},{x:1170,y:275,w:130}],
-      particles:"wind",mechanic:"vine",vineX:730
-    },
-    {
-      id:"palacio",name:"Palacio del Alba",emoji:"🏰",weather:"✦ Primera luz",sky:["#3a315e","#75658a","#c5a5a9"],far:"#8a7790",near:"#665b7e",ground:"#514967",accent:"#f2d2b4",
-      intro:"En el salón del alba, un gran espejo guarda la última parte de la canción. La guardiana parece llevar siglos esperando.",
-      memory:"La guardiana no apagó la luz para borrar el valle. La guardó para que sus habitantes no olvidaran a quienes se marcharon. Al reunir las campanas, los recuerdos pueden volver a casa.",
-      ally:{id:"alba",name:"La guardiana del alba",icon:"🦌",text:"La guardiana te confía el último recuerdo del valle. Ahora sabes por qué las campanas dejaron de sonar."},
-      boss:{id:"aurora",name:"La Última Aurora",icon:"🌅",intro:"El espejo se ilumina y muestra todos los caminos recorridos. No queda nada que temer: solo una canción que debes recordar.",reward:null,
-        phases:[
-          {clue:"Una corriente circular forma un puente de aire en el salón.",answer:"windStep",hint:"Confía en el paso del viento."},
-          {clue:"Una última runa aparece sobre el espejo.",answer:"light",hint:"Ilumina el símbolo."},
-          {clue:"Una melodía reúne todas las campanas del valle.",answer:"listen",hint:"Escucha el conjunto, no una sola nota."}
-        ]},
-      allyX:380,pageX:900,bossX:1360,required:4,orbs:[{x:230,y:365},{x:560,y:320},{x:890,y:355},{x:1120,y:310}],
-      platforms:[{x:180,y:360,w:130},{x:420,y:315,w:140},{x:690,y:355,w:150},{x:960,y:300,w:145},{x:1190,y:345,w:120}],
-      particles:"dawn",mechanic:"windGate",gateX:760
-    }
-  ]);
+  const AREAS = Object.freeze([{
+    id:"bosque",name:"Campo de pruebas",emoji:"🧪",weather:"Arena de entrenamiento",
+    sky:["#172344","#293b59","#526f79"],far:"#334d5c",near:"#233e4b",ground:"#263e48",accent:"#b9e8c7",
+    intro:"",memory:"",ally:{id:"",name:"",icon:"",text:""},
+    boss:{id:"practice",name:"Objetivo de práctica",icon:"✦",intro:"",reward:null,phases:[]},
+    allyX:null,pageX:null,bossX:null,required:0,orbs:[],platforms:[],particles:"fireflies",mechanic:"none"
+  }]);
 
   const ROOM_BLUEPRINTS=Object.freeze({
     bosque:[
@@ -210,6 +111,14 @@
     ambientSeed:areaIndexForRoom(area.id)*17+index*7
   }))));
   function areaIndexForRoom(id){return AREAS.findIndex(area=>area.id===id);}
+  const AMULETS=Object.freeze([
+    {id:"sharp-claw",name:"Garra afilada",icon:"✦",description:"Aumenta el daño de los ataques cuerpo a cuerpo.",effect:"Daño +1."},
+    {id:"swift-feather",name:"Pluma veloz",icon:"❖",description:"Mejora la velocidad de movimiento y el impulso.",effect:"Movimiento +18%."},
+    {id:"tempo-thread",name:"Hilo del compás",icon:"◌",description:"Reduce los tiempos de recuperación de ataques y habilidades.",effect:"Recuperación −25%."},
+    {id:"bell-core",name:"Núcleo resonante",icon:"♫",description:"Refuerza el proyectil de campana.",effect:"Pulso +2 de daño."},
+    {id:"spring-heart",name:"Corazón elástico",icon:"♡",description:"Añade un corazón y acelera la regeneración de energía.",effect:"Vida +1 · energía +8/s."},
+    {id:"moon-shell",name:"Caparazón lunar",icon:"◈",description:"Amplía el tiempo de protección tras un impacto.",effect:"Protección +0,35 s."}
+  ]);
   const TUTORIALS=Object.freeze({
     doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
     dash:"Pulsa Shift para impulsarte en la dirección que miras. Consume energía y te ayuda a esquivar.",
@@ -240,6 +149,7 @@
   function unlockedCount() { return Math.min(AREAS.length, state.bossesDefeated.length + 1); }
   function areaUnlocked(id) { const index = areaIndex(id); return index >= 0 && index < unlockedCount(); }
   function skillUnlocked(id) {
+    if(trainingMode)return true;
     if (["jump","listen","inspect"].includes(id)) return true;
     const rewardIndex = AREAS.findIndex(area => area.boss.reward === id);
     return rewardIndex >= 0 && hasBoss(AREAS[rewardIndex].boss.id);
@@ -326,8 +236,16 @@
   let pageReadForArea = new Set();
   let inputKeys = new Set();
   let touchInputs = new Set();
-  let trainingMode=false;
+  let trainingMode=true;
   let trainingReturn=null;
+  let speakerRevealTimer=null;
+  let pauseOpen=false;
+  let pauseMenuMode="pause";
+  let rebindAction=null;
+  let selectedAmuletId="sharp-claw";
+  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",upAttack:"KeyW",downAttack:"KeyS",attack:"KeyJ",pulse:"KeyK",dash:"ShiftLeft",interact:"KeyF",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
+  const DEFAULT_SETTINGS=Object.freeze({volume:70,graphics:"high",mobileHud:true,mobileScale:100,mobileOpacity:92,mobilePosition:"bottom",bindings:{...DEFAULT_BINDINGS}});
+  let gameSettings=(()=>{try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null")||{};return {...DEFAULT_SETTINGS,...saved,bindings:{...DEFAULT_BINDINGS,...(saved.bindings||{})}};}catch{return {...DEFAULT_SETTINGS,bindings:{...DEFAULT_BINDINGS}};}})();
   let visualEffects=[];
   let landingTimer=0;
   let cooldownHudClock=0;
@@ -399,48 +317,19 @@
   }
 
   async function loadSave() {
-    let local=null;
-    try{localStorage.removeItem("bixie-valle-save-v1");localStorage.removeItem("bixie-valle-save-v2");}catch{}
-    try {
-      const parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
-      if (parsed) local=normalizeState(parsed);
-    } catch {}
-    state=local||defaultState();
-    try {
-      const response=await fetch("/api/adventure/me",{credentials:"same-origin",cache:"no-store"});
-      const data=await response.json();
-      if (data.authenticated) {
-        authenticated=true;
-        account=data.user||null;
-        csrfToken=data.csrfToken||"";
-        syncAvailable=data.storageAvailable!==false&&Boolean(csrfToken);
-        $("adventure-user").hidden=false;
-        $("login-link").hidden=true;
-        $("user-name").textContent=account?.name||"Jugador";
-        const avatar=$("user-avatar");
-        if (account?.avatarUrl) avatar.innerHTML='<img src="'+String(account.avatarUrl).replace(/"/g,"&quot;")+'" alt="">';
-        if (data.save) state=mergeSaves(normalizeState(data.save),local);
-        else if (local?.started) setTimeout(()=>saveGame(true),100);
-      } else {
-        authenticated=false;
-        $("login-link").hidden=false;
-        $("adventure-user").hidden=true;
-      }
-    } catch {
-      authenticated=false;
-      $("login-link").hidden=false;
-      $("adventure-user").hidden=true;
-    }
-    state=normalizeState(state);
-    if(state.started){
-      $("start-card").hidden=true;
-      enterArea(state.currentArea,{silent:true,roomId:state.currentRoom,spawnX:state.playerX,skipSave:true});
-      player.checkpoint=Number(state.checkpoint?.x)||player.x;
-    }
-    refreshPanels();
-    renderHud();
-    storeLocal();
-    setSaveStatus(authenticated?(syncAvailable?"Partida sincronizada con Discord":"Discord conectado · guardado local"):"Guardado en este dispositivo",authenticated&&syncAvailable?"saved":authenticated?"error":"");
+    state=defaultState();
+    state.started=false;state.currentArea="bosque";state.currentRoom="bosque-room-1";
+    state.hearts=MAX_HEARTS;state.energy=100;
+    state.inventory={heartPotion:99,bellCharge:99};state.equippedAmulets=[];
+    state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];state.explored={bosque:0};
+    state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
+    trainingMode=true;authenticated=false;syncAvailable=false;account=null;csrfToken="";
+    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;
+    player.grounded=true;player.jumps=0;player.facing=1;
+    player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);
+    setSaveStatus("Campo de pruebas · guardado desactivado");
+    applySettings();renderHud();renderInventory();renderAmulets();renderPracticeMap();refreshCombatHud();
   }
 
   async function saveGame(force=false) {
@@ -513,9 +402,24 @@
     if(!skipSave)saveGame(true);return true;
   }
 
-  function showStory(icon,title,text,reply="Bixie: Gracias por contármelo. Lo recordaré mientras exploro el valle."){
-    modal="story";$("story-icon").textContent=icon;$("story-speaker").textContent=title;
-    $("story-text").textContent=text;$("story-reply").textContent=reply;$("dialogue-overlay").hidden=false;
+  function showStory(icon,title,text,reply=""){
+    modal="story";
+    $("story-icon").textContent=icon;
+    $("story-speaker").textContent="";
+    $("story-speaker").classList.remove("is-revealing");
+    $("story-text").textContent=text;
+    $("story-reply").textContent=reply;
+    $("dialogue-overlay").hidden=false;
+    $("dialogue-overlay").classList.remove("is-opening");
+    void $("dialogue-overlay").offsetWidth;
+    $("dialogue-overlay").classList.add("is-opening");
+    if(speakerRevealTimer)clearInterval(speakerRevealTimer);
+    let index=0;
+    $("story-speaker").classList.add("is-revealing");
+    speakerRevealTimer=setInterval(()=>{
+      index++;$("story-speaker").textContent=title.slice(0,index);
+      if(index>=title.length){clearInterval(speakerRevealTimer);speakerRevealTimer=null;}
+    },32);
   }
   function showAbilityTutorial(skillId){
     const skill=SKILLS[skillId];if(!skill||state.tutorialsSeen.includes(skillId))return;
@@ -524,8 +428,8 @@
     refreshPanels();saveGame(true);playSfx("collect");
   }
   function closeStory() {
-    $("dialogue-overlay").hidden=true;
-    modal=null;
+    $("dialogue-overlay").hidden=true;$("dialogue-overlay").classList.remove("is-opening");
+    if(speakerRevealTimer){clearInterval(speakerRevealTimer);speakerRevealTimer=null;}modal=null;
   }
 
   function objectiveText() {
@@ -541,12 +445,7 @@
     return "Habla con "+area.boss.name+" para resolver su desafío.";
   }
 
-  function refreshPanels() {
-    renderMap();
-    renderSkills();
-    renderJournal();renderInventory();
-    $("next-objective").textContent=objectiveText();
-  }
+  function refreshPanels(){renderPracticeMap();renderInventory();renderAmulets();refreshInteractionPanel();}
 
   function renderMap(){
     renderWorldMap();renderRoomMap();
@@ -619,30 +518,24 @@
     });
   }
 
-  function renderHud() {
-    const area=currentArea();
-    $("hud-region").textContent=trainingMode?"Campo de pruebas":area.name;
-    $("hud-hearts").textContent="♥ ".repeat(state.hearts).trim()+(state.hearts<MAX_HEARTS?" ♡".repeat(MAX_HEARTS-state.hearts):"");
-    $("hud-shards").textContent="◇ "+state.shards;
+  function renderHud(){
+    const maxHearts=MAX_HEARTS+(amuletEquipped("spring-heart")?1:0);
+    $("hud-region").textContent="Campo de pruebas";
+    $("hud-hearts").textContent="♥ ".repeat(state.hearts).trim()+(state.hearts<maxHearts?" ♡".repeat(maxHearts-state.hearts):"");
+    $("hud-shards").textContent="";
     $("hud-energy-text").textContent=Math.floor(state.energy)+" / 100";
     $("hud-energy-fill").style.width=state.energy+"%";
-    $("hud-bosses").textContent=state.bossesDefeated.length+" / "+AREAS.length;
-    $("hud-progress-fill").style.width=(state.bossesDefeated.length/AREAS.length*100)+"%";
+    $("hud-bosses").textContent="PRÁCTICA";
+    $("hud-progress-fill").style.width="100%";
   }
 
   function setTab(name){
-    activeTab=name;
-    const menu=$("adventure-sidebar");if(menu)menu.hidden=false;
-    inputKeys.clear();touchInputs.clear();
-    document.querySelectorAll(".adventure-tab").forEach(button=>{
-      const active=button.dataset.tab===name;
-      button.classList.toggle("is-active",active);
-      button.setAttribute("aria-selected",String(active));
-    });
+    activeTab=name;$("adventure-sidebar").hidden=false;inputKeys.clear();touchInputs.clear();
+    document.querySelectorAll(".adventure-tab").forEach(button=>{const selected=button.dataset.tab===name;button.classList.toggle("is-active",selected);button.setAttribute("aria-selected",String(selected));});
     document.querySelectorAll(".adventure-panel").forEach(panel=>{panel.hidden=panel.id!=="panel-"+name;});
-    if(name==="inventory")renderInventory();
-    if(name==="map"){renderWorldMap();renderRoomMap();}
+    if(name==="inventory")renderInventory();if(name==="map")renderPracticeMap();if(name==="charms")renderAmulets();if(name==="interact")refreshInteractionPanel();
   }
+  function togglePanel(name){if(!$("adventure-sidebar").hidden&&activeTab===name)closeAdventureMenu();else setTab(name);}
   function closeAdventureMenu(){
     const menu=$("adventure-sidebar");if(menu)menu.hidden=true;
     inputKeys.clear();touchInputs.clear();
@@ -652,7 +545,13 @@
     if (modal) return;
     inputKeys.add(code);
   }
-  function releaseKey(code) { inputKeys.delete(code); }
+  function releaseKey(code) {
+    inputKeys.delete(code);
+    const aliases={left:"ArrowLeft",right:"ArrowRight",jump:"Space",attack:"KeyJ",upAttack:"KeyW",downAttack:"KeyS"};
+    for(const [action,alias] of Object.entries(aliases))if(binding(action)===code)inputKeys.delete(alias);
+    if(binding("dash")===code)inputKeys.delete("dash-pressed");
+    if(binding("pulse")===code)inputKeys.delete("special-pressed");
+  }
 
   function nearestTarget(){
     const area=currentArea(),room=currentRoom(),center=player.x+player.w/2,candidates=[];
@@ -666,29 +565,7 @@
     if(room.exitRightX!==null){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.exitRightX,distance:Math.abs(center-room.exitRightX),destination,direction:1});}
     return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
   }
-  function interact(){
-    if(modal)return;const area=currentArea(),target=nearestTarget();
-    if(!target||target.distance>88){addMessage("No hay nada cerca para interactuar.");return;}
-    if(target.type==="chest"){openAreaObject(target.object);return;}
-    if(target.type==="cabin"){useCabin(target.object);return;}
-    if(target.type==="shrine"){useShrine(target.object);return;}
-    if(target.type==="door"){transitionRoom(target.destination,target.direction);return;}
-    if(target.type==="ally"){
-      if(!state.alliesMet.includes(area.ally.id)){
-        state.alliesMet.push(area.ally.id);saveGame(true);refreshPanels();
-        showStory(area.ally.icon,area.ally.name,area.ally.text,"Bixie: ¿Puedes marcar esos senderos en mi atlas? No quiero perderme.");
-      }else showStory(area.ally.icon,area.ally.name,"Te saluda con una sonrisa. "+area.ally.text,"Bixie: Gracias por seguir cuidando este lugar.");
-      return;
-    }
-    if(target.type==="page"){showStory("📜 "+area.emoji,area.name,area.memory,"Bixie: Este recuerdo debe tener relación con las campanas. Seguiré buscando.");return;}
-    if(target.type==="boss"){
-      const found=state.explored[area.id]||0;
-      if(hasBoss(area.boss.id)){addMessage("Este guardián ya te enseñó su secreto. Explora otra región.");return;}
-      if(found<area.required){addMessage("El guardián espera. Encuentra "+(area.required-found)+" fragmento(s) de eco más.");return;}
-      openBoss();
-    }
-  }
-
+  function interact(){runTestInteraction();}
   function collectOrb(index) {
     const area=currentArea();
     const id=area.id+"-echo-"+index;
@@ -710,7 +587,8 @@
     const move=(right?1:0)-(left?1:0),previousY=player.y;
     const wasGrounded=player.grounded;
     if(move)player.anim+=dt*9;
-    if(move){player.facing=move;if(player.dashTimer<=0)player.vx=move*228;}
+    const movementSpeed=228*(amuletEquipped("swift-feather")?1.18:1);
+    if(move){player.facing=move;if(player.dashTimer<=0)player.vx=move*movementSpeed;}
     else if(player.dashTimer<=0)player.vx*=Math.pow(.002,dt);
     if(player.dashTimer>0){
       player.dashTimer=Math.max(0,player.dashTimer-dt);player.vx=player.facing*810;
@@ -1132,7 +1010,7 @@
     const run=moving?Math.sin(cat.anim*1.6)*7:0;
     const landing=cat.landTimer>0?Math.sin(cat.landTimer/.2*Math.PI):0;
     const squash=(cat.grounded&&!moving ? .012*Math.sin(time*.002) : 0)+landing*.07;
-    const tilt=cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:.11*attackPose*cat.facing;
+    const tilt=cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:cat.attackDirection==="down"?.14*attackPose:.11*attackPose*cat.facing;
     ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob+landing*2);ctx.rotate(tilt);
     ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
     if(cat.invulnerabilityTimer>0&&Math.floor(cat.invulnerabilityTimer*18)%2===0)ctx.globalAlpha=.35;
@@ -1206,29 +1084,89 @@
     interact();
   }
 
-  function onKeyDown(event) {
+  function binding(action){return gameSettings.bindings[action]||DEFAULT_BINDINGS[action];}
+  function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(gameSettings));}catch{}}
+  function applySettings(){
+    gameFrame.style.setProperty("--touch-scale",String(gameSettings.mobileScale/100));
+    gameFrame.style.setProperty("--touch-opacity",String(gameSettings.mobileOpacity/100));
+    gameFrame.dataset.touchPosition=gameSettings.mobilePosition;
+    gameFrame.dataset.touchHidden=String(!gameSettings.mobileHud);
+    if(audioMaster&&audioContext)audioMaster.gain.setTargetAtTime(gameSettings.volume/100,audioContext.currentTime,.08);
+    [["graphics-quality",gameSettings.graphics],["master-volume",gameSettings.volume],["mobile-hud-scale",gameSettings.mobileScale],["mobile-hud-opacity",gameSettings.mobileOpacity],["mobile-hud-position",gameSettings.mobilePosition]].forEach(([id,value])=>{const element=$(id);if(element)element.value=String(value);});
+    const enabled=$("mobile-hud-enabled");if(enabled)enabled.checked=gameSettings.mobileHud;
+    const volume=$("volume-output");if(volume)volume.textContent=gameSettings.volume+"%";
+    const scale=$("mobile-scale-output");if(scale)scale.textContent=gameSettings.mobileScale+"%";
+    const opacity=$("mobile-opacity-output");if(opacity)opacity.textContent=gameSettings.mobileOpacity+"%";
+  }
+  const KEY_LABELS={left:"Mover a la izquierda",right:"Mover a la derecha",jump:"Saltar",upAttack:"Modificador de ataque arriba",downAttack:"Modificador de ataque abajo",attack:"Ataque",pulse:"Pulso",dash:"Impulso",interact:"Interactuar",equip:"Equipar / retirar",map:"Mapa",inventory:"Inventario",pause:"Pausa"};
+  function prettyKey(code){return String(code||"").replace("Key","").replace("Arrow","").replace("ShiftLeft","Shift").replace("ShiftRight","Shift").replace("Space","Espacio");}
+  function renderKeybinds(){
+    const list=$("keybind-list");if(!list)return;list.innerHTML="";
+    Object.entries(KEY_LABELS).forEach(([action,label])=>{
+      const row=document.createElement("div");row.className="keybind-row";
+      const name=document.createElement("span");name.textContent=label;
+      const button=document.createElement("button");button.type="button";button.className="keybind-capture";
+      button.textContent=rebindAction===action?"Pulsa una tecla":prettyKey(binding(action));
+      button.addEventListener("click",()=>{rebindAction=action;renderKeybinds();});
+      row.append(name,button);list.append(row);
+    });
+  }
+  function openPauseMenu(mode="pause",tab="graphics"){
+    pauseOpen=true;pauseMenuMode=mode;modal="pause";inputKeys.clear();touchInputs.clear();
+    $("pause-menu-overlay").hidden=false;
+    $("pause-title").textContent=mode==="main"?"Configuración":"Pausa";
+    $("pause-resume").textContent=mode==="main"?"Volver":"Continuar";
+    $("return-to-main").hidden=mode==="main";
+    setPauseTab(tab);renderKeybinds();applySettings();
+  }
+  function setPauseTab(tab){
+    document.querySelectorAll("[data-pause-tab]").forEach(button=>button.classList.toggle("is-active",button.dataset.pauseTab===tab));
+    document.querySelectorAll(".pause-panel").forEach(panel=>{panel.hidden=panel.id!=="pause-panel-"+tab;});
+    if(tab==="keys")renderKeybinds();
+  }
+  function closePauseMenu(){
+    $("pause-menu-overlay").hidden=true;pauseOpen=false;modal=null;
+    if(!state.started)$("start-card").hidden=false;
+  }
+  function togglePause(){if(pauseOpen){closePauseMenu();return;}closeAdventureMenu();openPauseMenu("pause","graphics");}
+  function returnToMainMenu(){closePauseMenu();state.started=false;player.vx=0;player.vy=0;$("start-card").hidden=false;}
+  function handleRebind(event){
+    if(!rebindAction)return false;event.preventDefault();event.stopImmediatePropagation();
+    if(event.code==="Escape"){rebindAction=null;renderKeybinds();return true;}
+    if(["F5","F11","AltLeft","AltRight","ControlLeft","ControlRight","MetaLeft","MetaRight"].includes(event.code))return true;
+    const conflict=Object.entries(gameSettings.bindings).find(([action,key])=>action!==rebindAction&&key===event.code);
+    if(conflict){addMessage("Esa tecla ya está asignada a "+KEY_LABELS[conflict[0]]+".");return true;}
+    gameSettings.bindings[rebindAction]=event.code;rebindAction=null;saveSettings();renderKeybinds();return true;
+  }
+  function onKeyDown(event){
     const code=event.code;
-    if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(code)) event.preventDefault();
-    if(code==="Escape"){
-      if(modal==="story")closeStory();
-      else closeAdventureMenu();
+    if(handleRebind(event))return;
+    if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(code))event.preventDefault();
+    if(modal==="story"){if(code==="Enter"||code==="Space"||code==="Escape")closeStory();return;}
+    if(pauseOpen){if(code===binding("pause")&&!event.repeat)closePauseMenu();return;}
+    if(code===binding("pause")&&!event.repeat){togglePause();return;}
+    if(!$("start-card").hidden){if(code==="Enter"&&!event.repeat)startGame();return;}
+    if(code===binding("map")&&!event.repeat){togglePanel("map");return;}
+    if(code===binding("inventory")&&!event.repeat){togglePanel("inventory");return;}
+    if(!$("adventure-sidebar").hidden){
+      if(code==="Escape"){closeAdventureMenu();return;}
+      if((code===binding("equip")||code==="Enter")&&!event.repeat&&activeTab==="charms"){equipSelectedAmulet();return;}
+      if(code===binding("interact")&&!event.repeat&&activeTab==="interact"){runTestInteraction();return;}
       return;
     }
-    if(!$("adventure-sidebar").hidden)return;
-    if (code==="KeyE"||code==="Enter") {
-      if (!inputKeys.has("KeyE")&&!inputKeys.has("Enter")) {
-        if (!modal) interactWithGate();
-      }
-      inputKeys.add(code);return;
-    }
-    if (code==="KeyQ"&&!event.repeat) { activateLight();return; }
-    if (code==="KeyM"&&!event.repeat) { toggleMusic();return; }
-    if ((code==="ShiftLeft"||code==="ShiftRight")&&!event.repeat) {inputKeys.add("dash-pressed");return;}
-    if ((code==="Space"||code==="ArrowUp")&&!event.repeat) {inputKeys.add("jump-pressed");}
+    if((code===binding("equip")||code==="Enter")&&!event.repeat){if(activeTab==="charms")equipSelectedAmulet();return;}
+    if(code===binding("interact")&&!event.repeat){runTestInteraction();return;}
+    if(code===binding("pulse")){inputKeys.add("special-pressed");return;}
+    if(code===binding("dash")&&!event.repeat){inputKeys.add("dash-pressed");return;}
+    if(code===binding("jump")){inputKeys.add("Space");if(!event.repeat)inputKeys.add("jump-pressed");return;}
+    if(code===binding("attack")){inputKeys.add("KeyJ");return;}
+    if(code===binding("upAttack")){inputKeys.add("KeyW");return;}
+    if(code===binding("downAttack")){inputKeys.add("KeyS");return;}
+    if(code===binding("left")){inputKeys.add("ArrowLeft");return;}
+    if(code===binding("right")){inputKeys.add("ArrowRight");return;}
     inputKeys.add(code);
   }
-
-  function resizeCanvas(){
+  function resizeCanvas(){  function resizeCanvas(){
     const rect=canvas.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -1275,10 +1213,18 @@
   }
 
   function startGame(){
-    state=defaultState();state.started=true;state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];
-    $("start-card").hidden=true;enterArea("bosque",{roomId:"bosque-room-1",spawnX:170,skipSave:true});
-    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170,savedAt:0};useCabin({id:"bosque-cabin",silent:true});ensureAudio();
-    addMessage("Tu primera cabaña ya está guardada. Explora las tres salas del bosque.");
+    state=defaultState();state.started=true;state.currentArea="bosque";state.currentRoom="bosque-room-1";
+    state.hearts=MAX_HEARTS;state.energy=100;state.inventory={heartPotion:99,bellCharge:99};state.equippedAmulets=[];
+    state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];state.explored={bosque:0};
+    state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
+    trainingMode=true;trainingReturn=null;roomTransition=null;modal=null;pauseOpen=false;
+    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.facing=1;
+    player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
+    cameraX=0;visualEffects=[];loadRoomRuntime(currentArea(),TRAINING_ROOM);
+    $("start-card").hidden=true;$("dialogue-overlay").hidden=true;$("pause-menu-overlay").hidden=true;
+    $("world-location").textContent="🧪 Campo de pruebas";$("world-weather").textContent="Movimiento · combate";$("world-mode").textContent="PRÁCTICA";
+    ensureAudio();applySettings();renderHud();renderInventory();renderAmulets();renderPracticeMap();refreshCombatHud();
+    addMessage("Arena lista. Prueba W + J hacia arriba y S + J hacia abajo.");
   }
 
 
@@ -1352,6 +1298,58 @@
     inputKeys.delete("wall-notice");inputKeys.delete("bridge-notice");inputKeys.delete("wind-notice");inputKeys.delete("wind-gate-open");
   }
 
+  function amuletEquipped(id){return Array.isArray(state.equippedAmulets)&&state.equippedAmulets.includes(id);}
+  function renderAmulets(){
+    const list=$("amulet-list"),slots=$("amulet-slots");if(!list||!slots)return;list.innerHTML="";slots.innerHTML="";
+    for(let i=0;i<3;i++){
+      const item=AMULETS.find(amulet=>amulet.id===state.equippedAmulets[i]);
+      const slot=document.createElement("span");slot.className="amulet-slot"+(item?" is-filled":"");slot.textContent=item?item.icon:"＋";slot.title=item?item.name:"Espacio libre";slots.append(slot);
+    }
+    for(const amulet of AMULETS){
+      const equipped=amuletEquipped(amulet.id),selected=selectedAmuletId===amulet.id;
+      const card=document.createElement("button");card.type="button";card.className="amulet-card"+(equipped?" is-equipped":"")+(selected?" is-selected":"");
+      card.innerHTML='<span class="amulet-card-icon"></span><span class="amulet-card-copy"><strong></strong><small></small><em></em></span><span class="amulet-status"></span>';
+      card.querySelector(".amulet-card-icon").textContent=amulet.icon;card.querySelector(".amulet-card-copy strong").textContent=amulet.name;
+      card.querySelector(".amulet-card-copy small").textContent=amulet.description;card.querySelector(".amulet-card-copy em").textContent=amulet.effect;
+      card.querySelector(".amulet-status").textContent=equipped?"EQUIPADO":selected?"SELECCIONADO":"DISPONIBLE";
+      card.addEventListener("click",()=>{selectedAmuletId=amulet.id;renderAmulets();});list.append(card);
+    }
+    $("amulet-selected-name").textContent=AMULETS.find(item=>item.id===selectedAmuletId)?.name||"Selecciona un amuleto";
+  }
+  function equipSelectedAmulet(){
+    const amulet=AMULETS.find(item=>item.id===selectedAmuletId);if(!amulet)return;
+    const next=[...state.equippedAmulets];
+    if(next.includes(amulet.id))state.equippedAmulets=next.filter(id=>id!==amulet.id);
+    else if(next.length<3)state.equippedAmulets=[...next,amulet.id];
+    else{addMessage("Los tres espacios están ocupados. Retira uno primero.");return;}
+    if(amulet.id==="spring-heart")state.hearts=amuletEquipped(amulet.id)?Math.min(MAX_HEARTS+1,state.hearts+1):Math.min(MAX_HEARTS,state.hearts);
+    renderAmulets();renderHud();renderInventory();refreshCombatHud();
+    addMessage(amuletEquipped(amulet.id)?"Amuleto equipado: "+amulet.name+".":"Amuleto retirado: "+amulet.name+".");
+  }
+  function renderPracticeMap(){
+    const svg=$("practice-map-svg");if(!svg)return;svg.innerHTML="";
+    const ns="http://www.w3.org/2000/svg";
+    const add=(tag,attributes)=>{const node=document.createElementNS(ns,tag);Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,String(value)));svg.append(node);return node;};
+    add("path",{d:"M18 466 H1262",class:"map-ground"});
+    [[270,386,150],[555,348,145],[820,386,150]].forEach(([x,y,width])=>add("rect",{x,y:y-7,width,height:8,rx:4,class:"map-platform"}));
+    for(let i=0;i<5;i++)add("path",{d:"M0 "+(65+i*65)+" Q250 "+(12+i*65)+" 520 "+(65+i*65)+" T1040 "+(65+i*65)+" T1280 "+(30+i*65),class:"map-contour"});
+    [[360,432,"MUÑECO A"],[625,331,"MUÑECO B"],[915,432,"MUÑECO C"]].forEach(([x,y,label])=>{
+      add("circle",{cx:x,cy:y,r:15,class:"map-dummy"});
+      const t=add("text",{x,y:y+34,class:"map-label","text-anchor":"middle"});t.textContent=label;
+    });
+    add("circle",{cx:Math.max(20,Math.min(1260,player.x+player.w/2)),cy:Math.max(30,Math.min(510,player.y+player.h/2)),r:11,class:"map-player"});
+    const heading=add("text",{x:26,y:34,class:"map-title"});heading.textContent="CAMPO DE PRUEBAS";
+  }
+  function refreshInteractionPanel(){
+    const label=$("interaction-position");if(label)label.textContent="Bixie: "+Math.round(player.x)+" / "+ROOM_WIDTH+" · Objetivos: "+areaEnemies.filter(enemy=>enemy.alive).length+"/3";
+  }
+  function resetPracticeDummies(){
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
+    renderPracticeMap();refreshInteractionPanel();addMessage("Muñecos restaurados. La arena está lista.");
+  }
+  function runTestInteraction(){showStory("✦","Guía de entrenamiento","Esta es una interacción de prueba. La ventana entra suavemente y el nombre aparece letra por letra.","Bixie: ¡Perfecto! Sigamos practicando.");}
+  function simulatePracticeHit(){takeDamage("Impacto simulado. Comprueba la protección y los corazones.");renderHud();renderInventory();}
+
   function renderInventory(){
     const list=$("inventory-list");if(!list)return;list.innerHTML="";
     const items=[
@@ -1369,12 +1367,13 @@
       button.disabled=item.count<1;button.addEventListener("click",()=>useItem(item.id));
       row.append(button);list.append(row);
     }
-    $("inventory-summary").textContent="Salud "+state.hearts+"/"+MAX_HEARTS+" · Energía "+Math.floor(state.energy)+"/100";
+    $("inventory-summary").textContent="Salud "+state.hearts+"/"+(MAX_HEARTS+(amuletEquipped("spring-heart")?1:0))+" · Energía "+Math.floor(state.energy)+"/100";
   }
   function useItem(id){
     if(id==="heartPotion"){
-      if(state.inventory.heartPotion<1||state.hearts>=MAX_HEARTS){addMessage(state.hearts>=MAX_HEARTS?"Tu salud ya está completa.":"No te quedan pociones.");return;}
-      state.inventory.heartPotion--;state.hearts=Math.min(MAX_HEARTS,state.hearts+2);addMessage("Has recuperado dos corazones.");
+      const maxHearts=MAX_HEARTS+(amuletEquipped("spring-heart")?1:0);
+      if(state.inventory.heartPotion<1||state.hearts>=maxHearts){addMessage(state.hearts>=maxHearts?"Tu salud ya está completa.":"No te quedan pociones.");return;}
+      state.inventory.heartPotion--;state.hearts=Math.min(maxHearts,state.hearts+2);addMessage("Has recuperado dos corazones.");
     }else if(id==="bellCharge"){
       if(state.inventory.bellCharge<1||state.energy>=100){addMessage(state.energy>=100?"Tu energía ya está completa.":"No te quedan cargas de campana.");return;}
       state.inventory.bellCharge--;state.energy=Math.min(100,state.energy+45);addMessage("La campana restaura tu energía.");
@@ -1432,8 +1431,8 @@
     }else if(roomTransition.phase==="in"&&roomTransition.elapsed>=.22)roomTransition=null;
   }
 
-  function renderRoomMap(){
-    const map=$("room-map");if(!map)return;map.innerHTML="";
+  function renderRoomMap(){renderPracticeMap();return;
+    const map=$("room-map");if(!map)return;
     ROOMS.filter(room=>room.areaId===state.currentArea).forEach(room=>{
       const visited=state.visitedRooms.includes(room.id),node=document.createElement("button");
       node.type="button";node.className="room-map-node"+(state.currentRoom===room.id?" is-current":"")+(visited?"":" is-locked");
@@ -1457,8 +1456,8 @@
     renderHud();refreshPanels();storeLocal();saveGame(true);
     addMessage(message||"Has vuelto a la última cabaña donde guardaste.");
   }
-  function renderWorldMap(){
-    const map=$("world-map");if(!map)return;map.innerHTML="";
+  function renderWorldMap(){renderPracticeMap();return;
+    const map=$("world-map");if(!map)return;
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
     svg.setAttribute("viewBox","0 0 700 170");svg.setAttribute("preserveAspectRatio","none");
     const points=[[34,105],[133,58],[232,118],[333,52],[432,118],[535,58],[666,105]];
@@ -1479,10 +1478,11 @@
   }
   function takeDamage(message="Has recibido un golpe."){
     if(player.invulnerabilityTimer>0)return;
-    player.invulnerabilityTimer=1.05;state.hearts=Math.max(0,state.hearts-1);
+    player.invulnerabilityTimer=amuletEquipped("moon-shell")?1.4:1.05;
+    state.hearts=trainingMode?Math.max(1,state.hearts-1):Math.max(0,state.hearts-1);
     state.energy=Math.max(0,state.energy-8);renderHud();
     player.hurtTimer=.28;spawnImpact(player.x+player.w/2,player.y+player.h/2,"#ffb3cf",12);
-    if(state.hearts<=0){returnToCabin("Bixie ha vuelto a la cabaña. La aventura está a salvo.");return;}
+    if(state.hearts<=0&&!trainingMode){returnToCabin("Bixie ha vuelto a la cabaña. La aventura está a salvo.");return;}
     addMessage(message);if(!trainingMode)saveGame(true);
   }
   function hitEnemy(enemy,damage){
@@ -1501,7 +1501,8 @@
   function performMelee(direction="side"){
     if(player.attackCooldown>0||modal)return false;
     player.attackDuration=.24;player.attackTimer=player.attackDuration;
-    player.attackCooldown=.43;player.attackDirection=direction;player.attackKick=.22;
+    player.attackCooldown=.43;if(amuletEquipped("tempo-thread"))player.attackCooldown=.32;
+    player.attackDirection=direction;player.attackKick=.22;
     let connected=false;playSfx("hit");
     const centerX=player.x+player.w/2,centerY=player.y+player.h/2;
     for(const enemy of areaEnemies){
@@ -1509,8 +1510,10 @@
       const dx=enemy.x-centerX,dy=enemy.y-centerY;
       const hit=direction==="up"
         ?Math.abs(dx)<74&&dy<-18&&dy>-154
-        :(dx*player.facing)>0&&(dx*player.facing)<116&&Math.abs(dy)<82;
-      if(hit){hitEnemy(enemy,1);if(direction==="side")enemy.x+=player.facing*18;connected=true;}
+        :direction==="down"
+          ?Math.abs(dx)<74&&dy>18&&dy<210
+          :(dx*player.facing)>0&&(dx*player.facing)<116&&Math.abs(dy)<82;
+      if(hit){hitEnemy(enemy,1+(amuletEquipped("sharp-claw")?1:0));if(direction==="side")enemy.x+=player.facing*18;connected=true;}
     }
     if(direction==="side"){
       for(const object of areaObjects){
@@ -1538,17 +1541,18 @@
   }
 
   function startPlayerDash(){
-    player.dashTimer=.2;player.dashCooldown=.92;player.attackKick=0;
+    player.dashTimer=amuletEquipped("swift-feather")?.26:.2;
+    player.dashCooldown=amuletEquipped("tempo-thread")?.7:.92;player.attackKick=0;
     spawnImpact(player.x+player.w/2-player.facing*20,player.y+player.h*.75,"#c8bcff",9);
     playSfx("dash");refreshCombatHud();
   }
   function launchBellPulse(){
     if(player.specialCooldown>0){addMessage("La campana aún está recuperándose.");return;}
     if(state.energy<25){addMessage("Necesitas 25 puntos de energía para el pulso de campana.");return;}
-    state.energy-=25;player.specialCooldown=1.35;player.attackDirection="pulse";
+    state.energy-=25;player.specialCooldown=amuletEquipped("tempo-thread")?.98:1.35;player.attackDirection="pulse";
     player.attackTimer=.16;player.attackDuration=.16;
     projectiles.push({friendly:true,x:player.x+player.w/2+player.facing*25,y:player.y+player.h/2,
-      vx:player.facing*570,vy:-12,life:1.2,radius:17,damage:3});
+      vx:player.facing*570,vy:-12,life:1.2,radius:17,damage:3+(amuletEquipped("bell-core")?2:0)});
     spawnImpact(player.x+player.w/2,player.y+player.h/2,"#f4dfaa",11);
     renderHud();refreshCombatHud();if(!trainingMode)saveGame(true);
   }
@@ -1563,12 +1567,11 @@
     player.specialCooldown=Math.max(0,player.specialCooldown-dt);
     player.invulnerabilityTimer=Math.max(0,player.invulnerabilityTimer-dt);
     player.attackTimer=Math.max(0,player.attackTimer-dt);
-    state.energy=Math.min(100,state.energy+9*dt);
-    const attackPressed=inputKeys.has("KeyJ")||inputKeys.has("KeyI")||touchInputs.has("KeyJ")||touchInputs.has("KeyI");
-    if(attackPressed&&!modal&&player.attackCooldown<=0){
-      const direction=(inputKeys.has("KeyI")||touchInputs.has("KeyI")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowUp"))||(inputKeys.has("KeyJ")&&inputKeys.has("KeyW"))||inputKeys.has("KeyI"))?"up":"side";
-      performMelee(direction);
-    }
+    state.energy=Math.min(100,state.energy+(amuletEquipped("spring-heart")?17:9)*dt);
+    const attackPressed=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
+    const upAttack=inputKeys.has("KeyW")||touchInputs.has("KeyW")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowUp"));
+    const downAttack=inputKeys.has("KeyS")||touchInputs.has("KeyS")||(inputKeys.has("KeyJ")&&inputKeys.has("ArrowDown"));
+    if(attackPressed&&!modal&&player.attackCooldown<=0){performMelee(upAttack?"up":downAttack?"down":"side");}
     if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&!modal){
       inputKeys.delete("special-pressed");if(player.specialCooldown<=0)launchBellPulse();
     }
@@ -1627,17 +1630,19 @@
   function refreshCombatHud(){
     const ready=state.started;
     const set=(prefix,remaining,total,disabled)=>{
-      const value=$(prefix+"-cooldown"),mask=$(prefix+"-cooldown-mask"),button=$("action-"+(prefix==="attack"?"attack":prefix==="up-attack"?"up-attack":prefix==="pulse"?"pulse":"dash"));
+      const value=$(prefix+"-cooldown"),mask=$(prefix+"-cooldown-mask"),button=$("action-"+prefix);
       const ratio=Math.max(0,Math.min(1,remaining/total));
       if(value)value.textContent=remaining>.03?remaining.toFixed(1)+"s":"LISTO";
       if(mask)mask.style.height=(ratio*100)+"%";
       if(button)button.disabled=!ready||disabled||remaining>.02;
       if(button)button.classList.toggle("is-cooling",remaining>.02);
     };
-    set("attack",player.attackCooldown,.43,false);
-    set("up-attack",player.attackCooldown,.43,false);
-    set("pulse",player.specialCooldown,1.35,state.energy<25);
-    set("dash",player.dashCooldown,.92,state.energy<18);
+    const meleeCooldown=amuletEquipped("tempo-thread")?.32:.43;
+    set("attack",player.attackCooldown,meleeCooldown,false);
+    set("up-attack",player.attackCooldown,meleeCooldown,false);
+    set("down-attack",player.attackCooldown,meleeCooldown,false);
+    set("pulse",player.specialCooldown,amuletEquipped("tempo-thread")?.98:1.35,state.energy<25);
+    set("dash",player.dashCooldown,amuletEquipped("tempo-thread")?.7:.92,state.energy<18);
     const pulseText=$("pulse-cooldown");if(pulseText&&player.specialCooldown<=.02&&state.energy<25)pulseText.textContent="ENERGÍA";
     const dashText=$("dash-cooldown");if(dashText&&player.dashCooldown<=.02&&state.energy<18)dashText.textContent="ENERGÍA";
   }  function useDashEnergy(){
@@ -1718,6 +1723,8 @@
     }
   }
   function spawnImpact(x,y,color,count=8){
+    if(gameSettings.graphics==="low")count=Math.max(2,Math.floor(count*.4));
+    else if(gameSettings.graphics==="medium")count=Math.max(3,Math.floor(count*.75));
     for(let index=0;index<count;index++){
       const angle=(Math.PI*2*index/count)+(Math.random()-.5)*.35,speed=38+Math.random()*115;
       visualEffects.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-18,
@@ -1760,6 +1767,12 @@
         ctx.globalAlpha=alpha*.8;ctx.fillStyle="#fff6da";
         ctx.beginPath();ctx.arc((index-1)*22,-59-Math.sin(progress*Math.PI)*12,3,0,Math.PI*2);ctx.fill();
       }
+    }else if(player.attackDirection==="down"){
+      ctx.translate(player.x+player.w/2,player.y+player.h/2+15);
+      ctx.globalAlpha=alpha*.95;ctx.strokeStyle="#fff2cf";ctx.lineWidth=8;
+      ctx.beginPath();ctx.arc(0,10,48,Math.PI*.08,Math.PI*.92);ctx.stroke();
+      ctx.globalAlpha=alpha*.72;ctx.strokeStyle="#cbb9ff";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,10,59,Math.PI*.1,Math.PI*.9);ctx.stroke();
     }else if(player.attackDirection==="side"){
       ctx.translate(player.x+player.w/2+player.facing*40,player.y+player.h/2);ctx.scale(player.facing,1);
       ctx.globalAlpha=alpha;ctx.strokeStyle="#fff0c9";ctx.lineWidth=8;
@@ -1793,7 +1806,7 @@
       try{
         audioContext=new AudioCtor();
         audioMaster=audioContext.createGain();
-        audioMaster.gain.value=.72;
+        audioMaster.gain.value=gameSettings.volume/100;
         audioMaster.connect(audioContext.destination);
         musicBus=audioContext.createGain();
         musicBus.gain.value=musicEnabled?.18:0;
@@ -2001,7 +2014,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true);});
 
   loadSave().then(()=>{
-    loadAreaRuntime(currentArea());renderRoomMap();renderInventory();renderHud();refreshPanels();refreshCombatHud();refreshFullscreenButton();
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);renderInventory();renderAmulets();renderHud();refreshPanels();renderPracticeMap();refreshCombatHud();refreshFullscreenButton();
     resizeCanvas();
     requestAnimationFrame(loop);
   }).catch(error=>{
