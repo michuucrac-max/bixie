@@ -5252,6 +5252,18 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
     }
     await sendConfiguredLog(newMember.guild, "🚀 " + newMember.user.tag + " impulsó el servidor.");
   } else if (oldMember.premiumSince && !newMember.premiumSince) {
+    if (settings.boostRoleId) {
+      const role = await newMember.guild.roles.fetch(settings.boostRoleId).catch(() => null);
+      const botMember = newMember.guild.members.me || await newMember.guild.members.fetchMe().catch(() => null);
+      if (role && !role.managed && role.id !== newMember.guild.id &&
+          botMember?.permissions.has(PermissionFlagsBits.ManageRoles) &&
+          role.position < botMember.roles.highest.position &&
+          newMember.roles.cache.has(role.id)) {
+        await newMember.roles.remove(role, "Bixie · finalizó el boost activo").catch(error =>
+          console.warn("[BIXIE] No se pudo retirar el rol de boost " + role.id + " a " + newMember.id + ":", error.message)
+        );
+      }
+    }
     await sendConfiguredLog(newMember.guild, "↘️ " + newMember.user.tag + " dejó de impulsar el servidor.");
   }
 }
