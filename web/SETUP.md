@@ -39,12 +39,10 @@ Bixie se ejecuta en Altare con Node.js 22 y utiliza PostgreSQL externo. Configur
 | `DISCORD_CLIENT_ID` | Application ID de Discord. |
 | `DISCORD_CLIENT_SECRET` | Client Secret OAuth2. |
 | `DISCORD_REDIRECT_URL` | Callback OAuth2 exacto; debe coincidir con la URL registrada en Discord Developer Portal. |
-| `DATABASE_URL` | URL de conexión PostgreSQL externa para los módulos generales del bot y portal. No guarda los proyectos de Bixie Studio. |
+| `DATABASE_URL` | URL de conexión PostgreSQL externa para los módulos generales del bot y portal. |
 | `PUBLIC_BASE_URL` | URL pública del portal: `https://bixie.go.altare.global`. |
-| `BIXIE_SHORT_DOMAIN` | Dominio opcional para enlaces `nombre.dominio`; escribe solo el dominio raíz, sin `https://` (por ejemplo, `bixie.net`). Requiere DNS comodín y TLS para `*.dominio`. |
 | `WEB_SESSION_SECRET` | Secreto privado para las sesiones web. |
 | `GITHUB_TOKEN` | Token de GitHub, si el flujo de la aplicación lo requiere. |
-| `BIXIE_STORAGE_SECRET` | Secreto aleatorio de al menos 32 caracteres para cifrar los archivos JSON guardados en Discord, incluidos los proyectos de Bixie Studio. Debe permanecer estable para poder descifrarlos. |
 | `BIXIE_STORAGE_GUILD_ID` | Servidor privado de respaldo del almacenamiento runtime general, independiente de los canales de proyectos de cada servidor. |
 | `BIXIE_IMAGE_CHANNEL_ID` | ID del canal de Discord que contiene la biblioteca de GIF. |
 | `BIXIE_STREAM_URL` | URL HTTPS opcional de Twitch o YouTube para la actividad Transmitiendo. |
@@ -82,23 +80,11 @@ El registro y la edición de una ficha pública de Bixie Servers requieren cumpl
 
 ## 5 bis. Funciones disponibles desde la web
 
-El dashboard web comparte los datos de configuración de Bixie y expone paneles para el resumen, eventos de comunidad, plantillas de embeds y botones, formularios, tickets, moderación/AutoMod, CAPTCHA, Honeypot, roles por actividad, autorreacciones, alianzas y la ficha pública de Bixie Servers. Bixie Studio (`/builder`) es un creador independiente de sitios web y guarda cada proyecto dentro del servidor de Discord seleccionado, no en PostgreSQL.
+El dashboard web comparte los datos de configuración de Bixie y expone paneles para el resumen, eventos de comunidad, plantillas de embeds y botones, formularios, tickets, moderación/AutoMod, CAPTCHA, Honeypot, roles por actividad, autorreacciones, alianzas, perfil de Bixie y la ficha pública de Bixie Servers.
 
 El selector de servidor requiere que Bixie esté instalada para ejecutar acciones. Los formularios públicos pueden responderse desde la web cuando el administrador habilita el modo web o ambos modos. Los cambios muestran el resultado o el error que entrega la API y se guardan en el almacenamiento correspondiente del bot.
 
 Las páginas generales utilizan un fondo fijo de tonos violetas, azules y morados, sin fondos estacionales, fotografías de fondo ni partículas. La Torre de Babel (`/babel`) conserva su escena independiente y su paleta propia.
-
-### Bixie Studio: almacenamiento en el servidor de Discord
-
-Cada proyecto está separado por el ID del servidor y el ID de la cuenta que lo creó. Cuando una persona abre /builder, OAuth2 identifica su cuenta y muestra los servidores a los que pertenece. El acceso a Bixie Studio es gratuito y no exige invitar a otras personas. Basta con seleccionar un servidor donde Bixie esté instalada; cada miembro guarda sus proyectos en un espacio individual dentro de ese servidor. La cuenta debe seguir perteneciendo al servidor seleccionado y Bixie necesita permisos para crear y administrar su canal privado de almacenamiento.
-
-La primera vez que se guarda un proyecto en un servidor, Bixie crea el canal #bixie-pages-data. El canal se crea con acceso denegado para @everyone y permisos explícitos para Bixie. Como Discord permite que los administradores del servidor inspeccionen canales privados, el contenido no se guarda en texto plano: los proyectos se serializan, comprimen y cifran con AES-256-GCM antes de adjuntarse a un mensaje de Bixie. La clave solo está en el entorno del bot. El contenido se mantiene separado por servidor y usuario, y cada archivo incluye una comprobación de integridad. No se debe borrar ni modificar el canal o los mensajes de almacenamiento.
-
-Bixie necesita estos permisos para crear y utilizar el canal: Gestionar canales, Ver canales, Enviar mensajes, Leer el historial de mensajes y Adjuntar archivos. Si Bixie ya estaba instalada con permisos más limitados, vuelve a autorizarla con los permisos requeridos desde el selector del creador.
-
-Configura BIXIE_STORAGE_SECRET con un secreto aleatorio de al menos 32 caracteres. No lo cambies después de guardar proyectos: los archivos existentes dependen de esa clave para poder descifrarse. Si falta la clave o Bixie no tiene los permisos, el creador debe mostrar un error y no debe guardar datos de los proyectos en DATABASE_URL.
-
-Los enlaces públicos mantienen el dominio y la ruta de páginas de Bixie, ampliados para identificar el origen del almacenamiento: `/p/:guildId/:userId/:slug` para Inicio y `/p/:guildId/:userId/:slug/:pageSlug` para páginas internas. Por ejemplo, cambiar el servidor o el usuario produce un espacio diferente aunque el nombre de la página sea el mismo. Las páginas permanecen privadas como borradores hasta que su propietario decide publicarlas; retirar una publicación no borra el proyecto.
 
 ### Identidad global animada de Bixie
 
@@ -106,15 +92,11 @@ Bixie puede actualizar el avatar y el banner global de la aplicación desde Disc
 
 ### Estructura del servidor oficial
 
-El comando `/bixie-setup` está reservado a los IDs verificados de `developers.json` y solo funciona en el servidor oficial indicado por `BIXIE_HOME_GUILD_ID` (por defecto, el servidor oficial configurado en el código). Requiere que el bot tenga Gestionar servidor, Gestionar canales y Gestionar roles. Crea los roles base, categorías, canales públicos y privados, paneles informativos y dos filtros iniciales de AutoMod cuando Discord los permite. Puede ejecutarse varias veces: reutiliza las entradas con el mismo nombre y actualiza únicamente los paneles propios identificados con el marcador `BIXIE-SETUP`. No borra mensajes, roles ni canales existentes, y conserva los permisos de los canales preexistentes que reutiliza.
+El comando `/bixie-setup` está reservado a los IDs verificados de `developers.json` y solo funciona en el servidor oficial indicado por `BIXIE_HOME_GUILD_ID`. Requiere que Bixie tenga Gestionar servidor, Gestionar canales y Gestionar roles. Crea y sincroniza roles, categorías, canales públicos y privados, paneles, el selector de intereses y colores, roles por reacción, rangos de experiencia y filtros iniciales de AutoMod cuando Discord los permite. Conecta bienvenida, despedida, boosts, CAPTCHA, tickets, contadores y salas temporales. Puede ejecutarse varias veces: reutiliza roles y canales gestionados, actualiza paneles identificados con el marcador `BIXIE-SETUP` y evita borrar mensajes de miembros o tickets abiertos. La limpieza solo retira canales antiguos que puede verificar como vacíos o gestionados por Bixie; si no puede comprobarlo, los conserva.
 
-El rol Desarrollador se asigna únicamente a miembros de la lista verificada de `developers.json`. El rol Administrador se crea, pero no se asigna automáticamente. Los roles de Moderador, Soporte, Verificado y Colaborador quedan disponibles para que el equipo los gestione con los sistemas existentes.
+El rol Desarrollador se asigna únicamente a miembros de la lista verificada de `developers.json`. El rol Administrador se crea, pero no se asigna automáticamente. Los roles de Moderador y Soporte son roles internos; Miembro y Bots se asignan automáticamente. Los roles de interés, colores, avisos y reacción son voluntarios y no incluyen permisos administrativos. Los siete rangos se entregan en los niveles 10, 50, 100, 150, 200, 250 y 300. Impulsor se asigna mientras el miembro tenga un boost activo y se retira cuando deja de impulsarlo.
 
 La ejecución automática no sustituye los pasos de configuración que Discord exige al propietario: activa Community, completa sus requisitos de seguridad, configura Rules Screening y Onboarding, y publica el panel CAPTCHA desde Seguridad → Verificación en el dashboard de Bixie. El estado de AutoMod se resume en la respuesta de `/bixie-setup`; si Discord no permite crear una regla, la advertencia aparece ahí para revisión manual.
-
-Los enlaces cortos usan `https://bixie.go.altare.global/s/:slug` cuando `BIXIE_SHORT_DOMAIN` está vacío. Las páginas internas conservan su ruta: `/s/:slug/:pageSlug`. Para usar direcciones como `https://mi-pagina.bixie.net`, configura `BIXIE_SHORT_DOMAIN=bixie.net` en Altare y crea un registro DNS comodín `*.bixie.net` que apunte al mismo servicio web de Bixie. El dominio necesita un certificado TLS válido para `*.bixie.net`; configurar la variable sin DNS y certificado no activa por sí solo los subdominios. Una URL de subdominio puede incluir una página interna, por ejemplo `https://mi-pagina.bixie.net/contacto`. Bixie resuelve la página publicada y redirige a su ruta canónica.
-
-Bixie Studio incluye editor HTML/CSS/JavaScript, constructor por bloques, plantillas de portafolio/presentación/negocio, vista previa de escritorio/tablet/móvil, metadatos SEO, icono del sitio, exportación HTML, y controles para guardar, publicar, retirar y eliminar proyectos. Los sitios publicados se ejecutan en un iframe aislado con política de contenido restrictiva.
 
 ## 6. Bumps
 
@@ -148,25 +130,13 @@ El portal se encuentra dentro de `web/`:
 
 El punto de entrada general sigue siendo `index.js`, que importa `web/portal.js`. Las rutas públicas conservan sus direcciones actuales; solo cambió la ubicación física de los archivos. No vuelvas a crear una carpeta `public/` en la raíz.
 
-## 6. Bixie Studio: editor visual, HTML y código
-
-Bixie Studio ofrece dos modos por página:
-- **Visual:** añade y posiciona bloques en el lienzo; ajusta su tamaño y contenido desde el inspector.
-- **Código:** edita HTML, CSS y JavaScript por separado. Los tres campos se guardan dentro de la página y la vista previa se mantiene disponible.
-
-El catálogo visual incluye 22 bloques: títulos, texto, botones, imágenes, separadores, vídeo, listas, espaciadores, avisos, citas, preguntas, portadas, tarjetas, galerías, columnas, acordeones, llamadas a la acción, estadísticas, enlaces internos, líneas de tiempo, testimonios y pie de página.
-
-La importación de HTML conserva la estructura del documento y cambia la página al modo Código; los estilos y scripts internos se extraen a sus campos. Las hojas de estilo y scripts externos se omiten durante la importación para que sus dependencias se añadan de forma deliberada. Una página importada puede permanecer en modo Código aunque no contenga elementos que se puedan convertir a bloques. Convertirla al modo Visual crea una versión basada en los bloques que el analizador reconoce.
-
-La vista previa se sirve en un iframe aislado con política de contenido. Esto limita formularios, marcos y conexiones externas; revisa dependencias y recursos antes de publicar páginas importadas.
-
 ## 7. Sincronización funcional del servidor oficial
 
 Después de desplegar la versión actualizada, una cuenta de desarrollador verificada debe ejecutar **`/bixie-setup` dentro del servidor oficial**. El comando es repetible y conecta módulos reales de Bixie:
 - Bienvenida y despedida públicas y privadas (modo `both` por defecto). Los mensajes privados dependen de que la persona permita recibir mensajes directos.
 - CAPTCHA de entrada con botón interactivo; al completarlo se asigna el rol Verificado.
 - Panel de tickets y botón de reporte rápido conectados al sistema existente de soporte.
-- Botones de navegación hacia reglas, ayuda, dashboard, Bixie Studio, Torre de Babel y canales relacionados.
+- Botones de navegación hacia reglas, ayuda, dashboard, Torre de Babel y canales relacionados.
 - Reglas iniciales de AutoMod, sujetas a los permisos y límites que Discord permita.
 
 El comando no elimina canales ajenos. Solo puede retirar canales de texto antiguos que tengan una marca de propiedad `[BIXIE-SETUP:clave]`, cuya clave ya no figure en el plan actual y cuyo historial esté vacío. Si existe contenido, no se puede consultar el historial o falta la marca inequívoca, el canal se conserva. Los paneles informativos CAPTCHA y tickets anteriores solo se sustituyen si fueron publicados por Bixie y conservan su marca. Una categoría solo se sincroniza cuando todos sus canales de texto hijos se reconocen como gestionados por Bixie; los canales de voz sin marca no se reclaman por su nombre.
