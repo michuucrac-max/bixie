@@ -146,9 +146,9 @@
     {id:"dawn-shell",name:"Concha del alba",icon:"◖",cost:2,tone:"#d5c7a1",description:"Una capa ligera prolonga la protección tras un impacto.",effect:"Invulnerabilidad +0,25 s."}
   ]);
   const SPELLS=Object.freeze([
-    {id:"echo-bell",name:"Pulso de campana",key:"K",cost:25,cooldown:1.35,description:"Una nota concentrada viaja en línea recta y alcanza objetivos a distancia."},
-    {id:"spore-fan",name:"Abanico de esporas",key:"L",cost:28,cooldown:2.35,description:"Tres semillas salen en abanico para cubrir una zona amplia."},
-    {id:"root-wave",name:"Onda de raíces",key:"U",cost:36,cooldown:3.4,description:"Una raíz baja recorre el suelo y golpea a los objetivos que encuentre."}
+    {id:"echo-bell",name:"Pulso de campana",icon:"✦",key:"K",cost:25,cooldown:1.35,description:"Una nota concentrada viaja en línea recta y alcanza objetivos a distancia."},
+    {id:"spore-fan",name:"Abanico de esporas",icon:"❋",key:"L",cost:28,cooldown:2.35,description:"Tres semillas salen en abanico para cubrir una zona amplia."},
+    {id:"root-wave",name:"Onda de raíces",icon:"⌁",key:"U",cost:36,cooldown:3.4,description:"Una raíz baja recorre el suelo y golpea a los objetivos que encuentre."}
   ]);
   const TUTORIALS=Object.freeze({
     doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
@@ -2094,8 +2094,8 @@
     if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&!modal){
       inputKeys.delete("special-pressed");if(player.specialCooldown<=0)launchBellPulse();
     }
-    if(inputKeys.has("spell-fan-pressed")){inputKeys.delete("spell-fan-pressed");castSporeFan();}
-    if(inputKeys.has("spell-root-pressed")){inputKeys.delete("spell-root-pressed");castRootWave();}
+    if(inputKeys.has("spell-fan-pressed")||touchInputs.has("KeyL")){inputKeys.delete("spell-fan-pressed");touchInputs.delete("KeyL");castSporeFan();}
+    if(inputKeys.has("spell-root-pressed")||touchInputs.has("KeyU")){inputKeys.delete("spell-root-pressed");touchInputs.delete("KeyU");castRootWave();}
     for(const enemy of areaEnemies){
       if(!enemy.alive)continue;
       enemy.phase+=dt*(1.4+enemy.speed/90);
@@ -2547,9 +2547,6 @@
   $("action-pulse").addEventListener("click",launchBellPulse);
   $("action-spore-fan").addEventListener("click",castSporeFan);
   $("action-root-wave").addEventListener("click",castRootWave);
-  $("spell-cast-bell").addEventListener("click",launchBellPulse);
-  $("spell-cast-fan").addEventListener("click",castSporeFan);
-  $("spell-cast-roots").addEventListener("click",castRootWave);
   $("action-dash").addEventListener("click",()=>{if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();});
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.tab)));
   document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.openTab)));
