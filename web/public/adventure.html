@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es" data-animation="seasonal" data-button-animation="glow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101528">
+<meta name="description" content="Explora el Valle de las Campanas con Bixie. Descubre caminos, conoce aliados, resuelve los desafíos de sus guardianes y desbloquea habilidades.">
+<link rel="canonical" href="https://bixie.go.altare.global/adventure">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bixie">
+<meta property="og:title" content="El Valle de las Campanas · Aventura de Bixie">
+<meta property="og:description" content="Una aventura de exploración, secretos y habilidades por descubrir.">
+<meta property="og:url" content="https://bixie.go.altare.global/adventure">
+<meta name="twitter:card" content="summary">
+<title>El Valle de las Campanas · Bixie</title>
+<link rel="stylesheet" href="/seasonal.css?v=0.58.1">
+<link rel="stylesheet" href="/site-minimal.css?v=0.58.1">
+<link rel="stylesheet" href="/adventure.css?v=0.58.1">
+<script defer src="/site-effects.js?v=0.58.1"></script>
+<script defer src="/seasonal.js?v=0.58.1"></script>
+<script defer src="/global-nav.js?v=0.58.1"></script>
+<script defer src="/adventure.js?v=0.58.1"></script>
+</head>
+<body class="adventure-page">
+<main class="adventure-shell">
+  <header class="adventure-heading">
+    <div class="adventure-heading-copy">
+      <span class="adventure-eyebrow"><span class="adventure-live-dot"></span> UNA AVENTURA DE BIXIE</span>
+      <h1>El Valle de las <span>Campanas</span></h1>
+      <p>Un mundo tranquilo que ha olvidado su canción. Explora sus regiones, ayuda a sus habitantes y descubre habilidades que abrirán nuevos caminos.</p>
+    </div>
+    <div class="adventure-account">
+      <div class="adventure-save-state" id="save-state" role="status" aria-live="polite">Preparando la partida…</div>
+      <a class="adventure-login" id="login-link" href="/auth/discord?next=adventure" hidden>Guardar con Discord ↗</a>
+      <div class="adventure-user" id="adventure-user" hidden>
+        <span class="adventure-user-avatar" id="user-avatar">🐾</span>
+        <span id="user-name">Jugador</span>
+        <span class="sync-dot" aria-label="Cuenta conectada"></span>
+      </div>
+    </div>
+  </header>
+
+  <section class="adventure-hud" aria-label="Estado de la aventura">
+    <div class="hud-item"><span class="hud-label">REGIÓN</span><strong id="hud-region">Bosque de las Campanas</strong></div>
+    <div class="hud-item"><span class="hud-label">CORAZONES</span><strong id="hud-hearts" aria-live="polite">♥ ♥ ♥</strong></div>
+    <div class="hud-item"><span class="hud-label">ESQUIRLAS</span><strong id="hud-shards">◇ 0</strong></div>
+    <div class="hud-item hud-progress"><span class="hud-label">GUARDIANES</span><strong id="hud-bosses">0 / 7</strong><span class="hud-progress-track"><i id="hud-progress-fill"></i></span></div>
+  </section>
+
+  <section class="adventure-layout">
+    <div class="game-column">
+      <div class="game-frame">
+        <canvas id="adventure-canvas" width="960" height="540" aria-label="Mundo de plataformas de El Valle de las Campanas. Muévete con las flechas o A y D, salta con espacio e interactúa con E."></canvas>
+        <div class="canvas-topline">
+          <span class="world-location" id="world-location">🌲 Bosque de las Campanas</span>
+          <span class="world-weather" id="world-weather">✦ Brisa tranquila</span>
+        </div>
+        <div class="game-notice" id="game-notice" aria-live="polite" hidden></div>
+        <div class="game-start-card" id="start-card">
+          <div class="start-emblem" aria-hidden="true">🔔</div>
+          <p class="start-kicker">CAPÍTULO I · UN VALLE EN SILENCIO</p>
+          <h2>Las campanas dejaron de sonar.</h2>
+          <p>Una pequeña viajera ha llegado para descubrir por qué. ¿La acompañas?</p>
+          <button class="game-primary-button" id="start-game">Comenzar aventura <span>✦</span></button>
+          <small>Tu partida se guarda en este dispositivo. Conecta Discord para sincronizarla en tu cuenta.</small>
+        </div>
+        <div class="boss-overlay" id="boss-overlay" hidden>
+          <div class="boss-dialogue">
+            <div class="boss-icon" id="boss-icon">🌳</div>
+            <span class="dialogue-kicker" id="boss-kicker">DESAFÍO DEL GUARDIÁN</span>
+            <h2 id="boss-name">El Vigía de Musgo</h2>
+            <p id="boss-story"></p>
+            <div class="boss-phase" id="boss-phase"></div>
+            <p class="boss-clue" id="boss-clue"></p>
+            <div class="boss-choices" id="boss-choices"></div>
+            <p class="boss-feedback" id="boss-feedback" aria-live="polite"></p>
+            <button class="game-quiet-button" id="boss-hint">Mostrar pista</button>
+            <button class="game-quiet-button" id="boss-leave">Volver al sendero</button>
+          </div>
+        </div>
+        <div class="dialogue-overlay" id="dialogue-overlay" hidden>
+          <div class="story-card">
+            <div class="story-icon" id="story-icon">🌼</div>
+            <span class="dialogue-kicker" id="story-kicker">UN NUEVO ENCUENTRO</span>
+            <h2 id="story-title">Hola, viajera</h2>
+            <p id="story-text"></p>
+            <button class="game-primary-button" id="story-continue">Continuar <span>→</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-controls">
+        <div class="controls-copy">
+          <strong>Explora a tu ritmo</strong>
+          <span>Los guardianes proponen acertijos; no hay prisa ni penalización permanente.</span>
+        </div>
+        <div class="keyboard-legend">
+          <span><kbd>←</kbd> <kbd>→</kbd> Mover</span>
+          <span><kbd>Espacio</kbd> Saltar</span>
+          <span><kbd>E</kbd> Interactuar</span>
+        </div>
+      </div>
+
+      <div class="touch-controls" aria-label="Controles táctiles">
+        <div class="touch-direction">
+          <button class="touch-button" data-key="ArrowLeft" aria-label="Mover a la izquierda">←</button>
+          <button class="touch-button" data-key="ArrowRight" aria-label="Mover a la derecha">→</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-button touch-small" data-key="KeyE" aria-label="Interactuar">E</button>
+          <button class="touch-button touch-jump" data-key="Space" aria-label="Saltar">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="adventure-sidebar">
+      <nav class="adventure-tabs" aria-label="Panel de aventura">
+        <button class="adventure-tab is-active" data-tab="map" aria-selected="true">🗺️ Mapa</button>
+        <button class="adventure-tab" data-tab="skills" aria-selected="false">✨ Habilidades</button>
+        <button class="adventure-tab" data-tab="journal" aria-selected="false">📖 Diario</button>
+      </nav>
+
+      <section class="adventure-panel" id="panel-map">
+        <div class="panel-heading">
+          <span class="panel-kicker">EL MUNDO CONECTADO</span>
+          <h2>Rutas del valle</h2>
+          <p>Las habilidades nuevas revelan caminos que antes parecían imposibles.</p>
+        </div>
+        <div class="region-list" id="region-list"></div>
+        <div class="next-objective">
+          <span class="objective-icon">✧</span>
+          <div><small>PRÓXIMO OBJETIVO</small><strong id="next-objective">Encuentra el primer sendero.</strong></div>
+        </div>
+      </section>
+
+      <section class="adventure-panel" id="panel-skills" hidden>
+        <div class="panel-heading">
+          <span class="panel-kicker">APRENDIZAJES</span>
+          <h2>Habilidades</h2>
+          <p>Cada guardián enseña una forma distinta de recorrer el valle.</p>
+        </div>
+        <div class="skill-list" id="skill-list"></div>
+        <div class="skill-tip">Consejo: vuelve a visitar lugares antiguos. A veces una habilidad nueva revela un secreto que estaba a plena vista.</div>
+      </section>
+
+      <section class="adventure-panel" id="panel-journal" hidden>
+        <div class="panel-heading">
+          <span class="panel-kicker">RECUERDOS RECUPERADOS</span>
+          <h2>Diario de viaje</h2>
+          <p>Fragmentos de historia y personas que ya forman parte de tu camino.</p>
+        </div>
+        <div class="journal-section">
+          <h3>📜 Páginas del valle</h3>
+          <div id="page-list" class="journal-list"></div>
+        </div>
+        <div class="journal-section">
+          <h3>🤝 Compañeros</h3>
+          <div id="ally-list" class="journal-list"></div>
+        </div>
+      </section>
+    </aside>
+  </section>
+
+  <section class="adventure-bottom">
+    <div class="adventure-bottom-card">
+      <span class="bottom-icon">🌙</span>
+      <div><strong>Un mundo que cambia contigo</strong><p>Las regiones, los personajes y los caminos nuevos se conservan cuando guardas tu partida.</p></div>
+    </div>
+    <div class="adventure-bottom-card">
+      <span class="bottom-icon">🧭</span>
+      <div><strong>Vuelve a explorar</strong><p>No necesitas completar todo de una vez. Puedes continuar donde lo dejaste.</p></div>
+    </div>
+  </section>
+  <footer class="adventure-footer"><a href="/">Bixie</a> · El Valle de las Campanas · Una aventura original de exploración</footer>
+</main>
+</body>
+</html>
