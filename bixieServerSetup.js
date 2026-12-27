@@ -1,6 +1,6 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
-  PermissionFlagsBits, MessageFlags, SlashCommandBuilder
+  PermissionFlagsBits, MessageFlags
 } from "discord.js";
 import { BIXIE_COLORS } from "./bixiePresentation.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "./bixieDevelopers.js";
@@ -164,11 +164,6 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     }
   ]
 });
-
-export const bixieServerSetupSlashCommand = new SlashCommandBuilder()
-  .setName("bixie-setup")
-  .setDescription("Prepara la estructura oficial de canales, roles, paneles y filtros de Bixie.")
-  .toJSON();
 
 function permissionOverwrites(guild, roles, mode) {
   const everyone = { id: guild.id, allow: [], deny: [] };
@@ -942,7 +937,7 @@ async function setupAutoMod(guild, roles, results) {
   }
 }
 
-export async function setupOfficialBixieServer(guild) {
+async function setupOfficialBixieServer(guild) {
   // Load feature modules only when setup runs. This avoids a module cycle:
   // communityFeatures imports serverToolsFeatures, which imports this module.
   const {
@@ -1218,46 +1213,3 @@ export async function setupOfficialBixieServer(guild) {
   return { results, roles, categories, channels };
 }
 
-export async function handleBixieServerSetupSlash(interaction) {
-  if (!interaction?.isChatInputCommand?.() || interaction.commandName !== "bixie-setup") return false;
-  if (!interaction.guild) {
-    await interaction.reply({ content: "Usa este comando dentro del servidor oficial de Bixie.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  if (!isBixieDeveloper(interaction.user?.id)) {
-    await interaction.reply({ content: "Este comando está reservado a los desarrolladores verificados de Bixie.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
-  if (String(interaction.guild.id) !== homeGuildId) {
-    await interaction.reply({ content: "La configuración automática solo está habilitada en el servidor oficial de Bixie.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  try {
-    const output = await setupOfficialBixieServer(interaction.guild);
-    const item = output.results;
-    const embed = new EmbedBuilder()
-      .setColor(BIXIE_COLORS.brand)
-      .setTitle("Estructura oficial de Bixie actualizada")
-      .setDescription("Se actualizaron los paneles existentes, se corrigieron sus controles y se retiraron los espacios antiguos vacíos. Los canales con mensajes de miembros o tickets se conservaron.")
-      .addFields(
-        { name: "Roles", value: item.createdRoles + " creados · " + item.reusedRoles + " reutilizados", inline: true },
-        { name: "Categorías", value: item.createdCategories + " creadas · " + item.reusedCategories + " reutilizadas", inline: true },
-        { name: "Canales", value: item.createdChannels + " creados · " + item.reusedChannels + " reutilizados · " + item.syncedChannels + " canales · " + item.syncedCategories + " categorías sincronizadas", inline: true },
-        { name: "Limpieza", value: item.deletedLegacyChannels + " canales Bixie antiguos · " + item.deletedOldEmptyChannels + " canales vacíos antiguos · " + item.deletedDuplicateChannels + " duplicados · " + item.deletedDuplicateCategories + " categorías duplicadas · " + item.deletedOldEmptyCategories + " categorías vacías antiguas. Conservados: " + item.legacyChannelsPreserved + " antiguos, " + item.preservedOldChannels + " canales con historial o actividad y " + item.preservedOldCategories + " categorías con contenido.", inline: false },
-        { name: "Funciones", value: item.welcomeConnected + " bienvenida · " + item.verificationConnected + " CAPTCHA · " + item.ticketsConnected + " tickets · " + item.countersCreated + " contadores creados · " + item.countersUpdated + " actualizados", inline: true },
-        { name: "Paneles", value: item.createdPanels + " publicados · " + item.updatedPanels + " actualizados · " + item.deletedPanels + " paneles informativos propios sustituidos", inline: true },
-        { name: "Roles automáticos", value: item.assignedMembers + " miembros · " + item.assignedBots + " bots · " + item.assignedBixie + " Bixie · " + item.assignedBoosters + " impulsores · " + item.assignedDevelopers + " desarrolladores", inline: true },
-        { name: "Entrada y Comunidad", value: (item.nameUpdated ? "Nombre oficial actualizado" : "Nombre sin cambios") + " · " + (item.descriptionUpdated ? "descripción actualizada" : "descripción sin cambios") + " · " + (item.welcomeScreenUpdated ? "pantalla de bienvenida lista" : "pantalla nativa no modificada") + " · " + item.communityChannelsConnected + "/3 canales nativos configurados", inline: true },
-        { name: "Roles duplicados", value: item.migratedDuplicateRoleMembers + " miembros migrados · " + item.deletedDuplicateRoles + " roles retirados · " + item.preservedDuplicateRoles + " conservados", inline: true },
-        { name: "Roles y seguridad", value: item.voiceConnected + " voz temporal · " + item.rankRewardsConfigured + " rangos · " + item.reactionRolesConfigured + " roles por reacción · " + item.autoModCreated + " reglas AutoMod nuevas", inline: true }
-      );
-    if (item.warnings.length) embed.addFields({ name: "Pendiente de revisar", value: item.warnings.slice(0, 6).map(value => "• " + value).join("\n").slice(0, 1000) });
-    embed.setFooter({ text: "Bixie · Configuración idempotente" });
-    await interaction.editReply({ embeds: [embed] });
-  } catch (error) {
-    await interaction.editReply({ content: String(error.message || "No se pudo completar la configuración.").slice(0, 1800) }).catch(() => {});
-  }
-  return true;
-}

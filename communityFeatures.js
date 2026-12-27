@@ -4177,7 +4177,7 @@ export async function registerDashboard(client, options = {}) {
     const retiredCommands = new Set([
       "configure","set","market","prefix","counter","counting","autoreact","automessage-panel",
       "configurar","setgoodbye","setwelcome","setbye","setboost","recordatorio","imageurl","tagrole",
-      "community-setup","serverstatus","community-test","role","alliances","apply","automation",
+      "community-setup","bixie-setup","serverstatus","community-test","role","alliances","apply","automation",
       "economy-dashboard","security-config","tag-role","interactionrole","verification","automod","mod-panel",
       "setwelcome","setbye","setboost","welcome-settings","goodbye-settings","private-welcome-settings",
       "boost-settings","logs-settings","roles-settings","reaction-roles","activity-roles","tag-roles",
@@ -4336,7 +4336,7 @@ export async function registerDashboard(client, options = {}) {
       if (Array.isArray(publishedEmbedCommand.options) && publishedEmbedCommand.options.length > 0) {
         throw new Error("Discord conserva una definición antigua de /embed con opciones. Se esperaba un comando sin ID ni canal en el servidor " + guildId + ".");
       }
-      const removedDuplicateCommands = ["setwelcome","setbye","setboost","setgoodbye","community-test","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","market","configure","set","welcome-settings","goodbye-settings","private-welcome-settings","boost-settings","logs-settings","roles-settings","reaction-roles","activity-roles","tag-roles","self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings","moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings","tickets-settings","server-settings","economy-settings","revival-settings","bump-settings"];
+      const removedDuplicateCommands = ["setwelcome","setbye","setboost","setgoodbye","community-test","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","market","configure","set","welcome-settings","goodbye-settings","private-welcome-settings","boost-settings","logs-settings","reaction-roles","activity-roles","tag-roles","self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings","moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings","tickets-settings","server-settings","economy-settings","revival-settings","bump-settings","bixie-setup"];
       const stillPublishedDuplicates = removedDuplicateCommands.filter(name =>
         publishedGuild.some(command => String(command.name).toLowerCase() === name)
       );

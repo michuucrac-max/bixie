@@ -18,8 +18,7 @@
       "server",
       "bump-reminder",
       "botprofile",
-      "voice-rooms",
-      "bixie-setup"
+      "voice-rooms"
     ],
     "personalModules": []
   }

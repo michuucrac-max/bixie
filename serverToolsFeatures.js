@@ -10,7 +10,6 @@ import { lookup } from "node:dns/promises";
 import { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, ChannelSelectMenuBuilder, StringSelectMenuBuilder, MessageFlags } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { collectDashboardFields } from "./dashboardInput.js";
-import { bixieServerSetupSlashCommand, handleBixieServerSetupSlash } from "./bixieServerSetup.js";
 import { toDiscordEmojiImageData } from "./emojiImageData.js";
 import { getBixieSystemEmoji } from "./emojiLibrary.js";
 const FILE=path.resolve("./server-tools-config.json");
@@ -931,8 +930,7 @@ export const serverToolSlashCommands=[
  new SlashCommandBuilder().setName("server-info").setDescription("Consulta información general, miembros y estadísticas del servidor."),
  channelTemplateCommand,
  roleTemplateCommand,
- emojiCommand,
- bixieServerSetupSlashCommand
+ emojiCommand
 ].map(x=>x.toJSON ? x.toJSON() : x);
 async function refresh(g){
  const c=cfg(g.id);
@@ -1174,7 +1172,6 @@ export async function handleServerToolsPrefix(message, commandName, args = []) {
 }
 export async function handleServerToolsSlash(i){
 
- if(i.isChatInputCommand()&&i.commandName==="bixie-setup")return handleBixieServerSetupSlash(i);
  if(i.isChatInputCommand()&&i.commandName==="emoji"){
   const value=i.options.getString("value")||"",name=i.options.getString("name")||"";
   try{

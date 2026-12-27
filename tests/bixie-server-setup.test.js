@@ -2,17 +2,23 @@ import test from "node:test";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
-import { getBixieDeveloperIds } from "../bixieDevelopers.js";
-import { handleBixieServerSetupSlash } from "../bixieServerSetup.js";
 import {
   BIXIE_SERVER_SETUP_PLAN,
-  bixieServerSetupSlashCommand,
   isDiscordChannelCreatedToday
 } from "../bixieServerSetup.js";
 
-test("official Bixie server setup is exposed as a dedicated Slash command", () => {
-  assert.equal(bixieServerSetupSlashCommand.name, "bixie-setup");
-  assert.ok(bixieServerSetupSlashCommand.description.length <= 100);
+test("official server structure is managed manually and the setup Slash command is retired", () => {
+  const serverCatalog = JSON.parse(fs.readFileSync(new URL("../commands/sections/server.json", import.meta.url), "utf8"));
+  assert.ok(!serverCatalog.commands.standalone.includes("bixie-setup"));
+  const toolsSource = fs.readFileSync(new URL("../serverToolsFeatures.js", import.meta.url), "utf8");
+  assert.doesNotMatch(toolsSource, /bixie-setup|bixieServerSetupSlashCommand|handleBixieServerSetupSlash/);
+  const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.doesNotMatch(setupSource, /setName\\(["']bixie-setup["']\\)|handleBixieServerSetupSlash/);
+  const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
+  assert.match(communitySource, /"bixie-setup"/);
+  const help = fs.readFileSync(new URL("../web/public/help.html", import.meta.url), "utf8");
+  assert.doesNotMatch(help, /<code>\\/bixie-setup<\\/code>/);
+  assert.match(help, /se organiza manualmente desde Discord/);
 });
 
 test("official server structure includes public help, security, support, community and voice areas", () => {
@@ -90,34 +96,6 @@ test("administrator role exists but setup does not grant it automatically", () =
   assert.ok(!BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.autoAssign === "administrator"));
 });
 
-
-test("only verified developers can invoke the official server setup", async () => {
-  let reply = null;
-  const handled = await handleBixieServerSetupSlash({
-    isChatInputCommand: () => true,
-    commandName: "bixie-setup",
-    guild: { id: "1578155596480249927" },
-    user: { id: "123456789012345678" },
-    reply: async value => { reply = value; }
-  });
-  assert.equal(handled, true);
-  assert.match(reply.content, /desarrolladores verificados/i);
-});
-
-test("a verified developer cannot run the setup in a different guild", async () => {
-  const developerId = getBixieDeveloperIds()[0];
-  assert.ok(developerId);
-  let reply = null;
-  const handled = await handleBixieServerSetupSlash({
-    isChatInputCommand: () => true,
-    commandName: "bixie-setup",
-    guild: { id: "123456789012345678" },
-    user: { id: developerId },
-    reply: async value => { reply = value; }
-  });
-  assert.equal(handled, true);
-  assert.match(reply.content, /servidor oficial/i);
-});
 
 test("optional interests, palette colors, booster and rank roles are permission-safe", () => {
   for (const key of ["artist", "developer-interest", "gamer", "music", "anime", "events", "news", "booster",
