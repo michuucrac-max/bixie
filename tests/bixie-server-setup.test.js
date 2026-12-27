@@ -133,9 +133,24 @@ test("optional interests, color palette, booster and rank roles are permission-s
   for (const key of ["reaction-roles", "level-ups", "off-topic", "questions", "video-games", "anime-manga", "music", "memes", "creations", "recommendations"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
-  assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.key === "separator-colors"));
-  assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.key === "separator-ranks"));
+  for (const key of ["separator-staff", "separator-community", "separator-creators", "separator-colors", "separator-ranks", "separator-supporters"]) {
+    const role = BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key);
+    assert.ok(role?.hoist, key + " should separate its member group");
+    assert.equal(role.color, 0, key + " must not override the chosen profile color");
+    assert.equal(role.permissions.length, 0, key + " must not grant permissions");
+  }
+  for (const key of ["color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver"]) {
+    assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key).color > 0, key + " needs a visible color");
+  }
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(setupSource, /bixie’s heaven \\| factory/);
+  assert.match(setupSource, /boostRoleId: roles\\.booster\\.id/);
+  assert.match(setupSource, /welcomeMode: "both"/);
+  assert.match(setupSource, /goodbyeMode: "public"/);
+  assert.match(setupSource, /setLabel\("Ir a verificación"\)/);
+  const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
+  assert.match(communitySource, /separator-supporters/);
+  assert.match(communitySource, /finalizó el boost activo/);
   assert.match(setupSource, /bixie_self_colors_open/);
   assert.match(setupSource, /bixie_self_roles_open/);
   assert.match(setupSource, /reactionPanel\.react\(emoji\)/);
