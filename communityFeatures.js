@@ -5263,6 +5263,11 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
           console.warn("[BIXIE] No se pudo retirar el rol de boost " + role.id + " a " + newMember.id + ":", error.message)
         );
       }
+      const supporterSeparator = newMember.guild.roles.cache.find(item => item.name === "━━━━ APOYOS ━━━━");
+      if (supporterSeparator && !supporterSeparator.managed && supporterSeparator.position < botMember?.roles.highest.position &&
+          newMember.roles.cache.has(supporterSeparator.id)) {
+        await newMember.roles.remove(supporterSeparator, "Bixie · terminó el grupo de apoyos activos").catch(() => {});
+      }
     }
     await sendConfiguredLog(newMember.guild, "↘️ " + newMember.user.tag + " dejó de impulsar el servidor.");
   }
