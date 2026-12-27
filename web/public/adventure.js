@@ -3,6 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $("adventure-canvas");
+  const gameFrame=canvas?.closest(".game-frame");
   const ctx = canvas?.getContext("2d");
   if (!canvas || !ctx) return;
 
@@ -1226,19 +1227,38 @@
     inputKeys.add(code);
   }
 
-  function resizeCanvas() {
-    const ratio=WIDTH/HEIGHT;
+  function resizeCanvas(){
     const rect=canvas.getBoundingClientRect();
-    if (rect.width<1) return;
+    if(rect.width<1||rect.height<1)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);
-    const targetWidth=Math.round(rect.width*dpr);
-    const targetHeight=Math.round(rect.width/ratio*dpr);
-    if (canvas.width!==targetWidth||canvas.height!==targetHeight) {
+    const targetWidth=Math.max(1,Math.round(rect.width*dpr));
+    const targetHeight=Math.max(1,Math.round(rect.height*dpr));
+    if(canvas.width!==targetWidth||canvas.height!==targetHeight){
       canvas.width=targetWidth;canvas.height=targetHeight;
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-      // Logical drawing dimensions remain fixed; CSS scales the intrinsic scene.
-      canvas.width=WIDTH;canvas.height=HEIGHT;
     }
+    ctx.setTransform(targetWidth/WIDTH,0,0,targetHeight/HEIGHT,0,0);
+  }
+
+  async function toggleFullscreen(){
+    try{
+      if(document.fullscreenElement){
+        await document.exitFullscreen();
+      }else if(gameFrame?.requestFullscreen){
+        await gameFrame.requestFullscreen({navigationUI:"hide"});
+      }else{
+        document.documentElement.classList.toggle("adventure-expanded");
+      }
+    }catch(error){
+      addMessage("El navegador no permitió activar la pantalla completa.");
+    }
+  }
+  function refreshFullscreenButton(){
+    const button=$("fullscreen-toggle");if(!button)return;
+    const active=Boolean(document.fullscreenElement)||document.documentElement.classList.contains("adventure-expanded");
+    button.textContent=active?"⤢":"⛶";
+    button.title=active?"Salir de pantalla completa":"Pantalla completa";
+    button.setAttribute("aria-label",button.title);
+    resizeCanvas();
   }
 
   function loop(timestamp) {
@@ -1799,6 +1819,8 @@
     const now=audioContext.currentTime;
     const sounds={
       jump:[[72,.13,.03,"triangle"],[79,.12,.015,"sine"]],
+      land:[[48,.08,.024,"triangle"],[61,.08,.012,"sine"]],
+      dash:[[78,.09,.025,"triangle"],[94,.12,.012,"sine"]],
       hit:[[46,.12,.05,"triangle"],[58,.09,.02,"sawtooth"]],
       damage:[[39,.2,.04,"sawtooth"],[43,.18,.025,"triangle"]],
       collect:[[79,.13,.03,"sine"],[86,.16,.022,"sine"],[91,.2,.014,"triangle"]],
@@ -1928,6 +1950,12 @@
   window.addEventListener("blur",()=>{inputKeys.clear();touchInputs.clear();});
   $("start-game").addEventListener("click",startGame);
   $("practice-toggle").addEventListener("click",()=>trainingMode?leaveTrainingMap():enterTrainingMap());
+  $("action-attack").addEventListener("click",()=>performMelee("side"));
+  $("action-up-attack").addEventListener("click",()=>performMelee("up"));
+  $("action-pulse").addEventListener("click",launchBellPulse);
+  $("action-dash").addEventListener("click",()=>{if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();});
+  $("fullscreen-toggle").addEventListener("click",toggleFullscreen);
+  document.addEventListener("fullscreenchange",refreshFullscreenButton);
   $("music-toggle").addEventListener("click",toggleMusic);
   document.addEventListener("pointerdown",()=>{if(musicEnabled)ensureAudio();},{once:true});
   document.addEventListener("keydown",()=>{if(musicEnabled)ensureAudio();},{once:true});
@@ -1952,14 +1980,14 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true);});
 
   loadSave().then(()=>{
-    loadAreaRuntime(currentArea());renderRoomMap();renderInventory();renderHud();refreshPanels();
+    loadAreaRuntime(currentArea());renderRoomMap();renderInventory();renderHud();refreshPanels();refreshCombatHud();refreshFullscreenButton();
     resizeCanvas();
     requestAnimationFrame(loop);
   }).catch(error=>{
     console.warn("[BIXIE][ADVENTURE] No se pudo inicializar la partida:",error);
     setSaveStatus("Guardado local disponible","error");
     $("login-link").hidden=false;
-    resizeCanvas();
+    refreshCombatHud();refreshFullscreenButton();resizeCanvas();
     requestAnimationFrame(loop);
   });
   window.addEventListener("resize",resizeCanvas);
