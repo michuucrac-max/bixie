@@ -2239,6 +2239,25 @@ export function mountWebPortal(app, client) {
         const overlap=patch.roles.colorRoleIds.filter(id=>patch.roles.pingRoleIds.includes(id));
         if(overlap.length)return res.status(400).json({error:"Separa los roles de color y los de avisos para que no se asignen dos veces."});
       }
+      if(body.roles.quietRoleId!==undefined){
+        const id=String(body.roles.quietRoleId||"");
+        if(id){
+          if(!snowflake(id))return res.status(400).json({error:"El rol de menos avisos no es válido."});
+          const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[id]);
+          if(!validation.ok)return res.status(validation.status).json({error:validation.error});
+          const role=await guild.roles.fetch(id).catch(()=>null);
+          const forbidden=[
+            PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,
+            PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ModerateMembers,
+            PermissionFlagsBits.KickMembers,PermissionFlagsBits.BanMembers,PermissionFlagsBits.ManageWebhooks,
+            PermissionFlagsBits.MentionEveryone,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,
+            PermissionFlagsBits.ManageNicknames
+          ];
+          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"El rol de menos avisos debe ser un rol voluntario sin permisos de administración ni moderación."});
+        }
+        if(patch.roles.colorRoleIds?.includes(id)||patch.roles.pingRoleIds?.includes(id))return res.status(400).json({error:"El rol de menos avisos debe ser independiente de los roles de color y ping."});
+        patch.roles.quietRoleId=id;
+      }
       if(body.roles.rolePanelChannelId!==undefined){
         const id=String(body.roles.rolePanelChannelId||"");
         if(id){
