@@ -184,6 +184,8 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.match(communitySource, /exclusiveGroup === "colors"/);
   assert.match(setupSource, /separator-colors/);
   assert.match(communitySource, /━━━━ CREADORES ━━━━/);
+  assert.match(communitySource, /previousReaction\.users\.remove\(user\.id\)/);
+  assert.match(setupSource, /normalizar el perfil a un solo color/);
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });
 test("the public status reflects Discord-primary storage and the official panel refreshes", () => {
