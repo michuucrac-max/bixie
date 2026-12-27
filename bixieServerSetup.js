@@ -948,7 +948,6 @@ export async function setupOfficialBixieServer(guild) {
     }
   }
 
-  await assignAutomaticCommunityRoles(guild, roles, botMember, results);
   for (const userId of getBixieDeveloperIds()) {
     const member = await guild.members.fetch(userId).catch(() => null);
     if (member && !member.roles.cache.has(roles.developer.id)) {
@@ -956,6 +955,7 @@ export async function setupOfficialBixieServer(guild) {
       results.assignedDevelopers++;
     }
   }
+  await assignAutomaticCommunityRoles(guild, roles, botMember, results);
   await cleanupDuplicateManagedRoles(guild, roles, botMember, results);
 
   await cleanupLegacyManagedChannels(guild, results);
