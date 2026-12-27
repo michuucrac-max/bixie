@@ -35,7 +35,7 @@
     id:"bosque",name:"Campo de pruebas",emoji:"🧪",weather:"Arena de entrenamiento",
     sky:["#172344","#293b59","#526f79"],far:"#334d5c",near:"#233e4b",ground:"#263e48",accent:"#b9e8c7",
     intro:"",memory:"",ally:{id:"",name:"",icon:"",text:""},
-    boss:{id:PRACTICE_BOSS_ID,name:"Vigía del Claro",icon:"🌿",intro:"Un antiguo guardián del bosque despierta entre raíces y campanas.",reward:null,phases:[{name:"Semillas de eco"},{name:"Raíces ascendentes"},{name:"Tormenta del claro"}]},
+    boss:{id:PRACTICE_BOSS_ID,name:"Vigía del Claro",icon:"🌿",intro:"Un antiguo guardián del bosque despierta entre raíces y campanas.",reward:null,challengeMode:"plate",phases:[{name:"Hojas errantes"},{name:"Raíces cruzadas"},{name:"Cielo de semillas"}]},
     allyX:null,pageX:null,bossX:null,required:0,orbs:[],platforms:[],particles:"fireflies",mechanic:"none"
   }]);
 
@@ -102,7 +102,7 @@
     startX:0,endX:ROOM_WIDTH,width:ROOM_WIDTH,spawnX:220,exitLeftX:null,exitRightX:null,
     groundSegments:[{x:0,y:GROUND,w:ROOM_WIDTH}],
     platforms:[{x:270,y:390,w:160},{x:540,y:342,w:170},{x:835,y:390,w:170}],
-    spikes:[],orbs:[],enemyIndices:[],enemySpots:[],allyX:null,pageX:null,bossX:1015,
+    spikes:[],orbs:[],enemyIndices:[],enemySpots:[],allyX:null,pageX:null,bossX:1015,challengePlate:{x:488,w:118},
     objects:[],style:"boss-sanctum",mechanic:"none",mechanicX:null,gateX:null,
     wallX:null,bridgeX:null,vineX:null,water:false,ambientSeed:204
   });
@@ -151,8 +151,8 @@
   });
   const KEY_ACTIONS = {
     ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right",
-    Space:"jump", ArrowUp:"jump", KeyW:"up", ShiftLeft:"dash", ShiftRight:"dash",
-    KeyE:"interact", Enter:"interact", KeyQ:"light", KeyH:"hint"
+    Space:"jump", ArrowUp:"jump", KeyW:"lookUp", KeyS:"lookDown", ShiftLeft:"dash", ShiftRight:"dash",
+    KeyE:"interact", Enter:"interact", KeyK:"spell", KeyL:"spellFan", KeyU:"spellRoot", KeyH:"hint"
   };
 
   function defaultState() {
@@ -266,7 +266,7 @@
   let pauseMenuMode="pause";
   let rebindAction=null;
   let selectedAmuletId="sharp-claw";
-  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",lookUp:"KeyW",lookDown:"KeyS",attack:"KeyJ",upAttack:"KeyQ",downAttack:"KeyC",pulse:"KeyK",dash:"ShiftLeft",interact:"KeyF",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
+  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",lookUp:"KeyW",lookDown:"KeyS",attack:"KeyJ",pulse:"KeyK",spellFan:"KeyL",spellRoot:"KeyU",dash:"ShiftLeft",interact:"KeyE",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
   const DEFAULT_SETTINGS=Object.freeze({volume:70,graphics:"high",mobileHud:true,mobileScale:100,mobileOpacity:92,mobilePosition:"bottom",bindings:{...DEFAULT_BINDINGS}});
   let gameSettings=(()=>{
     try{
@@ -275,8 +275,10 @@
       const bindings={...DEFAULT_BINDINGS,...old};
       bindings.lookUp=old.lookUp||"KeyW";
       bindings.lookDown=old.lookDown||"KeyS";
-      bindings.upAttack=old.upAttack&&old.upAttack!=="KeyW"?old.upAttack:"KeyQ";
-      bindings.downAttack=old.downAttack&&old.downAttack!=="KeyS"?old.downAttack:"KeyC";
+      bindings.interact=!old.interact||old.interact==="KeyF"?"KeyE":old.interact;
+      delete bindings.upAttack;delete bindings.downAttack;
+      bindings.spellFan=old.spellFan||"KeyL";
+      bindings.spellRoot=old.spellRoot||"KeyU";
       return {...DEFAULT_SETTINGS,...saved,bindings};
     }catch{return {...DEFAULT_SETTINGS,bindings:{...DEFAULT_BINDINGS}};}
   })();
@@ -288,7 +290,7 @@
     x:76,y:GROUND-44,w:40,h:44,vx:0,vy:0,grounded:true,jumps:0,facing:1,
     dashTimer:0,dashCooldown:0,climbing:false,wallCling:false,wallSide:0,wingTimer:0,pogoTimer:0,anim:0,checkpoint:76,
     attackTimer:0,attackDuration:.24,attackCooldown:0,attackDirection:"side",
-    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0,lookDirection:0,safeSurface:{x:130,y:GROUND-44,roomId:"training-test-room"}
+    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0,lookDirection:0,challengeTimer:0,challengeDirection:0,sporeFanCooldown:0,rootWaveCooldown:0,safeSurface:{x:130,y:GROUND-44,roomId:"training-test-room"}
   };
   const ambient = Array.from({length:36},(_,index)=>({
     x:(index*179+37)%WORLD_WIDTH,
@@ -582,7 +584,7 @@
   }
   function releaseKey(code) {
     inputKeys.delete(code);
-    const aliases={left:"ArrowLeft",right:"ArrowRight",jump:"Space",attack:"KeyJ",lookUp:"KeyW",lookDown:"KeyS",upAttack:"KeyQ",downAttack:"KeyC"};
+    const aliases={left:"ArrowLeft",right:"ArrowRight",jump:"Space",attack:"KeyJ",lookUp:"KeyW",lookDown:"KeyS",spellFan:"KeyL",spellRoot:"KeyU"};
     for(const [action,alias] of Object.entries(aliases))if(binding(action)===code)inputKeys.delete(alias);
     if(binding("dash")===code)inputKeys.delete("dash-pressed");
     if(binding("pulse")===code)inputKeys.delete("special-pressed");
@@ -601,9 +603,9 @@
     return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
   }
   function interact(){
-    if(bossArenaActive){addMessage("El Vigía es el único objetivo de este santuario.");return;}
+    if(bossArenaActive){addMessage("El Vigía está en su santuario. Acércate a la placa para desafiarlo.");return;}
     const target=nearestTarget();
-    if(!target||target.distance>112){runTestInteraction();return;}
+    if(!target||target.distance>112){addMessage("No hay nadie cerca con quien interactuar.");return;}
     if(target.type==="practiceNpc"){
       showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. Para enfrentarte al Vigía, abre Interactuar y pulsa Desafiar al Vigía: entrarás en su propio santuario. W mira arriba, S mira abajo y Q/C + J hacen los golpes verticales. Observa los avisos antes de saltar o esquivar.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
     }
@@ -627,15 +629,31 @@
     addMessage("Fragmento de eco recogido. "+state.explored[area.id]+"/"+area.required+" para revelar al guardián.");
   }
 
+  function updateBossChallengePlate(room){
+    const lookedUp=inputKeys.delete("look-up-pressed"),lookedDown=inputKeys.delete("look-down-pressed");
+    if(!bossArenaActive||!room.challengePlate||bossFight||player.challengeTimer>0||currentArea().boss.challengeMode!=="plate")return;
+    const plate=room.challengePlate,center=player.x+player.w/2;
+    const standing=player.grounded&&Math.abs(center-plate.x)<=plate.w/2;
+    if(!standing||(!lookedUp&&!lookedDown))return;
+    player.challengeDirection=lookedUp?-1:1;player.challengeTimer=.88;player.lookDirection=player.challengeDirection;
+    player.vx=0;player.vy=0;addMessage(lookedUp?"Bixie levanta la mirada y acepta el desafío.":"Bixie inclina la cabeza y acepta el desafío.");
+    playSfx("save");
+  }
   function update(dt){
     if(modal||!state.started||roomTransition||!$("adventure-sidebar").hidden)return;
     const area=currentArea(),room=currentRoom();
+    if(player.challengeTimer>0){
+      player.challengeTimer=Math.max(0,player.challengeTimer-dt);player.lookDirection=player.challengeDirection;player.vx=0;player.vy=0;
+      if(player.challengeTimer<=0){player.challengeDirection=0;openBoss();}
+      updateVisualEffects(dt);return;
+    }
     const left=inputKeys.has("ArrowLeft")||inputKeys.has("KeyA")||touchInputs.has("ArrowLeft");
     const right=inputKeys.has("ArrowRight")||inputKeys.has("KeyD")||touchInputs.has("ArrowRight");
     const jump=inputKeys.has("Space")||inputKeys.has("ArrowUp")||touchInputs.has("Space");
     const up=inputKeys.has("KeyW")||touchInputs.has("KeyW");
     const down=inputKeys.has("KeyS")||touchInputs.has("KeyS");
-    player.lookDirection=up?-1:down?1:0;
+    const attackHeld=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
+    player.lookDirection=attackHeld?0:up?-1:down?1:0;
     const move=(right?1:0)-(left?1:0),previousY=player.y;
     const wasGrounded=player.grounded;
     if(move)player.anim+=dt*9;
@@ -720,6 +738,7 @@
         player.y=platform.y-player.h;player.vy=0;player.grounded=true;player.jumps=0;player.wallCling=false;player.climbing=false;
       }
     }
+    updateBossChallengePlate(room);
     if(checkSpikeCollision(room))return;
     if(player.grounded)updateSafeSurface(room);
     if(player.y>HEIGHT+70){respawn("Bixie cayó al vacío. Regresa a una superficie cercana.");return;}
@@ -872,6 +891,7 @@
       ctx.globalAlpha=.7;ctx.fillStyle="#e0e9ca";ctx.textAlign="center";ctx.font="bold 16px Georgia";
       ctx.fillText("SANTUARIO DEL VIGÍA",640,78);
       ctx.globalAlpha=.38;ctx.font="12px system-ui";ctx.fillText("UN RECINTO AISLADO ENTRE RAÍCES ANTIGUAS",640,101);
+      const plate=room.challengePlate;if(plate){ctx.globalAlpha=1;ctx.fillStyle="#293b36";ctx.beginPath();ctx.ellipse(plate.x,GROUND-5,plate.w*.55,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#a9bda2";ctx.beginPath();ctx.ellipse(plate.x,GROUND-11,plate.w*.48,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e0e4c9";ctx.lineWidth=2;ctx.beginPath();ctx.arc(plate.x,GROUND-12,20,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#263c32";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("✧",plate.x,GROUND-7);ctx.fillStyle="#e3e8d4";ctx.font="bold 10px system-ui";ctx.fillText("W / S",plate.x,GROUND-40);}
       for(let i=0;i<16;i++){
         const x=(i*173+67)%ROOM_WIDTH,y=70+(i*89)%260;
         ctx.globalAlpha=.28+.2*Math.sin(time*.002+i);ctx.fillStyle="#c6dfb5";
@@ -1282,7 +1302,7 @@
     const scale=$("mobile-scale-output");if(scale)scale.textContent=gameSettings.mobileScale+"%";
     const opacity=$("mobile-opacity-output");if(opacity)opacity.textContent=gameSettings.mobileOpacity+"%";
   }
-  const KEY_LABELS={left:"Mover a la izquierda",right:"Mover a la derecha",jump:"Saltar",lookUp:"Mirar arriba",lookDown:"Mirar abajo",upAttack:"Golpe alto",downAttack:"Golpe bajo",attack:"Golpe lateral",pulse:"Pulso",dash:"Impulso",interact:"Interactuar",equip:"Equipar / retirar",map:"Mapa",inventory:"Inventario",pause:"Pausa"};
+  const KEY_LABELS={left:"Mover a la izquierda",right:"Mover a la derecha",jump:"Saltar",lookUp:"Mirar arriba",lookDown:"Mirar abajo",attack:"Golpe (J)",pulse:"Pulso de campana",spellFan:"Abanico de esporas",spellRoot:"Onda de raíces",dash:"Impulso",interact:"Hablar / interactuar",equip:"Equipar / retirar",map:"Mapa",inventory:"Inventario",pause:"Pausa"};
   function prettyKey(code){return String(code||"").replace("Key","").replace("Arrow","").replace("ShiftLeft","Shift").replace("ShiftRight","Shift").replace("Space","Espacio");}
   function renderKeybinds(){
     const list=$("keybind-list");if(!list)return;list.innerHTML="";
@@ -1344,10 +1364,10 @@
     if(code===binding("dash")&&!event.repeat){inputKeys.add("dash-pressed");return;}
     if(code===binding("jump")){inputKeys.add("Space");if(!event.repeat)inputKeys.add("jump-pressed");return;}
     if(code===binding("attack")){inputKeys.add("KeyJ");return;}
-    if(code===binding("lookUp")){inputKeys.add("KeyW");return;}
-    if(code===binding("lookDown")){inputKeys.add("KeyS");return;}
-    if(code===binding("upAttack")){inputKeys.add("KeyQ");return;}
-    if(code===binding("downAttack")){inputKeys.add("KeyC");return;}
+    if(code===binding("lookUp")){inputKeys.add("KeyW");if(!event.repeat)inputKeys.add("look-up-pressed");return;}
+    if(code===binding("lookDown")){inputKeys.add("KeyS");if(!event.repeat)inputKeys.add("look-down-pressed");return;}
+    if(code===binding("spellFan")){inputKeys.add("spell-fan-pressed");return;}
+    if(code===binding("spellRoot")){inputKeys.add("spell-root-pressed");return;}
     if(code===binding("left")){inputKeys.add("ArrowLeft");return;}
     if(code===binding("right")){inputKeys.add("ArrowRight");return;}
     inputKeys.add(code);
@@ -1659,6 +1679,7 @@
     $("world-location").textContent=area.emoji+" "+area.name+" · "+destination.name;
     $("world-weather").textContent=area.weather;renderRoomMap();renderHud();refreshPanels();
     storeLocal();saveGame(true);playSfx("door");
+    if(destination.bossX!==null&&area.boss.challengeMode==="direct"&&!hasBoss(area.boss.id))openBoss();
   }
   function updateRoomTransition(dt){
     if(!roomTransition)return;
@@ -1869,12 +1890,16 @@
     player.attackTimer=Math.max(0,player.attackTimer-dt);
     state.energy=Math.min(100,state.energy+(9+(amuletEquipped("spring-heart")?8:0)+(amuletEquipped("moss-bead")?4:0))*dt);
     const attackPressed=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
-    const upAttack=inputKeys.has("KeyQ")||touchInputs.has("KeyQ");
-    const downAttack=inputKeys.has("KeyC")||touchInputs.has("KeyC");
+    const upAttack=inputKeys.has("KeyW")||touchInputs.has("KeyW");
+    const downAttack=inputKeys.has("KeyS")||touchInputs.has("KeyS");
     if(attackPressed&&!modal&&player.attackCooldown<=0){performMelee(upAttack?"up":downAttack?"down":"side");}
+    player.sporeFanCooldown=Math.max(0,player.sporeFanCooldown-dt);
+    player.rootWaveCooldown=Math.max(0,player.rootWaveCooldown-dt);
     if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&!modal){
       inputKeys.delete("special-pressed");if(player.specialCooldown<=0)launchBellPulse();
     }
+    if(inputKeys.has("spell-fan-pressed")){inputKeys.delete("spell-fan-pressed");castSporeFan();}
+    if(inputKeys.has("spell-root-pressed")){inputKeys.delete("spell-root-pressed");castRootWave();}
     for(const enemy of areaEnemies){
       if(!enemy.alive)continue;
       enemy.phase+=dt*(1.4+enemy.speed/90);
@@ -1932,10 +1957,10 @@
   }
   function startBossChallenge(){
     if(!state.started)startGame();
-    if(bossArenaActive){if(!bossFight)openBoss();return;}
+    if(bossArenaActive){if(!bossFight&&currentArea().boss.challengeMode==="direct")openBoss();return;}
     closeAdventureMenu();modal=null;roomTransition=null;inputKeys.clear();touchInputs.clear();
     bossArenaActive=true;loadRoomRuntime(currentArea(),BOSS_ROOM);
-    player.x=BOSS_ROOM.spawnX;player.y=GROUND-player.h;player.vx=0;player.vy=0;
+    player.x=BOSS_ROOM.spawnX;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.challengeTimer=0;player.challengeDirection=0;
     player.grounded=true;player.jumps=0;player.facing=1;player.dashTimer=0;player.attackTimer=0;
     player.wallCling=false;player.climbing=false;player.lookDirection=0;
     player.safeSurface={x:player.x,y:player.y,roomId:BOSS_ROOM.id};
@@ -1951,7 +1976,7 @@
     inputKeys.clear();touchInputs.clear();projectiles=[];visualEffects=[];
     loadRoomRuntime(currentArea(),TRAINING_ROOM);
     player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
-    player.jumps=0;player.facing=1;player.dashTimer=0;player.attackTimer=0;
+    player.jumps=0;player.facing=1;player.dashTimer=0;player.attackTimer=0;player.challengeTimer=0;player.challengeDirection=0;
     player.wallCling=false;player.climbing=false;player.lookDirection=0;
     player.safeSurface={x:player.x,y:player.y,roomId:TRAINING_ROOM.id};
     cameraX=0;$("boss-hud").hidden=true;$("dialogue-overlay").hidden=true;
@@ -2343,8 +2368,8 @@
     const down=event=>{
       event.preventDefault();
       if(key)touchInputs.add(key);
-      if(button.dataset.direction==="up"){touchInputs.add("KeyQ");touchInputs.add("KeyJ");}
-      if(button.dataset.direction==="down"){touchInputs.add("KeyC");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="up"){touchInputs.add("KeyW");touchInputs.add("KeyJ");}
+      if(button.dataset.direction==="down"){touchInputs.add("KeyS");touchInputs.add("KeyJ");}
       if(button.dataset.direction==="side")touchInputs.add("KeyJ");
       if(key==="Space")inputKeys.add("jump-pressed");
       if(key==="ShiftLeft")inputKeys.add("dash-pressed");
@@ -2352,7 +2377,7 @@
     const up=event=>{
       event.preventDefault();
       if(key)touchInputs.delete(key);
-      touchInputs.delete("KeyQ");touchInputs.delete("KeyC");touchInputs.delete("KeyJ");
+      touchInputs.delete("KeyW");touchInputs.delete("KeyS");touchInputs.delete("KeyJ");
     };
     button.addEventListener("pointerdown",down);
     button.addEventListener("pointerup",up);
