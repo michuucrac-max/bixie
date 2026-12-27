@@ -2932,6 +2932,104 @@ export function mountWebPortal(app, client) {
       return res.status(500).json({error:"No se pudieron detectar los canales del servidor."});
     }
   });
+  app.get("/api/dashboard/:guildId/server-content",requireSession,async(req,res)=>{
+    const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
+    const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
+    if(!actor?.permissions.has(PermissionFlagsBits.ManageGuild)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&guild.ownerId!==actor?.id){
+      return res.status(403).json({error:"Necesitas Gestionar servidor para editar el nombre y la descripción."});
+    }
+    try{
+      const [fresh,channels,screen]=await Promise.all([
+        guild.fetch().catch(()=>guild),
+        guild.channels.fetch(),
+        typeof guild.fetchWelcomeScreen==="function"?guild.fetchWelcomeScreen().catch(()=>guild.welcomeScreen||null):Promise.resolve(guild.welcomeScreen||null)
+      ]);
+      const allowedTypes=[ChannelType.GuildText,ChannelType.GuildAnnouncement,ChannelType.GuildForum,ChannelType.GuildMedia].filter(value=>value!==undefined);
+      const textChannels=[...channels.values()].filter(channel=>channel?.guildId===guild.id&&allowedTypes.includes(channel.type))
+        .sort((a,b)=>(a.parent?.name||"").localeCompare(b.parent?.name||"","es")||a.position-b.position)
+        .map(channel=>({id:channel.id,name:channel.name,topic:String(channel.topic||""),category:channel.parent?.name||"",type:channel.type}));
+      res.setHeader("Cache-Control","no-store, private");
+      return res.json({
+        guild:{id:fresh.id,name:fresh.name,description:fresh.description||"",features:fresh.features||[],community:(fresh.features||[]).includes("COMMUNITY")},
+        welcomeScreen:{enabled:Boolean(screen?.enabled),description:String(screen?.description||"")},
+        channels:textChannels
+      });
+    }catch(error){
+      console.error("[BIXIE][DASHBOARD][SERVER-CONTENT][READ]",{guildId:guild.id,message:error.message});
+      return res.status(500).json({error:"No se pudo cargar la información del servidor."});
+    }
+  });
+  app.put("/api/dashboard/:guildId/server-content",requireSession,async(req,res)=>{
+    if(!requireCsrf(req,res,req.mollySession))return;
+    const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
+    const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
+    const bot=await guild.members.fetchMe().catch(()=>guild.members.me||null);
+    const isOwner=guild.ownerId===actor?.id;
+    if(!actor?.permissions.has(PermissionFlagsBits.ManageGuild)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&!isOwner){
+      return res.status(403).json({error:"Necesitas Gestionar servidor para editar la información general."});
+    }
+    const body=req.body||{};
+    const updates={};
+    const name=body.name===undefined?undefined:String(body.name).trim();
+    const description=body.description===undefined?undefined:String(body.description).trim();
+    const welcomeDescription=body.welcomeDescription===undefined?undefined:String(body.welcomeDescription).trim();
+    if(name!==undefined&&(name.length<2||name.length>100))return res.status(400).json({error:"El nombre del servidor debe tener entre 2 y 100 caracteres."});
+    if(description!==undefined&&description.length>120)return res.status(400).json({error:"La descripción del servidor admite hasta 120 caracteres."});
+    if(welcomeDescription!==undefined&&welcomeDescription.length>140)return res.status(400).json({error:"La descripción de la pantalla de bienvenida admite hasta 140 caracteres."});
+    try{
+      const guildPatch={};
+      if(name!==undefined&&name!==guild.name)guildPatch.name=name;
+      if(description!==undefined&&description!==(guild.description||"")){
+        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"La descripción nativa del servidor requiere que Comunidad esté activada en Discord. Puedes editar la bienvenida y los temas de canales mientras tanto."});
+        guildPatch.description=description||null;
+      }
+      if(Object.keys(guildPatch).length){
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie también necesita Gestionar servidor para cambiar el nombre o la descripción."});
+        await guild.edit(guildPatch,{reason:"Bixie Dashboard · actualizar información del servidor"});
+        updates.guild=true;
+      }
+      if(welcomeDescription!==undefined){
+        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"La pantalla de bienvenida nativa requiere un servidor con Comunidad activada."});
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie necesita Gestionar servidor para editar la pantalla de bienvenida."});
+        const screen=typeof guild.fetchWelcomeScreen==="function"?await guild.fetchWelcomeScreen().catch(()=>guild.welcomeScreen||null):guild.welcomeScreen||null;
+        const welcomeChannels=(screen?.welcomeChannels||[]).map(item=>({
+          channel:item.channel?.id||item.channelId||String(item.channel||""),
+          description:String(item.description||"").slice(0,50),
+          ...(item.emojiId?{emojiId:item.emojiId}:{}),
+          ...(item.emojiName?{emojiName:item.emojiName}:{})
+        })).filter(item=>snowflake(item.channel));
+        await guild.editWelcomeScreen({enabled:screen?.enabled!==false,description:welcomeDescription,welcomeChannels});
+        updates.welcomeScreen=true;
+      }
+      if(body.channelId!==undefined){
+        const channelId=String(body.channelId||"");
+        if(!snowflake(channelId))return res.status(400).json({error:"Selecciona un canal válido."});
+        const topic=body.topic===undefined?undefined:String(body.topic);
+        const channelName=body.channelName===undefined?undefined:String(body.channelName).trim();
+        if(topic!==undefined&&topic.length>1024)return res.status(400).json({error:"El tema de un canal admite hasta 1024 caracteres."});
+        if(channelName!==undefined&&(channelName.length<1||channelName.length>100))return res.status(400).json({error:"El nombre del canal debe tener entre 1 y 100 caracteres."});
+        const channel=await guild.channels.fetch(channelId).catch(()=>null);
+        const editableTypes=[ChannelType.GuildText,ChannelType.GuildAnnouncement,ChannelType.GuildForum,ChannelType.GuildMedia].filter(value=>value!==undefined);
+        if(!channel||channel.guildId!==guild.id||!editableTypes.includes(channel.type))return res.status(400).json({error:"El canal seleccionado no es un canal compatible de este servidor."});
+        if(!actor.permissions.has(PermissionFlagsBits.ManageChannels)&&!actor.permissions.has(PermissionFlagsBits.Administrator)&&!isOwner)return res.status(403).json({error:"Necesitas Gestionar canales para editar el tema o nombre del canal."});
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageChannels))return res.status(403).json({error:"Bixie necesita Gestionar canales para editar el tema o nombre del canal."});
+        const channelPatch={};
+        if(topic!==undefined&&topic!==String(channel.topic||""))channelPatch.topic=topic||null;
+        if(channelName!==undefined&&channelName!==channel.name)channelPatch.name=channelName;
+        if(Object.keys(channelPatch).length){
+          await channel.edit(channelPatch,{reason:"Bixie Dashboard · editar nombre o descripción del canal"});
+          updates.channelId=channel.id;
+        }
+      }
+      return res.json({ok:true,updates,message:"Información del servidor actualizada."});
+    }catch(error){
+      console.error("[BIXIE][DASHBOARD][SERVER-CONTENT][WRITE]",{guildId:guild.id,message:error.message});
+      return res.status(400).json({error:safeText(error.message||"No se pudo actualizar el servidor.",500)});
+    }
+  });
+
   app.get("/api/dashboard/:guildId/autoreactions", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
     if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
