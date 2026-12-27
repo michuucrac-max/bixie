@@ -601,7 +601,7 @@
     const left=inputKeys.has("ArrowLeft")||inputKeys.has("KeyA")||touchInputs.has("ArrowLeft");
     const right=inputKeys.has("ArrowRight")||inputKeys.has("KeyD")||touchInputs.has("ArrowRight");
     const jump=inputKeys.has("Space")||inputKeys.has("ArrowUp")||touchInputs.has("Space");
-    const up=inputKeys.has("KeyW");
+    const up=inputKeys.has("KeyW")||touchInputs.has("KeyW");
     const move=(right?1:0)-(left?1:0),previousY=player.y;
     const wasGrounded=player.grounded;
     if(move)player.anim+=dt*9;
@@ -1095,11 +1095,17 @@
     ctx.beginPath();ctx.moveTo(18,-17);ctx.lineTo(17,-38);ctx.lineTo(2,-26);ctx.closePath();ctx.fill();
     ctx.fillStyle="#c6a7f8";ctx.beginPath();ctx.arc(0,-15,23,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#edc5f4";ctx.beginPath();ctx.moveTo(-14,-25);ctx.lineTo(-16,-33);ctx.lineTo(-7,-27);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(14,-25);ctx.lineTo(16,-33);ctx.lineTo(7,-27);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#29244c";ctx.beginPath();ctx.ellipse(-8,-17,3.3,5,0,0,Math.PI*2);ctx.ellipse(8,-17,3.3,5,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-9,-19,1.1,0,Math.PI*2);ctx.arc(7,-19,1.1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#f2d7ee";ctx.beginPath();ctx.ellipse(0,-7,8,5,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#8c5a9d";ctx.beginPath();ctx.arc(0,-9,2,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#784b91";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-4);ctx.stroke();
+    ctx.fillStyle="#29244c";ctx.beginPath();
+    if(moving)ctx.ellipse(7,-17,3.1,4.8,0,0,Math.PI*2);
+    else{ctx.ellipse(-8,-17,3.3,5,0,0,Math.PI*2);ctx.ellipse(8,-17,3.3,5,0,0,Math.PI*2);}
+    ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();
+    if(moving)ctx.arc(6,-19,1.1,0,Math.PI*2);
+    else{ctx.arc(-9,-19,1.1,0,Math.PI*2);ctx.arc(7,-19,1.1,0,Math.PI*2);}
+    ctx.fill();
+    ctx.fillStyle="#f2d7ee";ctx.beginPath();ctx.ellipse(moving?7:0,-7,moving?7:8,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#8c5a9d";ctx.beginPath();ctx.arc(moving?12:0,-9,2,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#784b91";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(moving?12:0,-7);ctx.lineTo(moving?12:0,-4);ctx.stroke();
     ctx.fillStyle="#f4d58c";ctx.beginPath();ctx.arc(0,10,4.5,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#fff3c2";ctx.beginPath();ctx.arc(-1,8,1.5,0,Math.PI*2);ctx.fill();
     ctx.restore();
