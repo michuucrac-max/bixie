@@ -73,55 +73,55 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     {
       key: "start", name: "📌│EMPIEZA AQUÍ", legacyNames: ["📌│𝐄𝐌𝐏𝐈𝐄𝐙𝐀-𝐀𝐐𝐔Í"], access: "public",
       channels: [
-        { key: "welcome", name: "👋│bienvenida", legacyNames: ["👋│𝐁𝐢𝐞𝐧𝐯𝐞𝐧𝐢𝐝𝐚"], description: "Tu punto de llegada: conoce qué hacer primero, dónde verificarte y cómo encontrar cada espacio. Lee este mensaje antes de escribir.", access: "read-only", panel: "welcome" },
-        { key: "rules", name: "📜│reglas", legacyNames: ["📜│𝐑𝐞𝐠𝐥𝐚𝐬"], description: "Lee las normas sobre respeto, privacidad, contenido, publicidad, seguridad y reportes. La verificación confirma que conoces estas reglas.", access: "read-only", panel: "rules" },
-        { key: "guide", name: "🧭│guía-de-inicio", legacyNames: ["🧭│𝐄𝐦𝐩𝐢𝐞𝐳𝐚-𝐀𝐪𝐮í"], description: "Un mapa rápido de la comunidad: verifica tu cuenta, configura tus roles, conoce los canales y descubre cómo pedir ayuda.", access: "read-only", panel: "guide" },
-        { key: "verification", name: "✅│verificación", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Pulsa Verificarme y completa el desafío privado. Nunca compartas códigos, contraseñas ni tokens; Bixie no te los pedirá.", access: "read-only", panel: "verification" },
-        { key: "announcements", name: "📢│anuncios", legacyNames: ["📢│𝐀𝐧𝐮𝐧𝐜𝐢𝐨𝐬"], description: "Comunicados que conviene guardar: cambios, convocatorias, mantenimientos y noticias importantes de Bixie.", access: "read-only", panel: "announcements" }
+        { key: "welcome", name: "👋│bienvenida", legacyNames: ["👋│𝐁𝐢𝐞𝐧𝐯𝐞𝐧𝐢𝐝𝐚"], description: "Este es el primer paso para conocer la comunidad. Aquí encontrarás la bienvenida, una ruta sencilla para verificarte y los enlaces oficiales de Bixie. Revisa la información antes de continuar.", access: "read-only", panel: "welcome" },
+        { key: "rules", name: "📜│reglas", legacyNames: ["📜│𝐑𝐞𝐠𝐥𝐚𝐬"], description: "Consulta aquí las normas de convivencia, privacidad, seguridad, publicaciones y moderación. La participación en la comunidad implica respetar estas reglas y las condiciones de Discord.", access: "read-only", panel: "rules" },
+        { key: "guide", name: "🧭│guía-de-inicio", legacyNames: ["🧭│𝐄𝐦𝐩𝐢𝐞𝐳𝐚-𝐀𝐪𝐮í"], description: "Guía práctica para completar la verificación, elegir roles mediante reacciones, encontrar canales y contactar con soporte. Sigue los pasos a tu ritmo y pide ayuda si algo no funciona.", access: "read-only", panel: "guide" },
+        { key: "verification", name: "✅│verificación", legacyNames: ["✅│𝐕𝐞𝐫𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Completa el desafío privado de Bixie para confirmar el acceso. El código es de un solo uso: no lo compartas, no lo publiques y nunca entregues contraseñas o tokens.", access: "read-only", panel: "verification" },
+        { key: "announcements", name: "📢│anuncios", legacyNames: ["📢│𝐀𝐧𝐮𝐧𝐜𝐢𝐨𝐬"], description: "Comunicados oficiales sobre cambios, mantenimientos, novedades y avisos importantes. Este canal es de solo lectura para mantener la información visible y ordenada.", access: "read-only", panel: "announcements" }
       ]
     },
     {
       key: "bixie", name: "🤖│BIXIE", legacyNames: ["🤖│𝐁𝐈𝐗𝐈𝐄"], access: "verified",
       channels: [
-        { key: "commands", name: "📚│comandos", legacyNames: ["📚│𝐂𝐨𝐦𝐚𝐧𝐝𝐨𝐬"], description: "Explora los comandos de Bixie por categoría y descubre ejemplos de uso sin llenar el chat de pruebas.", access: "read-only", panel: "commands" },
-        { key: "help", name: "🆘│ayuda", legacyNames: ["🆘│𝐀𝐲𝐮𝐝𝐚"], description: "Guías para configurar funciones, resolver dudas y encontrar el módulo adecuado. Si no encuentras la respuesta, abre un ticket.", access: "read-only", panel: "help" },
-        { key: "updates", name: "📰│novedades", legacyNames: ["📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬"], description: "Nuevas funciones y notas de versión de Bixie.", access: "read-only", panel: "updates" },
-        { key: "status", name: "📡│estado-de-bixie", legacyNames: ["📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞"], description: "Disponibilidad de Bixie y sus servicios públicos.", access: "read-only", panel: "status" },
-        { key: "reaction-roles", name: "🎭│roles-y-colores", legacyNames: ["🎭│elige-tus-roles", "🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬", "🎟️│roles-por-reacción"], description: "Reacciona al panel para activar intereses y avisos. Para elegir un color, utiliza un solo emoji de la sección de colores; al cambiarlo, Bixie retirará el anterior. Si quitas una reacción, se retirará el rol asociado. Ninguna opción concede permisos de moderación ni administración.", access: "read-only", panel: "reaction-roles" }
+        { key: "commands", name: "📚│comandos", legacyNames: ["📚│𝐂𝐨𝐦𝐚𝐧𝐝𝐨𝐬"], description: "Consulta los comandos disponibles, sus descripciones y ejemplos de uso. Prueba las funciones en el espacio adecuado y recuerda que algunos comandos requieren permisos específicos.", access: "read-only", panel: "commands" },
+        { key: "help", name: "🆘│ayuda", legacyNames: ["🆘│𝐀𝐲𝐮𝐝𝐚"], description: "Encuentra orientación para configurar Bixie, resolver problemas y entender sus herramientas. Cuando una guía no resuelva tu duda, abre un ticket con el contexto necesario.", access: "read-only", panel: "help" },
+        { key: "updates", name: "📰│novedades", legacyNames: ["📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬"], description: "Registro de funciones nuevas, mejoras y correcciones de Bixie. Cada publicación debe indicar qué cambió, cuándo se aplicó y si los administradores necesitan realizar alguna acción.", access: "read-only", panel: "updates" },
+        { key: "status", name: "📡│estado-de-bixie", legacyNames: ["📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞"], description: "Estado operativo actualizado de Bixie: conexión con Discord, almacenamiento principal, latencia, servidores atendidos y tiempo activo. Los datos se refrescan automáticamente.", access: "read-only", panel: "status" },
+        { key: "reaction-roles", name: "🎭│roles-y-colores", legacyNames: ["🎭│elige-tus-roles", "🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬", "🎟️│roles-por-reacción"], description: "Reacciona a las opciones del panel para activar intereses y avisos. En la sección de colores elige una sola opción; al cambiarla, Bixie retirará el color anterior. Quitar una reacción retira su rol asociado. Estas opciones no otorgan permisos de equipo.", access: "read-only", panel: "reaction-roles" }
       ]
     },
     {
       key: "community", name: "💬│COMUNIDAD", legacyNames: ["💬│𝐂𝐎𝐌𝐔𝐍𝐈𝐃𝐀𝐃"], access: "verified",
       channels: [
-        { key: "general", name: "💬│chat-general", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "La plaza principal: conversa, comparte ideas y conoce a otros miembros. Mantén el hilo legible y lleva cada tema especializado a su canal.", access: "public" },
-        { key: "off-topic", name: "☕│fuera-de-tema", legacyNames: [], description: "Charlas casuales, temas cotidianos y conversaciones que no encajan en otro canal. Mantén el respeto y evita publicar información privada.", access: "public" },
-        { key: "questions", name: "❔│preguntas", legacyNames: [], description: "Pide ayuda sobre Discord, Bixie o la comunidad. Incluye el contexto necesario y no publiques contraseñas, tokens ni datos privados.", access: "public" },
-        { key: "introductions", name: "🌷│presentaciones", legacyNames: ["🌷│𝐏𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Cuéntanos qué te gusta crear, jugar o aprender. No compartas tu dirección, escuela, teléfono ni otros datos personales.", access: "public", panel: "introductions" },
-        { key: "goodbye", name: "🌙│despedidas", legacyNames: ["🌙│𝐃𝐞𝐬𝐩𝐞𝐝𝐢𝐝𝐚𝐬"], description: "Un espacio tranquilo donde Bixie registra las despedidas. No publiques especulaciones sobre quienes hayan salido.", access: "read-only" },
-        { key: "boosts", name: "✨│impulsos", legacyNames: ["✨│𝐁𝐨𝐨𝐬𝐭𝐬"], description: "Agradecimientos a quienes impulsan el servidor y ayudan a desbloquear ventajas de Discord. ¡Cada apoyo cuenta!", access: "read-only" },
-        { key: "media", name: "🎨│galería", legacyNames: ["🎨│𝐌𝐞𝐝𝐢𝐚"], description: "Exhibe tus ilustraciones, capturas, proyectos y avances. Da crédito cuando compartas trabajo ajeno y respeta las licencias.", access: "public" },
-        { key: "events", name: "🎉│eventos", legacyNames: ["🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬"], description: "Calendario de actividades, convocatorias y encuentros. Revisa fecha, zona horaria y condiciones de participación antes de apuntarte.", access: "public", panel: "events" },
-        { key: "suggestions", name: "💡│sugerencias", legacyNames: ["💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬"], description: "Propón funciones, mejoras o ideas para la comunidad. Explica el problema que resolvería y revisa si ya existe una propuesta similar.", access: "public", panel: "suggestions" },
-        { key: "babel", name: "🗼│torre-de-babel", legacyNames: ["🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥"], description: "Añade una idea a la torre global. Cada aportación se convierte en un bloque compartido; consulta el intervalo de publicación antes de enviar otro mensaje.", access: "public", panel: "babel" },
-        { key: "invites", name: "📨│invitaciones", legacyNames: ["📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Consulta cómo se atribuyen las invitaciones y cuántas personas únicas has traído a la comunidad. No uses enlaces engañosos ni spam.", access: "read-only", panel: "invites" }
+        { key: "general", name: "💬│chat-general", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Conversación principal de la comunidad. Comparte novedades, ideas y experiencias; para mantener el chat claro, lleva cada tema específico a su canal correspondiente.", access: "public" },
+        { key: "off-topic", name: "☕│fuera-de-tema", legacyNames: [], description: "Conversaciones informales y temas cotidianos que no encajan en otro espacio. Mantén un trato respetuoso, evita el spam y no publiques datos que permitan identificarte fuera de Discord.", access: "public" },
+        { key: "questions", name: "❔│preguntas", legacyNames: [], description: "Formula preguntas sobre Bixie, Discord o la comunidad. Incluye el comando o la función que estabas usando y describe el resultado esperado sin compartir credenciales ni información privada.", access: "public" },
+        { key: "introductions", name: "🌷│presentaciones", legacyNames: ["🌷│𝐏𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Preséntate con el nombre o apodo que prefieras, tus intereses y los temas que te gustaría conocer. No publiques edad exacta, dirección, centro educativo, teléfono ni datos que permitan localizarte.", access: "public", panel: "introductions" },
+        { key: "goodbye", name: "🌙│despedidas", legacyNames: ["🌙│𝐃𝐞𝐬𝐩𝐞𝐝𝐢𝐝𝐚𝐬"], description: "Registro de despedidas de la comunidad. Mantén el respeto hacia quienes se marchan y evita especular sobre sus motivos o compartir conversaciones privadas.", access: "read-only" },
+        { key: "boosts", name: "✨│impulsos", legacyNames: ["✨│𝐁𝐨𝐨𝐬𝐭𝐬"], description: "Mensajes de agradecimiento a quienes impulsan el servidor. Aquí se reconoce el apoyo y se informa de las novedades relacionadas con las ventajas de la comunidad.", access: "read-only" },
+        { key: "media", name: "🎨│galería", legacyNames: ["🎨│𝐌𝐞𝐝𝐢𝐚"], description: "Comparte ilustraciones, capturas y proyectos propios. Acredita las obras ajenas, respeta sus licencias y solicita permiso antes de republicar contenido de otra persona.", access: "public" },
+        { key: "events", name: "🎉│eventos", legacyNames: ["🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬"], description: "Agenda de actividades y encuentros. Cada convocatoria debe incluir objetivo, fecha, hora con zona horaria, lugar, requisitos y forma de participar.", access: "public", panel: "events" },
+        { key: "suggestions", name: "💡│sugerencias", legacyNames: ["💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬"], description: "Propón cambios concretos para Bixie o para la comunidad. Explica qué problema resuelve tu idea y revisa las propuestas existentes antes de publicar otra similar.", access: "public", panel: "suggestions" },
+        { key: "babel", name: "🗼│torre-de-babel", legacyNames: ["🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥"], description: "Espacio de acceso a la Torre de Babel global. Cada aportación se convierte en un bloque compartido; consulta el intervalo entre publicaciones y evita incluir información personal.", access: "public", panel: "babel" },
+        { key: "invites", name: "📨│invitaciones", legacyNames: ["📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Consulta cómo se registran las invitaciones y revisa tus estadísticas. No envíes invitaciones repetidas, engañosas ni mensajes masivos para aumentar los conteos.", access: "read-only", panel: "invites" }
       ]
     },
     {
       key: "interests", name: "🎨│INTERESES Y AFICIONES", legacyNames: [], access: "verified",
       channels: [
-        { key: "video-games", name: "🎮│videojuegos", legacyNames: [], description: "Comparte partidas, recomendaciones, capturas y noticias de juegos. Respeta las preferencias de cada persona y evita publicar trampas o enlaces sospechosos.", access: "public" },
-        { key: "anime-manga", name: "🍥│anime-y-manga", legacyNames: [], description: "Habla de anime, manga, personajes y estrenos. Señala los spoilers y utiliza avisos antes de revelar partes importantes de una historia.", access: "public" },
-        { key: "music", name: "🎵│música", legacyNames: [], description: "Comparte artistas, álbumes y recomendaciones musicales. Añade el contexto de tus sugerencias y respeta los gustos de los demás.", access: "public" },
-        { key: "memes", name: "😂│memes-y-humor", legacyNames: [], description: "Memes, bromas y momentos divertidos. Evita el contenido ofensivo, el spam y las bromas dirigidas a una persona sin su consentimiento.", access: "public" },
-        { key: "creations", name: "🧵│taller-creativo", legacyNames: [], description: "Muestra procesos, bocetos, proyectos y trabajos en progreso. Acredita los recursos ajenos y acepta las críticas solo cuando sean constructivas.", access: "public" },
-        { key: "recommendations", name: "💌│recomendaciones", legacyNames: [], description: "Recomienda juegos, música, series, herramientas y actividades. Explica por qué te gustan y avisa cuando una recomendación tenga contenido sensible.", access: "public" }
+        { key: "video-games", name: "🎮│videojuegos", legacyNames: [], description: "Comparte partidas, recomendaciones, noticias y capturas de videojuegos. Usa avisos de spoiler cuando corresponda y respeta los gustos, límites y tiempos de los demás.", access: "public" },
+        { key: "anime-manga", name: "🍥│anime-y-manga", legacyNames: [], description: "Conversaciones sobre anime, manga, personajes y estrenos. Señala los spoilers con claridad y evita publicar filtraciones o contenido que no corresponda a la comunidad.", access: "public" },
+        { key: "music", name: "🎵│música", legacyNames: [], description: "Comparte artistas, canciones, álbumes y recomendaciones. Añade contexto a tus publicaciones y respeta los derechos de autor y las preferencias musicales de cada persona.", access: "public" },
+        { key: "memes", name: "😂│memes-y-humor", legacyNames: [], description: "Publica humor y memes que puedan disfrutar los demás. Evita el contenido discriminatorio, el acoso dirigido, el spam y las bromas que expongan información privada.", access: "public" },
+        { key: "creations", name: "🧵│taller-creativo", legacyNames: [], description: "Muestra bocetos, procesos, proyectos y trabajos en desarrollo. Acredita recursos ajenos y procura que los comentarios sean constructivos y respetuosos.", access: "public" },
+        { key: "recommendations", name: "💌│recomendaciones", legacyNames: [], description: "Recomienda juegos, herramientas, música, series y actividades. Explica por qué las sugieres y avisa si una publicación contiene spoilers o temas delicados.", access: "public" }
       ]
     },
     {
       key: "support", name: "🎫│SOPORTE", legacyNames: ["💌│AYUDA Y SOPORTE", "🎫│𝐒𝐎𝐏𝐎𝐑𝐓𝐄"], access: "verified",
       channels: [
-        { key: "tickets", name: "🎫│crear-ticket", legacyNames: ["🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭"], description: "Elige el área adecuada y explica tu consulta en privado. Incluye enlaces o capturas solo cuando sean necesarios; el equipo responderá dentro del ticket.", access: "read-only", panel: "tickets" },
-        { key: "report", name: "🚩│reportar-un-problema", legacyNames: ["🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫"], description: "Informa de un error, abuso o problema de seguridad. Describe qué pasó, dónde y cuándo; evita publicar datos privados o credenciales.", access: "read-only", panel: "report" }
+        { key: "tickets", name: "🎫│crear-ticket", legacyNames: ["🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭"], description: "Abre una conversación privada seleccionando la categoría adecuada. Describe tu consulta con claridad y adjunta solo las pruebas necesarias; el acceso queda limitado al personal autorizado.", access: "read-only", panel: "tickets" },
+        { key: "report", name: "🚩│reportar-un-problema", legacyNames: ["🐛│𝐑𝐞𝐩𝐨𝐫𝐭𝐚𝐫-𝐄𝐫𝐫𝐨𝐫"], description: "Envía reportes de errores, problemas de seguridad o conductas que incumplan las reglas. Explica qué ocurrió, dónde y cuándo; evita publicar pruebas privadas en canales públicos.", access: "read-only", panel: "report" }
       ]
     },
     {
@@ -130,31 +130,31 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     {
       key: "stats", name: "📊│ESTADÍSTICAS Y RANGOS", legacyNames: ["📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒"], access: "verified",
       channels: [
-        { key: "level-ups", name: "🏆│rangos-y-logros", legacyNames: [], description: "Anuncios de hitos de experiencia y roles de rango. Los reconocimientos se obtienen por actividad legítima y no conceden permisos de moderación.", access: "read-only", panel: "level-ups" }
+        { key: "level-ups", name: "🏆│rangos-y-logros", legacyNames: [], description: "Anuncios de hitos de experiencia y reconocimientos por actividad. Los rangos son decorativos, se obtienen de forma automática y no conceden permisos de moderación.", access: "read-only", panel: "level-ups" }
       ]
     },
     {
       key: "security", name: "🔐│SEGURIDAD", legacyNames: ["🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃"], access: "private-mod",
       channels: [
-        { key: "security-alerts", name: "🚨│alertas-de-seguridad", legacyNames: ["🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝"], description: "Avisos automáticos sobre intentos de acceso sospechosos, bloqueos de AutoMod, patrones de spam y eventos que requieren revisión. Registra el contexto necesario y no compartas credenciales ni datos privados fuera del equipo autorizado.", access: "private-mod", panel: "security" },
-        { key: "mod-log", name: "📋│registro-de-moderación", legacyNames: ["📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧"], description: "Historial privado de medidas de moderación y cambios relevantes. Úsalo para mantener continuidad entre turnos, revisar decisiones y dejar constancia objetiva de lo ocurrido. No publiques capturas fuera del equipo.", access: "private-mod" },
-        { key: "reports-log", name: "📨│registro-de-reportes", legacyNames: ["📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬"], description: "Bandeja privada para reportes y consultas derivadas de tickets. Revisa el motivo, conserva las pruebas necesarias y limita el acceso a quienes deban atender el caso. Evita reenviar información personal sin necesidad.", access: "private-staff" }
+        { key: "security-alerts", name: "🚨│alertas-de-seguridad", legacyNames: ["🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝"], description: "Alertas privadas sobre eventos de seguridad, bloqueos de AutoMod y actividad que requiere revisión. Registra hechos verificables y limita la información personal a lo estrictamente necesario.", access: "private-mod", panel: "security" },
+        { key: "mod-log", name: "📋│registro-de-moderación", legacyNames: ["📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧"], description: "Historial privado de acciones de moderación y cambios relevantes. Registra el motivo y el contexto de cada medida para mantener continuidad y facilitar revisiones justas.", access: "private-mod" },
+        { key: "reports-log", name: "📨│registro-de-reportes", legacyNames: ["📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬"], description: "Bandeja privada de reportes y casos derivados de soporte. Conserva únicamente las pruebas necesarias, evita reenviar datos personales y limita el acceso al equipo responsable.", access: "private-staff" }
       ]
     },
     {
       key: "staff", name: "🔒│EQUIPO", legacyNames: ["🔒│𝐄𝐐𝐔𝐈𝐏𝐎"], access: "private-staff",
       channels: [
-        { key: "staff-chat", name: "💬│chat-del-equipo", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟"], description: "Espacio interno para coordinar turnos, consultas rápidas y tareas del día. Mantén los acuerdos importantes en los canales de planificación y no compartas aquí datos de miembros que no sean necesarios.", access: "private-staff" },
-        { key: "staff-planning", name: "🗓️│planificación", legacyNames: ["🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Organiza objetivos, responsables, fechas y prioridades. Publica avances breves, registra decisiones para que todo el equipo tenga el mismo contexto y mueve los asuntos sensibles a los canales privados correspondientes.", access: "private-staff" },
-        { key: "dev-lab", name: "🧰│laboratorio-dev", legacyNames: ["🧰│𝐃𝐞𝐯-𝐋𝐚𝐛"], description: "Laboratorio privado para probar actualizaciones, revisar incidencias, preparar cambios y documentar resultados antes de publicarlos. No almacenes tokens, contraseñas ni secretos en mensajes o archivos compartidos.", access: "private-dev" }
+        { key: "staff-chat", name: "💬│chat-del-equipo", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟"], description: "Coordinación diaria del equipo. Utiliza este espacio para consultas operativas y deja las decisiones importantes documentadas en el canal de planificación.", access: "private-staff" },
+        { key: "staff-planning", name: "🗓️│planificación", legacyNames: ["🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Organiza tareas, responsables, fechas y prioridades. Registra acuerdos y avances para que cada integrante del equipo disponga del mismo contexto.", access: "private-staff" },
+        { key: "dev-lab", name: "🧰│laboratorio-dev", legacyNames: ["🧰│𝐃𝐞𝐯-𝐋𝐚𝐛"], description: "Entorno privado para probar cambios, reproducir errores y documentar resultados antes de publicar. Nunca guardes contraseñas, tokens ni secretos en mensajes o archivos.", access: "private-dev" }
       ]
     },
     {
       key: "voice", name: "🎙️│VOZ", legacyNames: ["🎙️│𝐕𝐎𝐙"], access: "verified",
       channels: [
-        { key: "voice-general", name: "🔊│voz-general", legacyNames: ["🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Canal de voz general para conversar, conocerse o trabajar en compañía. Respeta los turnos, evita sonidos molestos y pide permiso antes de transmitir o grabar contenido de otras personas.", access: "voice" },
-        { key: "voice-games", name: "🎮│voz-y-juegos", legacyNames: ["🎮│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], description: "Reúne al grupo para partidas, juegos cooperativos y conversaciones durante las sesiones. Indica a qué estás jugando en el chat y respeta las decisiones de quienes no quieran participar.", access: "voice" },
-        { key: "voice-create", name: "➕│crear-sala", legacyNames: ["➕│Crear-sala"], description: "Entra al canal y abre su chat para usar el panel de Bixie. Elige nombre, límite de participantes y privacidad; podrás ajustar la sala desde su menú mientras esté activa. La sala se elimina cuando queda vacía.", access: "voice" }
+        { key: "voice-general", name: "🔊│voz-general", legacyNames: ["🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Sala de voz para conversar, conocerse o trabajar en compañía. Respeta los turnos, evita sonidos molestos y solicita permiso antes de grabar o transmitir a otras personas.", access: "voice" },
+        { key: "voice-games", name: "🎮│voz-y-juegos", legacyNames: ["🎮│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], description: "Sala para partidas y actividades cooperativas. Indica qué juego propones, respeta las decisiones del grupo y evita presionar a quienes no quieran participar.", access: "voice" },
+        { key: "voice-create", name: "➕│crear-sala", legacyNames: ["➕│Crear-sala"], description: "Entra para abrir una sala temporal desde el panel de Bixie. Podrás ajustar nombre, límite y privacidad; la sala se elimina cuando queda vacía.", access: "voice" }
       ]
     },
     {
