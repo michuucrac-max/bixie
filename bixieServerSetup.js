@@ -51,10 +51,10 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     { key: "color-orange", name: "🧡│𝑵𝒂𝒓𝒂𝒏𝒋𝒂", legacyNames: ["🎨 Durazno"], color: 0xF28C28, hoist: false, permissions: [] },
     { key: "color-yellow", name: "💛│𝑨𝒎𝒂𝒓𝒊𝒍𝒍𝒐", legacyNames: ["🎨 Dorado"], color: 0xF1C40F, hoist: false, permissions: [] },
     { key: "color-blue", name: "💙│𝑨𝒛𝒖𝒍", legacyNames: ["🎨 Cielo"], color: 0x3498DB, hoist: false, permissions: [] },
-    { key: "color-red", name: "❤️│𝑹𝒐𝒋𝒐", legacyNames: ["🎨 Rosa"], color: 0xE74C3C, hoist: false, permissions: [] },
+    { key: "color-red", name: "❤️│𝑹𝒐𝒋𝒐", legacyNames: [], color: 0xE74C3C, hoist: false, permissions: [] },
     { key: "color-black", name: "🖤│𝑵𝒆𝒈𝒓𝒐", legacyNames: ["🎨 Plata"], color: 0x232323, hoist: false, permissions: [] },
-    { key: "color-purple", name: "💜│𝑴𝒐𝒓𝒂", legacyNames: ["🎨 Violeta"], color: 0x8E44AD, hoist: false, permissions: [] },
-    { key: "color-pink", name: "🩷│𝑹𝒐𝒔𝒂", legacyNames: ["🎨 Lavanda"], color: 0xF48FB1, hoist: false, permissions: [] },
+    { key: "color-purple", name: "💜│𝑴𝒐𝒓𝒂", legacyNames: ["🎨 Violeta", "🎨 Lavanda"], color: 0x8E44AD, hoist: false, permissions: [] },
+    { key: "color-pink", name: "🩷│𝑹𝒐𝒔𝒂", legacyNames: ["🎨 Rosa"], color: 0xF48FB1, hoist: false, permissions: [] },
     { key: "color-green", name: "💚│𝑽𝒆𝒓𝒅𝒆", legacyNames: ["🎨 Menta"], color: 0x2ECC71, hoist: false, permissions: [] },
     { key: "color-brown", name: "🤎│𝑪𝒂𝒇𝒆́", legacyNames: [], color: 0x8D6E63, hoist: false, permissions: [] },
     { key: "rank-10", name: "🌱│𝑺𝒆𝒎𝒊𝒍𝒍𝒂 · 10", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
@@ -1156,6 +1156,7 @@ export async function setupOfficialBixieServer(guild) {
   }
 
   await removeManagedPanel(channels["reaction-roles"], "roles", results);
+  await removeManagedPanel(channels["reaction-roles"], "reaction-roles", results);
   const panels = buildPanels(guild);
   const publishedPanels = {};
   for (const [key, embed] of Object.entries(panels)) {
