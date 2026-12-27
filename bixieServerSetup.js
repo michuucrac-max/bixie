@@ -2,7 +2,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
   PermissionFlagsBits, MessageFlags
 } from "discord.js";
-import { BIXIE_COLORS } from "./bixiePresentation.js";
+import { BIXIE_COLORS, getBixieAnimatedMediaUrls } from "./bixiePresentation.js";
 import { getBixieDeveloperIds, isBixieDeveloper } from "./bixieDevelopers.js";
 import { getDiscordJsonStorageStatus } from "./discordJsonStorage.js";
 import { isPostgresReady } from "./database.js";
@@ -341,9 +341,11 @@ function makePanel(guild, key, title, description, fields = []) {
     .addFields(...fields)
     .setFooter({ text: "Bixie · Comunidad oficial · " + setupPanelMarker(key) })
     .setTimestamp();
-  const avatar = guild.client.user?.displayAvatarURL?.({ extension: guild.client.user.avatar?.startsWith("a_") ? "gif" : "png", size: 128 });
-  const banner = guild.bannerURL?.({ size: 1024 }) ||
-    guild.client.user?.bannerURL?.({ extension: guild.client.user.banner?.startsWith("a_") ? "gif" : "png", size: 1024 }) ||
+  const bixieMedia = getBixieAnimatedMediaUrls(guild.client.user, { avatarSize: 128, bannerSize: 1024 });
+  const avatar = bixieMedia.avatarUrl;
+  // Prefer Bixie's own animated profile banner, then its animated avatar.
+  // The old order preferred the server's static banner and hid Bixie's GIF.
+  const banner = bixieMedia.bannerUrl || avatar || guild.bannerURL?.({ size: 1024 }) ||
     getBixiePublicBaseUrl() + "/assets/molly-banner.webp";
   if (avatar) embed.setThumbnail(avatar);
   if (banner && ["welcome", "rules", "announcements", "updates", "reaction-roles", "events", "status"].includes(key)) embed.setImage(banner);
