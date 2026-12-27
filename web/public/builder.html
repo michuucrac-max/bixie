@@ -7,7 +7,7 @@
   <title>Bixie Studio · Creador web</title>
   <meta name="description" content="Construye sitios web con objetos independientes, un lienzo visual y un entorno propio.">
   <link rel="stylesheet" href="/site-minimal.css?v=0.56.0">
-  <link rel="stylesheet" href="/builder-studio.css?v=0.56.0">
+  <link rel="stylesheet" href="/builder-studio.css?v=studio-links-20261226">
 </head>
 <body class="builder-page">
   <header class="studio-topbar">
@@ -23,6 +23,27 @@
       <button id="project-publish" class="top-button primary" type="button" disabled>Publicar</button>
     </div>
   </header>
+
+  <section id="studio-links-panel" class="studio-links-panel" hidden aria-live="polite">
+    <div class="studio-links-title">
+      <div><span>PUBLICACIÓN</span><strong>Enlaces de tu sitio</strong><small>Los enlaces se activan al publicar. Cada página tiene su propia dirección.</small></div>
+      <span class="studio-links-state">BIXIE STUDIO</span>
+    </div>
+    <div class="studio-home-link">
+      <div class="studio-link-copy">
+        <small>INICIO</small>
+        <a id="studio-home-url" target="_blank" rel="noopener noreferrer" hidden></a>
+        <code id="studio-home-draft">Guarda tu proyecto para reservar una dirección.</code>
+      </div>
+      <div class="studio-link-actions">
+        <button id="studio-copy-home" type="button" disabled>Copiar</button>
+        <a id="studio-open-home" target="_blank" rel="noopener noreferrer" hidden>Abrir ↗</a>
+      </div>
+    </div>
+    <div id="studio-page-links" class="studio-page-links">
+      <p class="studio-links-empty">Tus páginas internas aparecerán aquí.</p>
+    </div>
+  </section>
 
   <section id="login-gate" class="gate-card" hidden>
     <div class="gate-icon">b.</div><p class="eyebrow">BIXIE STUDIO</p>
@@ -258,6 +279,6 @@
     </section>
   </main>
   <script type="module" src="/builder-extensions.js?v=0.56.0"></script>
-  <script type="module" src="/builder-studio.js?v=0.56.0"></script>
+  <script type="module" src="/builder-studio.js?v=studio-links-20261226"></script>
 </body>
 </html>
