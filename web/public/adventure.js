@@ -619,20 +619,19 @@
     bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.2,elapsed:0,flash:0};
     modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
     $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
-    $("world-mode").textContent="Combate · Guardián";
-    addMessage("¡Comienza el combate! J para atacar · K para el pulso · Shift para esquivar.");
+    $("world-mode").textContent="Combate · Guardián";musicProfileKey="";playSfx("boss");
+    addMessage("¡Comienza el combate! Ataca, esquiva y aprovecha tus habilidades.");
     saveGame(true);
   }
 
   function completeBoss() {
     const area=currentArea();
     if(!bossFight||state.bossesDefeated.includes(area.boss.id))return;
-    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;
+    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;musicProfileKey="";
     $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
     state.hearts=Math.min(MAX_HEARTS,state.hearts+2);state.energy=100;
     renderHud();refreshPanels();saveGame(true);
     if(area.boss.reward){
-      const skill=SKILLS[area.boss.reward];
       showAbilityTutorial(area.boss.reward);
     }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
     addMessage("Guardián derrotado. Has recuperado salud y energía.");
@@ -642,7 +641,7 @@
     const area=currentArea();
     const id=area.id+"-echo-"+index;
     if (state.collected.includes(id)) return;
-    state.collected.push(id);
+    state.collected.push(id);playSfx("collect");
     state.explored[area.id]=Math.min(area.required+2,(state.explored[area.id]||0)+1);
     state.shards=Math.min(9999,state.shards+1);
     renderHud();refreshPanels();saveGame(true);
@@ -678,7 +677,7 @@
     if (inputKeys.has("jump-pressed")) {
       inputKeys.delete("jump-pressed");
       if (player.grounded) {
-        player.vy=-710;player.grounded=false;player.jumps=1;
+        player.vy=-710;player.grounded=false;player.jumps=1;playSfx("jump");
       } else if (skillUnlocked("doubleJump")&&player.jumps<2) {
         player.vy=-630;player.jumps=2;
         flashTimer=.22;
@@ -988,18 +987,20 @@
     drawSmallLabel(x,GROUND-165,bossLabel,area.accent);
   }
   function drawCat(cat,time) {
-    const bob=cat.grounded?Math.sin(time*.012)*2:0;
-    const run=Math.sin(cat.anim*1.6)*4;
-    ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob);ctx.scale(cat.facing,1);
+    const moving=Math.abs(cat.vx)>35,airborne=!cat.grounded,attackPose=cat.attackTimer>0?1:0;
+    const bob=cat.grounded?(moving?Math.abs(Math.sin(cat.anim*1.45))*3:Math.sin(time*.003)*1.4):Math.min(7,Math.abs(cat.vy)*.008);
+    const run=moving?Math.sin(cat.anim*1.6)*5:0;
+    const squash=cat.grounded&&!moving&&!attackPose?Math.sin(time*.002)*.012:0;
+    ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob);ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
     if(cat.invulnerabilityTimer>0&&Math.floor(cat.invulnerabilityTimer*18)%2===0)ctx.globalAlpha=.35;
     if(lightActive){const glow=ctx.createRadialGradient(0,0,10,0,0,66);glow.addColorStop(0,"#ffe9a044");glow.addColorStop(1,"#ffe9a000");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fill();}
     if(cat.dashTimer>0){ctx.globalAlpha=.28;ctx.fillStyle="#c1b4ff";ctx.beginPath();ctx.ellipse(-30,7,24,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.fillStyle="#080e1e66";ctx.beginPath();ctx.ellipse(0,cat.h/2+7,25,6,0,0,Math.PI*2);ctx.fill();
     // Tail and body.
-    ctx.strokeStyle="#a78bea";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,7);ctx.quadraticCurveTo(-32,-2,-27,-18+Math.sin(time*.005)*4);ctx.stroke();
+    ctx.strokeStyle="#a78bea";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,7);ctx.bezierCurveTo(-37,8+Math.sin(time*.006)*4,-32,-16+Math.sin(time*.004+cat.anim)*7,-23,-22+Math.sin(time*.005+cat.anim)*5);ctx.stroke();
     ctx.fillStyle="#9177d8";ctx.beginPath();ctx.ellipse(0,10,18,18,0,0,Math.PI*2);ctx.fill();
     // A little tunic keeps Bixie dressed in her familiar violet style.
-    ctx.fillStyle="#7760bc";ctx.beginPath();ctx.moveTo(-15,2);ctx.quadraticCurveTo(0,-5,15,2);ctx.lineTo(19,25);ctx.quadraticCurveTo(0,34,-19,25);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#7760bc";ctx.beginPath();ctx.moveTo(-15,2);ctx.quadraticCurveTo(0,-5+run*.12,15,2);ctx.lineTo(19,25+run*.18);ctx.quadraticCurveTo(0,34-run*.08,-19,25-run*.18);ctx.closePath();ctx.fill();
     ctx.strokeStyle="#c7b3ff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-15,24);ctx.quadraticCurveTo(0,30,15,24);ctx.stroke();
     ctx.fillStyle="#b59af4";ctx.beginPath();ctx.ellipse(0,15,10,10,0,0,Math.PI*2);ctx.fill();
     // Ears and head.
@@ -1017,7 +1018,10 @@
     ctx.fillStyle="#f4d58c";ctx.beginPath();ctx.arc(0,10,4.5,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#fff3c2";ctx.beginPath();ctx.arc(-1,8,1.5,0,Math.PI*2);ctx.fill();
     // Feet.
-    ctx.fillStyle="#8167c7";ctx.beginPath();ctx.ellipse(-10,28+run*.2,8,5,0,0,Math.PI*2);ctx.ellipse(10,28-run*.2,8,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#8167c7";ctx.beginPath();
+    if(airborne){ctx.ellipse(-10,25,7,7,-.5,0,Math.PI*2);ctx.ellipse(10,25,7,7,.5,0,Math.PI*2);}
+    else{ctx.ellipse(-10,28+run*.2,8,5,0,0,Math.PI*2);ctx.ellipse(10,28-run*.2,8,5,0,0,Math.PI*2);}
+    ctx.fill();
     ctx.restore();
   }
   function drawPrompt(target) {
@@ -1077,6 +1081,7 @@
       inputKeys.add(code);return;
     }
     if (code==="KeyQ"&&!event.repeat) { activateLight();return; }
+    if (code==="KeyM"&&!event.repeat) { toggleMusic();return; }
     if ((code==="ShiftLeft"||code==="ShiftRight")&&!event.repeat) {inputKeys.add("dash-pressed");return;}
     if ((code==="Space"||code==="ArrowUp")&&!event.repeat) {inputKeys.add("jump-pressed");}
     inputKeys.add(code);
@@ -1104,7 +1109,8 @@
     remoteSaveElapsed+=dt;
     if(localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
     if(remoteSaveElapsed>=20&&state.started){remoteSaveElapsed=0;saveGame(false);}
-    update(dt);
+    update(dt);updateMusic();
+    if(roomTransitionTimer>0)roomTransitionTimer=Math.max(0,roomTransitionTimer-dt);
     drawWorld(timestamp);
     requestAnimationFrame(loop);
   }
@@ -1251,7 +1257,7 @@
     addMessage(message);saveGame(true);
   }
   function hitEnemy(enemy,damage){
-    if(!enemy||!enemy.alive)return;enemy.hp-=damage;enemy.flash=.13;
+    if(!enemy||!enemy.alive)return;enemy.hp-=damage;enemy.flash=.13;playSfx("hit");
     if(enemy.hp<=0){
       enemy.alive=false;state.defeatedEnemies.push(enemy.id);state.shards=Math.min(9999,state.shards+2);
       if(enemy.index%3===0)state.inventory.heartPotion=Math.min(20,state.inventory.heartPotion+1);
@@ -1260,7 +1266,7 @@
     }
   }
   function performMelee(){
-    player.attackTimer=.2;player.attackCooldown=.34;const direction=player.facing;let connected=false;
+    player.attackTimer=.2;player.attackCooldown=.34;const direction=player.facing;let connected=false;playSfx("hit");
     for(const enemy of areaEnemies){
       const distance=(enemy.x-(player.x+player.w/2))*direction;
       if(enemy.alive&&distance>0&&distance<108&&Math.abs(enemy.y-(player.y+player.h/2))<78){
@@ -1372,12 +1378,11 @@
   }
   function completeBoss(){
     const area=currentArea();if(!bossFight||state.bossesDefeated.includes(area.boss.id))return;
-    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;
+    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;musicProfileKey="";
     $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
     state.hearts=Math.min(MAX_HEARTS,state.hearts+2);state.energy=100;
     renderHud();refreshPanels();saveGame(true);
     if(area.boss.reward){
-      const skill=SKILLS[area.boss.reward];
       showAbilityTutorial(area.boss.reward);
     }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
     addMessage("Guardián derrotado. Has recuperado salud y energía.");
@@ -1441,6 +1446,124 @@
     drawSmallLabel(player.x+player.w/2,Math.max(72,player.y-24),labels[target.type]||"E · Interactuar","#f4e8ff");
   }
 
+
+  let roomTransitionTimer=0;
+  let audioContext=null,audioMaster=null,musicBus=null,sfxBus=null;
+  let musicEnabled=true,musicProfileKey="",musicNextTime=0,musicStep=0,musicLastNote=-1,musicChordIndex=-1;
+  const MUSIC_PROFILES=[
+    {root:52,bpm:84,scale:[0,2,3,7,10],chords:[[0,3,7],[5,8,12],[3,7,10],[7,10,14]]},
+    {root:47,bpm:78,scale:[0,2,5,7,9],chords:[[0,4,7],[5,9,12],[7,11,14],[2,5,9]]},
+    {root:54,bpm:92,scale:[0,2,4,7,9],chords:[[0,4,7],[4,7,11],[5,9,12],[2,5,9]]},
+    {root:49,bpm:88,scale:[0,2,3,7,9],chords:[[0,3,7],[7,10,14],[5,8,12],[3,7,10]]},
+    {root:57,bpm:96,scale:[0,2,5,7,11],chords:[[0,4,7],[3,7,10],[5,9,12],[7,11,14]]},
+    {root:50,bpm:102,scale:[0,2,4,7,9],chords:[[0,4,7],[2,5,9],[7,11,14],[5,9,12]]},
+    {root:53,bpm:76,scale:[0,2,3,7,8],chords:[[0,3,7],[8,12,15],[5,8,12],[3,7,10]]}
+  ];
+  function ensureAudio(){
+    if(!audioContext){
+      const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return false;
+      try{
+        audioContext=new AudioCtor();
+        audioMaster=audioContext.createGain();audioMaster.gain.value=.72;audioMaster.connect(audioContext.destination);
+        musicBus=audioContext.createGain();musicBus.gain.value=musicEnabled?.18:0;musicBus.connect(audioMaster);
+        sfxBus=audioContext.createGain();sfxBus.gain.value=.38;sfxBus.connect(audioMaster);
+        musicNextTime=audioContext.currentTime+.1;
+      }catch(error){console.warn("[BIXIE][AUDIO]",error.message);return false;}
+    }
+    if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+    return true;
+  }
+  function midiHz(note){return 440*Math.pow(2,(note-69)/12);}
+  function scheduleTone(note,when,duration,volume=.02,wave="sine",bus=musicBus,pan=0){
+    if(!audioContext||!bus)return;
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+    const filter=audioContext.createBiquadFilter(),panner=audioContext.createStereoPanner();
+    oscillator.type=wave;oscillator.frequency.setValueAtTime(midiHz(note),when);
+    filter.type="lowpass";filter.frequency.setValueAtTime(wave==="sine"?1900:2800,when);
+    panner.pan.setValueAtTime(Math.max(-.8,Math.min(.8,pan)),when);
+    gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.035);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+Math.max(.09,duration));
+    oscillator.connect(filter);filter.connect(gain);gain.connect(panner);panner.connect(bus);
+    oscillator.start(when);oscillator.stop(when+duration+.05);
+  }
+  function playSfx(kind){
+    if(!ensureAudio())return;const now=audioContext.currentTime;
+    const sounds={
+      jump:[[72,.13,.03,"triangle"],[79,.12,.015,"sine"]],
+      hit:[[46,.12,.05,"triangle"],[58,.09,.02,"sawtooth"]],
+      damage:[[39,.2,.04,"sawtooth"],[43,.18,.025,"triangle"]],
+      collect:[[79,.13,.03,"sine"],[86,.16,.022,"sine"],[91,.2,.014,"triangle"]],
+      door:[[60,.18,.025,"sine"],[67,.22,.018,"triangle"]],
+      save:[[62,.18,.025,"sine"],[74,.22,.026,"sine"],[81,.28,.018,"triangle"]],
+      boss:[[43,.27,.035,"triangle"],[55,.3,.035,"sawtooth"],[67,.4,.022,"sine"]],
+      "boss-clear":[[67,.2,.027,"sine"],[74,.22,.027,"sine"],[79,.28,.022,"triangle"],[86,.42,.018,"sine"]]
+    };
+    for(const [index,item] of (sounds[kind]||[]).entries())scheduleTone(item[0],now+index*.075,item[1],item[2],item[3],sfxBus,index%2?.2:-.2);
+  }
+  function toggleMusic(){
+    musicEnabled=!musicEnabled;
+    if(ensureAudio()){
+      musicBus.gain.cancelScheduledValues(audioContext.currentTime);
+      musicBus.gain.setTargetAtTime(musicEnabled?.18:0,audioContext.currentTime,.22);
+      if(musicEnabled)musicNextTime=audioContext.currentTime+.08;
+    }
+    const button=$("music-toggle");
+    if(button){button.textContent=musicEnabled?"♫":"♪";button.setAttribute("aria-label",musicEnabled?"Silenciar música":"Activar música");button.title=musicEnabled?"Silenciar música":"Activar música";}
+  }
+  function scheduleMusicStep(step,when,beat,profile,inCombat){
+    const slot=step%8;
+    if(slot===0){
+      let next=Math.floor(Math.random()*profile.chords.length);
+      if(next===musicChordIndex)next=(next+1+Math.floor(Math.random()*(profile.chords.length-1)))%profile.chords.length;
+      musicChordIndex=next;
+    }
+    const chord=profile.chords[Math.max(0,musicChordIndex)];
+    if(slot===0){
+      for(let i=0;i<chord.length;i++)scheduleTone(profile.root+chord[i]+12,when,beat*3.6,.011+(i===0?.003:0),"sine",musicBus,(i-1)*.34);
+      scheduleTone(profile.root-12,when,beat*1.35,.023,"triangle",musicBus,-.08);
+    }
+    if(slot===4)scheduleTone(profile.root+chord[0]-12,when,beat*1.1,.018,"triangle",musicBus,.08);
+    if(Math.random()<(inCombat?.88:.58)){
+      let degree=Math.floor(Math.random()*profile.scale.length);
+      if(degree===musicLastNote)degree=(degree+1+Math.floor(Math.random()*2))%profile.scale.length;
+      musicLastNote=degree;
+      scheduleTone(profile.root+(Math.random()<.8?24:36)+profile.scale[degree],when,beat*(.28+Math.random()*.56),.01+Math.random()*.012,"triangle",musicBus,(Math.random()-.5)*.65);
+    }
+    if((slot===2||slot===6)&&Math.random()<(inCombat?.8:.4)){
+      const note=profile.root+36+chord[Math.floor(Math.random()*chord.length)];
+      scheduleTone(note,when,beat*.24,.007,"sine",musicBus,.4);
+    }
+    if(inCombat&&slot===0)scheduleTone(profile.root-24,when,beat*.42,.03,"sawtooth",musicBus,0);
+  }
+  function updateMusic(){
+    if(!state.started||!musicEnabled||!audioContext)return;
+    const regionIndex=Math.max(0,areaIndex(state.currentArea)),room=currentRoom(),profile=MUSIC_PROFILES[regionIndex],inCombat=Boolean(bossFight);
+    const key=regionIndex+":"+room.index+":"+(inCombat?"battle":"explore");
+    if(key!==musicProfileKey){
+      musicProfileKey=key;musicStep=0;musicLastNote=-1;musicChordIndex=-1;musicNextTime=audioContext.currentTime+.08;
+      musicBus.gain.cancelScheduledValues(audioContext.currentTime);
+      musicBus.gain.setTargetAtTime(inCombat?.23:.18,audioContext.currentTime,.85);
+    }
+    const beat=60/(profile.bpm+(inCombat?9:0)+(room.index===2?2:0));
+    while(musicNextTime<audioContext.currentTime+1.15){
+      scheduleMusicStep(musicStep,musicNextTime,beat,profile,inCombat);
+      musicStep++;musicNextTime+=beat/2;
+    }
+  }
+  function drawRoomPortal(x,area,time,direction){
+    const pulse=.5+.5*Math.sin(time*.003);
+    ctx.save();ctx.translate(x,GROUND);ctx.lineWidth=5;ctx.strokeStyle=area.accent;ctx.globalAlpha=.48+.2*pulse;
+    ctx.beginPath();ctx.moveTo(-21,0);ctx.lineTo(-21,-72);ctx.quadraticCurveTo(0,-108,21,-72);ctx.lineTo(21,0);ctx.stroke();
+    ctx.globalAlpha=.1+.12*pulse;ctx.fillStyle=area.accent;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-16,-70);ctx.quadraticCurveTo(0,-99,16,-70);ctx.lineTo(16,0);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=.8;ctx.fillStyle="#f6efff";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(direction>0?"›":"‹",0,-49);
+    ctx.restore();
+  }
+  function drawRoomDoors(area,time){
+    const room=currentRoom();
+    if(room.index>0)drawRoomPortal(room.startX+20,area,time,-1);
+    if(room.index<2)drawRoomPortal(room.endX-20,area,time,1);
+  }
+
   document.addEventListener("keydown",onKeyDown);
   document.addEventListener("keydown",event=>{
     if(event.repeat)return;
@@ -1450,6 +1573,9 @@
   document.addEventListener("keyup",event=>releaseKey(event.code));
   window.addEventListener("blur",()=>{inputKeys.clear();touchInputs.clear();});
   $("start-game").addEventListener("click",startGame);
+  $("music-toggle").addEventListener("click",toggleMusic);
+  document.addEventListener("pointerdown",()=>{if(musicEnabled)ensureAudio();},{once:true});
+  document.addEventListener("keydown",()=>{if(musicEnabled)ensureAudio();},{once:true});
   $("story-continue").addEventListener("click",closeStory);
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
   document.querySelectorAll(".touch-button").forEach(button=>{
