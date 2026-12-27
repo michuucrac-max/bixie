@@ -666,8 +666,15 @@ assert.ok(adventureClient.includes('target.type==="chest"){openAreaObject(target
 assert.ok(adventureClient.includes("const qualityScale=") && adventureClient.includes("const particleCap=") && adventureCss.includes("#panel-inventory{") && adventureCss.includes("background:rgba(13,21,19,.56)"), "Graphics controls and translucent compact inventory must be present.");
 
 
-assert.ok(adventureClient.includes('lookUp:"KeyW",lookDown:"KeyS"') && adventureClient.includes('upAttack:"KeyQ",downAttack:"KeyC"') && adventureClient.includes("player.lookDirection=up?-1:down?1:0"), "W and S must look up/down while vertical attack modifiers use separate keys.");
+assert.ok(adventureClient.includes('lookUp:"KeyW",lookDown:"KeyS"') && adventureClient.includes('interact:"KeyE",equip:"KeyR"') && adventureClient.includes('const upAttack=inputKeys.has("KeyW")') && adventureClient.includes('const downAttack=inputKeys.has("KeyS")') && adventureClient.includes("player.lookDirection=attackHeld?0:up?-1:down?1:0"), "W and S must look when pressed alone and combine with J for upward/downward attacks, while E remains talk and R equip.");
 assert.ok(adventureClient.includes("if(bossArenaActive){areaEnemies=[];}else{") && adventureClient.includes("function syncBossRoomControls(") && adventurePage.includes('id="challenge-boss"') && adventurePage.includes('id="boss-return"'), "The boss arena must be isolated from practice dummies and have explicit challenge/return controls.");
+
+
+assert.ok(adventureClient.includes('challengeMode:"plate"') && adventureClient.includes("function updateBossChallengePlate(") && adventureClient.includes("const challengePose=cat.challengeTimer>0") && adventureClient.includes("blink-strike") && adventureClient.includes("thorn-ring") && adventureClient.includes("seed-rain"), "The Vigia must wait for a plate gesture, animate the challenge pose and use teleporting multi-phase patterns.");
+assert.ok(adventureClient.includes("const SPELLS=Object.freeze(") && adventureClient.includes("function castSporeFan(") && adventureClient.includes("function castRootWave(") && adventureClient.includes('id:"reed-heart"') && adventureClient.includes('id:"storm-seed"') && adventureClient.includes('id:"root-braid"') && adventureClient.includes('id:"dawn-shell"'), "The spellbook and new charm modifiers must be present and functional.");
+assert.ok(adventurePage.includes('id="panel-spells"') && adventurePage.includes('id="spell-list"') && adventurePage.includes('id="action-spore-fan"') && adventurePage.includes('id="action-root-wave"'), "The spellbook tab and both extra combat actions must be visible and connected.");
+assert.ok(adventureClient.includes("ATLAS DEL BREÑAL") && adventureClient.includes("LINDE DE LINO") && adventureClient.includes("PASO DE LAS SEMILLAS") && adventureClient.includes("POZO DE SAVIA") && adventureClient.includes("RECINTO DE LAS RAÍCES"), "The map must use the original illustrated Breñal atlas and its isolated sanctuary scene.");
+assert.ok(!adventureClient.includes("flashTimer") && !adventureClient.slice(adventureClient.indexOf("function drawVisualEffects()"),adventureClient.indexOf("function drawAttackEffect()")).includes("shadowBlur"), "Combat, damage and double jump must not trigger global flashes or particle bloom.");
 
 console.log("Feature regressions and custom Discord presence checks passed.");
 
