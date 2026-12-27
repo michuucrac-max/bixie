@@ -1,13 +1,27 @@
 {
-  "version": 13,
+  "version": 14,
   "language": "es",
-  "interval": 15000,
+  "interval": 30000,
   "statuses": [
     {
       "status": "online",
-      "type": "Custom",
-      "name": "custom",
-      "text": "/help"
+      "type": "Watching",
+      "text": "{servers} servidores · {members} miembros"
+    },
+    {
+      "status": "online",
+      "type": "Listening",
+      "text": "/help · Centro de ayuda de Bixie"
+    },
+    {
+      "status": "online",
+      "type": "Watching",
+      "text": "Activa hace {uptime} min · Bixie"
+    },
+    {
+      "status": "online",
+      "type": "Playing",
+      "text": "Cuidando {servers} comunidades"
     }
   ]
 }
