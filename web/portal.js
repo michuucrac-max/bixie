@@ -2018,7 +2018,36 @@ export function mountWebPortal(app, client) {
     }
     if (body.nameFormat !== undefined) { if (!["number", "username", "number_username", "ticket_de_username"].includes(body.nameFormat)) return res.status(400).json({ error: "El formato de nombre no es válido." }); patch.nameFormat = body.nameFormat; }
     for (const key of ["panelEmbedKey", "ticketEmbedKey"]) if (body[key] !== undefined) { const id = String(body[key] || ""); if (id && !getSavedEmbeds(guild.id).some(item => item.id === id)) return res.status(400).json({ error: "No encontré uno de los embeds seleccionados." }); patch[key] = id; }
-    if (body.types !== undefined) { if (!body.types || typeof body.types !== "object" || Array.isArray(body.types)) return res.status(400).json({ error: "Los tipos de tickets no son válidos." }); patch.types = body.types; }
+    if (body.types !== undefined) {
+      if (!body.types || typeof body.types !== "object" || Array.isArray(body.types) || Object.keys(body.types).length > 25) {
+        return res.status(400).json({ error: "El panel admite hasta 25 tipos de solicitud." });
+      }
+      for (const [key, value] of Object.entries(body.types)) {
+        if (!/^[a-z0-9_-]{1,32}$/.test(key) || !value || typeof value !== "object" || Array.isArray(value)) {
+          return res.status(400).json({ error: "Hay un tipo de solicitud con un identificador no válido." });
+        }
+        if (String(value.label || "").trim().length > 80 || String(value.description || "").length > 100 || String(value.emoji || "").length > 100) {
+          return res.status(400).json({ error: "Revisa el nombre, la descripción y el emoji de cada tipo de solicitud." });
+        }
+      }
+      patch.types = body.types;
+    }
+    if (body.quickReport !== undefined) {
+      const q=body.quickReport;
+      if (!q || typeof q !== "object" || Array.isArray(q)) return res.status(400).json({ error: "La configuración de reportes rápidos no es válida." });
+      const min=Math.max(10,Math.min(500,Number(q.minLength)||20));
+      const max=Math.max(min,Math.min(1800,Number(q.maxLength)||1800));
+      patch.quickReport = {
+        ...q,
+        minLength:min,
+        maxLength:max,
+        cooldownSeconds:Math.max(30,Math.min(86400,Number(q.cooldownSeconds)||120)),
+        maxAttachments:Math.max(0,Math.min(5,Number(q.maxAttachments)||0))
+      };
+      for (const [key,limit] of [["title",45],["intro",800],["fieldLabel",45],["fieldDescription",100],["placeholder",100],["successMessage",300]]) {
+        if (q[key] !== undefined && String(q[key]).length > limit) return res.status(400).json({ error: "El campo "+key+" supera el límite permitido." });
+      }
+    }
     try { return res.json({ ok: true, settings: await updateTicketDashboardSettings(guild.id, patch) }); }
     catch (error) { console.error("[BIXIE][DASHBOARD][TICKETS][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: error.message || "No se pudo guardar la configuración de tickets." }); }
   });
