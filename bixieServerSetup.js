@@ -510,6 +510,24 @@ async function upsertPanel(channel, key, embed, results, components = []) {
   return panelMessage;
 }
 
+export async function refreshOfficialBixieStatusPanel(guild) {
+  const homeGuildId = String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID);
+  if (!guild?.id || String(guild.id) !== homeGuildId) return { updated: false, reason: "not-home-guild" };
+  const definition = BIXIE_SERVER_SETUP_PLAN.categories
+    .flatMap(category => category.channels)
+    .find(channel => channel.key === "status");
+  if (!definition) return { updated: false, reason: "status-channel-not-configured" };
+  const marker = "[BIXIE-SETUP:status]";
+  const channel = guild.channels.cache.find(item =>
+    item.type === ChannelType.GuildText &&
+    (String(item.topic || "").includes(marker) || item.name === definition.name || (definition.legacyNames || []).includes(item.name))
+  );
+  if (!channel) return { updated: false, reason: "status-channel-not-found" };
+  const results = { createdPanels: 0, updatedPanels: 0, deletedDuplicatePanels: 0, warnings: [] };
+  await upsertPanel(channel, "status", buildPanels(guild).status, results, buildPanelComponents(guild, "status", {}));
+  return { updated: true, ...results };
+}
+
 async function syncManagedCategories(guild, categories, roles, results) {
   for (const definition of BIXIE_SERVER_SETUP_PLAN.categories) {
     const category = categories[definition.key];
