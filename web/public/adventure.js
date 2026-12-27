@@ -156,7 +156,7 @@
     ],
     jardin:[
       {style:"petal-terrace",ground:[[0,466,360],[440,466,330],[850,466,430]],platforms:[[170,380,145],[375,320,150],[610,365,145],[835,300,160],[1045,350,130]],orbs:[[255,325],[735,275]],enemySpots:[320,700],allyX:660,objects:[{type:"shrine",id:"jardin-shrine",x:145},{type:"chest",id:"jardin-chest-0",x:1050,reward:"heartPotion"}]},
-      {style:"hanging-greenhouse",ground:[[0,466,270],[350,466,370],[800,466,480]],platforms:[[115,385,135],[310,330,150],[535,275,150],[755,340,155],[990,290,160]],orbs:[[405,290],[870,255]],enemySpots:[360,845,1070],pageX:650,mechanic:"darkBridge",mechanicX:650,objects:[{type:"crate",id:"jardin-crate-0",x:460},{type:"chest",id:"jardin-chest-1",x:1030,reward:"bellCharge"}]},
+      {style:"hanging-greenhouse",ground:[[0,466,270],[350,466,370],[800,466,480]],platforms:[[115,385,135],[310,330,150],[535,275,150],[755,340,155],[990,290,160]],orbs:[[405,290],[870,255]],enemySpots:[360,845,1070],pageX:650,mechanic:"darkBridge",mechanicX:760,objects:[{type:"crate",id:"jardin-crate-0",x:460},{type:"chest",id:"jardin-chest-1",x:1030,reward:"bellCharge"}]},
       {style:"pollen-sanctuary",ground:[[0,466,320],[405,466,365],[850,466,430]],platforms:[[155,385,145],[370,325,150],[595,275,155],[825,340,150],[1030,290,145]],orbs:[[355,292],[780,285]],enemySpots:[310,625,875],bossX:1050,objects:[{type:"crate",id:"jardin-crate-1",x:430},{type:"crate",id:"jardin-crate-2",x:910}]}
     ],
     torre:[
@@ -166,7 +166,7 @@
     ],
     palacio:[
       {style:"dawn-atrium",ground:[[0,466,365],[445,466,345],[865,466,415]],platforms:[[185,385,145],[395,325,155],[630,365,145],[855,305,160],[1055,350,130]],orbs:[[255,330],[745,280]],enemySpots:[325,700],allyX:665,objects:[{type:"shrine",id:"palacio-shrine",x:145},{type:"chest",id:"palacio-chest-0",x:1050,reward:"heartPotion"}]},
-      {style:"mirror-gallery",ground:[[0,466,275],[350,466,390],[820,466,460]],platforms:[[110,390,135],[310,330,155],[540,275,150],[765,340,160],[1000,290,160]],orbs:[[410,282],[870,255]],enemySpots:[360,850,1080],pageX:650,mechanic:"windGate",mechanicX:650,objects:[{type:"crate",id:"palacio-crate-0",x:465},{type:"chest",id:"palacio-chest-1",x:1030,reward:"bellCharge"}]},
+      {style:"mirror-gallery",ground:[[0,466,275],[350,466,390],[820,466,460]],platforms:[[110,390,135],[310,330,155],[540,275,150],[765,340,160],[1000,290,160]],orbs:[[410,282],[870,255]],enemySpots:[360,850,1080],pageX:650,mechanic:"windGate",mechanicX:780,objects:[{type:"crate",id:"palacio-crate-0",x:465},{type:"chest",id:"palacio-chest-1",x:1030,reward:"bellCharge"}]},
       {style:"aurora-throne",ground:[[0,466,330],[410,466,355],[845,466,435]],platforms:[[160,385,145],[375,325,150],[600,270,155],[820,340,155],[1030,285,150]],orbs:[[350,285],[785,280]],enemySpots:[315,635,875],bossX:1050,objects:[{type:"crate",id:"palacio-crate-1",x:435},{type:"crate",id:"palacio-crate-2",x:910}]}
     ]
   });
@@ -816,6 +816,18 @@
       }
       ctx.globalAlpha=1;
     }
+    if(room.mechanic==="darkBridge"&&lightActive&&room.mechanicX!==null){
+      const bridgeX=room.mechanicX;
+      ctx.save();ctx.fillStyle="#7b6fb7";ctx.globalAlpha=.86;
+      roundRect(ctx,bridgeX-52,GROUND-8,104,14,5,true);
+      ctx.strokeStyle="#e1d6ff";ctx.lineWidth=2;ctx.globalAlpha=.75;
+      ctx.beginPath();ctx.moveTo(bridgeX-48,GROUND-8);ctx.lineTo(bridgeX+48,GROUND-8);ctx.stroke();
+      for(let index=0;index<7;index++){
+        ctx.globalAlpha=.45;ctx.fillStyle=area.accent;
+        ctx.beginPath();ctx.arc(bridgeX-42+index*14,GROUND-12-Math.sin(time*.005+index)*3,2.4,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();ctx.globalAlpha=1;
+    }
     if(room.water){
       for(let index=0;index<7;index++){
         const y=GROUND+24+index*13;
@@ -974,19 +986,41 @@
     ctx.restore();
   }
 
-  function drawGate(area,time) {
-    const room=currentRoom();let x=room.mechanicX,label="",active=false;
-    if(room.mechanic==="dashWall"){label="IMPULSO";active=skillUnlocked("dash");}
-    if(room.mechanic==="darkBridge"){label="LUZ";active=lightActive;}
-    if(room.mechanic==="vine"){label="ESCALAR";active=skillUnlocked("climb");}
-    if(room.mechanic==="windGate"){label="VIENTO";active=skillUnlocked("windStep");}
+  function drawGate(area,time){
+    const room=currentRoom(),x=room.mechanicX;
     if(x===null)return;
     const pulse=.6+.4*Math.sin(time*.004);
-    ctx.save();ctx.globalAlpha=active?.5:.86;
-    ctx.strokeStyle=area.accent;ctx.lineWidth=5;roundRect(ctx,x-18,GROUND-128,42,128,17,false);
-    ctx.globalAlpha=.12+.12*pulse;ctx.fillStyle=area.accent;ctx.fillRect(x-14,GROUND-124,34,122);
-    ctx.globalAlpha=.8;ctx.fillStyle="#f5efff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(label,x+3,GROUND-142);
-    ctx.restore();
+    ctx.save();
+    if(room.mechanic==="dashWall"){
+      ctx.fillStyle="#655c5a";roundRect(ctx,x-17,GROUND-104,34,104,6,true);
+      ctx.strokeStyle="#b8a29c";ctx.lineWidth=3;ctx.strokeRect(x-15,GROUND-101,30,98);
+      ctx.strokeStyle=skillUnlocked("dash")?"#e2c9ad":"#a58e87";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(x-10,GROUND-88);ctx.lineTo(x+3,GROUND-63);ctx.lineTo(x-5,GROUND-42);ctx.lineTo(x+11,GROUND-19);ctx.stroke();
+      ctx.fillStyle="#f4e8db";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("IMPULSO",x,GROUND-116);
+    }else if(room.mechanic==="vine"){
+      ctx.strokeStyle="#76bd91";ctx.lineWidth=12;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(x,GROUND);ctx.bezierCurveTo(x-25,GROUND-60,x+25,GROUND-95,x,GROUND-160);ctx.stroke();
+      for(let index=0;index<5;index++){
+        const y=GROUND-24-index*29;
+        ctx.fillStyle="#8dd7a1";ctx.beginPath();ctx.ellipse(x+(index%2?15:-15),y,14,6,index%2?-.5:.5,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle="#f5efff";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("ESCALAR",x,GROUND-174);
+    }else if(room.mechanic==="darkBridge"){
+      for(const anchor of [-52,52]){
+        ctx.fillStyle="#5d6b75";roundRect(ctx,x+anchor-12,GROUND-20,24,20,5,true);
+        ctx.strokeStyle=area.accent;ctx.lineWidth=2;ctx.strokeRect(x+anchor-10,GROUND-18,20,16);
+      }
+      ctx.globalAlpha=.4+.45*pulse;ctx.strokeStyle="#c6bbff";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(x,GROUND-12,27,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.9;ctx.fillStyle="#eee8ff";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(lightActive?"PUENTE ILUMINADO":"LUZ",x,GROUND-50);
+    }else if(room.mechanic==="windGate"){
+      ctx.globalAlpha=.45+.28*pulse;ctx.strokeStyle="#b9e7f2";ctx.lineWidth=6;
+      ctx.beginPath();ctx.moveTo(x-22,GROUND);ctx.lineTo(x-22,GROUND-92);ctx.quadraticCurveTo(x,GROUND-132,x+22,GROUND-92);ctx.lineTo(x+22,GROUND);ctx.stroke();
+      ctx.globalAlpha=.2+.18*pulse;ctx.strokeStyle="#e6faff";ctx.lineWidth=2;
+      for(let index=0;index<3;index++){ctx.beginPath();ctx.arc(x,GROUND-45-index*15,12+index*5,-1.2,1.2);ctx.stroke();}
+      ctx.globalAlpha=.9;ctx.fillStyle="#f5efff";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(inputKeys.has("wind-gate-open")?"ABIERTO":"VIENTO",x,GROUND-145);
+    }else return;
+    ctx.restore();ctx.globalAlpha=1;
   }
   function drawOrbs(area,time) {
     for(const orb of currentRoom().orbs) {
@@ -1164,7 +1198,7 @@
   function startGame(){
     state=defaultState();state.started=true;state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];
     $("start-card").hidden=true;enterArea("bosque",{roomId:"bosque-room-1",spawnX:170,skipSave:true});
-    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170,savedAt:0};useCabin({id:"bosque-cabin"});ensureAudio();
+    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170,savedAt:0};useCabin({id:"bosque-cabin",silent:true});ensureAudio();
     addMessage("Tu primera cabaña ya está guardada. Explora las tres salas del bosque.");
   }
 
@@ -1243,7 +1277,7 @@
     state.checkpoint={area:state.currentArea,room:state.currentRoom,x:Math.round(player.x),savedAt:Date.now()};
     player.checkpoint=player.x;state.playerX=Math.round(player.x);
     state.hearts=MAX_HEARTS;state.energy=100;renderHud();renderInventory();storeLocal();saveGame(true);playSfx("save");
-    showStory("🏡","Cabaña guardada","Tu aventura está a salvo. Aquí puedes recuperar todos tus corazones y la energía antes de volver al valle.","Bixie: Perfecto. Este será mi refugio; puedo continuar desde aquí.");
+    if(!object.silent)showStory("🏡","Cabaña guardada","Tu aventura está a salvo. Aquí puedes recuperar todos tus corazones y la energía antes de volver al valle.","Bixie: Perfecto. Este será mi refugio; puedo continuar desde aquí.");
   }
   function transitionRoom(destination,direction=1){
     if(!destination||bossFight||roomTransition||!areaUnlocked(destination.areaId))return;
@@ -1259,7 +1293,7 @@
     if(!state.visitedRooms.includes(destination.id))state.visitedRooms.push(destination.id);
     loadRoomRuntime(area,destination);
     player.x=direction>0?destination.spawnX:ROOM_WIDTH-player.w-destination.spawnX;
-    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.dashTimer=0;player.attackTimer=0;player.grounded=true;player.jumps=0;
     cameraX=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));
     lightActive=false;musicProfileKey="";
     $("world-location").textContent=area.emoji+" "+area.name+" · "+destination.name;
