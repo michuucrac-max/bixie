@@ -7,7 +7,8 @@ import {
   BIXIE_BRANDING_LIMITS,
   getBixieBrandingDownloadCandidates,
   getBixieBrandingSourceIdentity,
-  refreshBixieAttachmentUrl
+  refreshBixieAttachmentUrl,
+  getFreshBixieAttachmentUrlFromMessage
 } from "../bixieBranding.js";
 
 function fakeGif(width, height) {
@@ -70,4 +71,34 @@ test("Bixie asks Discord to refresh an expired attachment URL and verifies the r
     refreshBixieAttachmentUrl({ rest: { post: async () => ({ refreshed_urls: [{ refreshed: "https://example.com/banner.gif" }] }) } }, signed),
     /cdn.discordapp.com/
   );
+});
+
+
+test("Bixie prefers a fresh attachment URL fetched from the exact source Discord message", async () => {
+  const stale = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
+  const fresh = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=3&is=4&hm=def";
+  const calls = [];
+  const client = {
+    channels: {
+      async fetch(channelId) {
+        calls.push(["channel", channelId]);
+        return {
+          messages: {
+            async fetch(messageId) {
+              calls.push(["message", messageId]);
+              return {
+                attachments: new Map([["a", { url: fresh }]])
+              };
+            }
+          }
+        };
+      }
+    }
+  };
+  assert.equal(await getFreshBixieAttachmentUrlFromMessage(client, stale), fresh);
+  assert.deepEqual(calls, [
+    ["channel", "123456789012345678"],
+    ["message", "123456789012345679"]
+  ]);
+  assert.equal(await refreshBixieAttachmentUrl(client, stale), fresh);
 });
