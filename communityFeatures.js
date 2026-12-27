@@ -8134,11 +8134,13 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     return true;
   }
   if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_dash_channel:")) {
+    if (!interaction.guild) { await interaction.reply({content:"Este selector solo funciona dentro de un servidor.",ephemeral:true}); return true; }
+    await interaction.deferUpdate();
     const channelParts=interaction.customId.slice("molly_dash_channel:".length).split(":");
     const target=channelParts[0],verifierId=channelParts[1]||"default",channelId=interaction.values[0];
     const channel = await interaction.guild.channels.fetch(channelId).catch(()=>null);
     if (!channel || channel.type !== ChannelType.GuildText) {
-      await interaction.reply({ content: "Selecciona un canal de texto del servidor.", ephemeral: true });
+      await interaction.followUp({ content: "Selecciona un canal de texto del servidor.", ephemeral: true });
       return true;
     }
     if (["welcome","goodbye","boost","logs"].includes(target)) {
@@ -8166,12 +8168,12 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     } else if (target === "verification_channel") {
       await updateWebVerificationSettings(interaction.guild.id,{channelId},verifierId);
     } else {
-      await interaction.reply({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
+      await interaction.followUp({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
     }
-    saveConfig();
+    if (target !== "verification_channel") saveConfig();
     const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     const nextTarget=target==="verification_channel"?"captcha:"+verifierId+":verification_channel":target;
-    await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,nextTarget)});
+    await interaction.editReply({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,nextTarget)});
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_role_clear:")) {
@@ -8281,17 +8283,18 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       await interaction.reply({content:"Necesitas Gestionar roles para editar estas asignaciones.",ephemeral:true});
       return true;
     }
+    await interaction.deferUpdate();
     const roleParts=interaction.customId.slice("molly_dash_role:".length).split(":");
     const target=roleParts[0],verifierId=roleParts[1]||"default";
     const roleIds=[...new Set((interaction.values||[]).map(String))];
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
-      await interaction.reply({content:"Bixie necesita el permiso Gestionar roles para configurar estas asignaciones.",ephemeral:true});
+      await interaction.followUp({content:"Bixie necesita el permiso Gestionar roles para configurar estas asignaciones.",ephemeral:true});
       return true;
     }
     if(!actor||(!actor.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&!actor.permissions.has(PermissionFlagsBits.ManageRoles))){
-      await interaction.reply({content:"También necesitas Gestionar roles para cambiar estas asignaciones.",ephemeral:true});
+      await interaction.followUp({content:"También necesitas Gestionar roles para cambiar estas asignaciones.",ephemeral:true});
       return true;
     }
     const selectedRoles=[];
@@ -8299,7 +8302,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       if(!role||role.managed||role.id===interaction.guild.id||role.position>=bot.roles.highest.position||
         (!actor.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
-        await interaction.reply({content:"Uno de los roles no se puede gestionar por permieres, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
+        await interaction.followUp({content:"Uno de los roles no se puede gestionar por permieres, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
         return true;
       }
       selectedRoles.push(role);
@@ -8310,7 +8313,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       else delete config.serverTagRoles[interaction.guild.id];
       saveConfig();
       await flushCommunityStorage();
-      await interaction.update({embeds:[dashboardEmbed("roles",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"roles","tagrole_role")});
+      await interaction.editReply({embeds:[dashboardEmbed("roles",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"roles","tagrole_role")});
       await interaction.followUp({content:"Rol por etiqueta actualizado.",ephemeral:true}).catch(()=>{});
       return true;
     }
@@ -8321,7 +8324,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     if(Object.hasOwn(roleFields,target)){
       const selectedId=ids[0]||"";
       if(selectedId&&[current.roleId,current.temporaryRoleId,current.finalRoleId,current.removeOnVerifyRoleId].filter(Boolean).some(existing=>existing===selectedId&&!(target==="verification"&&existing===current.roleId))){
-        await interaction.reply({content:"Cada función necesita un rol distinto. Elige otro para evitar asignaciones contradictorias.",ephemeral:true});
+        await interaction.followUp({content:"Cada función necesita un rol distinto. Elige otro para evitar asignaciones contradictorias.",ephemeral:true});
         return true;
       }
       patch[roleFields[target]]=selectedId;
@@ -8336,30 +8339,30 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     }else if(target==="verification_remove"){
       patch.removeOnVerifyRoleIds=ids;
     }else if(target==="verification_join"){
-      if(ids.length>5){await interaction.reply({content:"Puedes seleccionar hasta cinco roles automáticos al entrar.",ephemeral:true});return true;}
+      if(ids.length>5){await interaction.followUp({content:"Puedes seleccionar hasta cinco roles automáticos al entrar.",ephemeral:true});return true;}
       patch.joinRoleIds=ids;
     }else if(target==="verification_required"){
-      if(ids.length>10){await interaction.reply({content:"Puedes seleccionar hasta diez roles requeridos.",ephemeral:true});return true;}
+      if(ids.length>10){await interaction.followUp({content:"Puedes seleccionar hasta diez roles requeridos.",ephemeral:true});return true;}
       patch.requiredRoleIds=ids;
     }else if(target==="verification_rewards"){
-      if(ids.length>10){await interaction.reply({content:"Puedes seleccionar hasta diez roles de recompensa.",ephemeral:true});return true;}
+      if(ids.length>10){await interaction.followUp({content:"Puedes seleccionar hasta diez roles de recompensa.",ephemeral:true});return true;}
       patch.rewardRoles=ids.map(roleId=>{
         const previous=(current.rewardRoles||[]).find(item=>item.roleId===roleId);
         return previous?{...previous,roleId}:{roleId,durationMinutes:0,replacementRoleId:""};
       });
       patch.roleId=ids[0]||"";
     }else{
-      await interaction.reply({content:"Esta asignación de rol no existe.",ephemeral:true});
+      await interaction.followUp({content:"Esta asignación de rol no existe.",ephemeral:true});
       return true;
     }
     try{
       await updateWebVerificationSettings(interaction.guild.id,patch,verifierId);
     }catch(error){
-      await interaction.reply({content:error.message||"No se pudieron guardar los roles del verificador.",ephemeral:true});
+      await interaction.followUp({content:error.message||"No se pudieron guardar los roles del verificador.",ephemeral:true});
       return true;
     }
     const targetView="captcha:"+verifierId+":verification_roles:"+target;
-    await interaction.update({
+    await interaction.editReply({
       embeds:[dashboardOptionEmbed("security",interaction.guild.id,"captcha:verification_roles")],
       components:dashboardRows(interaction.guild.id,"security",targetView)
     });
