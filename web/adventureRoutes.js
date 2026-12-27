@@ -7,6 +7,7 @@ const EXPLORE_REQUIREMENTS = [2, 3, 3, 3, 3, 3, 4];
 const SKILL_REWARDS = ["doubleJump", "dash", "glide", "light", "climb", "windStep", null];
 const MAX_SHARDS = 9999;
 let store = null;
+let storeLoadPromise = null;
 let writeQueue = Promise.resolve();
 
 function isRecord(value) {
@@ -114,9 +115,14 @@ export function mergeAdventureSaves(previousInput, incomingInput, userId) {
 
 async function loadStore() {
   if (store) return store;
-  const stored = isDatabaseReady() ? await getStoredJson(STORE_KEY, null) : null;
-  store = isRecord(stored) && isRecord(stored.players) ? stored : { schemaVersion: 1, players: {} };
-  return store;
+  if (storeLoadPromise) return storeLoadPromise;
+  storeLoadPromise = (async () => {
+    const stored = isDatabaseReady() ? await getStoredJson(STORE_KEY, null) : null;
+    store = isRecord(stored) && isRecord(stored.players) ? stored : { schemaVersion: 1, players: {} };
+    return store;
+  })();
+  try { return await storeLoadPromise; }
+  finally { storeLoadPromise = null; }
 }
 
 async function saveStore() {
@@ -137,11 +143,13 @@ export function mountAdventureRoutes(app, { getSession, requireSession, requireC
     try {
       const session = await getSession(req);
       if (!session?.user?.id) return res.json({ authenticated: false, save: null, loginUrl: "/auth/discord" });
-      if (!isDatabaseReady()) return res.status(503).json({ authenticated: true, error: "El guardado está sincronizando. Puedes seguir jugando; se sincronizará cuando vuelva a estar disponible." });
+      const user = { id: String(session.user.id), name: String(session.user.globalName || session.user.username || "Jugador"), avatarUrl: session.user.avatarUrl || "" };
+      if (!isDatabaseReady()) return res.status(503).json({ authenticated: true, storageAvailable: false, user, csrfToken: session.csrfToken, error: "El guardado en servidor no está disponible. Puedes seguir jugando y conservar la partida en este dispositivo." });
       const data = await loadStore();
       return res.json({
         authenticated: true,
-        user: { id: String(session.user.id), name: String(session.user.globalName || session.user.username || "Jugador"), avatarUrl: session.user.avatarUrl || "" },
+        storageAvailable: true,
+        user,
         csrfToken: session.csrfToken,
         save: data.players[String(session.user.id)] || null
       });
