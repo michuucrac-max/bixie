@@ -641,13 +641,26 @@ async function publishPanel(interaction, channelId, contentText) {
   return { channelId: channel.id, count: buttons.length };
 }
 
-export function mergePublishedButtonRows(existingComponents, generatedRows) {
+export function mergePublishedButtonRows(existingComponents, generatedRows, configuredButtons = [], guildId = "") {
   const normalized = (Array.isArray(existingComponents) ? existingComponents : [])
     .map(row => row?.toJSON?.() || row)
     .filter(row => row && Array.isArray(row.components));
-  // Replace a previous Bixie button set rather than duplicating custom IDs on the same message.
-  const kept = normalized.filter(row => !row.components.length ||
-    !row.components.every(component => String(component.custom_id || component.customId || "").startsWith("bixie_btn:")));
+  const managedLinkSignatures = new Set();
+  for (const button of configuredButtons) {
+    if (button?.action === "url" && button.url) {
+      managedLinkSignatures.add(String(button.label) + "|" + String(button.url));
+    } else if (button?.action === "channel" && button.channelId) {
+      managedLinkSignatures.add(String(button.label) + "|https://discord.com/channels/" + String(guildId) + "/" + String(button.channelId));
+    }
+  }
+  const isManagedComponent = component => {
+    const customId = String(component.custom_id || component.customId || "");
+    if (customId.startsWith("bixie_btn:")) return true;
+    const url = String(component.url || "");
+    return Boolean(url && managedLinkSignatures.has(String(component.label || "") + "|" + url));
+  };
+  // Replace a prior Bixie row (including URL/channel-only buttons) while preserving unrelated rows.
+  const kept = normalized.filter(row => !row.components.length || !row.components.every(isManagedComponent));
   const additions = (Array.isArray(generatedRows) ? generatedRows : [])
     .map(row => row?.toJSON?.() || row)
     .filter(Boolean);
@@ -692,7 +705,7 @@ async function publishToExistingMessage(interaction, channelId, messageId, reply
   );
 
   if (message.author?.id === interaction.client.user.id && !isComponentsV2) {
-    const components = mergePublishedButtonRows(message.components || [], generatedRows);
+    const components = mergePublishedButtonRows(message.components || [], generatedRows, buttons, interaction.guildId);
     await message.edit({ components, allowedMentions: { parse: [] } });
     return { channelId: channel.id, count: buttons.length, mode: "attached", messageId: message.id };
   }
