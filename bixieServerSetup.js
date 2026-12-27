@@ -42,9 +42,31 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     { key: "developer-interest", name: "🧩 Desarrollo", legacyNames: ["🧩│𝐃𝐞𝐬𝐚𝐫𝐫𝐨𝐥𝐥𝐨"], color: 0x8CA8E8, hoist: false, permissions: [] },
     { key: "gamer", name: "🎮 Videojuegos", legacyNames: ["🎮│𝐉𝐮𝐞𝐠𝐨𝐬"], color: 0x91B8A2, hoist: false, permissions: [] },
     { key: "news", name: "📣 Avisos", legacyNames: ["📣│𝐀𝐯𝐢𝐬𝐨𝐬"], color: 0xD6B47C, hoist: false, permissions: [] },
+    { key: "music", name: "🎵 Música", legacyNames: [], color: 0x82C9CF, hoist: false, permissions: [] },
+    { key: "anime", name: "🍥 Anime", legacyNames: [], color: 0xE5A8C8, hoist: false, permissions: [] },
+    { key: "events", name: "🎉 Eventos", legacyNames: [], color: 0xE7B66F, hoist: false, permissions: [] },
+    { key: "booster", name: "🚀 Impulsor", legacyNames: ["💜 Booster", "✨ Impulsor"], color: 0xD8A1E8, hoist: true, permissions: [] },
+    { key: "color-rose", name: "🎨 Rosa", legacyNames: [], color: 0xF39BCB, hoist: false, permissions: [] },
+    { key: "color-peach", name: "🎨 Durazno", legacyNames: [], color: 0xF2B18D, hoist: false, permissions: [] },
+    { key: "color-gold", name: "🎨 Dorado", legacyNames: [], color: 0xE8C66D, hoist: false, permissions: [] },
+    { key: "color-mint", name: "🎨 Menta", legacyNames: [], color: 0x8FD2B4, hoist: false, permissions: [] },
+    { key: "color-sky", name: "🎨 Cielo", legacyNames: [], color: 0x83BDEB, hoist: false, permissions: [] },
+    { key: "color-lavender", name: "🎨 Lavanda", legacyNames: [], color: 0xB9A3ED, hoist: false, permissions: [] },
+    { key: "color-violet", name: "🎨 Violeta", legacyNames: [], color: 0x916BD0, hoist: false, permissions: [] },
+    { key: "color-silver", name: "🎨 Plata", legacyNames: [], color: 0xAEB8C8, hoist: false, permissions: [] },
+    { key: "rank-10", name: "🌱 Semilla · Nv. 10", legacyNames: [], color: 0xA7C98A, hoist: false, permissions: [] },
+    { key: "rank-50", name: "🌿 Brote · Nv. 50", legacyNames: [], color: 0x79BD8B, hoist: false, permissions: [] },
+    { key: "rank-100", name: "🌸 Floreciente · Nv. 100", legacyNames: [], color: 0xE8A8C7, hoist: false, permissions: [] },
+    { key: "rank-150", name: "🌷 Flor de luna · Nv. 150", legacyNames: [], color: 0xC59BE5, hoist: false, permissions: [] },
+    { key: "rank-200", name: "⭐ Estrella · Nv. 200", legacyNames: [], color: 0xE4C66F, hoist: false, permissions: [] },
+    { key: "rank-250", name: "💎 Cristal · Nv. 250", legacyNames: [], color: 0x77C5D7, hoist: false, permissions: [] },
+    { key: "rank-300", name: "✨ Constelación · Nv. 300", legacyNames: [], color: 0xA98DF3, hoist: false, permissions: [] },
     { key: "separator-staff", name: "━━━━ EQUIPO ━━━━", legacyNames: ["──── EQUIPO ────"], color: 0x56506F, hoist: true, permissions: [] },
     { key: "separator-community", name: "━━━━ COMUNIDAD ━━━━", legacyNames: ["──── COMUNIDAD ────"], color: 0x5B647D, hoist: true, permissions: [] },
-    { key: "separator-creators", name: "━━━━ CREADORES ━━━━", legacyNames: ["──── CREADORES ────"], color: 0x765A7D, hoist: true, permissions: [] }
+    { key: "separator-creators", name: "━━━━ CREADORES ━━━━", legacyNames: ["──── CREADORES ────"], color: 0x765A7D, hoist: true, permissions: [] },
+    { key: "separator-colors", name: "━━━━ COLORES ━━━━", legacyNames: [], color: 0x8275A8, hoist: true, permissions: [] },
+    { key: "separator-ranks", name: "━━━━ RANGOS ━━━━", legacyNames: [], color: 0x687B98, hoist: true, permissions: [] },
+    { key: "separator-supporters", name: "━━━━ APOYOS ━━━━", legacyNames: [], color: 0x9A739B, hoist: true, permissions: [] }
   ],
   categories: [
     {
@@ -64,18 +86,21 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
         { key: "help", name: "🆘│ayuda", legacyNames: ["🆘│𝐀𝐲𝐮𝐝𝐚"], description: "Guías para configurar funciones, resolver dudas y encontrar el módulo adecuado. Si no encuentras la respuesta, abre un ticket.", access: "read-only", panel: "help" },
         { key: "updates", name: "📰│novedades", legacyNames: ["📰│𝐍𝐨𝐯𝐞𝐝𝐚𝐝𝐞𝐬"], description: "Nuevas funciones y notas de versión de Bixie.", access: "read-only", panel: "updates" },
         { key: "status", name: "📡│estado-de-bixie", legacyNames: ["📡│𝐄𝐬𝐭𝐚𝐝𝐨-𝐝𝐞-𝐁𝐢𝐱𝐢𝐞"], description: "Disponibilidad de Bixie y sus servicios públicos.", access: "read-only", panel: "status" },
-        { key: "choose-roles", name: "🎭│elige-tus-roles", legacyNames: ["🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬"], description: "Selecciona intereses opcionales sin obtener permisos de moderación.", access: "read-only", panel: "roles" }
+        { key: "choose-roles", name: "🎭│elige-tus-roles", legacyNames: ["🎭│𝐄𝐥𝐢𝐠𝐞-𝐓𝐮𝐬-𝐑𝐨𝐥𝐞𝐬"], description: "Elige intereses, avisos y un color para tu nombre. Todos son roles voluntarios y no conceden permisos de administración.", access: "read-only", panel: "roles" },
+        { key: "reaction-roles", name: "🎟️│roles-por-reacción", legacyNames: [], description: "Reacciona al panel para obtener el rol correspondiente. Si retiras tu reacción, Bixie quitará ese rol. Solo se ofrecen roles voluntarios sin permisos especiales.", access: "read-only", panel: "reaction-roles" }
       ]
     },
     {
       key: "community", name: "💬│COMUNIDAD", legacyNames: ["💬│𝐂𝐎𝐌𝐔𝐍𝐈𝐃𝐀𝐃"], access: "verified",
       channels: [
         { key: "general", name: "💬│chat-general", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "La plaza principal: conversa, comparte ideas y conoce a otros miembros. Mantén el hilo legible y lleva cada tema especializado a su canal.", access: "public" },
+        { key: "off-topic", name: "☕│fuera-de-tema", legacyNames: [], description: "Charlas casuales, temas cotidianos y conversaciones que no encajan en otro canal. Mantén el respeto y evita publicar información privada.", access: "public" },
+        { key: "questions", name: "❔│preguntas", legacyNames: [], description: "Pide ayuda sobre Discord, Bixie o la comunidad. Incluye el contexto necesario y no publiques contraseñas, tokens ni datos privados.", access: "public" },
         { key: "introductions", name: "🌷│presentaciones", legacyNames: ["🌷│𝐏𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Cuéntanos qué te gusta crear, jugar o aprender. No compartas tu dirección, escuela, teléfono ni otros datos personales.", access: "public", panel: "introductions" },
         { key: "goodbye", name: "🌙│despedidas", legacyNames: ["🌙│𝐃𝐞𝐬𝐩𝐞𝐝𝐢𝐝𝐚𝐬"], description: "Un espacio tranquilo donde Bixie registra las despedidas. No publiques especulaciones sobre quienes hayan salido.", access: "read-only" },
         { key: "boosts", name: "✨│impulsos", legacyNames: ["✨│𝐁𝐨𝐨𝐬𝐭𝐬"], description: "Agradecimientos a quienes impulsan el servidor y ayudan a desbloquear ventajas de Discord. ¡Cada apoyo cuenta!", access: "read-only" },
         { key: "media", name: "🎨│galería", legacyNames: ["🎨│𝐌𝐞𝐝𝐢𝐚"], description: "Exhibe tus ilustraciones, capturas, proyectos y avances. Da crédito cuando compartas trabajo ajeno y respeta las licencias.", access: "public" },
-        { key: "events", name: "🎉│eventos", legacyNames: ["🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬"], description: "Calendario de actividades, convocatorias y encuentros. Revisa fecha, zona horaria y condiciones de participación antes de apuntarte.", access: "public" },
+        { key: "events", name: "🎉│eventos", legacyNames: ["🎉│𝐄𝐯𝐞𝐧𝐭𝐨𝐬"], description: "Calendario de actividades, convocatorias y encuentros. Revisa fecha, zona horaria y condiciones de participación antes de apuntarte.", access: "public", panel: "events" },
         { key: "suggestions", name: "💡│sugerencias", legacyNames: ["💡│𝐒𝐮𝐠𝐞𝐫𝐞𝐧𝐜𝐢𝐚𝐬"], description: "Propón funciones, mejoras o ideas para la comunidad. Explica el problema que resolvería y revisa si ya existe una propuesta similar.", access: "public", panel: "suggestions" },
         { key: "babel", name: "🗼│torre-de-babel", legacyNames: ["🗼│𝐓𝐨𝐫𝐫𝐞-𝐃𝐞-𝐁𝐚𝐛𝐞𝐥"], description: "Añade una idea a la torre global. Cada aportación se convierte en un bloque compartido; consulta el intervalo de publicación antes de enviar otro mensaje.", access: "public", panel: "babel" },
         { key: "invites", name: "📨│invitaciones", legacyNames: ["📨│𝐈𝐧𝐯𝐢𝐭𝐚𝐜𝐢𝐨𝐧𝐞𝐬"], description: "Consulta cómo se atribuyen las invitaciones y cuántas personas únicas has traído a la comunidad. No uses enlaces engañosos ni spam.", access: "read-only", panel: "invites" }
@@ -92,7 +117,10 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
       key: "ticket-rooms", name: "🎟️│TICKETS", legacyNames: ["🎟️│Tickets"], access: "private-staff", channels: []
     },
     {
-      key: "stats", name: "📊│ESTADÍSTICAS", legacyNames: ["📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒"], access: "verified", channels: []
+      key: "stats", name: "📊│ESTADÍSTICAS Y RANGOS", legacyNames: ["📈│𝐄𝐒𝐓𝐀𝐃Í𝐒𝐓𝐈𝐂𝐀𝐒"], access: "verified",
+      channels: [
+        { key: "level-ups", name: "🏆│rangos-y-logros", legacyNames: [], description: "Anuncios de hitos de experiencia y roles de rango. Los reconocimientos se obtienen por actividad legítima y no conceden permisos de moderación.", access: "read-only", panel: "level-ups" }
+      ]
     },
     {
       key: "security", name: "🔐│SEGURIDAD", legacyNames: ["🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃"], access: "private-mod",
@@ -326,11 +354,11 @@ function getBixiePublicBaseUrl() {
 function buildPanels(guild) {
   const base = getBixiePublicBaseUrl();
   return {
-    welcome: makePanel(guild, "welcome", "¡Hellows! Bienvenido a la comunidad de Bixie", "Este es tu punto de partida. Aquí puedes conocer a la comunidad, compartir lo que estás creando, participar en actividades y descubrir las herramientas de Bixie. Queremos que encuentres tu espacio, te sientas cómodo y sepas dónde acudir cuando necesites ayuda.", [
-      { name: "🌱 Empieza aquí", value: "① Lee las reglas y cuida la convivencia.\n② Completa la verificación CAPTCHA.\n③ Abre el selector de roles y elige tus intereses y avisos." },
-      { name: "✨ Descubre la comunidad", value: "💬 Conversaciones y presentaciones\n🎨 Galería y proyectos\n🎉 Eventos y sugerencias\n🎙️ Voz y juegos\n🧱 Torre de Babel global" },
-      { name: "🌐 Herramientas de Bixie", value: "Consulta el manual y el dashboard; crea tu propia web con Bixie Studio, gratis y sin invitar personas. Para guardar proyectos, selecciona un servidor donde Bixie esté instalada." },
-      { name: "🧭 ¿Necesitas ayuda?", value: "Usa el centro de soporte para consultas privadas o el canal de reportes para informar de errores. No publiques contraseñas, tokens ni datos personales." }
+    welcome: makePanel(guild, "welcome", "🌷 ¡Hellows! Tu comunidad empieza aquí", "¡Nos alegra tenerte en la casa de Bixie! Este servidor reúne a personas que disfrutan crear, conversar, jugar, aprender y participar en proyectos compartidos. No necesitas conocerlo todo de inmediato: sigue la ruta de llegada y explora a tu ritmo.", [
+      { name: "🧭 Tu primer recorrido", value: "① Lee las reglas en el canal de reglas.\n② Completa el CAPTCHA en verificación.\n③ Elige intereses y color en el selector de roles.\n④ Preséntate cuando tengas ganas." },
+      { name: "✨ Rincones de la comunidad", value: "💬 Chat y conversaciones casuales\n🎨 Galería y proyectos\n🎉 Eventos, juegos y sugerencias\n🎙️ Salas de voz\n🗼 Torre de Babel global" },
+      { name: "💜 Una comunidad cuidada", value: "Respeta los límites de cada persona, acredita las creaciones ajenas y utiliza los canales de soporte para temas privados. El equipo nunca te pedirá contraseñas, tokens ni códigos de acceso." },
+      { name: "🆘 ¿Necesitas orientación?", value: "Consulta el manual, revisa el dashboard de Bixie o abre un ticket privado. No publiques información sensible en canales públicos." }
     ]),
     rules: makePanel(guild, "rules", "Reglas de la comunidad", [
       "**1. Respeto.** No se permiten acoso, amenazas, discriminación ni ataques personales.",
@@ -349,14 +377,13 @@ function buildPanels(guild) {
       "**14. Medidas y apelaciones.** La moderación puede retirar contenido o limitar el acceso cuando sea necesario. Si crees que hubo un error, solicita una revisión mediante soporte."
     ].join("\n\n")),
     announcements: makePanel(guild, "announcements", "Anuncios oficiales", "Este canal reúne los avisos importantes de la comunidad: cambios de organización, novedades, mantenimientos y comunicados del equipo. Es un espacio de solo lectura para que la información oficial no se pierda entre conversaciones. Revisa las fechas de cada publicación y consulta el centro de ayuda cuando necesites contexto."),
-    guide: makePanel(guild, "guide", "Guía para empezar", "**Paso 1 · Revisa las reglas.** Conoce las normas y los canales disponibles.\n\n**Paso 2 · Verifica tu cuenta.** Abre el canal de verificación y pulsa el botón del CAPTCHA. Sigue las instrucciones que Bixie te envíe; nunca compartas códigos ni contraseñas.\n\n**Paso 3 · Accede a la comunidad.** Al completar la prueba recibirás el rol **Verificado** y se habilitarán los espacios correspondientes.\n\n**Paso 4 · Configura tu experiencia.** Elige roles de interés y decide qué avisos quieres recibir; puedes cambiar tus elecciones cuando quieras.\n\n**Paso 5 · Participa.** Descubre presentaciones, conversaciones, eventos, galería, voz y Torre de Babel. Bixie Studio también es gratuito: crea páginas desde la web sin tener que invitar a nadie. **Paso 6 · Pide ayuda.** Abre un ticket privado para consultas y utiliza el canal de reportes para avisar de fallos."),
+    guide: makePanel(guild, "guide", "🧭 Guía de llegada", "**1 · Conoce el espacio.** Lee las reglas y utiliza cada canal para el tema que le corresponde.\n\n**2 · Verifica tu cuenta.** Entra en verificación y completa el CAPTCHA privado. Bixie nunca te pedirá tu contraseña, token ni códigos de autenticación.\n\n**3 · Personaliza tu perfil.** Elige intereses, avisos y un color para tu nombre. Puedes cambiarlo cuando quieras.\n\n**4 · Encuentra tu lugar.** Preséntate, participa en conversaciones, comparte proyectos o entra a las salas de voz.\n\n**5 · Participa en actividades.** Consulta eventos, retos y la Torre de Babel global.\n\n**6 · Pide ayuda.** Abre un ticket privado para consultas y utiliza reportes para avisar de errores o problemas de seguridad."),
     verification: makePanel(guild, "verification", "Verificación", "Este espacio está reservado para el CAPTCHA de entrada. Pulsa **Verificarme** en el panel interactivo y sigue las instrucciones que recibas por privado. Cuando termines correctamente, Bixie asignará el rol **Verificado** y permitirá el acceso a los canales de la comunidad.\n\nBixie nunca te pedirá tu contraseña ni tu token. No compartas códigos de un solo uso con otras personas."),
     commands: makePanel(guild, "commands", "Guía de comandos", "Puedes utilizar los comandos Slash desde el menú de Discord o escribir un comando con alguno de estos prefijos: \x60b;\x60, \x60b!\x60, \x60bix\x60 o \x60bixie\x60. Las descripciones de los comandos están en español. Usa \x60/help\x60 para consultar la lista disponible y recuerda que algunos comandos solo aparecen cuando el servidor o tu rol tienen los permisos correspondientes."),
-    help: makePanel(guild, "help", "Centro de ayuda", "Encuentra la documentación, la configuración y las herramientas web de Bixie. El manual explica las funciones del bot; el dashboard organiza tu servidor; Bixie Studio permite crear páginas visuales o con código sin cuotas de invitaciones; y la Torre de Babel reúne aportaciones de toda la comunidad. Para guardar proyectos en Studio, elige un servidor donde Bixie esté instalada.", [
-      { name: "Manual", value: base + "/help", inline: true },
-      { name: "Dashboard", value: base + "/dashboard", inline: true },
-      { name: "Creador web", value: base + "/builder", inline: true },
-      { name: "Torre de Babel", value: base + "/babel", inline: true }
+    help: makePanel(guild, "help", "🆘 Centro de ayuda de Bixie", "¿Tienes una duda sobre comandos, configuración o seguridad? Empieza por el manual. Si necesitas administrar un servidor, abre el dashboard con tu cuenta de Discord. Para un problema que requiera atención del equipo, crea un ticket privado desde este servidor.", [
+      { name: "📖 Manual oficial", value: base + "/help", inline: true },
+      { name: "⚙️ Dashboard", value: base + "/dashboard", inline: true },
+      { name: "🗼 Torre de Babel", value: base + "/babel", inline: true }
     ]),
     updates: makePanel(guild, "updates", "Novedades de Bixie", "Aquí se publican nuevas funciones, mejoras y correcciones. Cada aviso debe explicar qué cambió y si administradores o miembros tienen que hacer algo. Consulta el manual actualizado y el registro de cambios en: " + base + "/help"),
     status: makePanel(guild, "status", "Estado de Bixie", "Consulta la disponibilidad pública del bot y de los servicios web. Si una función no responde, revisa primero el estado y después abre un ticket con el nombre del comando, el servidor y una explicación breve de lo que ocurrió. No incluyas tokens ni datos privados. Estado: " + base + "/api/public-status"),
@@ -367,8 +394,10 @@ function buildPanels(guild) {
     babel: makePanel(guild, "babel", "Torre de Babel", "La Torre de Babel es una construcción global formada por bloques de mensajes de la comunidad. Puedes explorar las aportaciones y consultar cómo crece desde la página oficial. Cada persona dispone de un intervalo de una hora entre aportaciones para que más miembros puedan participar: " + base + "/babel"),
     tickets: makePanel(guild, "tickets", "Centro de soporte", "Selecciona una categoría en el menú para abrir una conversación privada con el equipo. Describe tu consulta con contexto suficiente y adjunta solo la información necesaria. El canal será visible para ti y para el personal autorizado; puedes añadir participantes cuando sea necesario. No incluyas contraseñas, tokens ni datos de pago."),
     report: makePanel(guild, "report", "Reportar un problema", "Utiliza el botón de reporte para enviar una incidencia al equipo sin publicarla en el chat general. Describe qué estabas haciendo, qué esperabas que ocurriera y qué sucedió. Puedes adjuntar capturas o archivos de prueba. No incluyas contraseñas, códigos, tokens ni datos personales de terceros."),
-    security: makePanel(guild, "security", "Centro de seguridad", "Este espacio reúne avisos y registros privados para el equipo autorizado. El CAPTCHA de entrada está conectado a Bixie; AutoMod puede bloquear spam y menciones masivas. El propietario del servidor debe activar las funciones nativas de Comunidad y configurar Rules Screening desde Discord cuando corresponda. Nunca se publican aquí datos privados de los miembros.")
-  };
+    security: makePanel(guild, "security", "🔐 Centro de seguridad", "Área privada para alertas, revisiones y registros del equipo autorizado. La entrada se protege con CAPTCHA y las reglas de AutoMod ayudan a frenar spam y menciones masivas. Los reportes de miembros se revisan con discreción. No compartas capturas con datos personales fuera de los canales privados autorizados."),
+    "reaction-roles": makePanel(guild, "reaction-roles", "🎟️ Roles por reacción", "Reacciona a este mensaje para añadir el rol que representa cada emoji. Si retiras tu reacción, Bixie quitará el rol correspondiente. Todos los roles del panel son voluntarios y no conceden permisos especiales."),
+    "events": makePanel(guild, "events", "🎉 Agenda de la comunidad", "Consulta aquí los encuentros, actividades y convocatorias de Bixie. Cada publicación debe indicar qué se hará, la fecha, la hora de Colombia (o la zona horaria correspondiente), el lugar y cualquier requisito. Activa el rol de Eventos si deseas recibir avisos."),
+    "level-ups": makePanel(guild, "level-ups", "🏆 Rangos y logros", "Tu actividad positiva ayuda a que la comunidad siga viva. Al alcanzar determinados hitos de experiencia, Bixie puede entregar un rol de rango y anunciar tu progreso aquí. Los rangos son reconocimientos decorativos: no sustituyen la verificación ni conceden permisos de equipo o moderación.")  };
 }
 
 function buildPanelComponents(guild, key, channels) {
@@ -380,7 +409,7 @@ function buildPanelComponents(guild, key, channels) {
     welcome: [["Ver reglas", channelUrl("rules")]],
     guide: [["Verificarme", channelUrl("verification")]],
     commands: [["Abrir ayuda", web + "/help"]],
-    help: [["Dashboard", web + "/dashboard"], ["Crear web", web + "/builder"]],
+    help: [["Dashboard", web + "/dashboard"], ["Manual", web + "/help"]],
     status: [["Ver estado", web + "/api/public-status"]],
     invites: [["Estadísticas", web + "/dashboard"]],
     babel: [["Abrir torre", web + "/babel"]],
@@ -389,7 +418,8 @@ function buildPanelComponents(guild, key, channels) {
   const rows = [];
   if (key === "roles") {
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("bixie_self_roles_open").setLabel("Elegir roles").setEmoji("🎭").setStyle(ButtonStyle.Primary)
+      new ButtonBuilder().setCustomId("bixie_self_roles_open").setLabel("Intereses y avisos").setEmoji("🎭").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("bixie_self_colors_open").setLabel("Color del nombre").setEmoji("🎨").setStyle(ButtonStyle.Secondary)
     ));
   }
   if (key === "report") {
@@ -431,8 +461,9 @@ async function upsertPanel(channel, key, embed, results, components = []) {
     message.embeds?.some(item => markers.some(marker => String(item.footer?.text || "").includes(marker)))
   );
   const existing = matches[0] || null;
+  let panelMessage = existing;
   if (existing) {
-    await existing.edit({ embeds: [embed], components, allowedMentions: { parse: [] } });
+    panelMessage = await existing.edit({ embeds: [embed], components, allowedMentions: { parse: [] } });
     results.updatedPanels++;
     for (const duplicate of matches.slice(1)) {
       try {
@@ -443,9 +474,10 @@ async function upsertPanel(channel, key, embed, results, components = []) {
       }
     }
   } else {
-    await channel.send({ embeds: [embed], components, allowedMentions: { parse: [] } });
+    panelMessage = await channel.send({ embeds: [embed], components, allowedMentions: { parse: [] } });
     results.createdPanels++;
   }
+  return panelMessage;
 }
 
 async function syncManagedCategories(guild, categories, roles, results) {
