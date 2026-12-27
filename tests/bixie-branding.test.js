@@ -7,8 +7,7 @@ import {
   BIXIE_BRANDING_LIMITS,
   getBixieBrandingDownloadCandidates,
   getBixieBrandingSourceIdentity,
-  refreshBixieAttachmentUrl,
-  getFreshBixieAttachmentUrlFromMessage
+  refreshBixieAttachmentUrl
 } from "../bixieBranding.js";
 
 function fakeGif(width, height) {
@@ -31,8 +30,14 @@ test("Bixie branding validates GIF signatures and image dimensions", () => {
   assert.deepEqual(readGifDimensions(avatar), { width: 256, height: 256 });
   assert.equal(validateBixieGif(avatar, "avatar").dimensions.width, 256);
   assert.throws(() => validateBixieGif(Buffer.from("not a gif"), "avatar"), /GIF válido/);
-  assert.throws(() => validateBixieGif(fakeGif(640, 220), "banner"), /680 × 240/);
+  const smallerBanner = validateBixieGif(fakeGif(640, 220), "banner");
+  assert.deepEqual(smallerBanner.dimensions, { width: 640, height: 220 });
+  assert.equal(smallerBanner.recommendedBannerDimensions, false);
+  assert.equal(validateBixieGif(fakeGif(680, 240), "banner").recommendedBannerDimensions, true);
+  assert.throws(() => validateBixieGif(fakeGif(0, 240), "banner"), /dimensiones inválidas/);
   assert.equal(BIXIE_BRANDING_LIMITS.maxGifBytes, 10 * 1024 * 1024);
+  assert.equal(BIXIE_BRANDING_LIMITS.recommendedBannerWidth, 680);
+  assert.equal(BIXIE_BRANDING_LIMITS.recommendedBannerHeight, 240);
 });
 
 test("Bixie global banner supports Discord's minimum profile dimensions", () => {
@@ -52,11 +57,16 @@ test("Bixie branding keeps signed Discord CDN URLs intact instead of stripping t
   assert.throws(() => getBixieBrandingDownloadCandidates("https://example.com/banner.gif"), /cdn.discordapp.com/);
 });
 
-test("Bixie asks Discord to refresh an expired attachment URL and verifies the returned resource", async () => {
+test("Bixie refreshes signed attachment URLs directly without treating the attachment ID as a message ID", async () => {
   const signed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
   const refreshed = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=3&is=2&hm=def";
   const calls = [];
   const client = {
+    channels: {
+      async fetch() {
+        throw new Error("No debe intentar interpretar el ID del adjunto como ID de mensaje.");
+      }
+    },
     rest: {
       async post(route, options) {
         calls.push({ route, options });
@@ -71,34 +81,4 @@ test("Bixie asks Discord to refresh an expired attachment URL and verifies the r
     refreshBixieAttachmentUrl({ rest: { post: async () => ({ refreshed_urls: [{ refreshed: "https://example.com/banner.gif" }] }) } }, signed),
     /cdn.discordapp.com/
   );
-});
-
-
-test("Bixie prefers a fresh attachment URL fetched from the exact source Discord message", async () => {
-  const stale = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=1&is=2&hm=abc";
-  const fresh = "https://cdn.discordapp.com/attachments/123456789012345678/123456789012345679/banner.gif?ex=3&is=4&hm=def";
-  const calls = [];
-  const client = {
-    channels: {
-      async fetch(channelId) {
-        calls.push(["channel", channelId]);
-        return {
-          messages: {
-            async fetch(messageId) {
-              calls.push(["message", messageId]);
-              return {
-                attachments: new Map([["a", { url: fresh }]])
-              };
-            }
-          }
-        };
-      }
-    }
-  };
-  assert.equal(await getFreshBixieAttachmentUrlFromMessage(client, stale), fresh);
-  assert.deepEqual(calls, [
-    ["channel", "123456789012345678"],
-    ["message", "123456789012345679"]
-  ]);
-  assert.equal(await refreshBixieAttachmentUrl(client, stale), fresh);
 });
