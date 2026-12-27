@@ -119,7 +119,7 @@ import { applyGlobalBixieBranding } from "./bixieBranding.js";
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-studio-code-import-interactive-server-setup-branding-0.54.0-2026-12-26";
+const BUILD_MARKER = "bixie-official-server-reactions-live-status-0.58.0-2026-12-26";
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -414,7 +414,7 @@ app.get("/api/public-status", async (req, res) => {
     res.set("Cache-Control", "no-store, public");
     res.status(online ? 200 : 503).json({
         name: "Bixie",
-        status: online ? "online" : "starting",
+        status: !ready ? "starting" : (primaryStorageReady ? "online" : "degraded"),
         version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version,
         build: BUILD_MARKER,
         discordReady: ready,
