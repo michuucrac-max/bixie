@@ -144,3 +144,22 @@
 .site-url-preview small{grid-column:1/-1;color:#aaa3c4;font-size:.65rem;line-height:1.45}
 .site-url-preview button{grid-column:2;grid-row:2/4;white-space:nowrap}
 @media(max-width:620px){.site-url-preview{grid-template-columns:1fr}.site-url-preview button{grid-column:1;grid-row:auto;width:100%}}
+
+
+/* Bixie Studio · enlaces visibles y diferenciación entre borrador y publicación */
+.studio-links-panel{display:grid;gap:12px;margin:14px 18px;padding:15px 17px;border:1px solid #a895f544;border-radius:13px;background:linear-gradient(120deg,#a895f512,#5b91d50a);box-shadow:0 8px 28px #0002}
+.studio-links-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.studio-links-title>div{display:grid;gap:3px}.studio-links-title>div>span{color:#a99af3;font-size:.58rem;font-weight:900;letter-spacing:.14em}.studio-links-title strong{font-size:.85rem}.studio-links-title small{color:var(--muted);font-size:.67rem;line-height:1.4}
+.studio-links-state{padding:5px 8px;border:1px solid var(--line);border-radius:999px;color:#c3b7f2;font-size:.58rem;font-weight:800;white-space:nowrap}
+.studio-home-link,.studio-page-link{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#11111c85;min-width:0}
+.studio-link-copy,.studio-page-link-details{display:grid;gap:4px;min-width:0}.studio-link-copy small{color:#bcaef2;font-size:.57rem;font-weight:900;letter-spacing:.1em}
+.studio-link-copy a,.studio-link-copy code,.studio-page-link code{min-width:0;color:#e9e4ff;font-size:.72rem;overflow-wrap:anywhere;white-space:normal;text-decoration:none}
+.studio-link-copy a:hover,.studio-link-actions a:hover{text-decoration:underline}
+.studio-page-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px}
+.studio-page-link strong{font-size:.7rem}.studio-page-link code{color:#aaa2c4;font-size:.63rem}
+.studio-link-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:none}
+.studio-link-actions a,.studio-link-actions button{padding:7px 9px;border:1px solid #a895f54d;border-radius:7px;background:#9c8bed16;color:#e5dcff;font-size:.62rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.studio-link-actions span{color:#aaa3bd;font-size:.62rem;text-align:right}
+.studio-link-actions button:disabled{opacity:.38;cursor:not-allowed}
+.studio-links-empty{margin:0;padding:8px 4px;color:var(--muted);font-size:.68rem;line-height:1.5}
+@media(max-width:620px){.studio-links-panel{margin:10px;padding:12px}.studio-home-link,.studio-page-link{align-items:flex-start;flex-direction:column}.studio-link-actions{width:100%;justify-content:flex-start}.studio-link-actions a,.studio-link-actions button{flex:1;text-align:center}}
