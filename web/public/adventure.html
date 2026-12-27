@@ -40,22 +40,27 @@
     </div>
   </header>
 
-  <section class="adventure-hud" aria-label="Estado de la aventura">
+
+
+  <section class="adventure-layout">
+    <div class="game-column">
+      <div class="game-frame">
+        <canvas id="adventure-canvas" width="960" height="540" aria-label="Mundo de aventura de Bixie, con escenarios independientes, plataformas, salas conectadas y combates."></canvas>
+          <section class="adventure-hud" aria-label="Estado de la aventura">
     <div class="hud-item"><span class="hud-label">REGIÓN</span><strong id="hud-region">Bosque de las Campanas</strong></div>
     <div class="hud-item hud-health"><span class="hud-label">VIDA</span><strong id="hud-hearts" aria-live="polite">♥ ♥ ♥ ♥ ♥</strong></div>
     <div class="hud-item hud-energy"><span class="hud-label">ENERGÍA</span><strong id="hud-energy-text">100 / 100</strong><span class="hud-energy-track"><i id="hud-energy-fill"></i></span></div>
     <div class="hud-item"><span class="hud-label">ESQUIRLAS</span><strong id="hud-shards">◇ 0</strong></div>
     <div class="hud-item hud-progress"><span class="hud-label">GUARDIANES</span><strong id="hud-bosses">0 / 7</strong><span class="hud-progress-track"><i id="hud-progress-fill"></i></span></div>
   </section>
-
-  <section class="adventure-layout">
-    <div class="game-column">
-      <div class="game-frame">
-        <canvas id="adventure-canvas" width="960" height="540" aria-label="Mundo de aventura de Bixie con regiones y salas conectadas, combate y exploración."></canvas>
         <div class="canvas-topline">
           <span class="world-location" id="world-location">🌲 Bosque de las Campanas</span>
           <span class="world-weather" id="world-weather">✦ Brisa tranquila</span>
           <span class="world-mode" id="world-mode">Exploración</span>
+          <button class="world-tool" type="button" data-open-tab="map" aria-label="Abrir mapa" title="Mapa">⌖</button>
+          <button class="world-tool" type="button" data-open-tab="inventory" aria-label="Abrir inventario" title="Bolsa">▣</button>
+          <button class="world-tool" type="button" data-open-tab="skills" aria-label="Abrir habilidades" title="Habilidades">✧</button>
+          <button class="world-tool" type="button" data-open-tab="journal" aria-label="Abrir diario" title="Diario">▤</button>
           <button class="music-toggle" id="music-toggle" type="button" aria-label="Silenciar música" title="Silenciar música">♫</button>
         </div>
         <div class="interaction-hint" id="interaction-hint" hidden aria-live="polite"></div>
@@ -84,31 +89,8 @@
             <button class="game-primary-button" id="story-continue">Continuar <span>→</span></button>
           </div>
         </div>
-      </div>
-
-      <div class="game-controls">
-        <div class="controls-copy">
-          <strong>Aprende explorando</strong>
-          <span>Las habilidades explican sus controles cuando las descubres. Acércate a puertas y personajes para interactuar.</span>
-        </div>
-      </div>
-
-      <div class="touch-controls" aria-label="Controles táctiles">
-        <div class="touch-direction">
-          <button class="touch-button" data-key="ArrowLeft" aria-label="Mover a la izquierda">←</button>
-          <button class="touch-button" data-key="ArrowRight" aria-label="Mover a la derecha">→</button>
-        </div>
-        <div class="touch-actions">
-          <button class="touch-button touch-small" data-key="KeyE" aria-label="Interactuar">E</button>
-          <button class="touch-button touch-attack" data-key="KeyJ" aria-label="Atacar">⚔</button>
-          <button class="touch-button touch-small" data-key="KeyK" aria-label="Pulso de campana">✦</button>
-          <button class="touch-button touch-jump" data-key="Space" aria-label="Saltar">↑</button>
-          <button class="touch-button touch-small" data-key="ShiftLeft" aria-label="Esquivar">↝</button>
-        </div>
-      </div>
-    </div>
-
-    <aside class="adventure-sidebar">
+          <aside class="adventure-sidebar" id="adventure-sidebar" hidden>
+      <button class="menu-close" id="close-adventure-menu" type="button" aria-label="Cerrar menú">×</button>
       <nav class="adventure-tabs" aria-label="Panel de aventura">
         <button class="adventure-tab is-active" data-tab="map" aria-selected="true">🗺️ Mapa</button>
         <button class="adventure-tab" data-tab="skills" aria-selected="false">✨ Habilidades</button>
@@ -170,18 +152,26 @@
         </div>
       </section>
     </aside>
+      </div>
+
+      <div class="touch-controls" aria-label="Controles táctiles">
+        <div class="touch-direction">
+          <button class="touch-button" data-key="ArrowLeft" aria-label="Mover a la izquierda">←</button>
+          <button class="touch-button" data-key="ArrowRight" aria-label="Mover a la derecha">→</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-button touch-small" data-key="KeyE" aria-label="Interactuar">E</button>
+          <button class="touch-button touch-attack" data-key="KeyJ" aria-label="Atacar">⚔</button>
+          <button class="touch-button touch-small" data-key="KeyK" aria-label="Pulso de campana">✦</button>
+          <button class="touch-button touch-jump" data-key="Space" aria-label="Saltar">↑</button>
+          <button class="touch-button touch-small" data-key="ShiftLeft" aria-label="Esquivar">↝</button>
+        </div>
+      </div>
+    </div>
+
+
   </section>
 
-  <section class="adventure-bottom">
-    <div class="adventure-bottom-card">
-      <span class="bottom-icon">🌙</span>
-      <div><strong>Un mundo que cambia contigo</strong><p>Las regiones, los personajes y los caminos nuevos se conservan cuando guardas tu partida.</p></div>
-    </div>
-    <div class="adventure-bottom-card">
-      <span class="bottom-icon">🧭</span>
-      <div><strong>Vuelve a explorar</strong><p>No necesitas completar todo de una vez. Puedes continuar donde lo dejaste.</p></div>
-    </div>
-  </section>
   <footer class="adventure-footer"><a href="/">Bixie</a> · El Valle de las Campanas · Una aventura original de exploración</footer>
 </main>
 </body>
