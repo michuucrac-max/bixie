@@ -1,6 +1,7 @@
 import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
 
-const STORE_KEY = "bixie-web-adventure-v1.json";
+const STORE_KEY = "bixie-web-adventure-v2.json";
+const LEGACY_STORE_KEY = "bixie-web-adventure-v1.json";
 const REGION_ORDER = ["bosque", "ruinas", "cantera", "lago", "jardin", "torre", "palacio"];
 const BOSS_IDS = ["vigia", "relojero", "eco", "marea", "polen", "torbellino", "aurora"];
 const EXPLORE_REQUIREMENTS = [2, 3, 3, 3, 3, 3, 4];
@@ -8,6 +9,10 @@ const SKILL_REWARDS = ["doubleJump", "dash", "glide", "light", "climb", "windSte
 const MAX_SHARDS = 9999;
 const MAX_HEALTH=5;
 const MAX_ENERGY=100;
+const WORLD_WIDTH=3200;
+const ROOM_BOUNDS=[0,1066,2133,WORLD_WIDTH];
+const ROOM_IDS=new Set(REGION_ORDER.flatMap(id=>[1,2,3].map(index=>id+"-room-"+index)));
+const TUTORIAL_IDS=new Set(["doubleJump","dash","glide","light","climb","windStep"]);
 const ENEMY_IDS=new Set(REGION_ORDER.flatMap(id=>Array.from({length:8},(_,index)=>id+"-enemy-"+index)));
 const COLLECTIBLE_IDS=new Set(REGION_ORDER.flatMap(id=>[
   ...Array.from({length:6},(_,index)=>id+"-echo-"+index),
@@ -52,6 +57,27 @@ export function sanitizeAdventureSave(input, userId) {
   const currentArea = REGION_ORDER[Math.max(0, Math.min(maxRegion, requestedRegion < 0 ? 0 : requestedRegion))];
   if (!visitedAreas.includes(currentArea)) visitedAreas.push(currentArea);
 
+  const unlockedRoomIds=new Set(REGION_ORDER.slice(0,unlockedCount).flatMap(id=>[1,2,3].map(index=>id+"-room-"+index)));
+  const visitedRoomInput=uniqueKnown(source.visitedRooms,unlockedRoomIds);
+  const requestedRoom=String(source.currentRoom||"");
+  const currentRoom=ROOM_IDS.has(requestedRoom)&&requestedRoom.startsWith(currentArea+"-")&&visitedRoomInput.includes(requestedRoom)
+    ?requestedRoom:currentArea+"-room-1";
+  const visitedRooms=[...new Set([...visitedRoomInput,currentRoom])];
+  const checkpointSource=isRecord(source.checkpoint)?source.checkpoint:{};
+  const checkpointArea=REGION_ORDER.slice(0,unlockedCount).includes(String(checkpointSource.area||""))&&visitedAreas.includes(String(checkpointSource.area))
+    ?String(checkpointSource.area):"bosque";
+  const checkpointRoomCandidate=String(checkpointSource.room||"");
+  const checkpointRoom=ROOM_IDS.has(checkpointRoomCandidate)&&checkpointRoomCandidate.startsWith(checkpointArea+"-")&&visitedRooms.includes(checkpointRoomCandidate)
+    ?checkpointRoomCandidate:checkpointArea+"-room-1";
+  const roomIndex=Number(checkpointRoom.slice(-1))-1;
+  const checkpointXRaw=Number(checkpointSource.x);
+  const checkpointX=Number.isFinite(checkpointXRaw)?Math.max(ROOM_BOUNDS[roomIndex]+45,Math.min(ROOM_BOUNDS[roomIndex+1]-90,checkpointXRaw)):170;
+  const checkpointSavedAt=Number(checkpointSource.savedAt);
+  const checkpoint={area:checkpointArea,room:checkpointRoom,x:checkpointX,savedAt:Number.isFinite(checkpointSavedAt)?checkpointSavedAt:0};
+  const tutorialsSeen=uniqueKnown(source.tutorialsSeen,TUTORIAL_IDS);
+  const playerXRaw=Number(source.playerX);
+  const playerX=Number.isFinite(playerXRaw)?Math.max(50,Math.min(WORLD_WIDTH-100,playerXRaw)):170;
+
   const collectedInput=uniqueKnown(source.collected,COLLECTIBLE_IDS);
   const defeatedEnemies=uniqueKnown(source.defeatedEnemies,ENEMY_IDS);
   const inventorySource=isRecord(source.inventory)?source.inventory:{heartPotion:2,bellCharge:1};
@@ -75,11 +101,16 @@ export function sanitizeAdventureSave(input, userId) {
   if (bossesDefeated.length >= 6) abilities.push("windStep");
 
   return {
-    schemaVersion: 1,
-    userId: String(userId),
+    schemaVersion:2,
+    userId:String(userId),
     started,
     currentArea,
+    currentRoom,
     visitedAreas,
+    visitedRooms,
+    tutorialsSeen,
+    checkpoint,
+    playerX,
     explored,
     bossesDefeated,
     abilities,
@@ -96,50 +127,60 @@ export function sanitizeAdventureSave(input, userId) {
   };
 }
 
-export function mergeAdventureSaves(previousInput, incomingInput, userId) {
-  const previous = sanitizeAdventureSave(previousInput, userId);
-  const incoming = sanitizeAdventureSave(incomingInput, userId);
-  const explored = {};
-  for (const id of REGION_ORDER) explored[id] = Math.max(previous.explored[id] || 0, incoming.explored[id] || 0);
-  const bossesDefeated = [...previous.bossesDefeated];
-  for (const boss of incoming.bossesDefeated) {
-    const index = BOSS_IDS.indexOf(boss);
-    if (index === bossesDefeated.length && explored[REGION_ORDER[index]] >= EXPLORE_REQUIREMENTS[index]) bossesDefeated.push(boss);
+export function mergeAdventureSaves(previousInput,incomingInput,userId){
+  const previous=sanitizeAdventureSave(previousInput,userId);
+  const incoming=sanitizeAdventureSave(incomingInput,userId);
+  const explored={};
+  for(const id of REGION_ORDER)explored[id]=Math.max(previous.explored[id]||0,incoming.explored[id]||0);
+  const bossesDefeated=[...previous.bossesDefeated];
+  for(const boss of incoming.bossesDefeated){
+    const index=BOSS_IDS.indexOf(boss);
+    if(index===bossesDefeated.length&&explored[REGION_ORDER[index]]>=EXPLORE_REQUIREMENTS[index])bossesDefeated.push(boss);
   }
-  const unlockedCount = Math.min(REGION_ORDER.length, bossesDefeated.length + 1);
-  const visitedAreas = REGION_ORDER.slice(0, unlockedCount).filter(id => previous.visitedAreas.includes(id) || incoming.visitedAreas.includes(id));
-  const requestedIndex = REGION_ORDER.indexOf(incoming.currentArea);
-  const previousIndex = REGION_ORDER.indexOf(previous.currentArea);
-  const currentArea = requestedIndex >= 0 && requestedIndex < unlockedCount
-    ? incoming.currentArea
-    : REGION_ORDER[Math.max(0, Math.min(unlockedCount - 1, previousIndex))];
+  const unlockedCount=Math.min(REGION_ORDER.length,bossesDefeated.length+1);
+  const visitedAreas=REGION_ORDER.slice(0,unlockedCount).filter(id=>previous.visitedAreas.includes(id)||incoming.visitedAreas.includes(id));
+  const allowedRoomIds=new Set(REGION_ORDER.slice(0,unlockedCount).flatMap(id=>[1,2,3].map(index=>id+"-room-"+index)));
+  const visitedRooms=[...new Set([...previous.visitedRooms,...incoming.visitedRooms])].filter(id=>allowedRoomIds.has(id));
+  const requestedIndex=REGION_ORDER.indexOf(incoming.currentArea);
+  const previousIndex=REGION_ORDER.indexOf(previous.currentArea);
+  const currentArea=requestedIndex>=0&&requestedIndex<unlockedCount?incoming.currentArea:REGION_ORDER[Math.max(0,Math.min(unlockedCount-1,previousIndex))];
+  const currentRoom=incoming.currentArea===currentArea&&visitedRooms.includes(incoming.currentRoom)
+    ?incoming.currentRoom:(previous.currentArea===currentArea&&visitedRooms.includes(previous.currentRoom)?previous.currentRoom:currentArea+"-room-1");
+  const checkpoint=incoming.checkpoint.savedAt>=previous.checkpoint.savedAt?incoming.checkpoint:previous.checkpoint;
   return sanitizeAdventureSave({
     ...incoming,
-    started: previous.started || incoming.started,
-    currentArea,
-    visitedAreas,
-    explored,
-    bossesDefeated,
-    alliesMet: [...new Set([...previous.alliesMet, ...incoming.alliesMet])],
-    collected: [...new Set([...previous.collected, ...incoming.collected])],
-    shards: Math.max(previous.shards, incoming.shards),
-    hearts:incoming.hearts,
-    energy:incoming.energy,
-    inventory:incoming.inventory,
-    defeatedEnemies:[...new Set([...previous.defeatedEnemies,...incoming.defeatedEnemies])]
+    started:previous.started||incoming.started,
+    currentArea,currentRoom,visitedAreas,visitedRooms,
+    tutorialsSeen:[...new Set([...previous.tutorialsSeen,...incoming.tutorialsSeen])],
+    checkpoint,
+    playerX:incoming.currentArea===currentArea?incoming.playerX:previous.playerX,
+    explored,bossesDefeated,
+    alliesMet:[...new Set([...previous.alliesMet,...incoming.alliesMet])],
+    collected:[...new Set([...previous.collected,...incoming.collected])],
+    defeatedEnemies:[...new Set([...previous.defeatedEnemies,...incoming.defeatedEnemies])],
+    shards:Math.max(previous.shards,incoming.shards),
+    hearts:incoming.hearts,energy:incoming.energy,inventory:incoming.inventory
   },userId);
 }
 
-async function loadStore() {
-  if (store) return store;
-  if (storeLoadPromise) return storeLoadPromise;
-  storeLoadPromise = (async () => {
-    const stored = isDatabaseReady() ? await getStoredJson(STORE_KEY, null) : null;
-    store = isRecord(stored) && isRecord(stored.players) ? stored : { schemaVersion: 1, players: {} };
+async function loadStore(){
+  if(store)return store;
+  if(storeLoadPromise)return storeLoadPromise;
+  storeLoadPromise=(async()=>{
+    if(isDatabaseReady()){
+      try{
+        const legacy=await getStoredJson(LEGACY_STORE_KEY,null);
+        if(isRecord(legacy)&&isRecord(legacy.players)&&Object.keys(legacy.players).length){
+          await setStoredJson(LEGACY_STORE_KEY,{schemaVersion:1,players:{},resetAt:Date.now()});
+          console.info("[BIXIE][ADVENTURE] Progreso anterior de todos los jugadores reiniciado.");
+        }
+      }catch(error){console.warn("[BIXIE][ADVENTURE] No se pudo limpiar el almacén anterior:",error.message);}
+    }
+    const stored=isDatabaseReady()?await getStoredJson(STORE_KEY,null):null;
+    store=isRecord(stored)&&isRecord(stored.players)?stored:{schemaVersion:2,players:{}};
     return store;
   })();
-  try { return await storeLoadPromise; }
-  finally { storeLoadPromise = null; }
+  try{return await storeLoadPromise;}finally{storeLoadPromise=null;}
 }
 
 async function saveStore() {
@@ -200,8 +241,6 @@ export const ADVENTURE_SAVE_RULES = Object.freeze({
   regions: REGION_ORDER,
   bosses: BOSS_IDS,
   requirements: EXPLORE_REQUIREMENTS,
-  maxShards:MAX_SHARDS,
-  maxHealth:MAX_HEALTH,
-  maxEnergy:MAX_ENERGY,
-  enemyCountPerRegion:8
+  maxShards:MAX_SHARDS,maxHealth:MAX_HEALTH,maxEnergy:MAX_ENERGY,
+  enemyCountPerRegion:8,roomsPerRegion:3,schemaVersion:2
 });
