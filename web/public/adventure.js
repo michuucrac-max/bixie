@@ -608,7 +608,8 @@
     state.hearts=Math.max(0,state.hearts-1);
     renderHud();
     if (state.hearts<=0 || bossMistakes>=3) {
-      state.hearts=MAX_HEARTS;
+      state.hearts=MAX_HEARTS-1;
+      saveGame(true);
       $("boss-feedback").textContent="El patrón se dispersó. Descansas junto al sendero y puedes volver a intentarlo.";
       setTimeout(()=>{
         $("boss-overlay").hidden=true;modal=null;currentBoss=null;
