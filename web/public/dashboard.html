@@ -206,6 +206,7 @@ footer{border-top-color:#ffffff12}
   <div class="field"><label for="self-color-roles">Roles de color (selección de uno)</label><select id="self-color-roles" multiple size="7" data-role-select="multiple"></select><small class="muted">El miembro puede elegir un color. El anterior se retira al cambiar.</small></div>
   <div class="field"><label for="self-ping-roles">Roles de avisos (selección de hasta cinco)</label><select id="self-ping-roles" multiple size="7" data-role-select="multiple"></select><small class="muted">Cada miembro activa solo las categorías de avisos que desea.</small></div>
 </div>
+<div class="field"><label for="self-quiet-role">Rol «Menos avisos» (opcional)</label><select id="self-quiet-role" data-role-select="single"><option value="">No ofrecer esta preferencia</option></select><small class="muted">Quien lo active dejará sus roles de ping de Bixie. La preferencia no bloquea menciones enviadas por otras personas.</small></div>
 <div class="field"><label for="self-role-panel-channel">Canal donde publicar el panel</label><select id="self-role-panel-channel" data-channel-require="send"><option value="">Selecciona un canal de texto</option></select></div>
 <div class="actions"><button class="btn secondary" id="save-self-roles" type="button">Guardar roles disponibles</button><button class="btn" id="publish-self-roles" type="button">Publicar / actualizar panel</button></div>
 <div id="self-roles-message" class="message" aria-live="polite"></div>
@@ -1414,6 +1415,7 @@ async function loadSelfRoles(){
  const roles=result.roles||{};
  setMultiRoleValues("self-color-roles",roles.colorRoleIds||[]);
  setMultiRoleValues("self-ping-roles",roles.pingRoleIds||[]);
+ const quietSelect=$("self-quiet-role");if(quietSelect)quietSelect.value=roles.quietRoleId||"";
  setChannelValue("self-role-panel-channel",roles.rolePanelChannelId||"");
  msg("self-roles-message","Los roles disponibles se cargarán en el panel después de guardarlos y publicarlo.");
 }
@@ -1421,13 +1423,16 @@ async function saveSelfRoles(){
  const colorRoleIds=selectedRoleIds("self-color-roles"),pingRoleIds=selectedRoleIds("self-ping-roles");
  if(colorRoleIds.length>25||pingRoleIds.length>25){msg("self-roles-message","Cada grupo admite hasta 25 roles.",true);return;}
  if(colorRoleIds.some(id=>pingRoleIds.includes(id))){msg("self-roles-message","Un rol no puede estar en ambos grupos. Separa colores y avisos.",true);return;}
+ const quietRoleId=$("self-quiet-role").value.trim();
  const rolePanelChannelId=$("self-role-panel-channel").value.trim();
  if(!rolePanelChannelId){msg("self-roles-message","Selecciona dónde se publicará el panel.",true);return;}
+ if(quietRoleId&&[...colorRoleIds,...pingRoleIds].includes(quietRoleId)){msg("self-roles-message","El rol de menos avisos debe ser distinto de los roles de color y ping.",true);return;}
  try{
-  const result=await api("/api/dashboard/"+selected+"/entertainment",{method:"PUT",body:JSON.stringify({roles:{colorRoleIds,pingRoleIds,rolePanelChannelId}})});
+  const result=await api("/api/dashboard/"+selected+"/entertainment",{method:"PUT",body:JSON.stringify({roles:{colorRoleIds,pingRoleIds,quietRoleId,rolePanelChannelId}})});
   const roles=result.settings?.roles||{};
   setMultiRoleValues("self-color-roles",roles.colorRoleIds||colorRoleIds);
   setMultiRoleValues("self-ping-roles",roles.pingRoleIds||pingRoleIds);
+  if($("self-quiet-role"))$("self-quiet-role").value=roles.quietRoleId||quietRoleId;
   msg("self-roles-message","✓ Roles disponibles guardados. Ahora publica el panel para que la comunidad pueda elegirlos.");
  }catch(e){msg("self-roles-message",e.message||friendly,true);}
 }
