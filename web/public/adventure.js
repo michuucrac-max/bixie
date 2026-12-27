@@ -1672,57 +1672,38 @@
   function performMelee(direction="side"){
     if(player.attackCooldown>0||modal)return false;
     player.attackDuration=.24;player.attackTimer=player.attackDuration;
-    player.attackCooldown=.43;if(amuletEquipped("tempo-thread"))player.attackCooldown=.32;
+    player.attackCooldown=amuletEquipped("tempo-thread")?.32:.43;
     player.attackDirection=direction;player.attackKick=.22;
+    const box=getPlayerHitbox(),verticalReach=amuletEquipped("echo-lens")?74:58,sideReach=amuletEquipped("echo-lens")?142:112;
+    const attackBox=direction==="up"
+      ?{x:box.x+box.w*.25,y:box.y-verticalReach,w:box.w*.5,h:verticalReach}
+      :direction==="down"?{x:box.x+box.w*.25,y:box.y+box.h-1,w:box.w*.5,h:70}
+      :{x:player.facing>0?box.x+box.w-3:box.x-sideReach,y:box.y+5,w:sideReach,h:box.h-10};
     let connected=false,pogoed=false;playSfx("hit");
-    const centerX=player.x+player.w/2,centerY=player.y+player.h/2;
-    const verticalReach=amuletEquipped("echo-lens")?92:74;
-    const sideReach=amuletEquipped("echo-lens")?148:116;
-    const bonusDamage=(amuletEquipped("thorn-mark")&&state.hearts<=2)?1:0;
+    const bonusDamage=amuletEquipped("thorn-mark")&&state.hearts<=2?1:0;
     for(const enemy of areaEnemies){
-      if(!enemy.alive)continue;
-      const dx=enemy.x-centerX,dy=enemy.y-centerY;
-      const hit=direction==="up"
-        ?Math.abs(dx)<verticalReach&&dy<-18&&dy>-154
-        :direction==="down"
-          ?Math.abs(dx)<verticalReach&&dy>18&&dy<210
-          :(dx*player.facing)>0&&(dx*player.facing)<sideReach&&Math.abs(dy)<82;
-      if(hit){
-        hitEnemy(enemy,1+(amuletEquipped("sharp-claw")?1:0)+bonusDamage);
-        if(direction==="side")enemy.x+=player.facing*18;
-        if(direction==="down"&&!player.grounded&&!pogoed){
-          player.vy=amuletEquipped("downbeat-pin")?-640:-510;
-          player.grounded=false;player.jumps=1;player.pogoTimer=.24;pogoed=true;
-          spawnImpact(enemy.x,enemy.y,"#c7f4e9",12);playSfx("jump");
-        }
-        connected=true;
-      }
+      if(!enemy.alive||!rectsOverlap(attackBox,getEnemyHitbox(enemy)))continue;
+      hitEnemy(enemy,1+(amuletEquipped("sharp-claw")?1:0)+bonusDamage);
+      if(direction==="side")enemy.x+=player.facing*18;
+      if(direction==="down"&&!player.grounded&&!pogoed){player.vy=amuletEquipped("downbeat-pin")?-640:-510;player.grounded=false;player.jumps=1;player.pogoTimer=.24;pogoed=true;spawnImpact(enemy.x,enemy.y,"#c7f4e9",12);playSfx("jump");}
+      connected=true;
     }
     if(direction==="side"){
       for(const object of areaObjects){
-        const distance=(object.x-centerX)*player.facing;
-        if(object.type==="crate"&&!object.used&&distance>0&&distance<96){
-          object.hp--;object.flash=.12;connected=true;
-          if(object.hp<=0){
-            object.used=true;state.collected.push(object.id);state.shards=Math.min(9999,state.shards+3);
-            state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);
-            addMessage("Caja rota · +3 esquirlas y una carga de campana.");
-            renderHud();renderInventory();saveGame(true);
-          }
-        }
+        if(object.type!=="crate"||object.used||!rectsOverlap(attackBox,getObjectHitbox(object)))continue;
+        object.hp--;object.flash=.12;connected=true;
+        if(object.hp<=0){object.used=true;state.collected.push(object.id);state.shards=Math.min(9999,state.shards+3);state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);addMessage("Caja rota · +3 esquirlas y una carga de campana.");renderHud();renderInventory();saveGame(true);}
       }
     }
-    if(bossFight){
-      const bossX=currentRoom().bossX,bossY=GROUND-103,dx=bossX-centerX,dy=bossY-centerY;
-      const hit=direction==="up"?Math.abs(dx)<86&&dy<-12&&dy>-170:(dx*player.facing)>0&&(dx*player.facing)<158&&Math.abs(dy)<105;
-      if(hit){bossFight.hp=Math.max(0,bossFight.hp-(direction==="up"?14:12));bossFight.flash=.18;connected=true;updateBossHud();if(bossFight.hp<=0){completeBoss();return true;}}
+    if(bossFight&&rectsOverlap(attackBox,getBossHitbox())){
+      const damage=direction==="down"?14:direction==="up"?16:13;
+      bossFight.hp=Math.max(0,bossFight.hp-damage-(amuletEquipped("sharp-claw")?2:0));bossFight.flash=.2;bossFight.hitCooldown=.18;connected=true;spawnImpact(bossFight.x,GROUND-100,"#dff3cf",8);updateBossHud();
+      if(direction==="down"&&!player.grounded&&!pogoed){player.vy=amuletEquipped("downbeat-pin")?-680:-540;player.grounded=false;player.jumps=1;player.pogoTimer=.26;pogoed=true;playSfx("jump");}
+      if(bossFight.hp<=0){completeBoss();return true;}
     }
-    spawnImpact(direction==="up"?centerX:centerX+player.facing*45,direction==="up"?player.y-5:centerY,"#f6e6ff",connected?7:4);
-    if(connected)flashTimer=.14;
-    refreshCombatHud();
-    return true;
+    spawnImpact(direction==="up"?player.x+player.w/2:direction==="down"?player.x+player.w/2:player.x+player.w/2+player.facing*45,direction==="up"?player.y-5:direction==="down"?player.y+player.h+10:player.y+player.h/2,"#f6e6ff",connected?7:4);
+    if(connected)flashTimer=.14;refreshCombatHud();return true;
   }
-
   function startPlayerDash(){
     player.dashTimer=amuletEquipped("swift-feather")?.26:.2;
     player.dashCooldown=amuletEquipped("tempo-thread")?.7:.92;player.attackKick=0;
