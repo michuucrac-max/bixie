@@ -15,11 +15,11 @@
 <title>Bixie · Campo de pruebas</title>
 <link rel="stylesheet" href="/seasonal.css?v=0.58.5">
 <link rel="stylesheet" href="/site-minimal.css?v=0.58.5">
-<link rel="stylesheet" href="/adventure.css?v=0.58.7">
+<link rel="stylesheet" href="/adventure.css?v=0.58.8">
 <script defer src="/site-effects.js?v=0.58.5"></script>
 <script defer src="/seasonal.js?v=0.58.5"></script>
 <script defer src="/global-nav.js?v=0.58.5"></script>
-<script defer src="/adventure.js?v=0.58.7"></script>
+<script defer src="/adventure.js?v=0.58.8"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
@@ -150,7 +150,7 @@
       </section>
       <section class="adventure-panel" id="panel-inventory" hidden>
         <div class="panel-heading"><span class="panel-kicker">OBJETOS DE PRUEBA</span><h2>Inventario</h2><p>Todos los consumibles están disponibles para probar sus efectos.</p></div>
-        <div id="inventory-list" class="inventory-list"></div><p id="inventory-summary" class="inventory-summary">Vida 5/5 · Energía 100/100</p>
+        <div id="inventory-list" class="inventory-list"></div><p id="inventory-summary" class="inventory-summary">Vida 5/5 · Energía 100/100</p><small class="inventory-shortcut">I · cerrar inventario</small>
       </section>
       <section class="adventure-panel amulet-panel" id="panel-charms" hidden>
         <div class="panel-heading"><span class="panel-kicker">EQUIPAMIENTO</span><h2>Amuletos</h2><p>Selecciona un icono para consultar su efecto. Todas las muescas están desbloqueadas en pruebas.</p></div>
@@ -176,6 +176,8 @@
         <div class="panel-heading"><span class="panel-kicker">HERRAMIENTAS</span><h2>Interactuar</h2><p>Prueba diálogos, objetivos y estados de Bixie.</p></div>
         <div class="interaction-tools">
           <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Hablar con Nara</strong><small>Activa el diálogo de la guía del campo.</small></button>
+          <button class="interaction-tool" id="test-boss" type="button"><span>⚑</span><strong>Despertar al Vigía</strong><small>Inicia el combate del primer jefe.</small></button>
+          <button class="interaction-tool" id="reset-practice-boss" type="button"><span>↻</span><strong>Reiniciar al Vigía</strong><small>Restablece el encuentro para otra prueba.</small></button>
           <button class="interaction-tool" id="reset-dummies" type="button"><span>◎</span><strong>Reiniciar muñecos</strong><small>Restaura los tres objetivos de práctica.</small></button>
           <button class="interaction-tool" id="restore-test-stats" type="button"><span>♡</span><strong>Restaurar vida y energía</strong><small>Rellena los indicadores del HUD.</small></button>
           <button class="interaction-tool" id="simulate-test-hit" type="button"><span>◈</span><strong>Simular impacto</strong><small>Comprueba la protección y el amuleto Caparazón lunar.</small></button>
