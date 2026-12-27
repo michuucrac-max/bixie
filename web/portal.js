@@ -464,14 +464,16 @@ function webApiRateLimit(req, res, next) {
 export function mountWebPortal(app, client) {
   portalClient = client;
   app.use((req, res, next) => {
-    const requestPath = String(req.path || "").toLowerCase();
+    const requestPath = String(req.path || "").toLowerCase().replace(/\\/+$/, "") || "/";
     const retiredPaths = new Set([
       "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
       "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
     ]);
     if (retiredPaths.has(requestPath) ||
         requestPath.startsWith("/api/page-builder") ||
-        requestPath === "/s" || requestPath.startsWith("/s/")) {
+        requestPath.startsWith("/api/public-sites/") ||
+        requestPath === "/s" || requestPath.startsWith("/s/") ||
+        requestPath === "/p" || requestPath.startsWith("/p/")) {
       res.setHeader("Cache-Control", "no-store");
       return res.status(410).send("Bixie ya no ofrece el creador de páginas web. Consulta /help para descubrir las funciones disponibles.");
     }
