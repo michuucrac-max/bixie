@@ -142,12 +142,14 @@ test("custom HTML documents keep their own CSS instead of receiving the block ed
   assert.doesNotMatch(document, /html,body\{background:/);
 });
 
-test("HTML importer exposes grouped grid and role conversion and keeps source in HTML mode", () => {
+test("HTML importer adds converted blocks without forcing the code editor when visual mode was active", () => {
   const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
   assert.match(studio, /querySelectorAll\("\.grid,\.roles"\)/);
   assert.match(studio, /page\.html="<!doctype html>/);
-  assert.match(studio, /page\.mode="html"/);
+  assert.match(studio, /const editorModeBeforeImport=page\.mode==="html"\?"html":"blocks"/);
+  assert.match(studio, /page\.mode=editorModeBeforeImport==="blocks"&&blocks\.length\?"blocks":"html"/);
   assert.match(studio, /type:"cards"/);
+  assert.match(studio, /HTML importado en el editor/);
 });
 
 test("Studio mode changes never overwrite an existing HTML source with a block approximation", () => {
@@ -664,4 +666,28 @@ test("applying a starter template protects saved projects and blank really start
   assert.match(studio, /hasExistingContent&&!window\.confirm/);
   assert.match(studio, /homeBlocks:\[templateBlock\("spacer"/);
   assert.match(studio, /El cambio se guardará cuando pulses Guardar/);
+});
+
+
+test("Bixie Studio shows the reserved short URL for private drafts and only marks it public after publishing", () => {
+  const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
+  const studio = fs.readFileSync(new URL("../web/public/builder-studio.js", import.meta.url), "utf8");
+  const html = fs.readFileSync(new URL("../web/public/builder.html", import.meta.url), "utf8");
+  assert.match(portal, /shortUrl: getPageBuilderShortUrl\(project\.slug\)/);
+  assert.match(portal, /canonicalUrl: getPageBuilderPublicUrl\(guildId, req\.mollySession\.user\.id, project\.slug\)/);
+  assert.match(portal, /published: project\.published === true/);
+  assert.match(studio, /function setPlannedUrl/);
+  assert.match(studio, /project\.shortUrl\|\|project\.canonicalUrl/);
+  assert.match(studio, /publicUrl\s*\?"Borrador privado · dirección prevista generada\."/);
+  assert.match(html, /id="planned-url"/);
+  assert.match(html, /id="copy-planned-url"/);
+});
+
+test("Bixie short-domain routing is configurable and documented for wildcard DNS", () => {
+  const index = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  const builder = fs.readFileSync(new URL("../pageBuilderFeatures.js", import.meta.url), "utf8");
+  assert.match(index, /process\.env\.BIXIE_SHORT_DOMAIN/);
+  assert.match(index, /host\.endsWith\("\." \+ domain\)/);
+  assert.match(builder, /process\.env\.BIXIE_SHORT_DOMAIN/);
+  assert.match(builder, /getPageBuilderShortUrl/);
 });
