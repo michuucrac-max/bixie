@@ -1792,46 +1792,22 @@
         enemy.x=Math.max(enemy.roamMin,Math.min(enemy.roamMax,enemy.x));
       }
       enemy.cooldown=Math.max(0,enemy.cooldown-dt);
-      const verticallyAligned=Math.abs((player.y+player.h/2)-enemy.y)<52;
-      if(!trainingMode&&Math.abs(player.x+player.w/2-enemy.x)<38&&verticallyAligned&&enemy.cooldown<=0){
+      if(!trainingMode&&rectsOverlap(getPlayerHitbox(),getEnemyHitbox(enemy))&&enemy.cooldown<=0){
         enemy.cooldown=1.05;takeDamage("Una criatura te ha alcanzado. Esquiva o contraataca.");
       }
     }
     for(const projectile of projectiles){
       projectile.x+=projectile.vx*dt;projectile.y+=projectile.vy*dt;projectile.life-=dt;
+      const projectileBox=projectileHitbox(projectile);
       if(projectile.friendly){
-        for(const enemy of areaEnemies){
-          if(enemy.alive&&Math.hypot(enemy.x-projectile.x,enemy.y-projectile.y)<30){
-            hitEnemy(enemy,projectile.damage);projectile.life=0;break;
-          }
-        }
-        const bossX=currentRoom().bossX;
-        if(projectile.life>0&&bossFight&&bossX!==null&&Math.abs(bossX-projectile.x)<52&&Math.abs((GROUND-92)-projectile.y)<85){
-          bossFight.hp=Math.max(0,bossFight.hp-18);bossFight.flash=.2;projectile.life=0;updateBossHud();
-          if(bossFight.hp<=0)completeBoss();
-        }
-      }else if(Math.hypot((player.x+player.w/2)-projectile.x,(player.y+player.h/2)-projectile.y)<26){
-        projectile.life=0;takeDamage("El pulso del guardián te ha alcanzado.");
-      }
+        for(const enemy of areaEnemies){if(enemy.alive&&rectsOverlap(projectileBox,getEnemyHitbox(enemy))){hitEnemy(enemy,projectile.damage);projectile.life=0;break;}}
+        if(projectile.life>0&&bossFight&&rectsOverlap(projectileBox,getBossHitbox())){bossFight.hp=Math.max(0,bossFight.hp-(projectile.damage||18));bossFight.flash=.22;projectile.life=0;updateBossHud();if(bossFight.hp<=0){completeBoss();break;}}
+      }else if(rectsOverlap(getPlayerHitbox(),projectileBox)){projectile.life=0;takeDamage(projectile.type==="wave"?"¡Salta sobre la onda del Vigía!":"Una semilla de eco te ha alcanzado.");}
     }
-    projectiles=projectiles.filter(projectile=>projectile.life>0&&projectile.x>-40&&projectile.x<ROOM_WIDTH+40);
-    if(bossFight){
-      bossFight.elapsed+=dt;bossFight.attackClock-=dt;bossFight.flash=Math.max(0,bossFight.flash-dt);
-      const ratio=bossFight.hp/bossFight.maxHp;bossFight.phase=ratio<=.28?3:ratio<=.62?2:1;
-      if(bossFight.attackClock<=0){
-        const fromX=currentRoom().bossX-18,targetX=player.x+player.w/2,targetY=player.y+player.h/2;
-        const angle=Math.atan2(targetY-(GROUND-95),targetX-fromX);
-        const shots=bossFight.phase===1?1:bossFight.phase===2?2:3;
-        for(let shot=0;shot<shots;shot++){
-          const spread=(shot-(shots-1)/2)*.24,speed=250+bossFight.phase*34;
-          projectiles.push({friendly:false,x:fromX,y:GROUND-95,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,life:3,radius:12,damage:1});
-        }
-        bossFight.attackClock=Math.max(.78,2.15-bossFight.phase*.36);
-      }
-      updateBossHud();
-    }
+    projectiles=projectiles.filter(projectile=>projectile.life>0&&projectile.x>-60&&projectile.x<ROOM_WIDTH+60);
+    updateBossFight(dt);
     combatHudClock+=dt;
-    if(combatHudClock>.08){combatHudClock=0;refreshCombatHud();renderHud();}
+    if(combatHudClock>.14){combatHudClock=0;refreshCombatHud();renderHud();}
   }
   function refreshCombatHud(){
     const ready=state.started;
