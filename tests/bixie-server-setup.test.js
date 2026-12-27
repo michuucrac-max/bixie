@@ -163,7 +163,7 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.equal(new Set(activeRoleNames).size, activeRoleNames.length, "the official role plan must not create duplicate names");
 
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
-  assert.match(setupSource, /bixie’s heaven \| factory/);
+  assert.match(setupSource, /bixie's heaven \| factory/);
   assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
   assert.match(setupSource, /welcomeMode: "both"/);
   assert.match(setupSource, /goodbyeMode: "public"/);
