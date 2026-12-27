@@ -1056,16 +1056,24 @@ export async function setupOfficialBixieServer(guild) {
   return { results, roles, categories, channels };
 }
 
-const BIXIE_SELF_ROLE_KEYS = ["artist", "developer-interest", "gamer", "news"];
+const BIXIE_SELF_ROLE_KEYS = ["artist", "developer-interest", "gamer", "music", "anime", "events", "news"];
 const BIXIE_SELF_ROLE_LABELS = Object.freeze({
   artist: { label: "Arte y diseño", description: "Ilustración, diseño y proyectos creativos." },
-  "developer-interest": { label: "Desarrollo", description: "Programación, creación web y tecnología." },
-  gamer: { label: "Videojuegos", description: "Juegos, eventos y comunidades gaming." },
-  news: { label: "Avisos de novedades", description: "Recibir avisos sobre cambios y novedades de Bixie." }
+  "developer-interest": { label: "Desarrollo", description: "Programación, tecnología y proyectos digitales." },
+  gamer: { label: "Videojuegos", description: "Juegos, partidas y actividades gaming." },
+  music: { label: "Música", description: "Conversaciones y actividades relacionadas con música." },
+  anime: { label: "Anime", description: "Anime, manga y cultura japonesa." },
+  events: { label: "Eventos", description: "Recibir avisos de actividades y encuentros." },
+  news: { label: "Novedades", description: "Avisos de cambios y anuncios importantes de Bixie." }
+});
+const BIXIE_SELF_COLOR_KEYS = ["color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver"];
+const BIXIE_SELF_COLOR_LABELS = Object.freeze({
+  "color-rose": "Rosa", "color-peach": "Durazno", "color-gold": "Dorado", "color-mint": "Menta",
+  "color-sky": "Cielo", "color-lavender": "Lavanda", "color-violet": "Violeta", "color-silver": "Plata"
 });
 export async function handleBixieSelfRoleInteraction(interaction) {
   const customId = String(interaction?.customId || "");
-  if (!["bixie_self_roles_open", "bixie_self_roles_select"].includes(customId)) return false;
+  if (!["bixie_self_roles_open", "bixie_self_roles_select", "bixie_self_colors_open", "bixie_self_colors_select"].includes(customId)) return false;
   if (!interaction.guild || String(interaction.guild.id) !== String(process.env.BIXIE_HOME_GUILD_ID || DEFAULT_HOME_GUILD_ID)) {
     await interaction.reply({ content: "Este selector solo está disponible en la comunidad oficial de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
@@ -1076,7 +1084,9 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     await interaction.reply({ content: "Bixie no puede administrar roles ahora mismo. Comprueba su permiso Gestionar roles.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
-  const definitions = BIXIE_SERVER_SETUP_PLAN.roles.filter(role => BIXIE_SELF_ROLE_KEYS.includes(role.key));
+  const colorMode = customId.startsWith("bixie_self_colors_");
+  const allowedKeys = colorMode ? BIXIE_SELF_COLOR_KEYS : BIXIE_SELF_ROLE_KEYS;
+  const definitions = BIXIE_SERVER_SETUP_PLAN.roles.filter(role => allowedKeys.includes(role.key));
   const available = definitions.map(definition => {
     const role = interaction.guild.roles.cache.find(entry => entry.name === definition.name);
     if (!role || role.managed || role.permissions.bitfield !== 0n || role.position >= bot.roles.highest.position) return null;
@@ -1086,20 +1096,22 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     await interaction.reply({ content: "No se pudo cargar uno de los roles opcionales. El equipo debe revisar que existan y estén por debajo del rol de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
-  if (customId === "bixie_self_roles_open") {
+  if (customId === "bixie_self_roles_open" || customId === "bixie_self_colors_open") {
     const menu = new StringSelectMenuBuilder()
-      .setCustomId("bixie_self_roles_select")
-      .setPlaceholder("Selecciona los roles que quieres tener")
+      .setCustomId(colorMode ? "bixie_self_colors_select" : "bixie_self_roles_select")
+      .setPlaceholder(colorMode ? "Elige un color para tu nombre" : "Selecciona tus intereses y avisos")
       .setMinValues(0)
-      .setMaxValues(available.length)
+      .setMaxValues(colorMode ? 1 : available.length)
       .addOptions(available.map(({ definition, role }) => ({
-        label: BIXIE_SELF_ROLE_LABELS[definition.key].label,
-        description: BIXIE_SELF_ROLE_LABELS[definition.key].description,
+        label: colorMode ? BIXIE_SELF_COLOR_LABELS[definition.key] : BIXIE_SELF_ROLE_LABELS[definition.key].label,
+        description: colorMode ? "Color opcional para tu nombre." : BIXIE_SELF_ROLE_LABELS[definition.key].description,
         value: definition.key,
         default: member.roles.cache.has(role.id)
       })));
     await interaction.reply({
-      content: "Elige tus intereses. Puedes seleccionar varios, cambiar tu elección o dejar el menú vacío para retirar estos roles opcionales. Estos roles no conceden permisos de administración ni moderación.",
+      content: colorMode
+        ? "Elige un solo color. Al seleccionar otro, Bixie retirará el anterior. Deja el menú vacío para volver al color predeterminado."
+        : "Elige los temas que te interesan y los avisos que quieres recibir. Puedes seleccionar varios o dejarlo vacío para retirar todos estos roles. Ninguno concede permisos especiales.",
       components: [new ActionRowBuilder().addComponents(menu)],
       flags: MessageFlags.Ephemeral,
       allowedMentions: { parse: [] }
@@ -1107,7 +1119,7 @@ export async function handleBixieSelfRoleInteraction(interaction) {
     return true;
   }
   const chosen = new Set(Array.isArray(interaction.values) ? interaction.values : []);
-  if ([...chosen].some(key => !BIXIE_SELF_ROLE_KEYS.includes(key))) {
+  if ([...chosen].some(key => !allowedKeys.includes(key))) {
     await interaction.reply({ content: "Una de las opciones ya no es válida. Abre de nuevo el selector de roles.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
@@ -1115,11 +1127,11 @@ export async function handleBixieSelfRoleInteraction(interaction) {
   try {
     for (const { definition, role } of available) {
       const hasRole = member.roles.cache.has(role.id);
-      if (chosen.has(definition.key) && !hasRole) { await member.roles.add(role, "Bixie · elección de rol opcional"); added.push(role); }
-      else if (!chosen.has(definition.key) && hasRole) { await member.roles.remove(role, "Bixie · actualización de roles opcionales"); removed.push(role); }
+      if (chosen.has(definition.key) && !hasRole) { await member.roles.add(role, colorMode ? "Bixie · color elegido" : "Bixie · elección de interés"); added.push(role); }
+      else if (!chosen.has(definition.key) && hasRole) { await member.roles.remove(role, colorMode ? "Bixie · color actualizado" : "Bixie · interés retirado"); removed.push(role); }
     }
     await interaction.update({
-      content: "Tus roles opcionales se actualizaron. Añadidos: **" + added.length + "** · retirados: **" + removed.length + "**.",
+      content: (colorMode ? "Tu color se actualizó." : "Tus intereses y avisos se actualizaron.") + " Añadidos: **" + added.length + "** · retirados: **" + removed.length + "**.",
       components: [], embeds: [], allowedMentions: { parse: [] }
     }).catch(() => {});
   } catch (error) {
