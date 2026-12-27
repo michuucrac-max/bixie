@@ -417,14 +417,14 @@ function buildPanelComponents(guild, key, channels) {
     : "";
   const web = getBixiePublicBaseUrl();
   const links = {
-    welcome: [["Ver reglas", channelUrl("rules")]],
-    guide: [["Verificarme", channelUrl("verification")]],
-    commands: [["Abrir ayuda", web + "/help"]],
-    help: [["Dashboard", web + "/dashboard"], ["Manual", web + "/help"]],
-    status: [["Ver estado", web + "/api/public-status"]],
-    invites: [["Estadísticas", web + "/dashboard"]],
-    babel: [["Abrir torre", web + "/babel"]],
-    security: [["Panel seguridad", web + "/dashboard"]]
+    welcome: [["Abrir reglas", channelUrl("rules")]],
+    guide: [["Ir a verificación", channelUrl("verification")]],
+    commands: [["Consultar manual", web + "/help"]],
+    help: [["Abrir dashboard", web + "/dashboard"], ["Consultar manual", web + "/help"]],
+    status: [["Consultar estado", web + "/api/public-status"]],
+    invites: [["Abrir dashboard", web + "/dashboard"]],
+    babel: [["Abrir la Torre de Babel", web + "/babel"]],
+    security: [["Abrir dashboard de Bixie", web + "/dashboard"]]
   };
   const rows = [];
   if (key === "roles") {
