@@ -1,7 +1,7 @@
 import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
 
-const STORE_KEY = "bixie-web-adventure-v2.json";
-const LEGACY_STORE_KEY = "bixie-web-adventure-v1.json";
+const STORE_KEY = "bixie-web-adventure-v3.json";
+const LEGACY_STORE_KEYS = ["bixie-web-adventure-v1.json","bixie-web-adventure-v2.json"];
 const REGION_ORDER = ["bosque", "ruinas", "cantera", "lago", "jardin", "torre", "palacio"];
 const BOSS_IDS = ["vigia", "relojero", "eco", "marea", "polen", "torbellino", "aurora"];
 const EXPLORE_REQUIREMENTS = [2, 3, 3, 3, 3, 3, 4];
@@ -101,7 +101,7 @@ export function sanitizeAdventureSave(input, userId) {
   if (bossesDefeated.length >= 6) abilities.push("windStep");
 
   return {
-    schemaVersion:2,
+    schemaVersion:3,
     userId:String(userId),
     started,
     currentArea,
@@ -168,16 +168,18 @@ async function loadStore(){
   if(storeLoadPromise)return storeLoadPromise;
   storeLoadPromise=(async()=>{
     if(isDatabaseReady()){
-      try{
-        const legacy=await getStoredJson(LEGACY_STORE_KEY,null);
-        if(isRecord(legacy)&&isRecord(legacy.players)&&Object.keys(legacy.players).length){
-          await setStoredJson(LEGACY_STORE_KEY,{schemaVersion:1,players:{},resetAt:Date.now()});
-          console.info("[BIXIE][ADVENTURE] Progreso anterior de todos los jugadores reiniciado.");
-        }
-      }catch(error){console.warn("[BIXIE][ADVENTURE] No se pudo limpiar el almacén anterior:",error.message);}
+      for(const legacyKey of LEGACY_STORE_KEYS){
+        try{
+          const legacy=await getStoredJson(legacyKey,null);
+          if(isRecord(legacy)&&isRecord(legacy.players)&&Object.keys(legacy.players).length){
+            await setStoredJson(legacyKey,{schemaVersion:legacy.schemaVersion||1,players:{},resetAt:Date.now()});
+            console.info("[BIXIE][ADVENTURE] Almacén antiguo reiniciado:",legacyKey);
+          }
+        }catch(error){console.warn("[BIXIE][ADVENTURE] No se pudo limpiar "+legacyKey+":",error.message);}
+      }
     }
     const stored=isDatabaseReady()?await getStoredJson(STORE_KEY,null):null;
-    store=isRecord(stored)&&isRecord(stored.players)?stored:{schemaVersion:2,players:{}};
+    store=isRecord(stored)&&isRecord(stored.players)?stored:{schemaVersion:3,players:{}};
     return store;
   })();
   try{return await storeLoadPromise;}finally{storeLoadPromise=null;}
@@ -185,7 +187,7 @@ async function loadStore(){
 
 async function saveStore() {
   if (!isDatabaseReady()) throw new Error("El almacenamiento principal no está disponible.");
-  const snapshot = structuredClone(store || { schemaVersion: 2, players: {} });
+  const snapshot=structuredClone(store||{schemaVersion:3,players:{}});
   writeQueue = writeQueue.catch(() => {}).then(() => setStoredJson(STORE_KEY, snapshot));
   await writeQueue;
 }
@@ -242,5 +244,5 @@ export const ADVENTURE_SAVE_RULES = Object.freeze({
   bosses: BOSS_IDS,
   requirements: EXPLORE_REQUIREMENTS,
   maxShards:MAX_SHARDS,maxHealth:MAX_HEALTH,maxEnergy:MAX_ENERGY,
-  enemyCountPerRegion:8,roomsPerRegion:3,schemaVersion:2
+  enemyCountPerRegion:8,roomsPerRegion:3,roomWidth:ROOM_WIDTH,schemaVersion:3
 });
