@@ -10,7 +10,7 @@
   const HEIGHT = canvas.height;
   const GROUND = 466;
   const WORLD_WIDTH = 3200;
-  const SAVE_KEY = "bixie-valle-save-v1";
+  const SAVE_KEY = "bixie-valle-save-v2";
   const MAX_HEARTS = 5;
   const SKILLS = Object.freeze({
     jump: { name: "Salto ligero", icon: "🪽", description: "Salta sobre obstáculos y plataformas." },
@@ -143,6 +143,27 @@
       x:1320+index*178,y:292+((index+regionIndex)%4)*32,w:104+(index%3)*20
     })));
   }
+  const ROOM_NAMES = Object.freeze({
+    bosque:["Cabaña del claro","Sendero de luciérnagas","Claro del Vigía"],
+    ruinas:["Patio del campanario","Galería de engranajes","Cámara del Relojero"],
+    cantera:["Boca de la cantera","Galerías cristalinas","Cámara del Eco"],
+    lago:["Orilla de los reflejos","Islas del espejo","Domo de la Marea"],
+    jardin:["Terrazas floridas","Invernadero suspendido","Santuario del Polen"],
+    torre:["Base de las corrientes","Escalinata celeste","Cima del Torbellino"],
+    palacio:["Atrio del alba","Galería de espejos","Salón de Aurora"]
+  });
+  const ROOM_BOUNDS=[0,1066,2133,WORLD_WIDTH];
+  const ROOMS=Object.freeze(AREAS.flatMap(area=>ROOM_NAMES[area.id].map((name,index)=>({
+    id:area.id+"-room-"+(index+1),areaId:area.id,index,name,startX:ROOM_BOUNDS[index],endX:ROOM_BOUNDS[index+1]
+  }))));
+  const TUTORIALS=Object.freeze({
+    doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
+    dash:"Pulsa Shift para impulsarte en la dirección que miras. Consume energía y te ayuda a esquivar.",
+    glide:"Mantén Espacio mientras desciendes para planear y cruzar distancias largas.",
+    light:"Pulsa Q para encender la luz de Bixie y revelar caminos y señales escondidas.",
+    climb:"Acércate a las raíces marcadas y mantén W para trepar.",
+    windStep:"Acércate a un arco de viento y pulsa E para cruzarlo."
+  });
   const KEY_ACTIONS = {
     ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right",
     Space:"jump", ArrowUp:"jump", KeyW:"up", ShiftLeft:"dash", ShiftRight:"dash",
@@ -151,10 +172,12 @@
 
   function defaultState() {
     return {
-      version:1, started:false, currentArea:"bosque", visitedAreas:[],
-      explored:{}, bossesDefeated:[], alliesMet:[], collected:[], defeatedEnemies:[],
+      version:2,started:false,currentArea:"bosque",currentRoom:"bosque-room-1",
+      visitedAreas:[],visitedRooms:["bosque-room-1"],tutorialsSeen:[],
+      checkpoint:{area:"bosque",room:"bosque-room-1",x:170},
+      explored:{},bossesDefeated:[],alliesMet:[],collected:[],defeatedEnemies:[],
       inventory:{heartPotion:2,bellCharge:1},
-      shards:0, hearts:MAX_HEARTS, energy:100, playerX:76, updatedAt:Date.now()
+      shards:0,hearts:MAX_HEARTS,energy:100,playerX:170,updatedAt:Date.now()
     };
   }
 
@@ -185,9 +208,21 @@
     candidate.visitedAreas = [...new Set((Array.isArray(raw.visitedAreas) ? raw.visitedAreas : []).filter(id => AREAS.slice(0,count).some(area => area.id === id)))];
     candidate.explored = {};
     for (const area of AREAS) candidate.explored[area.id] = Math.max(0, Math.min(area.required + 2, Math.floor(Number(raw.explored?.[area.id]) || 0)));
-    candidate.currentArea = areaUnlockedWithCount(raw.currentArea, count) ? raw.currentArea : AREAS[Math.min(count - 1, AREAS.length - 1)].id;
-    if (!candidate.started) candidate.currentArea = "bosque";
-    if (!candidate.visitedAreas.includes("bosque")) candidate.visitedAreas.push("bosque");
+    candidate.currentArea=areaUnlockedWithCount(raw.currentArea,count)?raw.currentArea:AREAS[Math.min(count-1,AREAS.length-1)].id;
+    if(!candidate.started)candidate.currentArea="bosque";
+    if(!candidate.visitedAreas.includes("bosque"))candidate.visitedAreas.push("bosque");
+    const allowedRooms=ROOMS.filter(room=>areaUnlockedWithCount(room.areaId,count));
+    const allowedRoomIds=new Set(allowedRooms.map(room=>room.id));
+    candidate.visitedRooms=[...new Set((Array.isArray(raw.visitedRooms)?raw.visitedRooms:[]).filter(id=>allowedRoomIds.has(id)))];
+    const wantedRoom=allowedRooms.find(room=>room.id===raw.currentRoom&&room.areaId===candidate.currentArea);
+    candidate.currentRoom=wantedRoom?.id||candidate.currentArea+"-room-1";
+    if(!candidate.visitedRooms.includes(candidate.currentRoom))candidate.visitedRooms.push(candidate.currentRoom);
+    const checkpointRaw=raw.checkpoint&&typeof raw.checkpoint==="object"?raw.checkpoint:{};
+    const checkpointArea=areaUnlockedWithCount(checkpointRaw.area,count)?checkpointRaw.area:"bosque";
+    const checkpointRoom=ROOMS.find(room=>room.id===checkpointRaw.room&&room.areaId===checkpointArea)||ROOMS.find(room=>room.areaId===checkpointArea);
+    const checkpointX=Number(checkpointRaw.x);
+    candidate.checkpoint={area:checkpointArea,room:checkpointRoom.id,x:Math.max(checkpointRoom.startX+45,Math.min(checkpointRoom.endX-90,Number.isFinite(checkpointX)?checkpointX:170))};
+    candidate.tutorialsSeen=[...new Set((Array.isArray(raw.tutorialsSeen)?raw.tutorialsSeen:[]).filter(id=>Object.hasOwn(TUTORIALS,id)))];
     candidate.alliesMet = [...new Set((Array.isArray(raw.alliesMet) ? raw.alliesMet : []).filter(id => AREAS.some(area => area.ally.id === id)))];
     const collectibleIds=new Set(AREAS.flatMap(area=>[
       ...Array.from({length:6},(_,index)=>area.id+"-echo-"+index),
@@ -201,10 +236,10 @@
     candidate.shards=Math.max(0,Math.min(9999,Math.floor(Number(raw.shards)||0)));
     candidate.hearts=Math.max(1,Math.min(MAX_HEARTS,Math.floor(Number(raw.hearts)||MAX_HEARTS)));
     candidate.energy=Math.max(0,Math.min(100,Number.isFinite(Number(raw.energy))?Math.floor(Number(raw.energy)):100));
-    candidate.playerX = Math.max(50, Math.min(WORLD_WIDTH - 100, Number(raw.playerX) || 76));
+    candidate.playerX=Math.max(50,Math.min(WORLD_WIDTH-100,Number(raw.playerX)||170));
     candidate.updatedAt = Number(raw.updatedAt) || Date.now();
     candidate.started = Boolean(raw.started);
-    candidate.version = 1;
+    candidate.version=2;
     return candidate;
   }
 
@@ -256,7 +291,9 @@
 
   function toServerSave() {
     return {
-      started:state.started,currentArea:state.currentArea,visitedAreas:state.visitedAreas,
+      started:state.started,currentArea:state.currentArea,currentRoom:state.currentRoom,
+      visitedAreas:state.visitedAreas,visitedRooms:state.visitedRooms,tutorialsSeen:state.tutorialsSeen,
+      checkpoint:state.checkpoint,playerX:Math.round(player.x),
       explored:state.explored,bossesDefeated:state.bossesDefeated,alliesMet:state.alliesMet,
       collected:state.collected,defeatedEnemies:state.defeatedEnemies,inventory:state.inventory,
       shards:state.shards,hearts:state.hearts,energy:state.energy
@@ -280,6 +317,10 @@
       merged.explored[area.id]=Math.max(merged.explored[area.id]||0,localState.explored[area.id]||0);
     }
     merged.visitedAreas=[...new Set([...merged.visitedAreas,...localState.visitedAreas])].filter(id=>areaUnlockedWithCount(id,count+1));
+    merged.visitedRooms=[...new Set([...merged.visitedRooms,...localState.visitedRooms])].filter(id=>{const room=ROOMS.find(item=>item.id===id);return room&&areaUnlockedWithCount(room.areaId,count+1);});
+    merged.currentRoom=ROOMS.some(room=>room.id===localState.currentRoom&&room.areaId===merged.currentArea)?localState.currentRoom:merged.currentArea+"-room-1";
+    merged.tutorialsSeen=[...new Set([...merged.tutorialsSeen,...localState.tutorialsSeen])];
+    merged.checkpoint={...localState.checkpoint};
     merged.shards=Math.max(merged.shards,localState.shards);
     merged.hearts=localState.hearts;merged.energy=localState.energy;
     merged.inventory={...localState.inventory};
@@ -294,6 +335,7 @@
 
   async function loadSave() {
     let local=null;
+    try{localStorage.removeItem("bixie-valle-save-v1");}catch{}
     try {
       const parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
       if (parsed) local=normalizeState(parsed);
@@ -372,7 +414,9 @@
     }
   }
 
-  function currentArea() { return AREAS.find(area=>area.id===state.currentArea)||AREAS[0]; }
+  function currentArea(){return AREAS.find(area=>area.id===state.currentArea)||AREAS[0];}
+  function currentRoom(){return ROOMS.find(room=>room.id===state.currentRoom)||ROOMS.find(room=>room.areaId===state.currentArea)||ROOMS[0];}
+  function roomFor(areaId,index){return ROOMS.find(room=>room.areaId===areaId&&room.index===index)||null;}
   function addMessage(text) {
     const notice=$("game-notice");
     notice.textContent=text;
@@ -380,40 +424,33 @@
     messageTimer=2.7;
   }
 
-  function enterArea(id,{silent=false}={}) {
-    const area=AREAS.find(item=>item.id===id);
-    if (!area || !areaUnlocked(id)) return false;
-    state.currentArea=id;loadAreaRuntime(area);
-    if (!state.visitedAreas.includes(id)) {
-      state.visitedAreas.push(id);
-      state.explored[id]=Math.max(0,Number(state.explored[id])||0);
-      if (!silent) showStory("📜",area.name,"Has encontrado una página del antiguo atlas.\n\n"+area.memory);
+  function enterArea(id,{silent=false,roomId=null,spawnX=null,skipSave=false}={}){
+    const area=AREAS.find(item=>item.id===id);if(!area||!areaUnlocked(id))return false;
+    state.currentArea=id;
+    const selectedRoom=ROOMS.find(room=>room.id===roomId&&room.areaId===id)||ROOMS.find(room=>room.areaId===id);
+    state.currentRoom=selectedRoom.id;loadAreaRuntime(area);
+    if(!state.visitedAreas.includes(id)){
+      state.visitedAreas.push(id);state.explored[id]=Math.max(0,Number(state.explored[id])||0);
+      if(!silent)showStory("📜",area.name,"Has llegado a "+selectedRoom.name+".\n\n"+area.memory,"Bixie: Voy a marcar esta zona en mi atlas.");
     }
-    player.x=78;
-    player.y=GROUND-player.h;
-    player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
-    player.checkpoint=76;
-    cameraX=0;
-    lightActive=false;
-    $("world-location").textContent=area.emoji+" "+area.name;
-    $("world-weather").textContent=area.weather;
-    renderHud();
-    refreshPanels();
-    drawWorld(0);
-    saveGame(true);
-    return true;
+    if(!state.visitedRooms.includes(state.currentRoom))state.visitedRooms.push(state.currentRoom);
+    player.x=Number.isFinite(Number(spawnX))?Math.max(selectedRoom.startX+35,Math.min(selectedRoom.endX-player.w-35,Number(spawnX))):selectedRoom.startX+78;
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.checkpoint=player.x;
+    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));lightActive=false;
+    $("world-location").textContent=area.emoji+" "+area.name+" · "+selectedRoom.name;
+    $("world-weather").textContent=area.weather;renderHud();refreshPanels();drawWorld(0);
+    if(!skipSave)saveGame(true);return true;
   }
 
-  function showStory(icon,title,text) {
-    modal="story";
-    $("story-icon").textContent=icon;
-    $("story-speaker").textContent=title;
-    $("story-text").textContent=text;
-    const isBixieLine=/habilidad|valle recuerda|campanas vuelven/i.test(title);
-    $("story-reply").textContent=isBixieLine
-      ?"Bixie: Voy a usar lo que he aprendido para seguir adelante."
-      :"Bixie: Gracias por contármelo. Lo recordaré mientras exploro el valle.";
-    $("dialogue-overlay").hidden=false;
+  function showStory(icon,title,text,reply="Bixie: Gracias por contármelo. Lo recordaré mientras exploro el valle."){
+    modal="story";$("story-icon").textContent=icon;$("story-speaker").textContent=title;
+    $("story-text").textContent=text;$("story-reply").textContent=reply;$("dialogue-overlay").hidden=false;
+  }
+  function showAbilityTutorial(skillId){
+    const skill=SKILLS[skillId];if(!skill||state.tutorialsSeen.includes(skillId))return;
+    state.tutorialsSeen.push(skillId);
+    showStory(skill.icon,"Habilidad aprendida · "+skill.name,skill.description+"\n\nCómo usarla: "+TUTORIALS[skillId],"Bixie: ¡Voy a practicarla! Esto abrirá nuevos caminos.");
+    refreshPanels();saveGame(true);playSfx("collect");
   }
   function closeStory() {
     $("dialogue-overlay").hidden=true;
@@ -440,8 +477,8 @@
     $("next-objective").textContent=objectiveText();
   }
 
-  function renderMap() {
-    renderWorldMap();
+  function renderMap(){
+    renderWorldMap();renderRoomMap();
     const list=$("region-list");
     list.innerHTML="";
     AREAS.forEach((area,index)=>{
@@ -539,49 +576,37 @@
   }
   function releaseKey(code) { inputKeys.delete(code); }
 
-  function nearestTarget() {
-    const area=currentArea();
+  function nearestTarget(){
+    const area=currentArea(),room=currentRoom(),center=player.x+player.w/2;
     const candidates=[
-      {type:"ally",x:area.allyX,distance:Math.abs(player.x-area.allyX)},
-      {type:"page",x:area.pageX,distance:Math.abs(player.x-area.pageX)},
-      ...areaObjects.filter(item=>!item.used&&(item.type==="chest"||item.type==="shrine")).map(item=>({type:item.type,x:item.x,distance:Math.abs(player.x-item.x),object:item})),
-      ...(!bossFight?[{type:"boss",x:area.bossX,distance:Math.abs(player.x-area.bossX)}]:[])
+      {type:"ally",x:area.allyX,distance:Math.abs(center-area.allyX)},
+      {type:"page",x:area.pageX,distance:Math.abs(center-area.pageX)},
+      ...areaObjects.filter(item=>!item.used&&["chest","shrine","cabin"].includes(item.type)).map(item=>({type:item.type,x:item.x,distance:Math.abs(center-item.x),object:item})),
+      ...(!bossFight?[{type:"boss",x:area.bossX,distance:Math.abs(center-area.bossX)}]:[])
     ];
+    if(room.index>0){const destination=roomFor(area.id,room.index-1);candidates.push({type:"door",x:room.startX+20,distance:Math.abs(center-(room.startX+20)),destination,direction:-1});}
+    if(room.index<2){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.endX-20,distance:Math.abs(center-(room.endX-20)),destination,direction:1});}
     return candidates.sort((a,b)=>a.distance-b.distance)[0];
   }
-
-  function interact() {
-    if (modal) return;
-    const area=currentArea();
-    const target=nearestTarget();
-    if (!target || target.distance>88) { addMessage("No hay nada cerca para interactuar."); return; }
+  function interact(){
+    if(modal)return;const area=currentArea(),target=nearestTarget();
+    if(!target||target.distance>88){addMessage("No hay nada cerca para interactuar.");return;}
     if(target.type==="chest"){openAreaObject(target.object);return;}
+    if(target.type==="cabin"){useCabin(target.object);return;}
     if(target.type==="shrine"){useShrine(target.object);return;}
-    if (target.type==="ally") {
-      if (!state.alliesMet.includes(area.ally.id)) {
-        state.alliesMet.push(area.ally.id);
-        saveGame(true);
-        refreshPanels();
-        showStory(area.ally.icon,area.ally.name,area.ally.text);
-      } else {
-        showStory(area.ally.icon,area.ally.name,"Te saluda con una sonrisa. "+area.ally.text);
-      }
+    if(target.type==="door"){transitionRoom(target.destination,target.direction);return;}
+    if(target.type==="ally"){
+      if(!state.alliesMet.includes(area.ally.id)){
+        state.alliesMet.push(area.ally.id);saveGame(true);refreshPanels();
+        showStory(area.ally.icon,area.ally.name,area.ally.text,"Bixie: ¿Puedes marcar esos senderos en mi atlas? No quiero perderme.");
+      }else showStory(area.ally.icon,area.ally.name,"Te saluda con una sonrisa. "+area.ally.text,"Bixie: Gracias por seguir cuidando este lugar.");
       return;
     }
-    if (target.type==="page") {
-      showStory("📜 "+area.emoji,area.name,area.memory);
-      return;
-    }
-    if (target.type==="boss") {
+    if(target.type==="page"){showStory("📜 "+area.emoji,area.name,area.memory,"Bixie: Este recuerdo debe tener relación con las campanas. Seguiré buscando.");return;}
+    if(target.type==="boss"){
       const found=state.explored[area.id]||0;
-      if (hasBoss(area.boss.id)) {
-        addMessage("Este guardián ya te enseñó su secreto. Explora otra región.");
-        return;
-      }
-      if (found<area.required) {
-        addMessage("El guardián espera. Encuentra "+(area.required-found)+" fragmento(s) de eco más.");
-        return;
-      }
+      if(hasBoss(area.boss.id)){addMessage("Este guardián ya te enseñó su secreto. Explora otra región.");return;}
+      if(found<area.required){addMessage("El guardián espera. Encuentra "+(area.required-found)+" fragmento(s) de eco más.");return;}
       openBoss();
     }
   }
@@ -608,7 +633,7 @@
     renderHud();refreshPanels();saveGame(true);
     if(area.boss.reward){
       const skill=SKILLS[area.boss.reward];
-      showStory(skill.icon,"¡Habilidad descubierta!","Has aprendido "+skill.name+". "+skill.description+" La nueva ruta ya aparece en el mapa.");
+      showAbilityTutorial(area.boss.reward);
     }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
     addMessage("Guardián derrotado. Has recuperado salud y energía.");
   }
@@ -634,7 +659,7 @@
     const move=(right?1:0)-(left?1:0);
     const previousX=player.x;
     const previousY=player.y;
-    player.anim+=dt*9;
+    if(move)player.anim+=dt*9;
     if (move) {
       player.facing=move;
       if (player.dashTimer<=0) player.vx=move*228;
@@ -680,7 +705,7 @@
       player.y+=player.vy*dt;
     }
     player.x+=player.vx*dt;
-    player.x=Math.max(8,Math.min(WORLD_WIDTH-player.w-8,player.x));
+    const activeRoom=currentRoom();player.x=Math.max(activeRoom.startX+8,Math.min(activeRoom.endX-player.w-8,player.x));
 
     if (area.mechanic==="glideGap"&&player.x>590&&player.x<850&&player.y>GROUND-15&&player.vy>0) {
       if (player.y>HEIGHT+20) respawn("Una corriente te devuelve a la última plataforma.");
@@ -708,14 +733,14 @@
       const orb=area.orbs[index];
       if (!state.collected.includes(area.id+"-echo-"+index) && Math.hypot((player.x+player.w/2)-orb.x,(player.y+player.h/2)-orb.y)<38) collectOrb(index);
     }
-    if (Math.abs(player.x-previousX)>1.4) player.anim+=dt*7;
-
     updateCombat(dt);
     const target=nearestTarget();
-    if (target&&target.distance<82) {
-      $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · Pulsa E";
-    } else {
-      $("world-location").textContent=currentArea().emoji+" "+currentArea().name;
+    if(target&&target.distance<88){
+      $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
+      const hint=$("interaction-hint");if(hint){hint.hidden=false;hint.innerHTML='<kbd>E</kbd> '+({ally:"Hablar",page:"Leer",boss:"Enfrentar",chest:"Abrir",cabin:"Guardar",shrine:"Descansar",door:"Entrar"}[target.type]||"Interactuar");}
+    }else{
+      $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
+      const hint=$("interaction-hint");if(hint)hint.hidden=true;
     }
     const cameraTarget=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.40));
     cameraX+=(cameraTarget-cameraX)*Math.min(1,dt*7);
@@ -757,6 +782,7 @@
     drawDecor(area,time);
     drawAtmosphere(area,time);
     drawGate(area,time);
+    drawRoomDoors(area,time);
     drawOrbs(area,time);
     drawAreaObjects(area,time);
     drawEnemies(time);
@@ -768,13 +794,12 @@
     drawAttackEffect();
 
     // hint for interact target.
-    const target=nearestTarget();
-    if (target&&target.distance<82) drawPrompt(target);
     ctx.restore();
     if (flashTimer>0) {
       ctx.globalAlpha=flashTimer/.22*.25;ctx.fillStyle="#e5d8ff";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.globalAlpha=1;
     }
     drawCornerInfo(area);
+    if(roomTransitionTimer>0){ctx.save();ctx.globalAlpha=Math.min(.68,roomTransitionTimer*1.35);ctx.fillStyle="#080d1d";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.restore();}
   }
 
   function drawHills(area,time) {
@@ -1084,13 +1109,11 @@
     requestAnimationFrame(loop);
   }
 
-  function startGame() {
-    state.started=true;
-    if (!state.visitedAreas.includes("bosque")) state.visitedAreas.push("bosque");
-    $("start-card").hidden=true;
-    enterArea(state.currentArea||"bosque");
-    saveGame(true);
-    addMessage("Busca a Muna, recoge fragmentos y encuentra al primer guardián.");
+  function startGame(){
+    state=defaultState();state.started=true;state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];
+    $("start-card").hidden=true;enterArea("bosque",{roomId:"bosque-room-1",spawnX:170,skipSave:true});
+    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170};useCabin({id:"bosque-cabin"});ensureAudio();
+    addMessage("Tu primera cabaña ya está guardada. Explora las tres salas del bosque.");
   }
 
 
@@ -1105,7 +1128,7 @@
         alive:!state.defeatedEnemies.includes(id),color:["#8db3a8","#ba91c9","#d0ad78","#7da6c9"][index%4]};
     });
     areaObjects=[
-      {id:area.id+"-shrine",type:"shrine",x:500,used:false},
+      ...(area.id==="bosque"?[{id:"bosque-cabin",type:"cabin",x:170,used:false}]:[{id:area.id+"-shrine",type:"shrine",x:500,used:false}]),
       {id:area.id+"-chest-0",type:"chest",x:1080,used:state.collected.includes(area.id+"-chest-0"),reward:"heartPotion"},
       {id:area.id+"-crate-0",type:"crate",x:1450,hp:2,used:state.collected.includes(area.id+"-crate-0")},
       {id:area.id+"-chest-1",type:"chest",x:2180,used:state.collected.includes(area.id+"-chest-1"),reward:"bellCharge"},
@@ -1156,8 +1179,49 @@
   }
   function useShrine(object){
     if(!object)return;const changed=state.hearts<MAX_HEARTS||state.energy<100;
-    state.hearts=MAX_HEARTS;state.energy=100;player.checkpoint=player.x;renderHud();saveGame(true);
-    addMessage(changed?"El santuario ha restaurado tu salud y tu energía.":"El santuario guarda este punto como lugar seguro.");
+    state.hearts=MAX_HEARTS;state.energy=100;player.checkpoint=player.x;renderHud();saveGame(true);playSfx("save");
+    addMessage(changed?"El santuario ha restaurado tu salud y tu energía.":"El santuario guarda este punto seguro.");
+  }
+  function useCabin(object){
+    if(!object)return;
+    state.checkpoint={area:state.currentArea,room:state.currentRoom,x:Math.round(player.x)};
+    player.checkpoint=player.x;state.playerX=Math.round(player.x);
+    state.hearts=MAX_HEARTS;state.energy=100;renderHud();renderInventory();storeLocal();saveGame(true);playSfx("save");
+    showStory("🏡","Cabaña guardada","Tu aventura está a salvo. Aquí puedes recuperar todos tus corazones y la energía antes de volver al valle.","Bixie: Perfecto. Este será mi refugio; puedo continuar desde aquí.");
+  }
+  function transitionRoom(destination,direction=1){
+    if(!destination||destination.areaId!==state.currentArea)return;
+    state.currentRoom=destination.id;if(!state.visitedRooms.includes(destination.id))state.visitedRooms.push(destination.id);
+    player.x=direction>0?destination.startX+74:destination.endX-player.w-74;
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));
+    roomTransitionTimer=.42;musicProfileKey="";$("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+destination.name;
+    renderRoomMap();storeLocal();saveGame(true);playSfx("door");
+  }
+  function renderRoomMap(){
+    const map=$("room-map");if(!map)return;map.innerHTML="";
+    ROOMS.filter(room=>room.areaId===state.currentArea).forEach(room=>{
+      const visited=state.visitedRooms.includes(room.id),node=document.createElement("button");
+      node.type="button";node.className="room-map-node"+(state.currentRoom===room.id?" is-current":"")+(visited?"":" is-locked");
+      node.disabled=!visited;node.innerHTML="<span>"+(visited?"✦":"·")+"</span><strong></strong>";
+      node.querySelector("strong").textContent=room.name;node.title=room.name+(visited?" · Descubierta":" · Aún no explorada");
+      if(visited&&room.id!==state.currentRoom)node.addEventListener("click",()=>enterArea(state.currentArea,{roomId:room.id}));
+      map.append(node);
+    });
+  }
+  function returnToCabin(message){
+    const saved=state.checkpoint||{area:"bosque",room:"bosque-room-1",x:170};
+    const area=AREAS.find(item=>item.id===saved.area&&areaUnlocked(item.id))||AREAS[0];
+    const room=ROOMS.find(item=>item.id===saved.room&&item.areaId===area.id)||roomFor(area.id,0);
+    state.currentArea=area.id;state.currentRoom=room.id;loadAreaRuntime(area);
+    player.x=Math.max(room.startX+35,Math.min(room.endX-player.w-35,Number(saved.x)||170));
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+    state.hearts=3;state.energy=60;player.invulnerabilityTimer=2;
+    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));
+    roomTransitionTimer=.5;musicProfileKey="";
+    $("world-location").textContent=area.emoji+" "+area.name+" · "+room.name;$("world-weather").textContent=area.weather;
+    renderHud();refreshPanels();storeLocal();saveGame(true);
+    addMessage(message||"Has vuelto a la última cabaña donde guardaste.");
   }
   function renderWorldMap(){
     const map=$("world-map");if(!map)return;map.innerHTML="";
@@ -1183,12 +1247,7 @@
     if(player.invulnerabilityTimer>0)return;
     player.invulnerabilityTimer=1.05;state.hearts=Math.max(0,state.hearts-1);
     state.energy=Math.max(0,state.energy-8);renderHud();
-    if(state.hearts<=0){
-      state.hearts=MAX_HEARTS;state.energy=55;player.x=Math.max(65,player.checkpoint-70);
-      player.y=GROUND-player.h;player.vx=0;player.vy=0;player.invulnerabilityTimer=1.8;
-      if(bossFight)bossFight.hp=Math.min(bossFight.hp,bossFight.maxHp*.78);
-      message="Bixie vuelve al último punto seguro. La aventura continúa.";
-    }
+    if(state.hearts<=0){returnToCabin("Bixie ha vuelto a la cabaña. La aventura está a salvo.");return;}
     addMessage(message);saveGame(true);
   }
   function hitEnemy(enemy,damage){
@@ -1319,15 +1378,11 @@
     renderHud();refreshPanels();saveGame(true);
     if(area.boss.reward){
       const skill=SKILLS[area.boss.reward];
-      showStory(skill.icon,"¡Habilidad descubierta!","Has aprendido "+skill.name+". "+skill.description+" La nueva ruta ya aparece en el mapa.");
+      showAbilityTutorial(area.boss.reward);
     }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
     addMessage("Guardián derrotado. Has recuperado salud y energía.");
   }
-  function respawn(message){
-    takeDamage(message||"Has vuelto al último punto seguro.");
-    player.x=Math.max(60,player.checkpoint-100);player.y=GROUND-player.h;
-    player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
-  }
+  function respawn(message){returnToCabin(message||"Has vuelto a la cabaña. La partida continúa.");}
   function drawAreaObjects(area,time){
     for(const object of areaObjects){
       ctx.save();ctx.translate(object.x,GROUND-20+Math.sin(time*.002+object.x)*1.4);
@@ -1339,7 +1394,14 @@
         ctx.strokeStyle="#a9e5ed";ctx.lineWidth=4;ctx.globalAlpha=.7;
         ctx.beginPath();ctx.arc(0,-20,24+Math.sin(time*.003)*2,0,Math.PI*2);ctx.stroke();
         ctx.fillStyle="#d5f6ef";ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(0,-20,9,0,Math.PI*2);ctx.fill();
-        drawSmallLabel(0,-60,"E · Santuario","#a9e5ed");
+      }else if(object.type==="cabin"){
+        const glow=.5+.5*Math.sin(time*.003);
+        ctx.fillStyle="#584954";ctx.beginPath();ctx.moveTo(-44,-10);ctx.lineTo(-36,-48);ctx.lineTo(0,-79);ctx.lineTo(36,-48);ctx.lineTo(44,-10);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#a07b60";ctx.fillRect(-34,-38,68,48);
+        ctx.fillStyle="#d6af82";ctx.beginPath();ctx.moveTo(-45,-34);ctx.lineTo(0,-81);ctx.lineTo(45,-34);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#34293a";roundRect(ctx,-10,-30,20,40,6,true);
+        ctx.fillStyle="#ffe2a6";ctx.globalAlpha=.58+.38*glow;ctx.beginPath();ctx.arc(0,-15,4,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=1;ctx.fillStyle="#a5e8d9";ctx.beginPath();ctx.arc(29,-34,5,0,Math.PI*2);ctx.fill();
       }else if(object.type==="crate"&&!object.used){
         ctx.fillStyle="#795d56";roundRect(ctx,-17,-22,34,28,4,true);
         ctx.strokeStyle="#d2a77e";ctx.lineWidth=3;ctx.strokeRect(-12,-17,24,18);
@@ -1407,7 +1469,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true);});
 
   loadSave().then(()=>{
-    loadAreaRuntime(currentArea());renderInventory();renderHud();refreshPanels();
+    loadAreaRuntime(currentArea());renderRoomMap();renderInventory();renderHud();refreshPanels();
     resizeCanvas();
     requestAnimationFrame(loop);
   }).catch(error=>{
