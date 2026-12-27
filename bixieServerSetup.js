@@ -61,12 +61,12 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     { key: "rank-200", name: "⭐ Estrella · Nv. 200", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
     { key: "rank-250", name: "💎 Cristal · Nv. 250", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
     { key: "rank-300", name: "✨ Constelación · Nv. 300", legacyNames: [], color: 0x000000, hoist: false, permissions: [] },
-    { key: "separator-staff", name: "━━━━ EQUIPO ━━━━", legacyNames: ["──── EQUIPO ────"], color: 0x56506F, hoist: true, permissions: [] },
-    { key: "separator-community", name: "━━━━ COMUNIDAD ━━━━", legacyNames: ["──── COMUNIDAD ────"], color: 0x5B647D, hoist: true, permissions: [] },
-    { key: "separator-creators", name: "━━━━ CREADORES ━━━━", legacyNames: ["──── CREADORES ────"], color: 0x765A7D, hoist: true, permissions: [] },
-    { key: "separator-colors", name: "━━━━ COLORES ━━━━", legacyNames: [], color: 0x8275A8, hoist: true, permissions: [] },
-    { key: "separator-ranks", name: "━━━━ RANGOS ━━━━", legacyNames: [], color: 0x687B98, hoist: true, permissions: [] },
-    { key: "separator-supporters", name: "━━━━ APOYOS ━━━━", legacyNames: [], color: 0x9A739B, hoist: true, permissions: [] }
+    { key: "separator-staff", name: "━━━━ EQUIPO ━━━━", legacyNames: ["──── EQUIPO ────"], color: 0x000000, hoist: true, permissions: [] },
+    { key: "separator-community", name: "━━━━ COMUNIDAD ━━━━", legacyNames: ["──── COMUNIDAD ────"], color: 0x000000, hoist: true, permissions: [] },
+    { key: "separator-creators", name: "━━━━ CREADORES ━━━━", legacyNames: ["──── CREADORES ────"], color: 0x000000, hoist: true, permissions: [] },
+    { key: "separator-colors", name: "━━━━ COLORES ━━━━", legacyNames: [], color: 0x000000, hoist: true, permissions: [] },
+    { key: "separator-ranks", name: "━━━━ RANGOS ━━━━", legacyNames: [], color: 0x000000, hoist: true, permissions: [] },
+    { key: "separator-supporters", name: "━━━━ APOYOS ━━━━", legacyNames: [], color: 0x000000, hoist: true, permissions: [] }
   ],
   categories: [
     {
