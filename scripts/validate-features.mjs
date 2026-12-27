@@ -475,8 +475,15 @@ assert.ok(portal.includes('app.get("/babel"') &&
   portal.includes('app.get("/api/babel/events"') &&
   portal.includes('app.post("/api/babel/blocks"') &&
   portal.includes('requestedNext==="babel"?"/babel"') &&
-  portal.includes('"/babel","/donate"].includes(savedNext)'),
+  portal.includes('"/babel","/adventure","/donate"].includes(savedNext)'),
   "The Babel web page must be public, use Discord OAuth and expose live status, events and protected block submission.");
+const adventureRoutes = fs.readFileSync("web/adventureRoutes.js", "utf8");
+const adventurePage = fs.readFileSync("web/public/adventure.html", "utf8");
+const adventureClient = fs.readFileSync("web/public/adventure.js", "utf8");
+const adventureCss = fs.readFileSync("web/public/adventure.css", "utf8");
+assert.ok(portal.includes('import { mountAdventureRoutes } from "./adventureRoutes.js"') && portal.includes("mountAdventureRoutes(app, { getSession, requireSession, requireCsrf })"), "The standalone adventure must be mounted into the public web portal.");
+assert.ok(adventureRoutes.includes('app.get("/adventure"') && adventureRoutes.includes('app.get("/api/adventure/me"') && adventureRoutes.includes('app.post("/api/adventure/save"') && adventureRoutes.includes("requireCsrf(req, res, req.mollySession)"), "Adventure save endpoints must be protected by the existing Discord session and CSRF token.");
+assert.ok(adventurePage.includes('id="adventure-canvas"') && adventurePage.includes('/adventure.js') && adventurePage.includes('/adventure.css') && adventureClient.includes("requestAnimationFrame(loop)") && adventureCss.includes(".adventure-layout"), "The browser adventure must include its canvas game, animation loop and dedicated layout.");
 assert.ok(babelPage.includes('id="tower-stack"') &&
   babelPage.includes('id="tower-height"') &&
   babelPage.includes('href="/auth/discord?next=babel"') &&
