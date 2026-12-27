@@ -1463,5 +1463,9 @@
   "0.58.9": {
     "title": "Bixie · desafío independiente del Vigía y controles de mirada",
     "description": "El botón Desafiar ahora cierra el panel Interactuar antes de iniciar el combate y traslada a Bixie a un santuario separado del campo de pruebas. El santuario no carga muñecos, NPC ni paredes de práctica y ofrece un botón Volver al campo. W y S pasan a controlar la mirada arriba/abajo (W también permite trepar junto a paredes); los ataques verticales usan Q/C más J, además de sus botones HUD y controles táctiles. Se migran automáticamente los atajos antiguos guardados para evitar que W/S sigan disparando ataques. El mapa cambia a la distribución del santuario mientras se está dentro."
+  },
+  "0.59.0": {
+    "title": "Bixie · el Breñal, hechizos y desafío del Vigía",
+    "description": "El Vigía recibe una reserva de vida mayor y un repertorio de ataques por fases: anillos de espinas, caída de semillas, barridos, embestidas y desplazamientos instantáneos con señales previas. Su santuario ahora requiere pisar la placa y mirar arriba o abajo para aceptar el desafío; la animación de Bixie precede al combate. W/S miran cuando se usan solas y, combinadas con J, ejecutan el golpe alto o el pogo. E habla con personajes y R equipa amuletos. Se añaden un grimorio con Abanico de esporas y Onda de raíces, cuatro amuletos con efectos mecánicos, y un atlas ilustrado con topónimos originales. Se reducen los destellos globales y el brillo de impactos para mejorar la legibilidad."
   }
 }
