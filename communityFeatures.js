@@ -9009,6 +9009,33 @@ export async function handleInteractionRoleReaction(reaction,user,add) {
     } else if(member.roles.cache.has(role.id)) {
       await member.roles.remove(role,"Rol retirado por reacción de Bixie");
     }
+
+    const isArtistRole = rule.managedBy === "bixie-official-setup" && role.name === "🎨│𝑨𝒓𝒕𝒊𝒔𝒕𝒂";
+    if (rule.exclusiveGroup === "colors" || isArtistRole) {
+      const currentMember = await message.guild.members.fetch(member.id).catch(() => member);
+      const separatorName = rule.exclusiveGroup === "colors" ? "━━━━ COLORES ━━━━" : "━━━━ CREADORES ━━━━";
+      const separator = message.guild.roles.cache.find(item => item.name === separatorName);
+      if (separator && !separator.managed && separator.permissions.bitfield === 0n &&
+          separator.position < botMember.roles.highest.position) {
+        let shouldHaveSeparator = false;
+        if (rule.exclusiveGroup === "colors") {
+          shouldHaveSeparator = rules.some(item =>
+            item.managedBy === "bixie-official-setup" &&
+            item.exclusiveGroup === "colors" &&
+            currentMember.roles.cache.has(item.roleId)
+          );
+        } else {
+          const contributor = message.guild.roles.cache.find(item => item.name === "⭐│𝑪𝒐𝒍𝒂𝒃𝒐𝒓𝒂𝒅𝒐𝒓");
+          shouldHaveSeparator = currentMember.roles.cache.has(role.id) ||
+            Boolean(contributor && currentMember.roles.cache.has(contributor.id));
+        }
+        if (shouldHaveSeparator && !currentMember.roles.cache.has(separator.id)) {
+          await currentMember.roles.add(separator, "Bixie · actualizar grupo de perfil");
+        } else if (!shouldHaveSeparator && currentMember.roles.cache.has(separator.id)) {
+          await currentMember.roles.remove(separator, "Bixie · actualizar grupo de perfil");
+        }
+      }
+    }
     return true;
   } catch(error) {
     console.error("[BIXIE][REACTION-ROLES] Discord rechazó el cambio de rol:",error);
