@@ -314,16 +314,21 @@ app.use((req, _res, next) => {
 
 // Wildcard subdomains for published Bixie pages. DNS and TLS must point to this service.
 app.use(async (req, res, next) => {
-    if (req.method !== "GET" || req.path !== "/") return next();
+    if (req.method !== "GET") return next();
     const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
     if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
     const host = String(req.hostname || "").trim().toLowerCase();
     if (!host.endsWith("." + domain)) return next();
     const slug = host.slice(0, -(domain.length + 1));
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return next();
+    const parts = String(req.path || "/").split("/").filter(Boolean);
+    if (parts.length > 1) return res.status(404).send("La dirección corta solo admite una página interna por ruta.");
+    if (parts.length === 1 && /\.[a-z0-9]{2,8}$/i.test(parts[0])) return next();
+    const pageSlug = parts[0] || "";
+    if (pageSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageSlug)) return res.status(404).send("La dirección de esta página no es válida.");
     try {
-        const destination = await getPublishedPageByShortSlug(slug);
-        if (!destination) return res.status(404).send("Este subdominio no tiene una página publicada.");
+        const destination = await getPublishedPageByShortSlug(slug, pageSlug);
+        if (!destination) return res.status(404).send("Esta dirección no corresponde a una página publicada.");
         res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
         return res.redirect(302, destination.url);
     } catch (error) {
