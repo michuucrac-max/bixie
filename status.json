@@ -17,11 +17,6 @@
       "status": "online",
       "type": "Watching",
       "text": "Activa hace {uptime} min · Bixie"
-    },
-    {
-      "status": "online",
-      "type": "Playing",
-      "text": "Cuidando {servers} comunidades"
     }
   ]
 }
