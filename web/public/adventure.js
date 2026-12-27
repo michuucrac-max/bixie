@@ -238,7 +238,7 @@
       explored:state.explored,
       bossesDefeated:state.bossesDefeated,
       alliesMet:state.alliesMet,
-      collected:[],
+      collected:state.collected,
       shards:state.shards,
       hearts:state.hearts
     };
@@ -946,6 +946,9 @@
     // Tail and body.
     ctx.strokeStyle="#a78bea";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,7);ctx.quadraticCurveTo(-32,-2,-27,-18+Math.sin(time*.005)*4);ctx.stroke();
     ctx.fillStyle="#9177d8";ctx.beginPath();ctx.ellipse(0,10,18,18,0,0,Math.PI*2);ctx.fill();
+    // A little tunic keeps Bixie dressed in her familiar violet style.
+    ctx.fillStyle="#7760bc";ctx.beginPath();ctx.moveTo(-15,2);ctx.quadraticCurveTo(0,-5,15,2);ctx.lineTo(19,25);ctx.quadraticCurveTo(0,34,-19,25);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#c7b3ff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-15,24);ctx.quadraticCurveTo(0,30,15,24);ctx.stroke();
     ctx.fillStyle="#b59af4";ctx.beginPath();ctx.ellipse(0,15,10,10,0,0,Math.PI*2);ctx.fill();
     // Ears and head.
     ctx.fillStyle="#9a80e7";ctx.beginPath();ctx.moveTo(-18,-17);ctx.lineTo(-17,-38);ctx.lineTo(-2,-26);ctx.closePath();ctx.fill();
