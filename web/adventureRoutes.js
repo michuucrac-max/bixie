@@ -185,7 +185,7 @@ async function loadStore(){
 
 async function saveStore() {
   if (!isDatabaseReady()) throw new Error("El almacenamiento principal no está disponible.");
-  const snapshot = structuredClone(store || { schemaVersion: 1, players: {} });
+  const snapshot = structuredClone(store || { schemaVersion: 2, players: {} });
   writeQueue = writeQueue.catch(() => {}).then(() => setStoredJson(STORE_KEY, snapshot));
   await writeQueue;
 }
