@@ -9,8 +9,7 @@ const SKILL_REWARDS = ["doubleJump", "dash", "glide", "light", "climb", "windSte
 const MAX_SHARDS = 9999;
 const MAX_HEALTH=5;
 const MAX_ENERGY=100;
-const WORLD_WIDTH=3200;
-const ROOM_BOUNDS=[0,1066,2133,WORLD_WIDTH];
+const ROOM_WIDTH=1280;
 const ROOM_IDS=new Set(REGION_ORDER.flatMap(id=>[1,2,3].map(index=>id+"-room-"+index)));
 const TUTORIAL_IDS=new Set(["doubleJump","dash","glide","light","climb","windStep"]);
 const ENEMY_IDS=new Set(REGION_ORDER.flatMap(id=>Array.from({length:8},(_,index)=>id+"-enemy-"+index)));
@@ -70,16 +69,14 @@ export function sanitizeAdventureSave(input, userId) {
   const checkpointRoomCandidate=String(checkpointSource.room||"");
   const validCheckpointRoom=validCheckpointArea&&ROOM_IDS.has(checkpointRoomCandidate)&&checkpointRoomCandidate.startsWith(checkpointArea+"-")&&visitedRooms.includes(checkpointRoomCandidate);
   const checkpointRoom=validCheckpointRoom?checkpointRoomCandidate:checkpointArea+"-room-1";
-  const roomIndex=Number(checkpointRoom.slice(-1))-1;
   const checkpointXRaw=Number(checkpointSource.x);
   const checkpointX=validCheckpointRoom&&Number.isFinite(checkpointXRaw)
-    ?Math.max(ROOM_BOUNDS[roomIndex]+45,Math.min(ROOM_BOUNDS[roomIndex+1]-90,checkpointXRaw))
-    :ROOM_BOUNDS[roomIndex]+170;
+    ?Math.max(45,Math.min(ROOM_WIDTH-90,checkpointXRaw)):170;
   const checkpointSavedAt=Number(checkpointSource.savedAt);
   const checkpoint={area:checkpointArea,room:checkpointRoom,x:checkpointX,savedAt:validCheckpointRoom&&Number.isFinite(checkpointSavedAt)?checkpointSavedAt:0};
   const tutorialsSeen=uniqueKnown(source.tutorialsSeen,TUTORIAL_IDS);
   const playerXRaw=Number(source.playerX);
-  const playerX=Number.isFinite(playerXRaw)?Math.max(50,Math.min(WORLD_WIDTH-100,playerXRaw)):170;
+  const playerX=Number.isFinite(playerXRaw)?Math.max(50,Math.min(ROOM_WIDTH-100,playerXRaw)):170;
 
   const collectedInput=uniqueKnown(source.collected,COLLECTIBLE_IDS);
   const defeatedEnemies=uniqueKnown(source.defeatedEnemies,ENEMY_IDS);
