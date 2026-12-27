@@ -1373,6 +1373,32 @@ $("honeypot-reload")?.addEventListener("click",()=>loadHoneypot().catch(e=>msg("
 $("honeypot-notice-mode")?.addEventListener("change",updateHoneypotEditor);
 async function loadActivityRoles(){await loadDashboardRoles();const d=await api("/api/dashboard/"+selected+"/activity-roles"),rule=(d.rules||[])[0]||{};$("activity-required-role").value=rule.requiredRoleId||"";$("activity-message-threshold").value=rule.messageThreshold||25;$("activity-add-role").value=rule.addRoleId||"";$("activity-remove-role").value=rule.removeRoleId||"";msg("activity-roles-message",rule.enabled===false?"La regla está desactivada.":"Configuración cargada.");}
 async function saveActivityRoles(disable=false){const addRoleId=disable?"":$("activity-add-role").value.trim();const rules=disable?[]:[{id:"web-dashboard",enabled:true,requiredRoleId:$("activity-required-role").value.trim(),messageThreshold:Number($("activity-message-threshold").value),addRoleId,removeRoleId:$("activity-remove-role").value.trim()}];if(!disable&&!addRoleId){msg("activity-roles-message","Selecciona el rol que se asignará.",true);return;}try{await api("/api/dashboard/"+selected+"/activity-roles",{method:"PUT",body:JSON.stringify({rules})});msg("activity-roles-message",disable?"Regla desactivada.":"✓ Regla guardada.");}catch(e){msg("activity-roles-message",e.message||friendly,true);}}
+
+async function loadLevelRewards(){
+ await loadDashboardRoles();
+ const d=await api("/api/dashboard/"+selected+"/level-rewards");
+ for(const reward of d.rewards||[]){
+  const select=$("level-role-"+Number(reward.level));
+  if(select)select.value=reward.roleId||"";
+ }
+ msg("level-rewards-message","Los roles configurados se entregan automáticamente al alcanzar cada nivel.");
+}
+async function saveLevelRewards(){
+ const rewards=[10,50,100,150,200,250,300].map(level=>({
+  level,roleId:$("level-role-"+level).value||""
+ })).filter(item=>item.roleId);
+ const roles=rewards.map(item=>item.roleId);
+ if(new Set(roles).size!==roles.length){msg("level-rewards-message","Utiliza un rol distinto para cada hito.",true);return;}
+ const button=$("save-level-rewards");button.disabled=true;
+ try{
+  const result=await api("/api/dashboard/"+selected+"/level-rewards",{method:"PUT",body:JSON.stringify({rewards})});
+  for(const item of result.rewards||[]){
+   const select=$("level-role-"+item.level);if(select)select.value=item.roleId||"";
+  }
+  msg("level-rewards-message","✓ Recompensas guardadas. Bixie las asignará cuando cada persona alcance el nivel indicado.");
+ }catch(e){msg("level-rewards-message",e.message||friendly,true);}
+ finally{button.disabled=false;}
+}
 $("captcha-verifier-picker")?.addEventListener("change",event=>{captchaVerifierId=event.target.value||"default";captchaPanelId="main";loadVerification().catch(e=>msg("captcha-message",e.message||friendly,true));});
 $("captcha-verifier-create")?.addEventListener("click",async()=>{const name=$("captcha-verifier-name").value.trim();try{const result=await api("/api/dashboard/"+selected+"/verifiers",{method:"POST",body:JSON.stringify({name})});captchaVerifierId=result.verifier.verifierId;await loadVerification();msg("captcha-message","Verificador creado. Configúralo y guarda los cambios.");}catch(e){msg("captcha-message",e.message||friendly,true);}});
 $("captcha-verifier-duplicate")?.addEventListener("click",async()=>{
@@ -1471,7 +1497,7 @@ $("button-action").addEventListener("change",syncButtonAction);
 $("open-embed-buttons").addEventListener("click",openEmbedButtons);
 $("cancel-embed-button").addEventListener("click",()=>show("embeds"));
 $("add-embed-button").addEventListener("click",()=>{if(embedButtons.length>=5){msg("button-editor-message","Cada embed admite hasta cinco botones.",true);return;}const action=$("button-action").value;const item={label:$("button-label").value.trim()||"Abrir",style:$("button-style").value,action,channelId:$("button-channel").value.trim(),url:$("button-url").value.trim(),embedId:$("button-embed").value,embedIds:[...$("button-embeds").selectedOptions].map(o=>o.value),message:$("button-message").value.trim(),roleId:$("button-role").value.trim()};if(action==="channel"&&!/^\d{17,20}$/.test(item.channelId)){msg("button-editor-message","Escribe un ID de canal válido.",true);return;}if(action==="role"&&!/^\d{17,20}$/.test(item.roleId)){msg("button-editor-message","Selecciona un rol válido.",true);return;}if(action==="url"&&!/^https:\/\//i.test(item.url)){msg("button-editor-message","Usa una dirección HTTPS válida.",true);return;}if(action==="ephemeral_embed"&&!item.embedId){msg("button-editor-message","Elige el embed que se mostrará.",true);return;}if(action==="ephemeral_embeds"&&!item.embedIds.length){msg("button-editor-message","Elige uno o varios embeds.",true);return;}if(["message","dm"].includes(action)&&!item.message){msg("button-editor-message","Escribe el mensaje que enviará el botón.",true);return;}embedButtons.push(item);$("button-label").value="";renderEmbedButtons();msg("button-editor-message","✓ Botón agregado. Guarda la plantilla para aplicar los cambios.");});
-["embed-title","embed-description","embed-color"].forEach(id=>$(id).addEventListener("input",renderPreview));$("event-template").addEventListener("change",()=>renderEventTemplatePreview(false));$("event-dm-template").addEventListener("change",()=>renderEventTemplatePreview(true));$("welcome-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("goodbye-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("save-event").addEventListener("click",saveEvent);$("test-event")?.addEventListener("click",testEvent);$("save-tickets").addEventListener("click",()=>saveTickets(false));$("save-reminder").addEventListener("click",saveReminder);$("publish-tickets").addEventListener("click",()=>saveTickets(true));$("ticket-type-add").addEventListener("click",addTicketType);
+["embed-title","embed-description","embed-color"].forEach(id=>$(id).addEventListener("input",renderPreview));$("event-template").addEventListener("change",()=>renderEventTemplatePreview(false));$("event-dm-template").addEventListener("change",()=>renderEventTemplatePreview(true));$("welcome-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("goodbye-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("save-event").addEventListener("click",saveEvent);$("test-event")?.addEventListener("click",testEvent);$("save-tickets").addEventListener("click",()=>saveTickets(false));$("save-reminder").addEventListener("click",saveReminder);$("publish-tickets").addEventListener("click",()=>saveTickets(true));$("ticket-type-add").addEventListener("click",addTicketType);$("save-level-rewards").addEventListener("click",saveLevelRewards);
 $("bump-button").addEventListener("click",async()=>{try{const d=await api("/api/servers/"+selected+"/bump",{method:"POST",body:"{}"});msg("bump-message","🚀 ¡Bump realizado! Tu servidor quedó destacado.");await loadBump();}catch(e){msg("bump-message",e.message||friendly,true);await loadBump().catch(()=>{});}});
 $("bump-register-button").addEventListener("click",async()=>{try{await api("/api/servers/register",{method:"POST",body:JSON.stringify({guildId:selected})});await loadBump();msg("bump-message","✓ Servidor registrado. Ya puedes hacer bump.");}catch(e){msg("bump-message",e.message||friendly,true);}});
 $("register-server").addEventListener("click",async()=>{try{await api("/api/servers/register",{method:"POST",body:JSON.stringify({guildId:selected})});await loadProfile();msg("profile-message","✓ Servidor registrado.");}catch(e){msg("profile-message",e.message||friendly,true);}});
