@@ -49,7 +49,8 @@ export function sanitizeAdventureSave(input, userId) {
   const allyIds = new Set(["muna","pipo","nara","oru","lila","taro","alba"]);
   const alliesMet = uniqueKnown(source.alliesMet, allyIds);
   const shards = Math.max(0, Math.min(MAX_SHARDS, Math.floor(Number(source.shards) || 0)));
-  const hearts = Math.max(1, Math.min(3, Math.floor(Number(source.hearts) || 3)));
+  const rawHearts = Number(source.hearts);
+  const hearts = Number.isFinite(rawHearts) ? Math.max(1, Math.min(3, Math.floor(rawHearts))) : 3;
   const started = source.started === true;
 
   const abilities = ["jump"];
