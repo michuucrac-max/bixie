@@ -10,7 +10,7 @@ const state = {
   activePageId:"home", selectedBlock:-1, canvasTarget:null, codeTab:"html",
   theme:{backgroundType:"gradient",backgroundColor:"#11132e",backgroundSecondary:"#2b1947",backgroundImage:"",overlayOpacity:25,textColor:"#f5f4ff",mutedColor:"#c0c3e4",accentColor:"#a99af3",surfaceColor:"#20264b",fontFamily:"Inter, ui-sans-serif, system-ui, sans-serif",contentWidth:"standard",radius:12},
   environment:{public:{},private:{}}, database:{enabled:false,provider:"discord-json",collections:[]},
-  dirty:false, previewTimer:0, previewSequence:0, assistantReady:false, assistantStep:0, assistantPurpose:"", assistantGoal:"", marketplaceExtensions:[]
+  dirty:false, previewTimer:0, previewSequence:0, assistantReady:false, assistantStep:0, assistantPurpose:"", assistantGoal:"", marketplaceExtensions:[], plannedUrl:""
 };
 const pageLabels = {home:"Inicio"};
 const labels = {hero:"Portada",heading:"Título",text:"Texto",button:"Botón",image:"Imagen",divider:"Separador",notice:"Aviso",quote:"Cita",faq:"Preguntas",video:"Vídeo",list:"Lista",cards:"Tarjetas",footer:"Pie",gallery:"Galería",columns:"Columnas",accordion:"Acordeón",cta:"Llamada a la acción",stat:"Estadística",pageLink:"Enlace interno",spacer:"Espaciador",timeline:"Línea de tiempo",testimonials:"Testimonios"};
@@ -38,6 +38,21 @@ function setPublishedUrl(value) {
   link.hidden=!url;
   const copy=$("copy-published-url");
   if(copy)copy.disabled=!url;
+}
+
+function setPlannedUrl(value,published=false) {
+  const url=String(value||"");
+  state.plannedUrl=url;
+  const code=$("planned-url");
+  if(code)code.textContent=url||"Guarda el proyecto para generar su dirección.";
+  const copy=$("copy-planned-url");
+  if(copy)copy.disabled=!url;
+  const note=$("planned-url-note");
+  if(note)note.textContent=!url
+    ?"El enlace se calcula al guardar el proyecto."
+    :published
+      ?"Tu sitio está publicado y esta dirección ya es accesible."
+      :"Esta dirección queda reservada en el proyecto; publica el sitio para hacerla accesible.";
 }
 function showGate(which) {
   $("login-gate").hidden=which!=="login";
@@ -260,6 +275,8 @@ function newProject() {
   $("project-slug").value="mi-primer-sitio";
   $("project-description").value="";$("project-favicon").value="";$("project-logo").value="";
   state.selectedBlock=-1;state.canvasTarget=null;state.dirty=true;
+  setPublishedUrl("");setPlannedUrl("");
+  $("publish-status").textContent="Borrador sin guardar.";
   refreshPages();loadEditor();setSaveState("Sitio nuevo");status("Añade objetos desde la izquierda y colócalos en el lienzo.");
 }
 function stateBlocks() { return activePage()?.blocks || []; }
@@ -565,8 +582,12 @@ function setProject(project) {
   ensureLayouts(state.home);state.pages.forEach(ensureLayouts);
   loadEditor();state.dirty=false;setSaveState(project.published?"Publicado":"Guardado");
   $("project-publish").disabled=false;$("project-unpublish").disabled=!project.published;
-  $("publish-status").textContent=project.published?"El sitio está publicado.":"Borrador privado.";
-  const publicUrl=project.published?(project.shortUrl||location.origin+"/s/"+encodeURIComponent(project.slug)):"";setPublishedUrl(publicUrl);
+  const publicUrl=project.shortUrl||project.canonicalUrl||"";
+  setPlannedUrl(publicUrl,Boolean(project.published));
+  setPublishedUrl(project.published?publicUrl:"");
+  $("publish-status").textContent=project.published
+    ?"Publicado · enlace activo."
+    :publicUrl?"Borrador privado · dirección prevista generada.":"Borrador privado · guarda para generar la dirección.";
 }
 function refreshPages() {
   const select=$("page-list");select.replaceChildren();
@@ -1007,15 +1028,23 @@ async function saveProject() {
   const url=state.projectId?"/api/page-builder/projects/"+encodeURIComponent(state.projectId):"/api/page-builder/projects";
   const response=await $api(url,{method:state.projectId?"PUT":"POST",body:JSON.stringify({guildId:state.guildId,project:payload})});
   state.projectId=response.project.id;state.dirty=false;
+  const savedProject={...response.project,shortUrl:response.shortUrl||response.url||"",canonicalUrl:response.canonicalUrl||""};
   await loadProjects(state.projectId);changePage(pageId);
-  setSaveState("Guardado");status("Proyecto guardado correctamente.");return response.project;
+  setPlannedUrl(savedProject.shortUrl||savedProject.canonicalUrl,Boolean(savedProject.published));
+  setSaveState("Guardado");
+  status(savedProject.shortUrl||savedProject.canonicalUrl
+    ?"Proyecto guardado. La dirección ya está reservada; publica para activarla."
+    :"Proyecto guardado, pero el servidor no devolvió una dirección pública.");
+  return savedProject;
 }
 async function publishProject() {
   try {
     const project=await saveProject();
     const result=await $api("/api/page-builder/projects/"+encodeURIComponent(project.id)+"/publish",{method:"POST",body:JSON.stringify({guildId:state.guildId})});
     await loadProjects(project.id);
-    $("publish-status").textContent="Sitio publicado."; setPublishedUrl(result.url||"");
+    $("publish-status").textContent="Sitio publicado · dirección activa.";
+    setPlannedUrl(result.url||result.canonicalUrl, true);
+    setPublishedUrl(result.url||result.canonicalUrl||"");
     $("project-unpublish").disabled=false;setSaveState("Publicado");status("Tu sitio ya está publicado.");
   } catch(error){status(error.message,true);}
 }
@@ -1222,6 +1251,7 @@ async function importHtml(file) {
     let baseUrl=String(doc.querySelector("base[href]")?.getAttribute("href")||$("html-base-url")?.value||"").trim();
     if(baseUrl){let parsed;try{parsed=new URL(baseUrl);}catch{throw new Error("La URL base debe ser una dirección HTTPS válida.");}if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw new Error("La URL base debe ser una dirección HTTPS válida.");baseUrl=parsed.href;}
     const blocks=htmlToBlocks(source,baseUrl);
+    const editorModeBeforeImport=page.mode==="html"?"html":"blocks";
     const externalScriptNodes=[...doc.querySelectorAll("script[src]")];
     let externalScriptsKept=0,externalScriptsSkipped=0,externalStylesKept=0,externalStylesSkipped=0;
     for(const node of externalScriptNodes){const safe=importedReference(node.getAttribute("src")||"",baseUrl,false);if(safe){node.setAttribute("src",safe);externalScriptsKept++;}else{node.remove();externalScriptsSkipped++;}}
@@ -1237,7 +1267,8 @@ async function importHtml(file) {
       if(node.hasAttribute("srcset")){const safe=rewriteImportedSrcset(node.getAttribute("srcset"),baseUrl);if(safe)node.setAttribute("srcset",safe);else node.removeAttribute("srcset");}
       if(node.hasAttribute("style"))node.setAttribute("style",rewriteImportedCss(node.getAttribute("style"),baseUrl));
     }
-    page.blocks=blocks;page.mode="html";page.htmlOrigin="imported";page.css=importedHtmlStyles(doc,baseUrl);page.js=importedHtmlScripts(doc);
+    page.blocks=blocks;page.mode=editorModeBeforeImport==="blocks"&&blocks.length?"blocks":"html";
+    page.htmlOrigin="imported";page.css=importedHtmlStyles(doc,baseUrl);page.js=importedHtmlScripts(doc);
     doc.querySelectorAll("style,base,meta[http-equiv='refresh'],meta[http-equiv='Content-Security-Policy']").forEach(node=>node.remove());
     for(const node of [...doc.querySelectorAll("script:not([src])")]){
       const type=String(node.getAttribute("type")||"").trim().toLowerCase();
@@ -1263,7 +1294,7 @@ async function importHtml(file) {
     if(externalScriptsSkipped)notes.push(externalScriptsSkipped+" scripts externos omitidos al no poder resolverse como HTTPS");
     if(externalStylesSkipped)notes.push(externalStylesSkipped+" hojas CSS externas omitidas al no poder resolverse como HTTPS");
     if(!baseUrl)notes.push("si el sitio usaba rutas relativas a otra web, vuelve a importarlo indicando su URL base");
-    status("HTML importado sin aplanar su estructura. CSS y scripts clásicos se separaron; los módulos y datos JSON permanecen en el documento. Se reconocieron "+blocks.length+" bloques."+(notes.length?" "+notes.join(". ")+".":""));
+    status("HTML importado en el editor "+(page.mode==="blocks"?"visual":"de código")+". Se reconocieron "+blocks.length+" bloques; el documento original y sus recursos se conservaron por separado."+(notes.length?" "+notes.join(". ")+".":""));
     const input=$("html-file");if(input)input.value="";
   }catch(error){status(error.message||"No se pudo importar el HTML.",true);}
 }
@@ -1306,19 +1337,18 @@ function bindEvents() {
   for(const id of ["theme-background-type","theme-background-color","theme-background-secondary","theme-background-image","theme-overlay-opacity","theme-text-color","theme-muted-color","theme-accent-color","theme-surface-color","theme-font-family","theme-content-width","theme-radius"])$(id).addEventListener("input",()=>{saveSettingsToState();markDirty();schedulePreview();});
   $("import-html").addEventListener("click",()=>$("html-file").click());$("html-file").addEventListener("change",event=>importHtml(event.target.files?.[0]));
   document.querySelectorAll("[data-device]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-device]").forEach(item=>item.classList.toggle("active",item===button));$("preview-frame-wrap").dataset.device=button.dataset.device;}));
-  $("copy-published-url").addEventListener("click",async()=>{
-    const url=$("published-url").dataset.url||"";
-    if(!url)return;
-    try{
-      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
-      else{
-        const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";
-        document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();
-        if(!copied)throw new Error("El navegador no permitió copiar el enlace.");
-      }
-      status("Enlace copiado.");
-    }catch(error){status(error.message||"No se pudo copiar el enlace.",true);}
-  });
+  async function copyStudioUrl(url) {
+    if(!url)throw new Error("Guarda el proyecto para generar su dirección.");
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+    else{
+      const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";
+      document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();
+      if(!copied)throw new Error("El navegador no permitió copiar la dirección.");
+    }
+    status("Dirección copiada.");
+  }
+  $("copy-published-url").addEventListener("click",()=>copyStudioUrl($("published-url").dataset.url).catch(error=>status(error.message,true)));
+  $("copy-planned-url").addEventListener("click",()=>copyStudioUrl(state.plannedUrl).catch(error=>status(error.message,true)));
   $("project-title").addEventListener("change",()=>{if(!$("project-slug").dataset.edited)$("project-slug").value=cleanSlug($("project-title").value);markDirty();});
   $("project-slug").addEventListener("input",()=>{$("project-slug").dataset.edited="true";markDirty();});
   $("project-description").addEventListener("input",markDirty);
