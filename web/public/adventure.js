@@ -611,32 +611,6 @@
     }
   }
 
-  function openBoss() {
-    const area=currentArea(),found=state.explored[area.id]||0;
-    if(found<area.required){addMessage("Te faltan "+(area.required-found)+" ecos para despertar al guardián.");return;}
-    if(hasBoss(area.boss.id)||bossFight)return;
-    currentBoss=area.boss;const maxHp=100+areaIndex(area.id)*18;
-    bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.2,elapsed:0,flash:0};
-    modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
-    $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
-    $("world-mode").textContent="Combate · Guardián";musicProfileKey="";playSfx("boss");
-    addMessage("¡Comienza el combate! Ataca, esquiva y aprovecha tus habilidades.");
-    saveGame(true);
-  }
-
-  function completeBoss() {
-    const area=currentArea();
-    if(!bossFight||state.bossesDefeated.includes(area.boss.id))return;
-    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;musicProfileKey="";
-    $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
-    state.hearts=Math.min(MAX_HEARTS,state.hearts+2);state.energy=100;
-    renderHud();refreshPanels();saveGame(true);
-    if(area.boss.reward){
-      showAbilityTutorial(area.boss.reward);
-    }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
-    addMessage("Guardián derrotado. Has recuperado salud y energía.");
-  }
-
   function collectOrb(index) {
     const area=currentArea();
     const id=area.id+"-echo-"+index;
@@ -748,13 +722,6 @@
       messageTimer-=dt;
       if (messageTimer<=0) $("game-notice").hidden=true;
     }
-  }
-
-  function respawn(message) {
-    player.x=Math.max(60,player.checkpoint-100);
-    player.y=GROUND-player.h;
-    player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
-    addMessage(message);
   }
 
   function drawWorld(time) {
@@ -1023,10 +990,6 @@
     else{ctx.ellipse(-10,28+run*.2,8,5,0,0,Math.PI*2);ctx.ellipse(10,28-run*.2,8,5,0,0,Math.PI*2);}
     ctx.fill();
     ctx.restore();
-  }
-  function drawPrompt(target) {
-    const labels={ally:"E · Hablar",page:"E · Leer recuerdo",boss:"E · Desafío"};
-    drawSmallLabel(target.x,GROUND-215,labels[target.type],"#f4e8ff");
   }
   function drawSmallLabel(x,y,text,color) {
     ctx.save();ctx.font="bold 12px system-ui";const width=ctx.measureText(text).width+20;
@@ -1441,129 +1404,6 @@
     ctx.beginPath();ctx.arc(0,0,39,-.95,.95);ctx.stroke();ctx.strokeStyle="#bdaaff";ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(0,0,47,-.9,.9);ctx.stroke();ctx.restore();
   }
-  function drawPrompt(target){
-    const labels={ally:"E · Hablar",page:"E · Leer",boss:"E · Enfrentar",chest:"E · Abrir",shrine:"E · Descansar"};
-    drawSmallLabel(player.x+player.w/2,Math.max(72,player.y-24),labels[target.type]||"E · Interactuar","#f4e8ff");
-  }
-
-
-  let roomTransitionTimer=0;
-  let audioContext=null,audioMaster=null,musicBus=null,sfxBus=null;
-  let musicEnabled=true,musicProfileKey="",musicNextTime=0,musicStep=0,musicLastNote=-1,musicChordIndex=-1;
-  const MUSIC_PROFILES=[
-    {root:52,bpm:84,scale:[0,2,3,7,10],chords:[[0,3,7],[5,8,12],[3,7,10],[7,10,14]]},
-    {root:47,bpm:78,scale:[0,2,5,7,9],chords:[[0,4,7],[5,9,12],[7,11,14],[2,5,9]]},
-    {root:54,bpm:92,scale:[0,2,4,7,9],chords:[[0,4,7],[4,7,11],[5,9,12],[2,5,9]]},
-    {root:49,bpm:88,scale:[0,2,3,7,9],chords:[[0,3,7],[7,10,14],[5,8,12],[3,7,10]]},
-    {root:57,bpm:96,scale:[0,2,5,7,11],chords:[[0,4,7],[3,7,10],[5,9,12],[7,11,14]]},
-    {root:50,bpm:102,scale:[0,2,4,7,9],chords:[[0,4,7],[2,5,9],[7,11,14],[5,9,12]]},
-    {root:53,bpm:76,scale:[0,2,3,7,8],chords:[[0,3,7],[8,12,15],[5,8,12],[3,7,10]]}
-  ];
-  function ensureAudio(){
-    if(!audioContext){
-      const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return false;
-      try{
-        audioContext=new AudioCtor();
-        audioMaster=audioContext.createGain();audioMaster.gain.value=.72;audioMaster.connect(audioContext.destination);
-        musicBus=audioContext.createGain();musicBus.gain.value=musicEnabled?.18:0;musicBus.connect(audioMaster);
-        sfxBus=audioContext.createGain();sfxBus.gain.value=.38;sfxBus.connect(audioMaster);
-        musicNextTime=audioContext.currentTime+.1;
-      }catch(error){console.warn("[BIXIE][AUDIO]",error.message);return false;}
-    }
-    if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
-    return true;
-  }
-  function midiHz(note){return 440*Math.pow(2,(note-69)/12);}
-  function scheduleTone(note,when,duration,volume=.02,wave="sine",bus=musicBus,pan=0){
-    if(!audioContext||!bus)return;
-    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-    const filter=audioContext.createBiquadFilter(),panner=audioContext.createStereoPanner();
-    oscillator.type=wave;oscillator.frequency.setValueAtTime(midiHz(note),when);
-    filter.type="lowpass";filter.frequency.setValueAtTime(wave==="sine"?1900:2800,when);
-    panner.pan.setValueAtTime(Math.max(-.8,Math.min(.8,pan)),when);
-    gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.035);
-    gain.gain.exponentialRampToValueAtTime(.0001,when+Math.max(.09,duration));
-    oscillator.connect(filter);filter.connect(gain);gain.connect(panner);panner.connect(bus);
-    oscillator.start(when);oscillator.stop(when+duration+.05);
-  }
-  function playSfx(kind){
-    if(!ensureAudio())return;const now=audioContext.currentTime;
-    const sounds={
-      jump:[[72,.13,.03,"triangle"],[79,.12,.015,"sine"]],
-      hit:[[46,.12,.05,"triangle"],[58,.09,.02,"sawtooth"]],
-      damage:[[39,.2,.04,"sawtooth"],[43,.18,.025,"triangle"]],
-      collect:[[79,.13,.03,"sine"],[86,.16,.022,"sine"],[91,.2,.014,"triangle"]],
-      door:[[60,.18,.025,"sine"],[67,.22,.018,"triangle"]],
-      save:[[62,.18,.025,"sine"],[74,.22,.026,"sine"],[81,.28,.018,"triangle"]],
-      boss:[[43,.27,.035,"triangle"],[55,.3,.035,"sawtooth"],[67,.4,.022,"sine"]],
-      "boss-clear":[[67,.2,.027,"sine"],[74,.22,.027,"sine"],[79,.28,.022,"triangle"],[86,.42,.018,"sine"]]
-    };
-    for(const [index,item] of (sounds[kind]||[]).entries())scheduleTone(item[0],now+index*.075,item[1],item[2],item[3],sfxBus,index%2?.2:-.2);
-  }
-  function toggleMusic(){
-    musicEnabled=!musicEnabled;
-    if(ensureAudio()){
-      musicBus.gain.cancelScheduledValues(audioContext.currentTime);
-      musicBus.gain.setTargetAtTime(musicEnabled?.18:0,audioContext.currentTime,.22);
-      if(musicEnabled)musicNextTime=audioContext.currentTime+.08;
-    }
-    const button=$("music-toggle");
-    if(button){button.textContent=musicEnabled?"♫":"♪";button.setAttribute("aria-label",musicEnabled?"Silenciar música":"Activar música");button.title=musicEnabled?"Silenciar música":"Activar música";}
-  }
-  function scheduleMusicStep(step,when,beat,profile,inCombat){
-    const slot=step%8;
-    if(slot===0){
-      let next=Math.floor(Math.random()*profile.chords.length);
-      if(next===musicChordIndex)next=(next+1+Math.floor(Math.random()*(profile.chords.length-1)))%profile.chords.length;
-      musicChordIndex=next;
-    }
-    const chord=profile.chords[Math.max(0,musicChordIndex)];
-    if(slot===0){
-      for(let i=0;i<chord.length;i++)scheduleTone(profile.root+chord[i]+12,when,beat*3.6,.011+(i===0?.003:0),"sine",musicBus,(i-1)*.34);
-      scheduleTone(profile.root-12,when,beat*1.35,.023,"triangle",musicBus,-.08);
-    }
-    if(slot===4)scheduleTone(profile.root+chord[0]-12,when,beat*1.1,.018,"triangle",musicBus,.08);
-    if(Math.random()<(inCombat?.88:.58)){
-      let degree=Math.floor(Math.random()*profile.scale.length);
-      if(degree===musicLastNote)degree=(degree+1+Math.floor(Math.random()*2))%profile.scale.length;
-      musicLastNote=degree;
-      scheduleTone(profile.root+(Math.random()<.8?24:36)+profile.scale[degree],when,beat*(.28+Math.random()*.56),.01+Math.random()*.012,"triangle",musicBus,(Math.random()-.5)*.65);
-    }
-    if((slot===2||slot===6)&&Math.random()<(inCombat?.8:.4)){
-      const note=profile.root+36+chord[Math.floor(Math.random()*chord.length)];
-      scheduleTone(note,when,beat*.24,.007,"sine",musicBus,.4);
-    }
-    if(inCombat&&slot===0)scheduleTone(profile.root-24,when,beat*.42,.03,"sawtooth",musicBus,0);
-  }
-  function updateMusic(){
-    if(!state.started||!musicEnabled||!audioContext)return;
-    const regionIndex=Math.max(0,areaIndex(state.currentArea)),room=currentRoom(),profile=MUSIC_PROFILES[regionIndex],inCombat=Boolean(bossFight);
-    const key=regionIndex+":"+room.index+":"+(inCombat?"battle":"explore");
-    if(key!==musicProfileKey){
-      musicProfileKey=key;musicStep=0;musicLastNote=-1;musicChordIndex=-1;musicNextTime=audioContext.currentTime+.08;
-      musicBus.gain.cancelScheduledValues(audioContext.currentTime);
-      musicBus.gain.setTargetAtTime(inCombat?.23:.18,audioContext.currentTime,.85);
-    }
-    const beat=60/(profile.bpm+(inCombat?9:0)+(room.index===2?2:0));
-    while(musicNextTime<audioContext.currentTime+1.15){
-      scheduleMusicStep(musicStep,musicNextTime,beat,profile,inCombat);
-      musicStep++;musicNextTime+=beat/2;
-    }
-  }
-  function drawRoomPortal(x,area,time,direction){
-    const pulse=.5+.5*Math.sin(time*.003);
-    ctx.save();ctx.translate(x,GROUND);ctx.lineWidth=5;ctx.strokeStyle=area.accent;ctx.globalAlpha=.48+.2*pulse;
-    ctx.beginPath();ctx.moveTo(-21,0);ctx.lineTo(-21,-72);ctx.quadraticCurveTo(0,-108,21,-72);ctx.lineTo(21,0);ctx.stroke();
-    ctx.globalAlpha=.1+.12*pulse;ctx.fillStyle=area.accent;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-16,-70);ctx.quadraticCurveTo(0,-99,16,-70);ctx.lineTo(16,0);ctx.closePath();ctx.fill();
-    ctx.globalAlpha=.8;ctx.fillStyle="#f6efff";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(direction>0?"›":"‹",0,-49);
-    ctx.restore();
-  }
-  function drawRoomDoors(area,time){
-    const room=currentRoom();
-    if(room.index>0)drawRoomPortal(room.startX+20,area,time,-1);
-    if(room.index<2)drawRoomPortal(room.endX-20,area,time,1);
-  }
-
   document.addEventListener("keydown",onKeyDown);
   document.addEventListener("keydown",event=>{
     if(event.repeat)return;
