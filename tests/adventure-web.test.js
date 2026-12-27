@@ -8,6 +8,10 @@ test("a new player begins in the first region with only the starter route availa
   const save = sanitizeAdventureSave({}, userId);
   assert.equal(save.userId, userId);
   assert.equal(save.currentArea, "bosque");
+  assert.equal(save.currentRoom, "bosque-room-1");
+  assert.deepEqual(save.visitedRooms, ["bosque-room-1"]);
+  assert.equal(save.checkpoint.area, "bosque");
+  assert.equal(save.checkpoint.room, "bosque-room-1");
   assert.deepEqual(save.bossesDefeated, []);
   assert.deepEqual(save.abilities, ["jump"]);
   assert.deepEqual(save.visitedAreas, ["bosque"]);
@@ -104,3 +108,54 @@ test("inventory consumption and energy are saved as current values rather than m
   const merged=mergeAdventureSaves(previous,incoming,userId);
   assert.equal(merged.hearts,3);assert.equal(merged.energy,22);assert.deepEqual(merged.inventory,{heartPotion:1,bellCharge:0});
 });
+
+
+test("room progress is sequentially validated and the first cabin is a safe default",()=>{
+  const locked=sanitizeAdventureSave({
+    started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],
+    currentRoom:"ruinas-room-3",visitedRooms:["bosque-room-1","ruinas-room-3"],
+    checkpoint:{area:"ruinas",room:"ruinas-room-3",x:1900,savedAt:200}
+  },userId);
+  assert.equal(locked.currentArea,"bosque");
+  assert.equal(locked.currentRoom,"bosque-room-1");
+  assert.deepEqual(locked.visitedRooms,["bosque-room-1"]);
+  assert.deepEqual(locked.checkpoint,{area:"bosque",room:"bosque-room-1",x:170,savedAt:0});
+});
+
+test("unlocked areas retain their visited room, cabin checkpoint and player position",()=>{
+  const save=sanitizeAdventureSave({
+    started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],
+    explored:{bosque:2},bossesDefeated:["vigia"],
+    currentRoom:"ruinas-room-2",visitedRooms:["bosque-room-1","ruinas-room-2"],
+    checkpoint:{area:"ruinas",room:"ruinas-room-2",x:1580,savedAt:1700000000000},
+    playerX:1630,tutorialsSeen:["doubleJump","unknown"]
+  },userId);
+  assert.equal(save.currentArea,"ruinas");
+  assert.equal(save.currentRoom,"ruinas-room-2");
+  assert.ok(save.visitedRooms.includes("ruinas-room-2"));
+  assert.deepEqual(save.checkpoint,{area:"ruinas",room:"ruinas-room-2",x:1580,savedAt:1700000000000});
+  assert.equal(save.playerX,1630);
+  assert.deepEqual(save.tutorialsSeen,["doubleJump"]);
+});
+
+test("a stale device cannot replace a newer cabin checkpoint",()=>{
+  const previous=sanitizeAdventureSave({
+    started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],explored:{bosque:2},
+    bossesDefeated:["vigia"],currentRoom:"ruinas-room-1",
+    visitedRooms:["bosque-room-1","ruinas-room-1"],
+    checkpoint:{area:"bosque",room:"bosque-room-1",x:170,savedAt:300},
+    playerX:1160
+  },userId);
+  const incoming=sanitizeAdventureSave({
+    started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],explored:{bosque:2},
+    bossesDefeated:["vigia"],currentRoom:"ruinas-room-1",
+    visitedRooms:["bosque-room-1","ruinas-room-1"],
+    checkpoint:{area:"ruinas",room:"ruinas-room-1",x:1150,savedAt:100},
+    playerX:1200
+  },userId);
+  const merged=mergeAdventureSaves(previous,incoming,userId);
+  assert.equal(merged.checkpoint.area,"bosque");
+  assert.equal(merged.checkpoint.savedAt,300);
+  assert.equal(merged.currentRoom,"ruinas-room-1");
+});
+
