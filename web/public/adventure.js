@@ -229,6 +229,7 @@
   let bossHintVisible = false;
   let lastFrame = 0;
   let localSaveElapsed = 0;
+  let remoteSaveElapsed = 0;
   let cameraX = 0;
   let messageTimer = 0;
   let flashTimer = 0;
@@ -644,7 +645,7 @@
     player.dashCooldown=Math.max(0,player.dashCooldown-dt);
     if (inputKeys.has("dash-pressed")) {
       inputKeys.delete("dash-pressed");
-      if (skillUnlocked("dash")&&player.dashCooldown<=0&&useDashEnergy()) {
+      if (player.dashCooldown<=0&&useDashEnergy()) {
         player.dashTimer=.19;player.dashCooldown=.8;
       }
     }
@@ -957,7 +958,8 @@
     ctx.beginPath();ctx.arc(-13,-79,4,0,Math.PI*2);ctx.arc(13,-79,4,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=1;ctx.strokeStyle="#fff5dd";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-63,8,.15,Math.PI-.15);ctx.stroke();
     ctx.restore();
-    drawSmallLabel(x,GROUND-165,defeated?"✓ "+area.boss.name:"E · "+area.boss.name,area.accent);
+    const bossLabel=bossFight?"⚔ "+area.boss.name:(defeated?"✓ "+area.boss.name:"E · "+area.boss.name);
+    drawSmallLabel(x,GROUND-165,bossLabel,area.accent);
   }
   function drawCat(cat,time) {
     const bob=cat.grounded?Math.sin(time*.012)*2:0;
@@ -1074,7 +1076,9 @@
     const dt=Math.min(.035,(timestamp-lastFrame)/1000||0);
     lastFrame=timestamp;
     localSaveElapsed+=dt;
+    remoteSaveElapsed+=dt;
     if(localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
+    if(remoteSaveElapsed>=20&&state.started){remoteSaveElapsed=0;saveGame(false);}
     update(dt);
     drawWorld(timestamp);
     requestAnimationFrame(loop);
