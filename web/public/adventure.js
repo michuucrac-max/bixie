@@ -139,7 +139,16 @@
     {id:"echo-lens",name:"Lente de eco",icon:"✧",cost:1,tone:"#b8b1ff",description:"La vibración del cristal amplía ligeramente el alcance de los golpes.",effect:"Alcance cuerpo a cuerpo +24%."},
     {id:"moss-bead",name:"Cuenta de musgo",icon:"❀",cost:1,tone:"#9ed3a4",description:"Una pequeña reserva natural regenera energía de forma constante.",effect:"Energía +4/s."},
     {id:"glass-step",name:"Paso de cristal",icon:"⟡",cost:2,tone:"#a9d6ef",description:"Mejora el control en el aire y permite corregir la trayectoria con suavidad.",effect:"Control aéreo +15%."},
-    {id:"thorn-mark",name:"Marca de espinas",icon:"♧",cost:2,tone:"#e6a5ad",description:"Cuando la vitalidad está baja, los ataques se vuelven más contundentes.",effect:"Daño +1 con 2 corazones o menos."}
+    {id:"thorn-mark",name:"Marca de espinas",icon:"♧",cost:2,tone:"#e6a5ad",description:"Cuando la vitalidad está baja, los ataques se vuelven más contundentes.",effect:"Daño +1 con 2 corazones o menos."},
+    {id:"reed-heart",name:"Corazón de junco",icon:"♧",cost:2,tone:"#a8d7c1",description:"Una reserva flexible devuelve energía mientras avanzas.",effect:"Regeneración de energía +3/s."},
+    {id:"storm-seed",name:"Semilla de tormenta",icon:"✺",cost:3,tone:"#d6bd91",description:"El abanico de esporas se abre en más direcciones.",effect:"El abanico lanza 2 esporas adicionales."},
+    {id:"root-braid",name:"Trenza de raíz",icon:"⌘",cost:2,tone:"#b6c79b",description:"Las raíces responden con más fuerza cuando las invocas.",effect:"Onda de raíces +2 de daño."},
+    {id:"dawn-shell",name:"Concha del alba",icon:"◖",cost:2,tone:"#d5c7a1",description:"Una capa ligera prolonga la protección tras un impacto.",effect:"Invulnerabilidad +0,25 s."}
+  ]);
+  const SPELLS=Object.freeze([
+    {id:"echo-bell",name:"Pulso de campana",key:"K",cost:25,cooldown:1.35,description:"Una nota concentrada viaja en línea recta y alcanza objetivos a distancia."},
+    {id:"spore-fan",name:"Abanico de esporas",key:"L",cost:28,cooldown:2.35,description:"Tres semillas salen en abanico para cubrir una zona amplia."},
+    {id:"root-wave",name:"Onda de raíces",key:"U",cost:36,cooldown:3.4,description:"Una raíz baja recorre el suelo y golpea a los objetivos que encuentre."}
   ]);
   const TUTORIALS=Object.freeze({
     doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
@@ -266,7 +275,7 @@
   let pauseMenuMode="pause";
   let rebindAction=null;
   let selectedAmuletId="sharp-claw";
-  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",lookUp:"KeyW",lookDown:"KeyS",attack:"KeyJ",pulse:"KeyK",spellFan:"KeyL",spellRoot:"KeyU",dash:"ShiftLeft",interact:"KeyE",equip:"KeyE",map:"KeyM",inventory:"KeyI",pause:"Escape"});
+  const DEFAULT_BINDINGS=Object.freeze({left:"KeyA",right:"KeyD",jump:"Space",lookUp:"KeyW",lookDown:"KeyS",attack:"KeyJ",pulse:"KeyK",spellFan:"KeyL",spellRoot:"KeyU",dash:"ShiftLeft",interact:"KeyE",equip:"KeyR",map:"KeyM",inventory:"KeyI",pause:"Escape"});
   const DEFAULT_SETTINGS=Object.freeze({volume:70,graphics:"high",mobileHud:true,mobileScale:100,mobileOpacity:92,mobilePosition:"bottom",bindings:{...DEFAULT_BINDINGS}});
   let gameSettings=(()=>{
     try{
@@ -276,6 +285,7 @@
       bindings.lookUp=old.lookUp||"KeyW";
       bindings.lookDown=old.lookDown||"KeyS";
       bindings.interact=!old.interact||old.interact==="KeyF"?"KeyE":old.interact;
+      bindings.equip=!old.equip||old.equip==="KeyE"?"KeyR":old.equip;
       delete bindings.upAttack;delete bindings.downAttack;
       bindings.spellFan=old.spellFan||"KeyL";
       bindings.spellRoot=old.spellRoot||"KeyU";
@@ -362,7 +372,7 @@
     trainingMode=true;authenticated=false;syncAvailable=false;account=null;csrfToken="";
     player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;
     player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.lookDirection=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
-    player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
+    player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.sporeFanCooldown=0;player.rootWaveCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
     loadRoomRuntime(currentArea(),TRAINING_ROOM);
     setSaveStatus("Campo de pruebas · guardado desactivado");
     applySettings();renderHud();renderInventory();renderAmulets();renderPracticeMap();refreshCombatHud();
@@ -1764,7 +1774,7 @@
   }
   function takeDamage(message="Has recibido un golpe."){
     if(player.invulnerabilityTimer>0)return;
-    player.invulnerabilityTimer=amuletEquipped("moon-shell")?1.4:1.05;
+    player.invulnerabilityTimer=amuletEquipped("moon-shell")?1.4:amuletEquipped("dawn-shell")?1.3:1.05;
     state.hearts=trainingMode?Math.max(1,state.hearts-1):Math.max(0,state.hearts-1);
     state.energy=Math.max(0,state.energy-8);renderHud();
     player.hurtTimer=.28;spawnImpact(player.x+player.w/2,player.y+player.h/2,"#ffb3cf",12);
@@ -1827,7 +1837,7 @@
   }
   function launchBellPulse(){
     if(player.specialCooldown>0){addMessage("La campana aún está recuperándose.");return;}
-    const bellCost=amuletEquipped("deep-bell")?15:25;
+    const bellCost=Math.max(8,(amuletEquipped("deep-bell")?15:25)-(amuletEquipped("reed-heart")?4:0));
     if(state.energy<bellCost){addMessage("Necesitas "+bellCost+" puntos de energía para el pulso de campana.");return;}
     state.energy-=bellCost;player.specialCooldown=amuletEquipped("tempo-thread")?.98:1.35;player.attackDirection="pulse";
     player.attackTimer=.16;player.attackDuration=.16;
@@ -1835,6 +1845,31 @@
       vx:player.facing*570,vy:-12,life:amuletEquipped("echo-lens")?1.45:1.2,radius:17,damage:3+(amuletEquipped("bell-core")?2:0)});
     spawnImpact(player.x+player.w/2,player.y+player.h/2,"#f4dfaa",11);
     renderHud();refreshCombatHud();if(!trainingMode)saveGame(true);
+  }
+  function castSporeFan(){
+    if(player.sporeFanCooldown>0){addMessage("Las esporas todavía se están reuniendo.");return false;}
+    const cost=Math.max(8,28-(amuletEquipped("reed-heart")?4:0));
+    if(state.energy<cost){addMessage("Necesitas "+cost+" de energía para el Abanico de esporas.");return false;}
+    state.energy-=cost;player.sporeFanCooldown=amuletEquipped("tempo-thread")?1.9:2.35;
+    const count=amuletEquipped("storm-seed")?5:3,originX=player.x+player.w/2+player.facing*24;
+    for(let i=0;i<count;i++){
+      const centered=i-(count-1)/2,angle=centered*.22;
+      projectiles.push({friendly:true,type:"spore",x:originX,y:player.y+player.h*.44,
+        vx:player.facing*Math.cos(angle)*470,vy:Math.sin(angle)*470-18,life:1.65,radius:9,w:16,h:16,damage:2});
+    }
+    player.attackDirection="pulse";player.attackTimer=.18;player.attackDuration=.18;
+    renderHud();refreshCombatHud();if(!trainingMode)saveGame(true);return true;
+  }
+  function castRootWave(){
+    if(player.rootWaveCooldown>0){addMessage("La onda de raíces aún se está formando.");return false;}
+    const cost=Math.max(10,36-(amuletEquipped("reed-heart")?4:0));
+    if(state.energy<cost){addMessage("Necesitas "+cost+" de energía para la Onda de raíces.");return false;}
+    state.energy-=cost;player.rootWaveCooldown=amuletEquipped("tempo-thread")?2.8:3.4;
+    projectiles.push({friendly:true,type:"root-wave",x:player.x+player.w/2+player.facing*35,y:GROUND-22,
+      vx:player.facing*470,vy:0,life:2.2,w:68,h:26,radius:12,damage:5+(amuletEquipped("root-braid")?2:0)});
+    player.attackDirection="pulse";player.attackTimer=.2;player.attackDuration=.2;
+    spawnImpact(player.x+player.w/2,GROUND-18,"#aab79a",5);
+    renderHud();refreshCombatHud();if(!trainingMode)saveGame(true);return true;
   }
   function updateBossHud(){
     if(!bossFight)return;const ratio=Math.max(0,bossFight.hp/bossFight.maxHp);
@@ -1888,7 +1923,7 @@
     player.specialCooldown=Math.max(0,player.specialCooldown-dt);
     player.invulnerabilityTimer=Math.max(0,player.invulnerabilityTimer-dt);
     player.attackTimer=Math.max(0,player.attackTimer-dt);
-    state.energy=Math.min(100,state.energy+(9+(amuletEquipped("spring-heart")?8:0)+(amuletEquipped("moss-bead")?4:0))*dt);
+    state.energy=Math.min(100,state.energy+(9+(amuletEquipped("spring-heart")?8:0)+(amuletEquipped("moss-bead")?4:0)+(amuletEquipped("reed-heart")?3:0))*dt);
     const attackPressed=inputKeys.has("KeyJ")||touchInputs.has("KeyJ");
     const upAttack=inputKeys.has("KeyW")||touchInputs.has("KeyW");
     const downAttack=inputKeys.has("KeyS")||touchInputs.has("KeyS");
@@ -1942,9 +1977,16 @@
     set("attack",player.attackCooldown,meleeCooldown,false);
     set("up-attack",player.attackCooldown,meleeCooldown,false);
     set("down-attack",player.attackCooldown,meleeCooldown,false);
-    set("pulse",player.specialCooldown,amuletEquipped("tempo-thread")?.98:1.35,state.energy<25);
+    const bellCost=Math.max(8,(amuletEquipped("deep-bell")?15:25)-(amuletEquipped("reed-heart")?4:0));
+    const fanCost=Math.max(8,28-(amuletEquipped("reed-heart")?4:0));
+    const rootCost=Math.max(10,36-(amuletEquipped("reed-heart")?4:0));
+    set("pulse",player.specialCooldown,amuletEquipped("tempo-thread")?.98:1.35,state.energy<bellCost);
+    set("spore-fan",player.sporeFanCooldown,amuletEquipped("tempo-thread")?1.9:2.35,state.energy<fanCost);
+    set("root-wave",player.rootWaveCooldown,amuletEquipped("tempo-thread")?2.8:3.4,state.energy<rootCost);
     set("dash",player.dashCooldown,amuletEquipped("tempo-thread")?.7:.92,state.energy<18);
-    const pulseText=$("pulse-cooldown");if(pulseText&&player.specialCooldown<=.02&&state.energy<25)pulseText.textContent="ENERGÍA";
+    const pulseText=$("pulse-cooldown");if(pulseText&&player.specialCooldown<=.02&&state.energy<bellCost)pulseText.textContent="ENERGÍA";
+    const fanText=$("spore-fan-cooldown");if(fanText&&player.sporeFanCooldown<=.02&&state.energy<fanCost)fanText.textContent="ENERGÍA";
+    const rootText=$("root-wave-cooldown");if(rootText&&player.rootWaveCooldown<=.02&&state.energy<rootCost)rootText.textContent="ENERGÍA";
     const dashText=$("dash-cooldown");if(dashText&&player.dashCooldown<=.02&&state.energy<18)dashText.textContent="ENERGÍA";
   }  function useDashEnergy(){
     if(state.energy<18){addMessage("Necesitas 18 puntos de energía para esquivar.");return false;}
