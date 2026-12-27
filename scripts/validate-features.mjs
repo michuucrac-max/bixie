@@ -484,6 +484,8 @@ const adventureCss = fs.readFileSync("web/public/adventure.css", "utf8");
 assert.ok(portal.includes('import { mountAdventureRoutes } from "./adventureRoutes.js"') && portal.includes("mountAdventureRoutes(app, { getSession, requireSession, requireCsrf })"), "The standalone adventure must be mounted into the public web portal.");
 assert.ok(adventureRoutes.includes('app.get("/adventure"') && adventureRoutes.includes('app.get("/api/adventure/me"') && adventureRoutes.includes('app.post("/api/adventure/save"') && adventureRoutes.includes("requireCsrf(req, res, req.mollySession)"), "Adventure save endpoints must be protected by the existing Discord session and CSRF token.");
 assert.ok(adventurePage.includes('id="adventure-canvas"') && adventurePage.includes('/adventure.js') && adventurePage.includes('/adventure.css') && adventureClient.includes("requestAnimationFrame(loop)") && adventureCss.includes(".adventure-layout"), "The browser adventure must include its canvas game, animation loop and dedicated layout.");
+assert.ok(index.includes('"adventure.html", "adventure.css", "adventure.js", "global-nav.js"'), "Adventure and navigation assets must not remain cached from an older release.");
+assert.ok(!index.includes("adventureFeatures.js") && !community.includes("adventureSlashCommands"), "The adventure must remain a standalone web game, not a Discord command.");
 assert.ok(babelPage.includes('id="tower-stack"') &&
   babelPage.includes('id="tower-height"') &&
   babelPage.includes('href="/auth/discord?next=babel"') &&
