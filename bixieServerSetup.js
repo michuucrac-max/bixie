@@ -175,7 +175,7 @@ function permissionOverwrites(guild, roles, mode) {
     allow: [
       PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages,
       PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.EmbedLinks,
-      PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ManageMessages
+      PermissionFlagsBits.AttachFiles, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ManageMessages
     ],
     deny: []
   };
