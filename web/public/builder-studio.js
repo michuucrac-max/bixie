@@ -54,11 +54,86 @@ function setPlannedUrl(value,published=false) {
       ?"Tu sitio está publicado y esta dirección ya es accesible."
       :"Esta dirección queda reservada en el proyecto; publica el sitio para hacerla accesible.";
 }
+function renderStudioLinks(project) {
+  const panel=$("studio-links-panel");
+  if(!panel)return;
+  if(!state.projectId||!project){
+    panel.hidden=true;
+    return;
+  }
+  panel.hidden=false;
+  const published=project.published===true;
+  const safeUrl=value=>{
+    try{
+      const parsed=new URL(String(value||""));
+      return parsed.protocol==="https:"?parsed.href:"";
+    }catch{return "";}
+  };
+  const homeUrl=safeUrl(project.shortUrl||project.canonicalUrl);
+  const homeLink=$("studio-home-url");
+  const homeDraft=$("studio-home-draft");
+  const openHome=$("studio-open-home");
+  const copyHome=$("studio-copy-home");
+  homeLink.hidden=!published||!homeUrl;
+  homeLink.textContent=homeUrl;
+  if(homeUrl&&published)homeLink.href=homeUrl;
+  else homeLink.removeAttribute("href");
+  openHome.hidden=!published||!homeUrl;
+  if(homeUrl&&published)openHome.href=homeUrl;
+  else openHome.removeAttribute("href");
+  homeDraft.hidden=Boolean(published&&homeUrl);
+  homeDraft.textContent=homeUrl
+    ?homeUrl+" · se activará al publicar"
+    :"La dirección se mostrará cuando guardes el proyecto.";
+  copyHome.disabled=!published||!homeUrl;
+  copyHome.dataset.url=published?homeUrl:"";
+
+  const host=$("studio-page-links");
+  host.replaceChildren();
+  const pageLinks=Array.isArray(project.pageLinks)?project.pageLinks:[];
+  if(!pageLinks.length){
+    const empty=document.createElement("p");
+    empty.className="studio-links-empty";
+    empty.textContent="Este sitio solo tiene la página Inicio por ahora. Añade páginas desde el panel izquierdo para crear más enlaces.";
+    host.append(empty);
+    return;
+  }
+  for(const page of pageLinks){
+    const url=safeUrl(page.shortUrl||page.canonicalUrl);
+    const card=document.createElement("article");
+    card.className="studio-page-link";
+    const details=document.createElement("div");
+    details.className="studio-page-link-details";
+    const name=document.createElement("strong");
+    name.textContent=String(page.title||"Página");
+    const address=document.createElement("code");
+    address.textContent=url||("/"+String(page.slug||""));
+    details.append(name,address);
+    const actions=document.createElement("div");
+    actions.className="studio-link-actions";
+    if(published&&url){
+      const open=document.createElement("a");
+      open.href=url;open.target="_blank";open.rel="noopener noreferrer";
+      open.textContent="Abrir ↗";
+      const copy=document.createElement("button");
+      copy.type="button";copy.textContent="Copiar";copy.dataset.copyUrl=url;
+      actions.append(open,copy);
+    }else{
+      const pending=document.createElement("span");
+      pending.textContent="Se activa al publicar";
+      actions.append(pending);
+    }
+    card.append(details,actions);
+    host.append(card);
+  }
+}
 function showGate(which) {
   $("login-gate").hidden=which!=="login";
   $("server-gate").hidden=which!=="server";
   $("invite-gate").hidden=which!=="invites";
   $("studio").hidden=which!=="studio";
+  const links=$("studio-links-panel");
+  if(links)links.hidden=which!=="studio"||!state.projectId;
 }
 function cleanSlug(value) {
   return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48);
@@ -275,7 +350,7 @@ function newProject() {
   $("project-slug").value="mi-primer-sitio";
   $("project-description").value="";$("project-favicon").value="";$("project-logo").value="";
   state.selectedBlock=-1;state.canvasTarget=null;state.dirty=true;
-  setPublishedUrl("");setPlannedUrl("");
+  setPublishedUrl("");setPlannedUrl("");renderStudioLinks(null);
   $("publish-status").textContent="Borrador sin guardar.";
   refreshPages();loadEditor();setSaveState("Sitio nuevo");status("Añade objetos desde la izquierda y colócalos en el lienzo.");
 }
@@ -588,6 +663,7 @@ function setProject(project) {
   $("publish-status").textContent=project.published
     ?"Publicado · enlace activo."
     :publicUrl?"Borrador privado · dirección prevista generada.":"Borrador privado · guarda para generar la dirección.";
+  renderStudioLinks(project);
 }
 function refreshPages() {
   const select=$("page-list");select.replaceChildren();
@@ -1349,6 +1425,11 @@ function bindEvents() {
   }
   $("copy-published-url").addEventListener("click",()=>copyStudioUrl($("published-url").dataset.url).catch(error=>status(error.message,true)));
   $("copy-planned-url").addEventListener("click",()=>copyStudioUrl(state.plannedUrl).catch(error=>status(error.message,true)));
+  $("studio-copy-home").addEventListener("click",()=>copyStudioUrl($("studio-copy-home").dataset.url).catch(error=>status(error.message,true)));
+  $("studio-page-links").addEventListener("click",event=>{
+    const button=event.target.closest("[data-copy-url]");
+    if(button)copyStudioUrl(button.dataset.copyUrl).catch(error=>status(error.message,true));
+  });
   $("project-title").addEventListener("change",()=>{if(!$("project-slug").dataset.edited)$("project-slug").value=cleanSlug($("project-title").value);markDirty();});
   $("project-slug").addEventListener("input",()=>{$("project-slug").dataset.edited="true";markDirty();});
   $("project-description").addEventListener("input",markDirty);
