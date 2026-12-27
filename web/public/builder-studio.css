@@ -146,6 +146,10 @@
 @media(max-width:620px){.site-url-preview{grid-template-columns:1fr}.site-url-preview button{grid-column:1;grid-row:auto;width:100%}}
 
 
+/* El panel de direcciones comparte el alto disponible con el lienzo. */
+body:has(#studio-links-panel:not([hidden])) .studio-workspace{height:calc(100vh - 190px);min-height:540px}
+.studio-page-links{max-height:135px;overflow:auto;scrollbar-width:thin}
+@media(max-width:850px){body:has(#studio-links-panel:not([hidden])) .studio-workspace{height:auto;min-height:0}}
 /* Bixie Studio · enlaces visibles y diferenciación entre borrador y publicación */
 .studio-links-panel{display:grid;gap:12px;margin:14px 18px;padding:15px 17px;border:1px solid #a895f544;border-radius:13px;background:linear-gradient(120deg,#a895f512,#5b91d50a);box-shadow:0 8px 28px #0002}
 .studio-links-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
