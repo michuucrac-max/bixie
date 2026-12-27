@@ -1245,7 +1245,7 @@
       if(document.fullscreenElement){
         await document.exitFullscreen();
       }else if(gameFrame?.requestFullscreen){
-        await gameFrame.requestFullscreen({navigationUI:"hide"});
+        await gameFrame.requestFullscreen();
       }else{
         document.documentElement.classList.toggle("adventure-expanded");
       }
@@ -1293,7 +1293,8 @@
     if(trainingMode)return;
     trainingReturn={
       area:state.currentArea,room:state.currentRoom,x:player.x,y:player.y,
-      vx:player.vx,vy:player.vy,cameraX,hearts:state.hearts,energy:state.energy,
+      vx:player.vx,vy:player.vy,grounded:player.grounded,jumps:player.jumps,facing:player.facing,
+      cameraX,hearts:state.hearts,energy:state.energy,
       inventory:{...state.inventory}
     };
     trainingMode=true;roomTransition=null;lightActive=false;closeAdventureMenu();
@@ -1314,7 +1315,8 @@
     state.hearts=saved.hearts;state.energy=saved.energy;state.inventory={...saved.inventory};
     loadAreaRuntime(currentArea());
     player.x=saved.x;player.y=saved.y;player.vx=saved.vx;player.vy=saved.vy;
-    player.grounded=true;player.attackTimer=0;player.attackCooldown=0;
+    player.grounded=saved.grounded;player.jumps=saved.jumps;player.facing=saved.facing;
+    player.attackTimer=0;player.attackCooldown=0;
     cameraX=saved.cameraX;visualEffects=[];refreshPanels();renderHud();
     $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
     $("world-weather").textContent=currentArea().weather;$("world-mode").textContent="Exploración";
@@ -1714,6 +1716,21 @@
       ctx.fillStyle="#f2a6c6";roundRect(ctx,-18,-28,36*Math.max(0,enemy.hp/enemy.maxHp),4,2,true);
       ctx.restore();
     }
+  }
+  function spawnImpact(x,y,color,count=8){
+    for(let index=0;index<count;index++){
+      const angle=(Math.PI*2*index/count)+(Math.random()-.5)*.35,speed=38+Math.random()*115;
+      visualEffects.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-18,
+        life:.22+Math.random()*.24,maxLife:.46,size:1.8+Math.random()*2.7,color,gravity:140});
+    }
+    if(visualEffects.length>90)visualEffects=visualEffects.slice(-90);
+  }
+  function updateVisualEffects(dt){
+    for(const effect of visualEffects){
+      effect.life-=dt;effect.vx*=Math.pow(.08,dt);effect.vy+=effect.gravity*dt;
+      effect.x+=effect.vx*dt;effect.y+=effect.vy*dt;
+    }
+    visualEffects=visualEffects.filter(effect=>effect.life>0);
   }
   function drawVisualEffects(){
     for(const effect of visualEffects){
