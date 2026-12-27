@@ -658,6 +658,13 @@ assert.ok(adventureClient.includes("player.pogoTimer=.24") && adventureClient.in
 assert.ok(adventureClient.includes("player.wallCling=true") && adventureClient.includes("function drawPracticeClimbWalls(") && adventureClient.includes("player.wingTimer=amuletEquipped(\"winged-brooch\")"), "Practice must include wall-gripping surfaces and a temporary double-jump wing animation.");
 assert.ok(adventureClient.includes("if(moving)ctx.ellipse(7,-17") && adventureCss.includes(".dialogue-scene-glow") && adventureCss.includes(".amulet-card{position:relative;display:grid"), "Running, dialogue scenery and the icon-only amulet gallery must receive their dedicated visual treatments.");
 
+
+assert.ok(adventureClient.includes("function rectsOverlap(") && adventureClient.includes("function getPlayerHitbox(") && adventureClient.includes("function getEnemyHitbox(") && adventureClient.includes("function getObjectHitbox(") && adventureClient.includes("function projectileHitbox("), "Adventure colliders must use compact rectangular hitboxes.");
+assert.ok(adventureClient.includes("function drawSpikes(") && adventureClient.includes("function checkSpikeCollision(") && adventureClient.includes("function respawnAtNearbySurface(") && adventureClient.includes("if(trainingMode)respawnAtNearbySurface"), "Practice spikes and falls must return Bixie to nearby safe ground.");
+assert.ok(adventureClient.includes("function updateBossFight(") && adventureClient.includes("function drawBossTelegraphs(") && adventureClient.includes("function startBossAttack(") && adventureClient.includes("attackType"), "The first practice boss must include phase-based attacks and warning telegraphs.");
+assert.ok(adventureClient.includes('target.type==="boss"){openBoss();return;}') && adventureClient.includes('target.type==="chest"){openAreaObject(target.object);return;}') && adventureClient.includes('target.type==="door"){transitionRoom(target.destination,target.direction);return;}'), "Dialogue and interaction routing must support bosses, objects and room transitions.");
+assert.ok(adventureClient.includes("const qualityScale=") && adventureClient.includes("const particleCap=") && adventureCss.includes("#panel-inventory{") && adventureCss.includes("background:rgba(13,21,19,.56)"), "Graphics controls and translucent compact inventory must be present.");
+
 console.log("Feature regressions and custom Discord presence checks passed.");
 
 assert.ok(adventureClient.includes("const ROOM_BLUEPRINTS=Object.freeze") && (adventureClient.match(/\{style:"/g)||[]).length===21 && adventureClient.includes("groundSegments:scene.ground") && adventureClient.includes("platforms:scene.platforms"), "The game must define 21 independent rooms with their own terrain and platform layouts.");
