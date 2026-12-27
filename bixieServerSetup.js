@@ -107,6 +107,17 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
       ]
     },
     {
+      key: "interests", name: "🎨│INTERESES Y AFICIONES", legacyNames: [], access: "verified",
+      channels: [
+        { key: "video-games", name: "🎮│videojuegos", legacyNames: [], description: "Comparte partidas, recomendaciones, capturas y noticias de juegos. Respeta las preferencias de cada persona y evita publicar trampas o enlaces sospechosos.", access: "public" },
+        { key: "anime-manga", name: "🍥│anime-y-manga", legacyNames: [], description: "Habla de anime, manga, personajes y estrenos. Señala los spoilers y utiliza avisos antes de revelar partes importantes de una historia.", access: "public" },
+        { key: "music", name: "🎵│música", legacyNames: [], description: "Comparte artistas, álbumes y recomendaciones musicales. Añade el contexto de tus sugerencias y respeta los gustos de los demás.", access: "public" },
+        { key: "memes", name: "😂│memes-y-humor", legacyNames: [], description: "Memes, bromas y momentos divertidos. Evita el contenido ofensivo, el spam y las bromas dirigidas a una persona sin su consentimiento.", access: "public" },
+        { key: "creations", name: "🧵│taller-creativo", legacyNames: [], description: "Muestra procesos, bocetos, proyectos y trabajos en progreso. Acredita los recursos ajenos y acepta las críticas solo cuando sean constructivas.", access: "public" },
+        { key: "recommendations", name: "💌│recomendaciones", legacyNames: [], description: "Recomienda juegos, música, series, herramientas y actividades. Explica por qué te gustan y avisa cuando una recomendación tenga contenido sensible.", access: "public" }
+      ]
+    },
+    {
       key: "support", name: "🎫│SOPORTE", legacyNames: ["💌│AYUDA Y SOPORTE", "🎫│𝐒𝐎𝐏𝐎𝐑𝐓𝐄"], access: "verified",
       channels: [
         { key: "tickets", name: "🎫│crear-ticket", legacyNames: ["🎫│𝐂𝐫𝐞𝐚𝐫-𝐓𝐢𝐜𝐤𝐞𝐭"], description: "Elige el área adecuada y explica tu consulta en privado. Incluye enlaces o capturas solo cuando sean necesarios; el equipo responderá dentro del ticket.", access: "read-only", panel: "tickets" },
