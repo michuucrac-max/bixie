@@ -252,7 +252,7 @@
               <label class="mini-field">Redondeo<input id="theme-radius" type="range" min="0" max="32" step="1" value="12"></label>
             </div>
           </div>
-          <div class="environment-actions"><button id="project-settings-save" class="top-button" type="button">Guardar configuración</button><button id="project-unpublish" class="quiet-button" type="button" disabled>Retirar publicación</button><span id="publish-status"></span><a id="published-url" class="published-url" target="_blank" rel="noopener noreferrer" hidden></a><button id="copy-published-url" class="quiet-button" type="button" disabled>Copiar enlace</button></div>
+          <div class="environment-actions"><button id="project-settings-save" class="top-button" type="button">Guardar configuración</button><button id="project-unpublish" class="quiet-button" type="button" disabled>Retirar publicación</button><span id="publish-status" aria-live="polite"></span><a id="published-url" class="published-url" target="_blank" rel="noopener noreferrer" hidden></a><div class="site-url-preview"><span>Dirección de tu sitio</span><code id="planned-url">Guarda el proyecto para generar su dirección.</code><small id="planned-url-note">Al publicar, el enlace quedará disponible para cualquier persona.</small><button id="copy-planned-url" class="quiet-button" type="button" disabled>Copiar dirección</button></div><button id="copy-published-url" class="quiet-button" type="button" disabled>Copiar enlace público</button></div>
         </div>
       </details>
     </section>
