@@ -15,11 +15,11 @@
 <title>Bixie · Campo de pruebas</title>
 <link rel="stylesheet" href="/seasonal.css?v=0.58.5">
 <link rel="stylesheet" href="/site-minimal.css?v=0.58.5">
-<link rel="stylesheet" href="/adventure.css?v=0.58.9">
+<link rel="stylesheet" href="/adventure.css?v=0.59.0">
 <script defer src="/site-effects.js?v=0.58.5"></script>
 <script defer src="/seasonal.js?v=0.58.5"></script>
 <script defer src="/global-nav.js?v=0.58.5"></script>
-<script defer src="/adventure.js?v=0.58.9"></script>
+<script defer src="/adventure.js?v=0.59.0"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
@@ -69,17 +69,25 @@
             <span class="action-glyph">J</span><span class="action-copy"><strong>Golpe</strong><small>Horizontal</small></span>
             <span class="action-cooldown" id="attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="attack-cooldown-mask"></i>
           </button>
-          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, Q más J">
-            <span class="action-glyph">↑J</span><span class="action-copy"><strong>Golpe alto</strong><small>Q + J</small></span>
+          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, W más J">
+            <span class="action-glyph">↑J</span><span class="action-copy"><strong>Golpe alto</strong><small>W + J</small></span>
             <span class="action-cooldown" id="up-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="up-attack-cooldown-mask"></i>
           </button>
-          <button class="combat-action" id="action-down-attack" type="button" aria-label="Ataque hacia abajo, C más J">
-            <span class="action-glyph">↓J</span><span class="action-copy"><strong>Golpe bajo</strong><small>C + J</small></span>
+          <button class="combat-action" id="action-down-attack" type="button" aria-label="Ataque hacia abajo, S más J">
+            <span class="action-glyph">↓J</span><span class="action-copy"><strong>Golpe bajo</strong><small>S + J</small></span>
             <span class="action-cooldown" id="down-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="down-attack-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-pulse" type="button" aria-label="Pulso de campana, tecla K">
             <span class="action-glyph">✦</span><span class="action-copy"><strong>Campana</strong><small>K · 25 / 15 energía</small></span>
             <span class="action-cooldown" id="pulse-cooldown">LISTO</span><i class="action-cooldown-mask" id="pulse-cooldown-mask"></i>
+          </button>
+          <button class="combat-action" id="action-spore-fan" type="button" aria-label="Abanico de esporas, tecla L">
+            <span class="action-glyph">❋</span><span class="action-copy"><strong>Esporas</strong><small>L · 28 energía</small></span>
+            <span class="action-cooldown" id="spore-fan-cooldown">LISTO</span><i class="action-cooldown-mask" id="spore-fan-cooldown-mask"></i>
+          </button>
+          <button class="combat-action" id="action-root-wave" type="button" aria-label="Onda de raíces, tecla U">
+            <span class="action-glyph">⌁</span><span class="action-copy"><strong>Raíces</strong><small>U · 36 energía</small></span>
+            <span class="action-cooldown" id="root-wave-cooldown">LISTO</span><i class="action-cooldown-mask" id="root-wave-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-dash" type="button" aria-label="Impulso, tecla Shift">
             <span class="action-glyph">↝</span><span class="action-copy"><strong>Impulso</strong><small>Shift · 18 energía</small></span>
@@ -101,7 +109,7 @@
             <button class="game-primary-button" id="start-game">Entrar al campo <span>→</span></button>
             <button class="game-secondary-button" id="open-start-settings" type="button">Configuración</button>
           </div>
-          <small>W: mirar arriba y trepar · S: mirar abajo · J: golpe lateral · Q/C + J: golpes verticales · Espacio ×2: alas.</small>
+          <small>W: mirar arriba y trepar · S: mirar abajo · J: golpe lateral · W + J: golpe alto · S + J: pogo · K/L/U: hechizos · E: hablar.</small>
         </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
           <div class="dialogue-scene-glow" aria-hidden="true"></div>
@@ -140,13 +148,14 @@
         <button class="adventure-tab is-active" data-tab="map" aria-selected="true" type="button">Mapa</button>
         <button class="adventure-tab" data-tab="inventory" aria-selected="false" type="button">Inventario</button>
         <button class="adventure-tab" data-tab="charms" aria-selected="false" type="button">Amuletos</button>
+        <button class="adventure-tab" data-tab="spells" aria-selected="false" type="button">Hechizos</button>
         <button class="adventure-tab" data-tab="interact" aria-selected="false" type="button">Interactuar</button>
       </nav>
 
       <section class="adventure-panel" id="panel-map">
-        <div class="panel-heading"><span class="panel-kicker">CARTOGRAFÍA</span><h2>Mapa</h2><p>La ruta de la arena, sus tres sectores y los puntos de práctica.</p></div>
+        <div class="panel-heading"><span class="panel-kicker">CARTOGRAFÍA</span><h2>Atlas del Breñal</h2><p>Senderos, lugares de memoria y pasos que conectan el claro.</p></div>
         <div class="practice-map-frame"><svg id="practice-map-svg" viewBox="0 0 1280 540" role="img" aria-label="Mapa del campo de pruebas"></svg></div>
-        <div class="map-legend"><span><i class="legend-player"></i>Bixie</span><span><i class="legend-dummy"></i>Muñecos</span></div>
+        <div class="map-legend"><span><i class="legend-player"></i>Bixie</span><span><i class="legend-dummy"></i>Lugar destacado</span><span><i class="legend-route"></i>Sendero</span></div>
         <p class="panel-tip">Pulsa M para abrir o cerrar el mapa.</p>
       </section>
       <section class="adventure-panel" id="panel-inventory" hidden>
@@ -168,16 +177,21 @@
             <p id="amulet-detail-description">Aumenta el daño de los ataques cuerpo a cuerpo.</p>
             <strong id="amulet-detail-effect">Daño de ataque +1.</strong>
           </div>
-          <button class="game-primary-button" id="amulet-equip-button" type="button">Equipar amuleto · E</button>
+          <button class="game-primary-button" id="amulet-equip-button" type="button">Equipar amuleto · R</button>
         </div>
         <div class="amulet-list" id="amulet-list" aria-label="Colección de amuletos"></div>
-        <p class="panel-tip">E o Enter: equipar / retirar el amuleto seleccionado · 10 muescas disponibles.</p>
+        <p class="panel-tip">R o Enter: equipar / retirar el amuleto seleccionado · 10 muescas disponibles.</p>
+      </section>
+      <section class="adventure-panel spell-panel" id="panel-spells" hidden>
+        <div class="panel-heading"><span class="panel-kicker">REPERTORIO</span><h2>Hechizos</h2><p>La campana, las esporas y las raíces consumen energía. Ajusta el momento de cada lanzamiento.</p></div>
+        <div id="spell-list" class="spell-list"></div>
+        <p class="panel-tip">K · Pulso de campana &nbsp; L · Abanico de esporas &nbsp; U · Onda de raíces</p>
       </section>
       <section class="adventure-panel" id="panel-interact" hidden>
         <div class="panel-heading"><span class="panel-kicker">HERRAMIENTAS</span><h2>Interactuar</h2><p>Prueba diálogos, objetivos y estados de Bixie.</p></div>
         <div class="interaction-tools">
           <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Hablar con Nara</strong><small>Activa el diálogo de la guía del campo.</small></button>
-          <button class="interaction-tool challenge-boss-tool" id="challenge-boss" type="button"><span>⚔</span><strong>Desafiar al Vigía</strong><small>Entrar a su santuario privado e iniciar el combate.</small></button>
+          <button class="interaction-tool challenge-boss-tool" id="challenge-boss" type="button"><span>⚔</span><strong>Visitar el santuario</strong><small>Entrar a la sala y aceptar el desafío desde la placa.</small></button>
           <button class="interaction-tool" id="reset-dummies" type="button"><span>◎</span><strong>Reiniciar muñecos</strong><small>Restaura los tres objetivos de práctica.</small></button>
           <button class="interaction-tool" id="restore-test-stats" type="button"><span>♡</span><strong>Restaurar vida y energía</strong><small>Rellena los indicadores del HUD.</small></button>
           <button class="interaction-tool" id="simulate-test-hit" type="button"><span>◈</span><strong>Simular impacto</strong><small>Comprueba la protección y el amuleto Caparazón lunar.</small></button>
