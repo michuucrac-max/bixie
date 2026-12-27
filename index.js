@@ -315,7 +315,7 @@ app.use((req, _res, next) => {
 // Bixie ya no ofrece creación, edición ni publicación de páginas web.
 // Bloquea rutas antiguas, API, archivos del editor y dominios cortos que hubieran quedado configurados.
 app.use((req, res, next) => {
-    const requestPath = String(req.path || "").toLowerCase();
+    const requestPath = String(req.path || "").toLowerCase().replace(/\\/+$/, "") || "/";
     const retiredPaths = new Set([
         "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
         "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
@@ -325,7 +325,9 @@ app.use((req, res, next) => {
     const retiredSubdomain = Boolean(domain && host.endsWith("." + domain));
     const retiredRoute = retiredPaths.has(requestPath) ||
         requestPath.startsWith("/api/page-builder") ||
+        requestPath.startsWith("/api/public-sites/") ||
         requestPath === "/s" || requestPath.startsWith("/s/") ||
+        requestPath === "/p" || requestPath.startsWith("/p/") ||
         retiredSubdomain;
     if (retiredRoute) {
         res.setHeader("Cache-Control", "no-store");
