@@ -387,7 +387,7 @@ footer{border-top-color:#ffffff12}
 <div class="actions"><button class="btn" id="activity-roles-save">Guardar regla</button><button class="btn secondary" id="activity-roles-disable">Desactivar regla</button></div><div id="activity-roles-message" class="message"></div><p class="muted">Los mensajes se cuentan mientras el miembro conserve el rol inicial. Al completar el objetivo, Bixie asigna el nuevo rol y retira el anterior si se configuró. Cada regla se ejecuta una sola vez por miembro.</p>
 </section>
 <section id="category-tools" class="panel hidden category-page"><button class="back" data-back="server-overview">← Volver al servidor</button><h2>🧰 Herramientas</h2><div class="tiles"><button class="tile" data-view="embeds"><span class="emoji">🧩</span><h3>Constructor de embeds</h3><p>Diseñá, guarda y publica mensajes personalizados.</p></button><button class="tile" data-view="autoreactions"><span class="emoji">✨</span><h3>Autorreacciones</h3><p>Elige canales, emojis y qué tipos de mensajes activan las reacciones.</p></button><a class="tile" href="/preferences"><span class="emoji">🎨</span><h3>Apariencia y animaciones</h3><p>Colores, temas, efectos y animaciones de botones.</p></a></div></section>
-<section id="category-server" class="panel hidden category-page"><button class="back" data-back="server-overview">← Volver al servidor</button><h2>⚙️ Servidor</h2><div class="tiles"><button class="tile" data-view="bot-profile"><span class="emoji">🤖</span><h3>Perfil de Bixie</h3><p>Cambia el apodo, avatar, banner y biografía de Bixie en este servidor.</p></button><button class="tile" data-view="bump"><span class="emoji">🚀</span><h3>Bixie Servers</h3><p>Destaquí tu servidor.</p></button><button class="tile" data-view="profile"><span class="emoji">🌐</span><h3>Ficha del servidor</h3><p>Editá los datos que aparecen en la ventana emergente.</p></button></div></section>
+<section id="category-server" class="panel hidden category-page"><button class="back" data-back="server-overview">← Volver al servidor</button><h2>⚙️ Servidor</h2><div class="tiles"><button class="tile" data-view="server-content"><span class="emoji">📝</span><h3>Nombre, descripción y canales</h3><p>Edita el nombre del servidor, la descripción nativa y los temas de canales de texto.</p></button><button class="tile" data-view="bot-profile"><span class="emoji">🤖</span><h3>Perfil de Bixie</h3><p>Cambia el apodo, avatar, banner y biografía de Bixie en este servidor.</p></button><button class="tile" data-view="bump"><span class="emoji">🚀</span><h3>Bixie Servers</h3><p>Dale visibilidad a tu comunidad en el directorio de Bixie.</p></button><button class="tile" data-view="profile"><span class="emoji">🌐</span><h3>Ficha de Bixie Servers</h3><p>Edita la descripción, banner, etiquetas e invitación del directorio; no cambia el perfil nativo de Discord.</p></button></div></section>
 <section id="embeds" class="panel hidden">
 <button class="back" data-back>← Volver a categorías</button><div class="page-head"><div><h2>🧩 Constructor de embeds</h2><p class="muted">Guarda plantillas para reutilizarlas en bienvenida, despedida, boosts y tickets.</p></div></div>
 <div class="form-grid"><div class="field"><label>Nombre de la plantilla</label><input id="embed-name" maxlength="80" placeholder="Bienvenida personalizada"></div><div class="field"><label>Color</label><input id="embed-color" type="color" value="#e8a8d8"></div></div>
@@ -517,6 +517,27 @@ footer{border-top-color:#ffffff12}
 <div class="field"><label>ID del bot que confirma el bump</label><input id="reminder-bot-id" inputmode="numeric" maxlength="20" placeholder="ID del bot de Discord"></div><div class="notice">El mensaje y el diseño del recordatorio son oficiales de Bixie y no se pueden modificar. Incluyen un embed, una imagen y un acceso directo para hacer Bixie Bump.</div>
 <div class="actions"><button class="btn" id="save-reminder">Guardar recordatorio</button></div><div id="reminder-message-status" class="message"></div>
 
+</section>
+<section id="server-content" class="panel hidden">
+<button class="back" data-back="category-server">← Volver a Servidor</button>
+<div class="page-head"><div><h2>📝 Información del servidor y canales</h2><p class="muted">Cambia el nombre y la descripción general y mantén actualizados los temas de tus canales.</p></div></div>
+<div class="notice">El nombre y la descripción se guardan en el servidor de Discord. La descripción nativa solo está disponible cuando Comunidad está activada. La descripción de la pantalla de bienvenida es independiente. Para el banner, los rasgos y otras opciones del Server Profile, abre los ajustes nativos de Discord en escritorio.</div>
+<h3>Información general</h3>
+<div class="form-grid">
+  <div class="field"><label for="server-content-name">Nombre del servidor</label><input id="server-content-name" maxlength="100"></div>
+  <div class="field"><label for="server-content-description">Descripción nativa (máximo 120 caracteres)</label><textarea id="server-content-description" maxlength="120" rows="2"></textarea></div>
+</div>
+<div class="field"><label for="server-content-welcome">Texto de la pantalla de bienvenida de Discord (máximo 140 caracteres)</label><textarea id="server-content-welcome" maxlength="140" rows="2"></textarea><small class="muted">Requiere Comunidad activada en Discord.</small></div>
+<div class="actions"><button class="btn" id="save-server-content" type="button">Guardar información general</button></div>
+<div id="server-content-general-message" class="message" aria-live="polite"></div>
+<div class="divider"></div>
+<h3>Editor de canales</h3>
+<p class="muted">Selecciona un canal para editar su nombre y tema. Los cambios se aplican directamente en Discord.</p>
+<div class="field"><label for="server-content-channel">Canal de texto, anuncios o foro</label><select id="server-content-channel"><option value="">Selecciona un canal</option></select></div>
+<div class="field"><label for="server-content-channel-name">Nombre del canal</label><input id="server-content-channel-name" maxlength="100"></div>
+<div class="field"><label for="server-content-topic">Tema / descripción breve (máximo 1024 caracteres)</label><textarea id="server-content-topic" maxlength="1024" rows="4" placeholder="Explica qué se publica aquí, cómo participar y dónde acudir si alguien necesita ayuda."></textarea></div>
+<div class="actions"><button class="btn" id="save-server-channel" type="button">Guardar canal</button></div>
+<div id="server-content-channel-message" class="message" aria-live="polite"></div>
 </section>
 <section id="bot-profile" class="panel hidden">
 <button class="back" data-back="category-server">← Volver a Servidor</button><h2>🤖 Perfil de Bixie en este servidor</h2><p class="muted">Personaliza cómo aparece Bixie dentro de este servidor. No cambia su nombre, avatar ni perfil global y no modifica la ficha pública de Bixie Servers.</p>
@@ -1421,6 +1442,59 @@ async function publishSelfRoles(){
 $("save-self-roles")?.addEventListener("click",saveSelfRoles);
 $("publish-self-roles")?.addEventListener("click",publishSelfRoles);
 
+async function loadServerContent(){
+ await loadDashboardChannels();
+ const result=await api("/api/dashboard/"+selected+"/server-content");
+ $("server-content-name").value=result.guild?.name||"";
+ $("server-content-description").value=result.guild?.description||"";
+ $("server-content-welcome").value=result.welcomeScreen?.description||"";
+ const channelSelect=$("server-content-channel");
+ const current=channelSelect.value;
+ channelSelect.replaceChildren(new Option("Selecciona un canal",""));
+ for(const channel of result.channels||[]){
+  const option=new Option((channel.category?channel.category+" / ":"")+channel.name,channel.id);
+  option.dataset.name=channel.name;option.dataset.topic=channel.topic||"";
+  channelSelect.add(option);
+ }
+ if(current&&[...channelSelect.options].some(option=>option.value===current))channelSelect.value=current;
+ renderSelectedServerChannel();
+ $("server-content-general-message").textContent=result.guild?.community
+  ?"Comunidad está activada. Puedes editar la descripción nativa y la pantalla de bienvenida."
+  :"Comunidad no está activada. El nombre y los temas de canales sí se pueden editar; la descripción nativa de servidor y la bienvenida requieren activar Comunidad desde Discord.";
+}
+function renderSelectedServerChannel(){
+ const option=$("server-content-channel").selectedOptions[0];
+ $("server-content-channel-name").value=option?.dataset.name||"";
+ $("server-content-topic").value=option?.dataset.topic||"";
+}
+async function saveServerContent(){
+ const button=$("save-server-content");button.disabled=true;
+ try{
+  const result=await api("/api/dashboard/"+selected+"/server-content",{method:"PUT",body:JSON.stringify({
+   name:$("server-content-name").value,description:$("server-content-description").value,welcomeDescription:$("server-content-welcome").value
+  })});
+  msg("server-content-general-message",result.message||"Información guardada en Discord.");
+  await loadServerContent();
+ }catch(e){msg("server-content-general-message",e.message||friendly,true);}
+ finally{button.disabled=false;}
+}
+async function saveServerChannel(){
+ const button=$("save-server-channel");button.disabled=true;
+ try{
+  const channelId=$("server-content-channel").value;
+  if(!channelId)throw new Error("Selecciona un canal.");
+  const result=await api("/api/dashboard/"+selected+"/server-content",{method:"PUT",body:JSON.stringify({
+   channelId,channelName:$("server-content-channel-name").value,topic:$("server-content-topic").value
+  })});
+  msg("server-content-channel-message",result.message||"Canal actualizado.");
+  await loadServerContent();$("server-content-channel").value=channelId;renderSelectedServerChannel();
+ }catch(e){msg("server-content-channel-message",e.message||friendly,true);}
+ finally{button.disabled=false;}
+}
+$("save-server-content")?.addEventListener("click",saveServerContent);
+$("save-server-channel")?.addEventListener("click",saveServerChannel);
+$("server-content-channel")?.addEventListener("change",renderSelectedServerChannel);
+
 async function loadLevelRewards(){
  await loadDashboardRoles();
  const d=await api("/api/dashboard/"+selected+"/level-rewards");
@@ -1480,7 +1554,7 @@ $("captcha-panel-delete")?.addEventListener("click",async()=>{
 });
 $("captcha-reward-add")?.addEventListener("click",()=>addCaptchaExtraReward({roleId:"",durationMinutes:0,replacementRoleId:""}));
 $("captcha-save")?.addEventListener("click",saveVerification);$("captcha-publish")?.addEventListener("click",publishVerification);$("captcha-publish-all")?.addEventListener("click",publishAllVerifications);$("activity-roles-save")?.addEventListener("click",()=>saveActivityRoles(false));$("activity-roles-disable")?.addEventListener("click",()=>saveActivityRoles(true));
-async function go(view){if(!selected){return;}rememberDashboardTool("view",view);show(view);try{if(view==="embeds")await openEmbeds();if(view==="community"){await loadEmbeds();}if(view==="entertainment"){await loadEntertainment();}if(view==="autoreactions")await loadAutoReactions();if(view==="alliances")await loadAlliances();if(view==="forms"){await loadForms();}if(view==="tickets")await loadTickets();if(view==="moderation")await loadModeration();if(view==="verification")await loadVerification();if(view==="honeypot")await loadHoneypot();if(view==="activity-roles")await loadActivityRoles();if(view==="level-roles")await loadLevelRewards();if(view==="self-roles")await loadSelfRoles();if(view==="bump"){await loadReminder();await loadBump();}if(view==="profile")await loadProfile();if(view==="bot-profile")await loadBotProfile();}catch(e){const target=view==="bot-profile"?"bot-profile-message":view==="forms"?"form-message":view==="embeds"?"embed-message":view==="tickets"?"ticket-message":view==="moderation"?"moderation-message":view==="verification"?"captcha-message":view==="honeypot"?"honeypot-message":view==="activity-roles"?"activity-roles-message":view==="self-roles"?"self-roles-message":view==="bump"?"bump-message":"guild-message";msg(target,e.message||friendly,true);}}
+async function go(view){if(!selected){return;}rememberDashboardTool("view",view);show(view);try{if(view==="embeds")await openEmbeds();if(view==="community"){await loadEmbeds();}if(view==="entertainment"){await loadEntertainment();}if(view==="autoreactions")await loadAutoReactions();if(view==="alliances")await loadAlliances();if(view==="forms"){await loadForms();}if(view==="tickets")await loadTickets();if(view==="moderation")await loadModeration();if(view==="verification")await loadVerification();if(view==="honeypot")await loadHoneypot();if(view==="activity-roles")await loadActivityRoles();if(view==="level-roles")await loadLevelRewards();if(view==="self-roles")await loadSelfRoles();if(view==="server-content")await loadServerContent();if(view==="bump"){await loadReminder();await loadBump();}if(view==="profile")await loadProfile();if(view==="bot-profile")await loadBotProfile();}catch(e){const target=view==="bot-profile"?"bot-profile-message":view==="forms"?"form-message":view==="embeds"?"embed-message":view==="tickets"?"ticket-message":view==="moderation"?"moderation-message":view==="verification"?"captcha-message":view==="honeypot"?"honeypot-message":view==="activity-roles"?"activity-roles-message":view==="self-roles"?"self-roles-message":view==="bump"?"bump-message":"guild-message";msg(target,e.message||friendly,true);}}
 async function boot(){
  const query=new URLSearchParams(location.search);
  const login=$("login"),app=$("app"),loginButton=$("login-button"),account=$("account");
