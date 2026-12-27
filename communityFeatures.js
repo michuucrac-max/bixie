@@ -8865,13 +8865,15 @@ export async function configureOfficialBixieRoleSystems(guildId, levelChannelId,
     const messageId = String(item?.messageId || "");
     const roleId = String(item?.roleId || "");
     const emoji = String(item?.emoji || "").trim().slice(0, 80);
+    const exclusiveGroup = String(item?.exclusiveGroup || "").trim().slice(0, 32);
+    if (exclusiveGroup && exclusiveGroup !== "colors") throw new Error("El grupo exclusivo de reacción no es válido.");
     const key = channelId + ":" + messageId + ":" + emoji.replace(/^<a?:[A-Za-z0-9_]+:(\d+)>$/, "$1");
     if (!/^\d{17,20}$/.test(channelId) || !/^\d{17,20}$/.test(messageId) ||
         !/^\d{17,20}$/.test(roleId) || !emoji || seenReactions.has(key)) {
       throw new Error("Una regla de rol por reacción no es válida o está repetida.");
     }
     seenReactions.add(key);
-    safeRules.push({ channelId, messageId, roleId, emoji, managedBy: "bixie-official-setup" });
+    safeRules.push({ channelId, messageId, roleId, emoji, ...(exclusiveGroup ? { exclusiveGroup } : {}), managedBy: "bixie-official-setup" });
   }
   config.rankup ||= {};
   config.rankup[id] = { ...(config.rankup[id] || {}), enabled: true, channelId: String(levelChannelId) };
@@ -8980,8 +8982,29 @@ export async function handleInteractionRoleReaction(reaction,user,add) {
     console.warn("[BIXIE][REACTION-ROLES] Regla omitida por miembro, rol, permieres o jerarquía inválidos.",{guildId:message.guild.id,messageId:message.id,roleId:rule.roleId});
     return false;
   }
+  if (rule.managedBy === "bixie-official-setup" && role.permissions.bitfield !== 0n) {
+    console.warn("[BIXIE][REACTION-ROLES] Se bloqueó un rol oficial con permisos no vacíos.", { guildId: message.guild.id, roleId: role.id });
+    return false;
+  }
   try {
     if(add) {
+      if (rule.exclusiveGroup === "colors") {
+        const otherRules = rules.filter(item =>
+          item.managedBy === "bixie-official-setup" &&
+          item.exclusiveGroup === "colors" &&
+          item.messageId === message.id &&
+          item.channelId === message.channelId &&
+          item.roleId !== role.id
+        );
+        for (const otherRule of otherRules) {
+          const otherRole = await message.guild.roles.fetch(otherRule.roleId).catch(() => null);
+          if (otherRole && !otherRole.managed && otherRole.permissions.bitfield === 0n &&
+              otherRole.position < botMember.roles.highest.position &&
+              member.roles.cache.has(otherRole.id)) {
+            await member.roles.remove(otherRole, "Bixie · reemplazar color anterior por una única elección");
+          }
+        }
+      }
       if(!member.roles.cache.has(role.id)) await member.roles.add(role,"Rol asignado por reacción de Bixie");
     } else if(member.roles.cache.has(role.id)) {
       await member.roles.remove(role,"Rol retirado por reacción de Bixie");
