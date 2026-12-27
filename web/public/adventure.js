@@ -194,6 +194,7 @@
 
   let state = defaultState();
   let authenticated = false;
+  let syncAvailable = false;
   let account = null;
   let csrfToken = "";
   let saving = false;
@@ -206,6 +207,7 @@
   let bossMistakes = 0;
   let bossHintVisible = false;
   let lastFrame = 0;
+  let localSaveElapsed = 0;
   let cameraX = 0;
   let messageTimer = 0;
   let flashTimer = 0;
@@ -285,6 +287,7 @@
         authenticated=true;
         account=data.user||null;
         csrfToken=data.csrfToken||"";
+        syncAvailable=data.storageAvailable!==false&&Boolean(csrfToken);
         $("adventure-user").hidden=false;
         $("login-link").hidden=true;
         $("user-name").textContent=account?.name||"Jugador";
@@ -311,13 +314,13 @@
     refreshPanels();
     renderHud();
     storeLocal();
-    setSaveStatus(authenticated?"Partida sincronizada con Discord":"Guardado en este dispositivo",authenticated?"saved":"");
+    setSaveStatus(authenticated?(syncAvailable?"Partida sincronizada con Discord":"Discord conectado · guardado local"):"Guardado en este dispositivo",authenticated&&syncAvailable?"saved":authenticated?"error":"");
   }
 
   async function saveGame(force=false) {
     storeLocal();
-    if (!authenticated || !csrfToken) {
-      setSaveStatus("Guardado en este dispositivo","");
+    if (!authenticated || !csrfToken || !syncAvailable) {
+      setSaveStatus(authenticated?"Discord conectado · guardado local":"Guardado en este dispositivo",authenticated?"error":"");
       return;
     }
     if (saving) { saveQueued=true; return; }
@@ -609,6 +612,7 @@
     renderHud();
     if (state.hearts<=0 || bossMistakes>=3) {
       state.hearts=MAX_HEARTS-1;
+      $("boss-choices").querySelectorAll("button").forEach(button=>button.disabled=true);
       saveGame(true);
       $("boss-feedback").textContent="El patrón se dispersó. Descansas junto al sendero y puedes volver a intentarlo.";
       setTimeout(()=>{
@@ -1105,6 +1109,8 @@
   function loop(timestamp) {
     const dt=Math.min(.035,(timestamp-lastFrame)/1000||0);
     lastFrame=timestamp;
+    localSaveElapsed+=dt;
+    if(localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
     update(dt);
     drawWorld(timestamp);
     requestAnimationFrame(loop);
