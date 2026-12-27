@@ -10,7 +10,7 @@ import { lookup } from "node:dns/promises";
 import { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, ChannelSelectMenuBuilder, StringSelectMenuBuilder, MessageFlags } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { collectDashboardFields } from "./dashboardInput.js";
-import { bixieServerSetupSlashCommand, handleBixieServerSetupSlash, handleBixieSelfRoleInteraction } from "./bixieServerSetup.js";
+import { bixieServerSetupSlashCommand, handleBixieServerSetupSlash } from "./bixieServerSetup.js";
 import { toDiscordEmojiImageData } from "./emojiImageData.js";
 import { getBixieSystemEmoji } from "./emojiLibrary.js";
 const FILE=path.resolve("./server-tools-config.json");
@@ -992,8 +992,6 @@ export async function openServerToolsDashboardPanel(interaction,mode="counters")
  return true;
 }
 export async function handleServerToolsDashboardInteraction(i){
- if(await handleBixieSelfRoleInteraction(i))return true;
-
  if(i.isModalSubmit()&&i.customId?.startsWith("bixie_emoji_delete_modal:")){
   const [,guildId,ownerId]=i.customId.split(":");
   if(!i.guild||i.guild.id!==guildId||i.user.id!==ownerId){
