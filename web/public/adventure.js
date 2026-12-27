@@ -237,6 +237,7 @@
       visitedAreas:state.visitedAreas,
       explored:state.explored,
       bossesDefeated:state.bossesDefeated,
+      alliesMet:state.alliesMet,
       collected:[],
       shards:state.shards,
       hearts:state.hearts
@@ -244,6 +245,7 @@
   }
 
   function storeLocal() {
+    state.playerX=Math.max(50,Math.min(WORLD_WIDTH-100,Math.round(player.x)));
     state.updatedAt=Date.now();
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); } catch {}
   }
@@ -666,6 +668,7 @@
     const up=inputKeys.has("KeyW");
     const move=(right?1:0)-(left?1:0);
     const previousX=player.x;
+    const previousY=player.y;
     player.anim+=dt*9;
     if (move) {
       player.facing=move;
@@ -731,11 +734,15 @@
     const platforms=area.platforms||[];
     for (const platform of platforms) {
       const overlap=player.x+player.w>platform.x&&player.x<platform.x+platform.w;
-      if (overlap&&player.vy>=0&&player.y+player.h>=platform.y&&player.y+player.h-player.vy*dt<=platform.y+8) {
+      if (overlap&&player.vy>=0&&previousY+player.h<=platform.y+8&&player.y+player.h>=platform.y) {
         player.y=platform.y-player.h;player.vy=0;player.grounded=true;player.jumps=0;player.checkpoint=player.x;
       }
     }
     if (player.y>HEIGHT+45) respawn("Has caído entre las plataformas. Vuelves al último punto seguro.");
+    for (let index=0;index<area.orbs.length;index++) {
+      const orb=area.orbs[index];
+      if (!state.collected.includes(area.id+"-echo-"+index) && Math.hypot((player.x+player.w/2)-orb.x,(player.y+player.h/2)-orb.y)<38) collectOrb(index);
+    }
     if (Math.abs(player.x-previousX)>1.4) player.anim+=dt*7;
 
     const target=nearestTarget();
@@ -871,7 +878,7 @@
     if(x===null)return;
     const pulse=.6+.4*Math.sin(time*.004);
     ctx.save();ctx.globalAlpha=active?.5:.86;
-    ctx.strokeStyle=area.accent;ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(x-18,GROUND-128,42,128,17);ctx.stroke();
+    ctx.strokeStyle=area.accent;ctx.lineWidth=5;roundRect(ctx,x-18,GROUND-128,42,128,17,false);
     ctx.globalAlpha=.12+.12*pulse;ctx.fillStyle=area.accent;ctx.fillRect(x-14,GROUND-124,34,122);
     ctx.globalAlpha=.8;ctx.fillStyle="#f5efff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(label,x+3,GROUND-142);
     ctx.restore();
@@ -919,7 +926,7 @@
     ctx.save();ctx.translate(x,GROUND-55+Math.sin(time*.0018)*4);
     if(defeated) ctx.globalAlpha=.55;
     ctx.fillStyle="#090f20aa";ctx.beginPath();ctx.ellipse(0,57,57,11,0,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=defeated?.55:1;
+    ctx.globalAlpha=defeated ? .55 : 1;
     ctx.fillStyle=area.far;roundRect(ctx,-42,-60,84,100,26,true);
     ctx.fillStyle=area.near;roundRect(ctx,-34,-98,68,58,22,true);
     ctx.fillStyle=area.accent;
@@ -1070,7 +1077,7 @@
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
   document.querySelectorAll(".touch-button").forEach(button=>{
     const code=button.dataset.key;
-    const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");};
+    const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");if(code==="KeyE"&&!modal)interactWithGate();};
     const end=event=>{event.preventDefault();touchInputs.delete(code);};
     button.addEventListener("pointerdown",start);
     button.addEventListener("pointerup",end);
