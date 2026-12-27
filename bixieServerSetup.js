@@ -136,25 +136,25 @@ export const BIXIE_SERVER_SETUP_PLAN = Object.freeze({
     {
       key: "security", name: "🔐│SEGURIDAD", legacyNames: ["🔐│𝐒𝐄𝐆𝐔𝐑𝐈𝐃𝐀𝐃"], access: "private-mod",
       channels: [
-        { key: "security-alerts", name: "🚨│alertas-de-seguridad", legacyNames: ["🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝"], description: "Alertas y avisos de seguridad para el equipo de moderación.", access: "private-mod", panel: "security" },
-        { key: "mod-log", name: "📋│registro-de-moderación", legacyNames: ["📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧"], description: "Registro interno de acciones y eventos de moderación.", access: "private-mod" },
-        { key: "reports-log", name: "📨│registro-de-reportes", legacyNames: ["📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬"], description: "Recepción privada de reportes enviados mediante los paneles de Bixie.", access: "private-staff" }
+        { key: "security-alerts", name: "🚨│alertas-de-seguridad", legacyNames: ["🚨│𝐀𝐥𝐞𝐫𝐭𝐚𝐬-𝐒𝐞𝐠𝐮𝐫𝐢𝐝𝐚𝐝"], description: "Avisos automáticos sobre intentos de acceso sospechosos, bloqueos de AutoMod, patrones de spam y eventos que requieren revisión. Registra el contexto necesario y no compartas credenciales ni datos privados fuera del equipo autorizado.", access: "private-mod", panel: "security" },
+        { key: "mod-log", name: "📋│registro-de-moderación", legacyNames: ["📋│𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐨𝐬-𝐌𝐨𝐝𝐞𝐫𝐚𝐜𝐢ó𝐧"], description: "Historial privado de medidas de moderación y cambios relevantes. Úsalo para mantener continuidad entre turnos, revisar decisiones y dejar constancia objetiva de lo ocurrido. No publiques capturas fuera del equipo.", access: "private-mod" },
+        { key: "reports-log", name: "📨│registro-de-reportes", legacyNames: ["📨│𝐑𝐞𝐩𝐨𝐫𝐭𝐞𝐬"], description: "Bandeja privada para reportes y consultas derivadas de tickets. Revisa el motivo, conserva las pruebas necesarias y limita el acceso a quienes deban atender el caso. Evita reenviar información personal sin necesidad.", access: "private-staff" }
       ]
     },
     {
       key: "staff", name: "🔒│EQUIPO", legacyNames: ["🔒│𝐄𝐐𝐔𝐈𝐏𝐎"], access: "private-staff",
       channels: [
-        { key: "staff-chat", name: "💬│chat-del-equipo", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟"], description: "Coordinación diaria del equipo.", access: "private-staff" },
-        { key: "staff-planning", name: "🗓️│planificación", legacyNames: ["🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Tareas, reuniones y planificación interna.", access: "private-staff" },
-        { key: "dev-lab", name: "🧰│laboratorio-dev", legacyNames: ["🧰│𝐃𝐞𝐯-𝐋𝐚𝐛"], description: "Pruebas técnicas y herramientas internas. Solo desarrolladores y administración.", access: "private-dev" }
+        { key: "staff-chat", name: "💬│chat-del-equipo", legacyNames: ["💬│𝐂𝐡𝐚𝐭-𝐒𝐭𝐚𝐟𝐟"], description: "Espacio interno para coordinar turnos, consultas rápidas y tareas del día. Mantén los acuerdos importantes en los canales de planificación y no compartas aquí datos de miembros que no sean necesarios.", access: "private-staff" },
+        { key: "staff-planning", name: "🗓️│planificación", legacyNames: ["🗓️│𝐏𝐥𝐚𝐧𝐢𝐟𝐢𝐜𝐚𝐜𝐢ó𝐧"], description: "Organiza objetivos, responsables, fechas y prioridades. Publica avances breves, registra decisiones para que todo el equipo tenga el mismo contexto y mueve los asuntos sensibles a los canales privados correspondientes.", access: "private-staff" },
+        { key: "dev-lab", name: "🧰│laboratorio-dev", legacyNames: ["🧰│𝐃𝐞𝐯-𝐋𝐚𝐛"], description: "Laboratorio privado para probar actualizaciones, revisar incidencias, preparar cambios y documentar resultados antes de publicarlos. No almacenes tokens, contraseñas ni secretos en mensajes o archivos compartidos.", access: "private-dev" }
       ]
     },
     {
       key: "voice", name: "🎙️│VOZ", legacyNames: ["🎙️│𝐕𝐎𝐙"], access: "verified",
       channels: [
-        { key: "voice-general", name: "🔊│voz-general", legacyNames: ["🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Sala de voz abierta para conversar.", access: "voice" },
-        { key: "voice-games", name: "🎮│voz-y-juegos", legacyNames: ["🎮│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], description: "Sala para jugar y conversar en grupo.", access: "voice" },
-        { key: "voice-create", name: "➕│crear-sala", legacyNames: ["➕│Crear-sala"], description: "Abre el chat de este canal de voz y usa el menú de Bixie para crear una sala temporal.", access: "voice" }
+        { key: "voice-general", name: "🔊│voz-general", legacyNames: ["🔊│𝐕𝐨𝐳-𝐆𝐞𝐧𝐞𝐫𝐚𝐥"], description: "Canal de voz general para conversar, conocerse o trabajar en compañía. Respeta los turnos, evita sonidos molestos y pide permiso antes de transmitir o grabar contenido de otras personas.", access: "voice" },
+        { key: "voice-games", name: "🎮│voz-y-juegos", legacyNames: ["🎮│𝐕𝐨𝐳-𝐒𝐨𝐩𝐨𝐫𝐭𝐞"], description: "Reúne al grupo para partidas, juegos cooperativos y conversaciones durante las sesiones. Indica a qué estás jugando en el chat y respeta las decisiones de quienes no quieran participar.", access: "voice" },
+        { key: "voice-create", name: "➕│crear-sala", legacyNames: ["➕│Crear-sala"], description: "Entra al canal y abre su chat para usar el panel de Bixie. Elige nombre, límite de participantes y privacidad; podrás ajustar la sala desde su menú mientras esté activa. La sala se elimina cuando queda vacía.", access: "voice" }
       ]
     },
     {
@@ -1213,13 +1213,12 @@ export async function handleBixieSelfRoleInteraction(interaction) {
       if (chosen.has(definition.key) && !hasRole) { await member.roles.add(role, colorMode ? "Bixie · color elegido" : "Bixie · elección de interés"); added.push(role); }
       else if (!chosen.has(definition.key) && hasRole) { await member.roles.remove(role, colorMode ? "Bixie · color actualizado" : "Bixie · interés retirado"); removed.push(role); }
     }
-    const separatorKey = colorMode ? "separator-colors" : "separator-creators";
     const separatorName = colorMode ? "━━━━ COLORES ━━━━" : "━━━━ CREADORES ━━━━";
     const separator = interaction.guild.roles.cache.find(role => role.name === separatorName);
+    const contributorRole = interaction.guild.roles.cache.find(role => role.name === "⭐ Colaborador");
     const shouldHaveSeparator = colorMode
       ? chosen.size > 0
-      : chosen.has("artist") || Boolean(BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === "contributor") &&
-          member.roles.cache.has(interaction.guild.roles.cache.find(role => role.name === "⭐ Colaborador")?.id || ""));
+      : chosen.has("artist") || Boolean(contributorRole && member.roles.cache.has(contributorRole.id));
     if (separator && separator.position < bot.roles.highest.position) {
       if (shouldHaveSeparator && !member.roles.cache.has(separator.id)) await member.roles.add(separator, "Bixie · organizar roles de perfil");
       else if (!shouldHaveSeparator && member.roles.cache.has(separator.id)) await member.roles.remove(separator, "Bixie · actualizar grupo de perfil");
