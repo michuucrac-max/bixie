@@ -194,7 +194,7 @@ test("upward and horizontal attacks use a visible cooldown and dedicated effect"
   assert.match(client,/function performMelee\(direction="side"\)/);
   assert.match(client,/direction==="up"/);
   assert.match(client,/function refreshCombatHud\(\)/);
-  assert.match(client,/player\.attackCooldown=\.43/);
+  assert.match(client,/player\.attackCooldown=amuletEquipped\("tempo-thread"\)\?\.32:\.43/);
   assert.match(client,/function drawAttackEffect\(\)/);
   assert.match(client,/function spawnImpact\(/);
 });
