@@ -60,6 +60,7 @@ import {
 } from "./logic.js";
 
 import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction, initializeEconomyStorage, initializeEconomyVisualAssets, startEconomyEvents, stopEconomyEvents } from "./economyFeatures.js";
+import { handleAdventurePrefix, handleAdventureSlash, handleAdventureComponent, initializeAdventureStorage } from "./adventureFeatures.js";
 import { birthdaySlashCommands, handleBirthdaySlash, handleBirthdayInteraction, initializeBirthdayStorage, startBirthdayEvents, stopBirthdayEvents, flushBirthdayStorage } from "./birthdayFeatures.js";
 import { handleTtsMessage, handleTtsPrefix, handleTtsSlash, handleTtsInteraction, ttsSlashCommands, initializeTts, stopTts } from "./ttsFeatures.js";
 import { handleTemporaryVoiceSlash, handleTemporaryVoiceInteraction, handleTemporaryVoiceStateUpdate, initializeTemporaryVoiceStorage } from "./temporaryVoiceFeatures.js";
@@ -679,6 +680,7 @@ client.once(
             ["moderación", initializeModerationStorage],
             ["comunidad", initializeCommunityStorage],
             ["economía", initializeEconomyStorage],
+            ["aventura narrativa", initializeAdventureStorage],
             ["configuración multi-servidor", initializeMultiServerStorage],
             ["herramientas del servidor", initializeServerToolsStorage],
             ["botones independientes", initializeInteractiveButtons],
@@ -1019,6 +1021,7 @@ client.on(
             if (await handleEmojiLibraryPrefix(client, message, commandName, args)) return;
             if (await handleServerToolsPrefix(message, commandName, args)) return;
             if (await handleInteractionPrefix(message, commandName, args)) return;
+            if (await handleAdventurePrefix(message, commandName, args)) return;
         } catch (error) {
             console.error("[BIXIE][PREFIX] Error ejecutando interacción o gestión de roles:", error);
             await message.reply("No pude completar ese comando. Revisa los permieres e inténtalo de nuevo.").catch(() => {});
@@ -1363,6 +1366,7 @@ client.on(
                 ["interactions", handleInteractionFeatures],
                 ["community-dashboard", handleDashboardInteraction],
                 ["economy", handleEconomySlash],
+                ["adventure", handleAdventureSlash],
                 ["core", handleSlashCommand]
             ];
             for (const [label, handler] of slashHandlers) {
@@ -1398,6 +1402,7 @@ client.on(
                 ["verification-components", handleVerificationInteraction],
                 ["tickets-components", handleTicketsInteraction],
                 ["race-components", handleRaceInteraction],
+                ["adventure-components", handleAdventureComponent],
                 ["economy-components", handleEconomyComponent],
                 ["birthday-components", handleBirthdayInteraction]
             ];
