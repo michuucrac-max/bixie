@@ -154,21 +154,6 @@ function helpRows(userId,page=0) {
 function buildDraftEmbed(draft) {
     return buildEmbedFromTemplate(draft, resolveBixieEmojiText);
 }
-function publishedEmbedComponents(draft) {
-    const rows = [];
-    const linkButtons = (Array.isArray(draft.buttons) ? draft.buttons : [])
-        .filter(item => item?.label && item?.url)
-        .slice(0, 20);
-    for (let index = 0; index < linkButtons.length; index += 5) {
-        rows.push(new ActionRowBuilder().addComponents(
-            ...linkButtons.slice(index, index + 5).map(item =>
-                new ButtonBuilder().setLabel(String(item.label).slice(0, 80)).setStyle(ButtonStyle.Link).setURL(item.url)
-            )
-        ));
-    }
-    return rows;
-}
-
 export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
     if (!interaction.guild) {
         const payload = { content: "El editor de embeds solo está disponible dentro de un servidor.", ephemeral: true };
@@ -242,7 +227,6 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
         ["image", "Imagen", "URL HTTPS de la imagen principal"],
         ["footer", "Pie de página", "Texto inferior del embed"],
         ["footerIcon", "Icono del pie", "URL HTTPS opcional"],
-        ["action:add_button", "Agregar botón", "Añade un botón con un enlace HTTPS"],
         ["action:save_template", "Guardar plantilla", "Guarda este diseño de forma explícita"],
         ["action:load_template", "Cargar plantilla", "Abre la lista de plantillas guardadas"],
         ["action:delete_selected", "Eliminar plantilla cargada", "Elimina una plantilla guardada; no afecta a mensajes publicados"]
@@ -2259,31 +2243,6 @@ export async function handleButton(
             return true;
         }
 
-        if (selected === "action:add_button") {
-            if (draft.buttons.length >= 5) {
-                await interaction.reply({ content: "Ya alcanzaste el máximo de cinco botones.", ephemeral: true });
-                return true;
-            }
-            const label = await collectDashboardText(interaction, "Escribe el texto del botón.", 80);
-            if (label === null) return true;
-            const urlValue = await collectDashboardText(interaction, "Escribe la URL HTTPS que abrirá el botón.", 1000);
-            if (urlValue === null) return true;
-            try {
-                const url = new URL(urlValue);
-                if (url.protocol !== "https:") throw new Error();
-                draft.buttons.push({ label: label.slice(0, 80), url: url.toString(), action: "url" });
-            } catch {
-                await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
-                return true;
-            }
-            await interaction.editReply({
-                content: "Botón agregado. Puedes seguir editando, guardar la plantilla o publicar sin guardar.",
-                embeds: [buildDraftEmbed(draft)],
-                components: embedBuilderRows(ownerId, draft.selectedField, draft)
-            }).catch(() => {});
-            return true;
-        }
-
         if (selected === "action:save_template") {
             const hasContent = Boolean(draft.title || draft.description || draft.author || draft.image || draft.thumbnail || draft.fields?.length);
             if (!hasContent) {
@@ -2570,30 +2529,6 @@ export async function handleButton(
             });
             return true;
         }
-        if (action === "linkbutton") {
-            if (draft.buttons.length >= 5) {
-                await interaction.reply({ content: "Ya alcanzaste el máximo de cinco botones.", ephemeral: true });
-                return true;
-            }
-            const label = await collectDashboardText(interaction, "Escribe el texto del botón.", 80);
-            if (label === null) return true;
-            const urlValue = await collectDashboardText(interaction, "Escribe la URL HTTPS que abrirá el botón.", 1000);
-            if (urlValue === null) return true;
-            try {
-                const url = new URL(urlValue);
-                if (url.protocol !== "https:") throw new Error();
-                draft.buttons.push({ label: label.slice(0, 80), url: url.toString(), action: "url" });
-            } catch {
-                await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
-                return true;
-            }
-            await interaction.editReply({
-                content: "Botón agregado. Puedes seguir editando, guardar la plantilla o publicar.",
-                embeds: [buildDraftEmbed(draft)],
-                components: embedBuilderRows(ownerId, draft.selectedField, draft)
-            }).catch(() => {});
-            return true;
-        }
         if (action === "preview") {
             if (getDiscordEmbedTextLength(draft) > 6000) {
                 await interaction.reply({ content: "Este diseño supera los 6000 caracteres combinados permitidos en el texto del embed. Reduce algún campo antes de previsualizarlo.", ephemeral: true });
@@ -2625,7 +2560,7 @@ export async function handleButton(
                 await interaction.reply({ content: "Los placeholders aumentaron el tamaño del embed por encima del límite de 6000 caracteres. Reduce el texto para poder publicarlo.", ephemeral: true });
                 return true;
             }
-            const payload = { embeds: [buildDraftEmbed(publishedDraft)], components: publishedEmbedComponents(draft) };
+            const payload = { embeds: [buildDraftEmbed(publishedDraft)] };
             try {
                 if (String(draft.guildId) !== String(interaction.guildId) || !interaction.guild) {
                     throw new Error("El embed pertenece a otro servidor.");
