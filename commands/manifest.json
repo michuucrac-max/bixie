@@ -52,6 +52,11 @@
       "id": "personal",
       "file": "personal.json",
       "scope": "personal"
+    },
+    {
+      "id": "adventure",
+      "file": "adventure.json",
+      "scope": "standalone"
     }
   ]
 }
