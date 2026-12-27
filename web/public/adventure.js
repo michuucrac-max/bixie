@@ -476,9 +476,9 @@
       if(!silent)showStory("📜",area.name,"Has llegado a "+selectedRoom.name+".\n\n"+area.memory,"Bixie: Voy a marcar esta zona en mi atlas.");
     }
     if(!state.visitedRooms.includes(state.currentRoom))state.visitedRooms.push(state.currentRoom);
-    player.x=Number.isFinite(Number(spawnX))?Math.max(selectedRoom.startX+35,Math.min(selectedRoom.endX-player.w-35,Number(spawnX))):selectedRoom.startX+78;
+    player.x=Number.isFinite(Number(spawnX))?Math.max(18,Math.min(ROOM_WIDTH-player.w-18,Number(spawnX))):selectedRoom.spawnX;
     player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.checkpoint=player.x;
-    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));lightActive=false;
+    cameraX=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));lightActive=false;
     $("world-location").textContent=area.emoji+" "+area.name+" · "+selectedRoom.name;
     $("world-weather").textContent=area.weather;renderHud();refreshPanels();drawWorld(0);
     if(!skipSave)saveGame(true);return true;
@@ -619,16 +619,16 @@
   function releaseKey(code) { inputKeys.delete(code); }
 
   function nearestTarget(){
-    const area=currentArea(),room=currentRoom(),center=player.x+player.w/2;
-    const candidates=[
-      {type:"ally",x:area.allyX,distance:Math.abs(center-area.allyX)},
-      {type:"page",x:area.pageX,distance:Math.abs(center-area.pageX)},
-      ...areaObjects.filter(item=>!item.used&&["chest","shrine","cabin"].includes(item.type)).map(item=>({type:item.type,x:item.x,distance:Math.abs(center-item.x),object:item})),
-      ...(!bossFight?[{type:"boss",x:area.bossX,distance:Math.abs(center-area.bossX)}]:[])
-    ];
-    if(room.index>0){const destination=roomFor(area.id,room.index-1);candidates.push({type:"door",x:room.startX+20,distance:Math.abs(center-(room.startX+20)),destination,direction:-1});}
-    if(room.index<2){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.endX-20,distance:Math.abs(center-(room.endX-20)),destination,direction:1});}
-    return candidates.sort((a,b)=>a.distance-b.distance)[0];
+    const area=currentArea(),room=currentRoom(),center=player.x+player.w/2,candidates=[];
+    if(room.allyX!==null)candidates.push({type:"ally",x:room.allyX,distance:Math.abs(center-room.allyX)});
+    if(room.pageX!==null)candidates.push({type:"page",x:room.pageX,distance:Math.abs(center-room.pageX)});
+    for(const object of areaObjects){
+      if(!object.used&&["chest","shrine","cabin"].includes(object.type))candidates.push({type:object.type,x:object.x,distance:Math.abs(center-object.x),object});
+    }
+    if(room.bossX!==null&&!bossFight)candidates.push({type:"boss",x:room.bossX,distance:Math.abs(center-room.bossX)});
+    if(room.exitLeftX!==null){const destination=roomFor(area.id,room.index-1);candidates.push({type:"door",x:room.exitLeftX,distance:Math.abs(center-room.exitLeftX),destination,direction:-1});}
+    if(room.exitRightX!==null){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.exitRightX,distance:Math.abs(center-room.exitRightX),destination,direction:1});}
+    return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
   }
   function interact(){
     if(modal)return;const area=currentArea(),target=nearestTarget();
@@ -664,106 +664,80 @@
     addMessage("Fragmento de eco recogido. "+state.explored[area.id]+"/"+area.required+" para revelar al guardián.");
   }
 
-  function update(dt) {
-    if (modal || !state.started) return;
-    const area=currentArea();
+  function update(dt){
+    if(modal||!state.started||roomTransition)return;
+    const area=currentArea(),room=currentRoom();
     const left=inputKeys.has("ArrowLeft")||inputKeys.has("KeyA")||touchInputs.has("ArrowLeft");
     const right=inputKeys.has("ArrowRight")||inputKeys.has("KeyD")||touchInputs.has("ArrowRight");
     const jump=inputKeys.has("Space")||inputKeys.has("ArrowUp")||touchInputs.has("Space");
     const up=inputKeys.has("KeyW");
-    const move=(right?1:0)-(left?1:0);
-    const previousX=player.x;
-    const previousY=player.y;
+    const move=(right?1:0)-(left?1:0),previousY=player.y;
     if(move)player.anim+=dt*9;
-    if (move) {
-      player.facing=move;
-      if (player.dashTimer<=0) player.vx=move*228;
-    } else if (player.dashTimer<=0) player.vx*=Math.pow(.002,dt);
-    if (player.dashTimer>0) {
-      player.dashTimer-=dt;
-      player.vx=player.facing*810;
-    }
+    if(move){player.facing=move;if(player.dashTimer<=0)player.vx=move*228;}
+    else if(player.dashTimer<=0)player.vx*=Math.pow(.002,dt);
+    if(player.dashTimer>0){player.dashTimer-=dt;player.vx=player.facing*810;}
     player.dashCooldown=Math.max(0,player.dashCooldown-dt);
-    if (inputKeys.has("dash-pressed")) {
+    if(inputKeys.has("dash-pressed")){
       inputKeys.delete("dash-pressed");
-      if (player.dashCooldown<=0&&useDashEnergy()) {
-        player.dashTimer=.19;player.dashCooldown=.8;
-      }
+      if(player.dashCooldown<=0&&useDashEnergy()){player.dashTimer=.19;player.dashCooldown=.8;}
     }
-    if (inputKeys.has("jump-pressed")) {
+    if(inputKeys.has("jump-pressed")){
       inputKeys.delete("jump-pressed");
-      if (player.grounded) {
-        player.vy=-710;player.grounded=false;player.jumps=1;playSfx("jump");
-      } else if (skillUnlocked("doubleJump")&&player.jumps<2) {
-        player.vy=-630;player.jumps=2;
-        flashTimer=.22;
-      }
+      if(player.grounded){player.vy=-710;player.grounded=false;player.jumps=1;playSfx("jump");}
+      else if(skillUnlocked("doubleJump")&&player.jumps<2){player.vy=-630;player.jumps=2;flashTimer=.22;playSfx("jump");}
     }
 
-    if (area.mechanic==="darkBridge"&&area.bridgeX&&player.x>area.bridgeX+70&&player.x<area.bridgeX+150&&!lightActive) {
-      player.x=area.bridgeX+62;player.vx=0;
-      if (!inputKeys.has("bridge-notice")) { addMessage("El puente está oculto. Pulsa Q para encender tu luz.");inputKeys.add("bridge-notice"); }
-    } else if (area.mechanic==="dashWall"&&area.wallX&&player.x>area.wallX&&player.x<area.wallX+30&&(!skillUnlocked("dash")||player.dashTimer<=0)) {
-      player.x=area.wallX-10;player.vx=0;
-      addMessage("La pared está agrietada. Usa Shift para atravesarla.");
-    } else if (area.mechanic==="windGate"&&area.gateX&&player.x>area.gateX&&player.x<area.gateX+35&&!inputKeys.has("wind-gate-open")) {
-      player.x=area.gateX-12;player.vx=0;
-      addMessage("La corriente está cerrada. Pulsa E cerca de la puerta para usar Paso del viento.");
+    const mechanicX=room.mechanicX;
+    if(room.mechanic==="dashWall"&&mechanicX!==null&&player.x<mechanicX+22&&player.x+player.w>mechanicX-18&&player.dashTimer<=0){
+      player.x=mechanicX-player.w-20;player.vx=0;
+      if(!inputKeys.has("wall-notice")){addMessage("La pared está agrietada. Necesitas Impulso para atravesarla.");inputKeys.add("wall-notice");}
+    }else if(room.mechanic==="darkBridge"&&mechanicX!==null&&Math.abs(player.x+player.w/2-mechanicX)<35&&!lightActive){
+      player.x=mechanicX-player.w/2-38;player.vx=0;
+      if(!inputKeys.has("bridge-notice")){addMessage("El puente está oculto. Enciende la luz de Bixie.");inputKeys.add("bridge-notice");}
+    }else if(room.mechanic==="windGate"&&mechanicX!==null&&Math.abs(player.x+player.w/2-mechanicX)<35&&!inputKeys.has("wind-gate-open")){
+      player.x=mechanicX-player.w/2-38;player.vx=0;
+      if(!inputKeys.has("wind-notice")){addMessage("El arco espera el Paso del viento. Acércate y pulsa E.");inputKeys.add("wind-notice");}
     }
-
-    if (area.mechanic==="vine"&&Math.abs(player.x-area.vineX)<35&&up&&skillUnlocked("climb")) {
+    if(room.mechanic==="vine"&&mechanicX!==null&&Math.abs(player.x+player.w/2-mechanicX)<42&&up&&skillUnlocked("climb")){
       player.vy=0;player.y-=185*dt;player.grounded=false;player.climbing=true;
-    } else {
+    }else{
       player.climbing=false;
-      if (jump&&skillUnlocked("glide")&&player.vy>0) player.vy=Math.min(player.vy,135);
+      if(jump&&skillUnlocked("glide")&&player.vy>0)player.vy=Math.min(player.vy,135);
       player.vy=Math.min(780,player.vy+1620*dt);
       player.y+=player.vy*dt;
     }
     player.x+=player.vx*dt;
-    const activeRoom=currentRoom();player.x=Math.max(activeRoom.startX+8,Math.min(activeRoom.endX-player.w-8,player.x));
-
-    if (area.mechanic==="glideGap"&&player.x>590&&player.x<850&&player.y>GROUND-15&&player.vy>0) {
-      if (player.y>HEIGHT+20) respawn("Una corriente te devuelve a la última plataforma.");
-    }
-
-    if (area.mechanic==="darkBridge"&&player.x>area.bridgeX+70&&player.x<area.bridgeX+150&&lightActive) {
-      player.y=Math.min(player.y,GROUND-player.h);
-    }
+    player.x=Math.max(10,Math.min(ROOM_WIDTH-player.w-10,player.x));
 
     player.grounded=false;
-    if (!(area.mechanic==="glideGap"&&player.x>590&&player.x<850)) {
-      if (player.y+player.h>=GROUND) {
-        player.y=GROUND-player.h;player.vy=0;player.grounded=true;player.jumps=0;player.checkpoint=player.x;
+    let landingY=Infinity;
+    const groundSegments=[...room.groundSegments];
+    if(room.mechanic==="darkBridge"&&lightActive&&mechanicX!==null)groundSegments.push({x:mechanicX-52,y:GROUND,w:104});
+    for(const segment of groundSegments){
+      const overlaps=player.x+player.w>segment.x&&player.x<segment.x+segment.w;
+      if(overlaps&&player.vy>=0&&previousY+player.h<=segment.y+10&&player.y+player.h>=segment.y&&segment.y<landingY)landingY=segment.y;
+    }
+    if(landingY!==Infinity){player.y=landingY-player.h;player.vy=0;player.grounded=true;player.jumps=0;}
+    for(const platform of room.platforms){
+      const overlaps=player.x+player.w>platform.x&&player.x<platform.x+platform.w;
+      if(overlaps&&player.vy>=0&&previousY+player.h<=platform.y+8&&player.y+player.h>=platform.y){
+        player.y=platform.y-player.h;player.vy=0;player.grounded=true;player.jumps=0;
       }
     }
-    const platforms=area.platforms||[];
-    for (const platform of platforms) {
-      const overlap=player.x+player.w>platform.x&&player.x<platform.x+platform.w;
-      if (overlap&&player.vy>=0&&previousY+player.h<=platform.y+8&&player.y+player.h>=platform.y) {
-        player.y=platform.y-player.h;player.vy=0;player.grounded=true;player.jumps=0;player.checkpoint=player.x;
-      }
-    }
-    if (player.y>HEIGHT+45) respawn("Has caído entre las plataformas. Vuelves al último punto seguro.");
-    for (let index=0;index<area.orbs.length;index++) {
-      const orb=area.orbs[index];
-      if (!state.collected.includes(area.id+"-echo-"+index) && Math.hypot((player.x+player.w/2)-orb.x,(player.y+player.h/2)-orb.y)<38) collectOrb(index);
+    if(player.y>HEIGHT+70){respawn("Bixie cayó al vacío. Regresa al último refugio.");return;}
+    for(const orb of room.orbs){
+      const id=area.id+"-echo-"+orb.index;
+      if(!state.collected.includes(id)&&Math.hypot(player.x+player.w/2-orb.x,player.y+player.h/2-orb.y)<38)collectOrb(orb.index);
     }
     updateCombat(dt);
     const target=nearestTarget();
-    if(target&&target.distance<88){
-      $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
-      const hint=$("interaction-hint");if(hint){hint.hidden=false;hint.innerHTML='<kbd>E</kbd> '+({ally:"Hablar",page:"Leer",boss:"Enfrentar",chest:"Abrir",cabin:"Guardar",shrine:"Descansar",door:"Entrar"}[target.type]||"Interactuar");}
-    }else{
-      $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
-      const hint=$("interaction-hint");if(hint)hint.hidden=true;
-    }
-    const cameraTarget=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.40));
-    cameraX+=(cameraTarget-cameraX)*Math.min(1,dt*7);
-    if (flashTimer>0) flashTimer-=dt;
-    if (messageTimer>0) {
-      messageTimer-=dt;
-      if (messageTimer<=0) $("game-notice").hidden=true;
-    }
+    $("world-location").textContent=area.emoji+" "+area.name+" · "+room.name;
+    const hint=$("interaction-hint");
+    if(hint){hint.hidden=!(target&&target.distance<88);if(!hint.hidden)hint.innerHTML='<kbd>E</kbd> '+({ally:"Hablar",page:"Leer",boss:"Enfrentar",chest:"Abrir",cabin:"Guardar",shrine:"Descansar",door:"Cambiar de sala"}[target.type]||"Interactuar");}
+    const cameraTarget=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));
+    cameraX+=(cameraTarget-cameraX)*Math.min(1,dt*8);
+    if(flashTimer>0)flashTimer-=dt;
+    if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)$("game-notice").hidden=true;}
   }
 
   function drawWorld(time) {
@@ -807,7 +781,10 @@
       ctx.globalAlpha=flashTimer/.22*.25;ctx.fillStyle="#e5d8ff";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.globalAlpha=1;
     }
     drawCornerInfo(area);
-    if(roomTransitionTimer>0){ctx.save();ctx.globalAlpha=Math.min(.68,roomTransitionTimer*1.35);ctx.fillStyle="#080d1d";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.restore();}
+    if(roomTransition){
+      const alpha=roomTransition.phase==="out"?Math.min(1,roomTransition.elapsed/.18):Math.max(0,1-roomTransition.elapsed/.22);
+      ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle="#080d1d";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.restore();
+    }
   }
 
   function drawHills(area,time) {
@@ -1062,12 +1039,10 @@
     else addMessage("La luz vuelve a descansar.");
   }
 
-  function interactWithGate() {
-    const area=currentArea();
-    if (area.mechanic==="windGate"&&Math.abs(player.x-area.gateX)<90&&skillUnlocked("windStep")) {
-      inputKeys.add("wind-gate-open");
-      addMessage("El Paso del viento abre el arco. ¡El camino está libre!");
-      return;
+  function interactWithGate(){
+    const room=currentRoom();
+    if(room.mechanic==="windGate"&&room.gateX!==null&&Math.abs(player.x+player.w/2-room.gateX)<100&&skillUnlocked("windStep")){
+      inputKeys.add("wind-gate-open");addMessage("El Paso del viento abre el arco. ¡El camino está libre!");return;
     }
     interact();
   }
@@ -1114,8 +1089,7 @@
     remoteSaveElapsed+=dt;
     if(localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
     if(remoteSaveElapsed>=20&&state.started){remoteSaveElapsed=0;saveGame(false);}
-    update(dt);updateMusic();
-    if(roomTransitionTimer>0)roomTransitionTimer=Math.max(0,roomTransitionTimer-dt);
+    updateRoomTransition(dt);update(dt);updateMusic();
     drawWorld(timestamp);
     requestAnimationFrame(loop);
   }
@@ -1132,23 +1106,22 @@
   player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.invulnerabilityTimer=0;
 
   function loadAreaRuntime(area){
-    areaEnemies=Array.from({length:8},(_,index)=>{
-      const id=area.id+"-enemy-"+index,hp=2+index%3;
-      return {id,index,x:680+index*310,baseX:680+index*310,y:GROUND-34,hp,maxHp:hp,
+    loadRoomRuntime(area,currentRoom());
+  }
+  function loadRoomRuntime(area,room){
+    areaEnemies=room.enemyIndices.map((index,slot)=>{
+      const id=area.id+"-enemy-"+index,hp=2+index%3,x=room.enemySpots[slot]??(300+slot*250);
+      return {id,index,x,baseX:x,y:GROUND-34,hp,maxHp:hp,
         speed:48+(index%3)*13,phase:index*.91,cooldown:.35+(index%4)*.22,
-        alive:!state.defeatedEnemies.includes(id),color:["#8db3a8","#ba91c9","#d0ad78","#7da6c9"][index%4]};
+        alive:!state.defeatedEnemies.includes(id),flash:0,
+        color:["#8db3a8","#ba91c9","#d0ad78","#7da6c9"][index%4]};
     });
-    areaObjects=[
-      ...(area.id==="bosque"?[{id:"bosque-cabin",type:"cabin",x:170,used:false}]:[{id:area.id+"-shrine",type:"shrine",x:500,used:false}]),
-      {id:area.id+"-chest-0",type:"chest",x:1080,used:state.collected.includes(area.id+"-chest-0"),reward:"heartPotion"},
-      {id:area.id+"-crate-0",type:"crate",x:1450,hp:2,used:state.collected.includes(area.id+"-crate-0")},
-      {id:area.id+"-chest-1",type:"chest",x:2180,used:state.collected.includes(area.id+"-chest-1"),reward:"bellCharge"},
-      {id:area.id+"-crate-1",type:"crate",x:2500,hp:2,used:state.collected.includes(area.id+"-crate-1")},
-      {id:area.id+"-crate-2",type:"crate",x:2740,hp:2,used:state.collected.includes(area.id+"-crate-2")}
-    ];
+    areaObjects=room.objects.map(source=>({...source,used:state.collected.includes(source.id),hp:2,flash:0}));
     projectiles=[];bossFight=null;currentBoss=null;
     $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
+    inputKeys.delete("wall-notice");inputKeys.delete("bridge-notice");inputKeys.delete("wind-notice");inputKeys.delete("wind-gate-open");
   }
+
   function renderInventory(){
     const list=$("inventory-list");if(!list)return;list.innerHTML="";
     const items=[
@@ -1201,14 +1174,33 @@
     showStory("🏡","Cabaña guardada","Tu aventura está a salvo. Aquí puedes recuperar todos tus corazones y la energía antes de volver al valle.","Bixie: Perfecto. Este será mi refugio; puedo continuar desde aquí.");
   }
   function transitionRoom(destination,direction=1){
-    if(!destination||destination.areaId!==state.currentArea)return;
-    state.currentRoom=destination.id;if(!state.visitedRooms.includes(destination.id))state.visitedRooms.push(destination.id);
-    player.x=direction>0?destination.startX+74:destination.endX-player.w-74;
-    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
-    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));
-    roomTransitionTimer=.42;musicProfileKey="";$("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+destination.name;
-    renderRoomMap();storeLocal();saveGame(true);playSfx("door");
+    if(!destination||bossFight||roomTransition||!areaUnlocked(destination.areaId))return;
+    inputKeys.clear();touchInputs.clear();
+    roomTransition={phase:"out",elapsed:0,destination,direction};
   }
+  function finishRoomTransition(){
+    const destination=roomTransition.destination,direction=roomTransition.direction;
+    const area=AREAS.find(item=>item.id===destination.areaId);
+    state.currentArea=area.id;state.currentRoom=destination.id;
+    if(!state.visitedAreas.includes(area.id))state.visitedAreas.push(area.id);
+    if(!state.visitedRooms.includes(destination.id))state.visitedRooms.push(destination.id);
+    loadRoomRuntime(area,destination);
+    player.x=direction>0?destination.spawnX:ROOM_WIDTH-player.w-destination.spawnX;
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+    cameraX=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));
+    lightActive=false;musicProfileKey="";
+    $("world-location").textContent=area.emoji+" "+area.name+" · "+destination.name;
+    $("world-weather").textContent=area.weather;renderRoomMap();renderHud();refreshPanels();
+    storeLocal();saveGame(true);playSfx("door");
+  }
+  function updateRoomTransition(dt){
+    if(!roomTransition)return;
+    roomTransition.elapsed+=dt;
+    if(roomTransition.phase==="out"&&roomTransition.elapsed>=.18){
+      finishRoomTransition();roomTransition.phase="in";roomTransition.elapsed=0;
+    }else if(roomTransition.phase==="in"&&roomTransition.elapsed>=.22)roomTransition=null;
+  }
+
   function renderRoomMap(){
     const map=$("room-map");if(!map)return;map.innerHTML="";
     ROOMS.filter(room=>room.areaId===state.currentArea).forEach(room=>{
@@ -1229,7 +1221,7 @@
     player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
     state.hearts=3;state.energy=60;player.invulnerabilityTimer=2;
     cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.4));
-    roomTransitionTimer=.5;musicProfileKey="";
+    roomTransition=null;musicProfileKey="";
     $("world-location").textContent=area.emoji+" "+area.name+" · "+room.name;$("world-weather").textContent=area.weather;
     renderHud();refreshPanels();storeLocal();saveGame(true);
     addMessage(message||"Has vuelto a la última cabaña donde guardaste.");
@@ -1447,7 +1439,7 @@
     ctx.beginPath();ctx.arc(0,0,47,-.9,.9);ctx.stroke();ctx.restore();
   }
 
-  let roomTransitionTimer=0;
+  let roomTransition=null;
   let audioContext=null,audioMaster=null,musicBus=null,sfxBus=null;
   let musicEnabled=true,musicProfileKey="",musicNextTime=0,musicStep=0,musicLastNote=-1,musicChordIndex=-1;
   const MUSIC_PROFILES=[
@@ -1629,8 +1621,8 @@
 
   function drawRoomDoors(area,time){
     const room=currentRoom();
-    if(room.index>0)drawRoomPortal(room.startX+20,area,time,-1);
-    if(room.index<2)drawRoomPortal(room.endX-20,area,time,1);
+    if(room.exitLeftX!==null)drawRoomPortal(room.exitLeftX,area,time,-1);
+    if(room.exitRightX!==null)drawRoomPortal(room.exitRightX,area,time,1);
   }
 
   document.addEventListener("keydown",onKeyDown);
