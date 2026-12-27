@@ -1,0 +1,163 @@
+import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
+
+const STORE_KEY = "bixie-web-adventure-v1.json";
+const REGION_ORDER = ["bosque", "ruinas", "cantera", "lago", "jardin", "torre", "palacio"];
+const BOSS_IDS = ["vigia", "relojero", "eco", "marea", "polen", "torbellino", "aurora"];
+const EXPLORE_REQUIREMENTS = [2, 3, 3, 3, 3, 3, 4];
+const SKILL_REWARDS = ["doubleJump", "dash", "glide", "light", "climb", "windStep", null];
+const MAX_SHARDS = 9999;
+let store = null;
+let writeQueue = Promise.resolve();
+
+function isRecord(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function uniqueKnown(values, allowed) {
+  if (!Array.isArray(values)) return [];
+  return [...new Set(values.map(value => String(value || "")).filter(value => allowed.has(value)))];
+}
+
+export function sanitizeAdventureSave(input, userId) {
+  const source = isRecord(input) ? input : {};
+  const exploredInput = isRecord(source.explored) ? source.explored : {};
+  const explored = {};
+  for (let index = 0; index < REGION_ORDER.length; index++) {
+    const id = REGION_ORDER[index];
+    explored[id] = Math.max(0, Math.min(EXPLORE_REQUIREMENTS[index] + 2, Math.floor(Number(exploredInput[id]) || 0)));
+  }
+
+  const submittedBosses = new Set(uniqueKnown(source.bossesDefeated, new Set(BOSS_IDS)));
+  const bossesDefeated = [];
+  for (let index = 0; index < BOSS_IDS.length; index++) {
+    if (!submittedBosses.has(BOSS_IDS[index])) break;
+    if (explored[REGION_ORDER[index]] < EXPLORE_REQUIREMENTS[index]) break;
+    bossesDefeated.push(BOSS_IDS[index]);
+  }
+
+  const unlockedCount = Math.min(REGION_ORDER.length, bossesDefeated.length + 1);
+  const visitedInput = uniqueKnown(source.visitedAreas, new Set(REGION_ORDER));
+  const visitedAreas = REGION_ORDER.slice(0, unlockedCount).filter(id => visitedInput.includes(id));
+  if (!visitedAreas.includes("bosque")) visitedAreas.unshift("bosque");
+  const maxRegion = Math.max(0, unlockedCount - 1);
+  const requestedRegion = REGION_ORDER.indexOf(String(source.currentArea || "bosque"));
+  const currentArea = REGION_ORDER[Math.max(0, Math.min(maxRegion, requestedRegion < 0 ? 0 : requestedRegion))];
+  if (!visitedAreas.includes(currentArea)) visitedAreas.push(currentArea);
+
+  const collectedInput = uniqueKnown(source.collected, new Set(["campanilla", "semilla", "cristal", "pluma", "flor", "nota", "estrella", "recuerdo"]));
+  const pagesFound = REGION_ORDER.filter((id, index) => index < unlockedCount && visitedAreas.includes(id));
+  const shards = Math.max(0, Math.min(MAX_SHARDS, Math.floor(Number(source.shards) || 0)));
+  const hearts = Math.max(1, Math.min(3, Math.floor(Number(source.hearts) || 3)));
+  const started = source.started === true;
+
+  const abilities = ["jump"];
+  if (bossesDefeated.length >= 1) abilities.push("doubleJump");
+  if (bossesDefeated.length >= 2) abilities.push("dash");
+  if (bossesDefeated.length >= 3) abilities.push("glide");
+  if (bossesDefeated.length >= 4) abilities.push("light");
+  if (bossesDefeated.length >= 5) abilities.push("climb");
+  if (bossesDefeated.length >= 6) abilities.push("windStep");
+
+  return {
+    schemaVersion: 1,
+    userId: String(userId),
+    started,
+    currentArea,
+    visitedAreas,
+    explored,
+    bossesDefeated,
+    abilities,
+    pagesFound,
+    alliesMet: pagesFound,
+    collected: collectedInput,
+    shards,
+    hearts,
+    completed: bossesDefeated.includes("aurora"),
+    updatedAt: Date.now()
+  };
+}
+
+async function loadStore() {
+  if (store) return store;
+  const stored = isDatabaseReady() ? await getStoredJson(STORE_KEY, null) : null;
+  store = isRecord(stored) && isRecord(stored.players) ? stored : { schemaVersion: 1, players: {} };
+  return store;
+}
+
+async function saveStore() {
+  if (!isDatabaseReady()) throw new Error("El almacenamiento principal no está disponible.");
+  const snapshot = structuredClone(store || { schemaVersion: 1, players: {} });
+  writeQueue = writeQueue.catch(() => {}).then(() => setStoredJson(STORE_KEY, snapshot));
+  await writeQueue;
+}
+
+export function mountAdventureRoutes(app, { getSession, requireSession, requireCsrf }) {
+  app.get("/adventure", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("adventure.html", { root: new URL("./public/", import.meta.url).pathname });
+  });
+
+  app.get("/api/adventure/me", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    try {
+      const session = await getSession(req);
+      if (!session?.user?.id) return res.json({ authenticated: false, save: null, loginUrl: "/auth/discord" });
+      if (!isDatabaseReady()) return res.status(503).json({ authenticated: true, error: "El guardado está sincronizando. Puedes seguir jugando; se sincronizará cuando vuelva a estar disponible." });
+      const data = await loadStore();
+      return res.json({
+        authenticated: true,
+        user: { id: String(session.user.id), name: String(session.user.globalName || session.user.username || "Jugador"), avatarUrl: session.user.avatarUrl || "" },
+        csrfToken: session.csrfToken,
+        save: data.players[String(session.user.id)] || null
+      });
+    } catch (error) {
+      console.error("[BIXIE][ADVENTURE][LOAD]", error.message);
+      return res.status(503).json({ error: "No se pudo recuperar la partida." });
+    }
+  });
+
+  app.post("/api/adventure/save", requireSession, requireCsrf, async (req, res) => {
+    if (!isDatabaseReady()) return res.status(503).json({ error: "El guardado de Bixie no está disponible temporalmente." });
+    try {
+      const userId = String(req.mollySession.user.id);
+      const data = await loadStore();
+      const incoming = sanitizeAdventureSave(req.body?.save, userId);
+      const existing = data.players[userId];
+      if (existing) {
+        const previous = sanitizeAdventureSave(existing, userId);
+        const monotonicBosses = [...previous.bossesDefeated];
+        for (const boss of incoming.bossesDefeated) {
+          if (!monotonicBosses.includes(boss)) {
+            const index = BOSS_IDS.indexOf(boss);
+            if (index === monotonicBosses.length) monotonicBosses.push(boss);
+          }
+        }
+        incoming.bossesDefeated = monotonicBosses;
+        incoming.abilities = ["jump", ...SKILL_REWARDS.slice(0, monotonicBosses.length).filter(Boolean)];
+        const unlockedCount = Math.min(REGION_ORDER.length, monotonicBosses.length + 1);
+        incoming.visitedAreas = REGION_ORDER.slice(0, unlockedCount).filter(id => previous.visitedAreas.includes(id) || incoming.visitedAreas.includes(id));
+        incoming.currentArea = REGION_ORDER.includes(incoming.currentArea) && REGION_ORDER.indexOf(incoming.currentArea) < unlockedCount
+          ? incoming.currentArea
+          : REGION_ORDER[unlockedCount - 1];
+        for (const id of REGION_ORDER) incoming.explored[id] = Math.max(previous.explored[id] || 0, incoming.explored[id] || 0);
+        incoming.collected = [...new Set([...previous.collected, ...incoming.collected])];
+        incoming.shards = Math.max(previous.shards, incoming.shards);
+        incoming.started = previous.started || incoming.started;
+        incoming.completed = monotonicBosses.includes("aurora");
+      }
+      data.players[userId] = incoming;
+      await saveStore();
+      return res.json({ ok: true, save: incoming });
+    } catch (error) {
+      console.error("[BIXIE][ADVENTURE][SAVE]", error.message);
+      return res.status(503).json({ error: "No se pudo guardar la partida. Tu copia local sigue disponible." });
+    }
+  });
+}
+
+export const ADVENTURE_SAVE_RULES = Object.freeze({
+  regions: REGION_ORDER,
+  bosses: BOSS_IDS,
+  requirements: EXPLORE_REQUIREMENTS,
+  maxShards: MAX_SHARDS
+});
