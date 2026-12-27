@@ -16,7 +16,9 @@
   const SETTINGS_KEY = "bixie-adventure-practice-settings-v1";
   const MAX_HEARTS = 5;
   const MAX_AMULET_NOTCHES = 10;
-  const PRACTICE_NPC_X = 1090;
+  const PRACTICE_NPC_X = 1140;
+  const PRACTICE_BOSS_X = 965;
+  const PRACTICE_BOSS_ID = "practice-vigia";
   const SKILLS = Object.freeze({
     jump: { name: "Salto ligero", icon: "🪽", description: "Salta sobre obstáculos y plataformas." },
     listen: { name: "Oído atento", icon: "🎐", description: "Reconoce ecos y señales escondidas." },
@@ -33,7 +35,7 @@
     id:"bosque",name:"Campo de pruebas",emoji:"🧪",weather:"Arena de entrenamiento",
     sky:["#172344","#293b59","#526f79"],far:"#334d5c",near:"#233e4b",ground:"#263e48",accent:"#b9e8c7",
     intro:"",memory:"",ally:{id:"",name:"",icon:"",text:""},
-    boss:{id:"practice",name:"Objetivo de práctica",icon:"✦",intro:"",reward:null,phases:[]},
+    boss:{id:PRACTICE_BOSS_ID,name:"Vigía del Claro",icon:"🌿",intro:"Un antiguo guardián del bosque despierta entre raíces y campanas.",reward:null,phases:[{name:"Semillas de eco"},{name:"Raíces ascendentes"},{name:"Tormenta del claro"}]},
     allyX:null,pageX:null,bossX:null,required:0,orbs:[],platforms:[],particles:"fireflies",mechanic:"none"
   }]);
 
@@ -89,8 +91,9 @@
     startX:0,endX:ROOM_WIDTH,width:ROOM_WIDTH,spawnX:120,exitLeftX:null,exitRightX:null,
     groundSegments:[{x:0,y:GROUND,w:ROOM_WIDTH}],
     platforms:[{x:270,y:386,w:150},{x:555,y:348,w:145},{x:820,y:386,w:150}],
-    orbs:[],enemyIndices:[],enemySpots:[360,625,915],
-    allyX:null,pageX:null,bossX:null,objects:[],style:"training-arena",
+    spikes:[{x:452,w:68},{x:710,w:72}],
+    orbs:[],enemyIndices:[],enemySpots:[350,600,810],
+    allyX:null,pageX:null,bossX:PRACTICE_BOSS_X,objects:[],style:"training-arena",
     mechanic:"none",mechanicX:null,gateX:null,wallX:null,bridgeX:null,vineX:null,
     water:false,ambientSeed:77
   });
@@ -264,7 +267,7 @@
     x:76,y:GROUND-44,w:40,h:44,vx:0,vy:0,grounded:true,jumps:0,facing:1,
     dashTimer:0,dashCooldown:0,climbing:false,wallCling:false,wallSide:0,wingTimer:0,pogoTimer:0,anim:0,checkpoint:76,
     attackTimer:0,attackDuration:.24,attackCooldown:0,attackDirection:"side",
-    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0
+    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0,safeSurface:{x:130,y:GROUND-44,roomId:"training-test-room"}
   };
   const ambient = Array.from({length:36},(_,index)=>({
     x:(index*179+37)%WORLD_WIDTH,
@@ -335,7 +338,7 @@
     state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
     trainingMode=true;authenticated=false;syncAvailable=false;account=null;csrfToken="";
     player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;
-    player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;
+    player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
     player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
     loadRoomRuntime(currentArea(),TRAINING_ROOM);
     setSaveStatus("Campo de pruebas · guardado desactivado");
@@ -686,7 +689,9 @@
         player.y=platform.y-player.h;player.vy=0;player.grounded=true;player.jumps=0;player.wallCling=false;player.climbing=false;
       }
     }
-    if(player.y>HEIGHT+70){respawn("Bixie cayó al vacío. Regresa al último refugio.");return;}
+    if(checkSpikeCollision(room))return;
+    if(player.grounded)updateSafeSurface(room);
+    if(player.y>HEIGHT+70){respawn("Bixie cayó al vacío. Regresa a una superficie cercana.");return;}
     for(const orb of room.orbs){
       const id=area.id+"-echo-"+orb.index;
       if(!state.collected.includes(id)&&Math.hypot(player.x+player.w/2-orb.x,player.y+player.h/2-orb.y)<38)collectOrb(orb.index);
@@ -725,6 +730,7 @@
     drawHills(area,time);
     drawRoomArchitecture(area,room,time);
     drawGround(area,room,time);
+    drawSpikes(room,time);
     for(const platform of room.platforms)drawPlatform(platform,area);
     drawDecor(area,time);
     if(trainingMode)drawPracticeClimbWalls(time);
@@ -807,6 +813,14 @@
     }
   }
 
+  function drawSpikes(room,time){
+    for(const spike of (room.spikes||[])){
+      const glow=.5+.3*Math.sin(time*.004+spike.x);ctx.save();ctx.fillStyle="#17211e";roundRect(ctx,spike.x,GROUND-3,spike.w,8,3,true);
+      const count=Math.max(3,Math.floor(spike.w/17));
+      for(let i=0;i<count;i++){const x=spike.x+5+i*(spike.w-10)/count;ctx.beginPath();ctx.moveTo(x,GROUND-3);ctx.lineTo(x+8,GROUND-25);ctx.lineTo(x+16,GROUND-3);ctx.closePath();ctx.fillStyle="#7c9690";ctx.fill();ctx.strokeStyle="#d1e1d2";ctx.globalAlpha=.48+glow*.28;ctx.lineWidth=1.2;ctx.stroke();}
+      ctx.restore();
+    }
+  }
   function drawRoomArchitecture(area,room,time){
     const pulse=.5+.5*Math.sin(time*.0015+room.ambientSeed);
     ctx.save();
@@ -1311,7 +1325,7 @@
     state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];state.explored={bosque:0};
     state.bossesDefeated=[];state.alliesMet=[];state.collected=[];state.defeatedEnemies=[];
     trainingMode=true;trainingReturn=null;roomTransition=null;modal=null;pauseOpen=false;
-    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;
+    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;player.facing=1;player.wallCling=false;player.wallSide=0;player.wingTimer=0;player.pogoTimer=0;player.safeSurface={x:130,y:GROUND-player.h,roomId:TRAINING_ROOM.id};
     player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.dashCooldown=0;player.invulnerabilityTimer=0;
     cameraX=0;visualEffects=[];loadRoomRuntime(currentArea(),TRAINING_ROOM);
     $("start-card").hidden=true;$("dialogue-overlay").hidden=true;$("pause-menu-overlay").hidden=true;
@@ -1545,7 +1559,7 @@
     if(!state.visitedRooms.includes(destination.id))state.visitedRooms.push(destination.id);
     loadRoomRuntime(area,destination);
     player.x=direction>0?destination.spawnX:ROOM_WIDTH-player.w-destination.spawnX;
-    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.dashTimer=0;player.attackTimer=0;player.grounded=true;player.jumps=0;
+    player.y=GROUND-player.h;player.vx=0;player.vy=0;player.dashTimer=0;player.attackTimer=0;player.grounded=true;player.jumps=0;player.safeSurface={x:player.x,y:player.y,roomId:destination.id};
     cameraX=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));
     lightActive=false;musicProfileKey="";
     $("world-location").textContent=area.emoji+" "+area.name+" · "+destination.name;
@@ -1604,6 +1618,34 @@
       node.setAttribute("aria-label",node.title);node.innerHTML="<span>"+(unlocked?area.emoji:"🔒")+"</span><small>"+(index+1)+"</small>";
       if(unlocked)node.addEventListener("click",()=>enterArea(area.id));map.append(node);
     });
+  }
+  function rectsOverlap(a,b){return Boolean(a&&b&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y);}
+  function getPlayerHitbox(){return {x:player.x+8,y:player.y+7,w:24,h:31};}
+  function getEnemyHitbox(enemy){return enemy.dummy?{x:enemy.x-12,y:enemy.y-17,w:24,h:34}:{x:enemy.x-12,y:enemy.y-11,w:24,h:22};}
+  function getObjectHitbox(object){if(object.type==="crate")return {x:object.x-10,y:GROUND-39,w:20,h:26};if(object.type==="chest")return {x:object.x-13,y:GROUND-35,w:26,h:22};return {x:object.x-12,y:GROUND-42,w:24,h:34};}
+  function getBossHitbox(){const x=bossFight?.x??currentRoom().bossX??PRACTICE_BOSS_X;return {x:x-29,y:GROUND-150,w:58,h:140};}
+  function projectileHitbox(projectile){const w=projectile.w||(projectile.radius||10)*1.5,h=projectile.h||(projectile.radius||10)*1.5;return {x:projectile.x-w/2,y:projectile.y-h/2,w,h};}
+  function spikeHitboxes(room=currentRoom()){return (room.spikes||[]).map(spike=>({x:spike.x+9,y:GROUND-15,w:Math.max(14,spike.w-18),h:15}));}
+  function overlapsSpike(room=currentRoom()){const box=getPlayerHitbox();return spikeHitboxes(room).some(h=>rectsOverlap(box,h));}
+  function updateSafeSurface(room=currentRoom()){if(player.grounded&&!overlapsSpike(room))player.safeSurface={x:player.x,y:player.y,roomId:room.id};}
+  function respawnAtNearbySurface(message="Bixie ha vuelto a una superficie segura."){
+    const room=currentRoom();let safe=player.safeSurface;
+    if(!safe||safe.roomId!==room.id){
+      const surfaces=[...room.groundSegments.map(s=>({x:s.x,y:s.y,w:s.w})),...room.platforms.map(s=>({x:s.x,y:s.y,w:s.w}))];
+      const center=player.x+player.w/2;
+      const candidates=surfaces.map(surface=>({x:Math.max(surface.x+8,Math.min(surface.x+surface.w-player.w-8,center-player.w/2)),y:surface.y-player.h,roomId:room.id})).filter(c=>!spikeHitboxes(room).some(h=>rectsOverlap({x:c.x+8,y:c.y+7,w:24,h:31},h)));
+      safe=candidates.sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x))[0]||{x:130,y:GROUND-player.h,roomId:room.id};
+    }
+    player.x=Math.max(8,Math.min(ROOM_WIDTH-player.w-8,safe.x));player.y=safe.y;player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+    player.wallCling=false;player.climbing=false;player.dashTimer=0;player.pogoTimer=0;player.safeSurface={x:player.x,y:player.y,roomId:room.id};
+    player.invulnerabilityTimer=Math.max(player.invulnerabilityTimer,1.15);cameraX=Math.max(0,Math.min(ROOM_WIDTH-WIDTH,player.x-WIDTH*.42));
+    spawnImpact(player.x+player.w/2,player.y+player.h,"#f4c4d0",9);renderHud();addMessage(message);
+  }
+  function checkSpikeCollision(room=currentRoom()){
+    if(player.invulnerabilityTimer>0)return false;
+    const box=getPlayerHitbox(),hazard=spikeHitboxes(room).find(item=>rectsOverlap(box,item));if(!hazard)return false;
+    takeDamage("¡Cuidado con los pinchos! Bixie vuelve a una superficie segura.");
+    if(trainingMode)respawnAtNearbySurface("La práctica continúa desde la superficie cercana.");return true;
   }
   function takeDamage(message="Has recibido un golpe."){
     if(player.invulnerabilityTimer>0)return;
@@ -1813,7 +1855,7 @@
     }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
     addMessage("Guardián derrotado. Has recuperado salud y energía.");
   }
-  function respawn(message){returnToCabin(message||"Has vuelto a la cabaña. La partida continúa.");}
+  function respawn(message){if(trainingMode){respawnAtNearbySurface(message||"Bixie vuelve a una superficie cercana.");return;}returnToCabin(message||"Has vuelto a la cabaña. La partida continúa.");}
   function drawAreaObjects(area,time){
     for(const object of areaObjects){
       ctx.save();ctx.translate(object.x,GROUND-20+Math.sin(time*.002+object.x)*1.4);
