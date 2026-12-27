@@ -1056,7 +1056,7 @@ export function mountWebPortal(app, client) {
     const requestedNext = String(req.query.next || "");
     const requestedVerifier=String(req.query.verifier||"");
     const verifierQuery=/^[a-f0-9]{16}$/.test(requestedVerifier)?"&verifier="+requestedVerifier:"";
-    const next=requestedNext==="babel"?"/babel":requestedNext==="donate"?"/donate":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["servers","bots","dashboard"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
+    const next=requestedNext==="babel"?"/babel":requestedNext==="adventure"?"/adventure":requestedNext==="donate"?"/donate":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["servers","bots","dashboard"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
     res.setHeader("Set-Cookie", [
       "bixie_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""),
       "bixie_oauth_next=" + encodeURIComponent(next) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : "")
@@ -1070,7 +1070,7 @@ export function mountWebPortal(app, client) {
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "bixie_oauth_state");
     const savedNext = cookieValue(req, "bixie_oauth_next");
-    const oauthNext=["/servers","/bots","/dashboard","/babel","/donate"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
+    const oauthNext=["/servers","/bots","/dashboard","/babel","/adventure","/donate"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
     res.append("Set-Cookie", "bixie_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     res.append("Set-Cookie", "bixie_oauth_next=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     if (error || !code || !state || !expectedState || String(state) !== expectedState) {
