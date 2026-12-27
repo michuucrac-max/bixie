@@ -608,6 +608,7 @@
   function setTab(name){
     activeTab=name;
     const menu=$("adventure-sidebar");if(menu)menu.hidden=false;
+    inputKeys.clear();touchInputs.clear();
     document.querySelectorAll(".adventure-tab").forEach(button=>{
       const active=button.dataset.tab===name;
       button.classList.toggle("is-active",active);
@@ -619,6 +620,7 @@
   }
   function closeAdventureMenu(){
     const menu=$("adventure-sidebar");if(menu)menu.hidden=true;
+    inputKeys.clear();touchInputs.clear();
   }
 
   function pressKey(code) {
@@ -674,7 +676,7 @@
   }
 
   function update(dt){
-    if(modal||!state.started||roomTransition)return;
+    if(modal||!state.started||roomTransition||!$("adventure-sidebar").hidden)return;
     const area=currentArea(),room=currentRoom();
     const left=inputKeys.has("ArrowLeft")||inputKeys.has("KeyA")||touchInputs.has("ArrowLeft");
     const right=inputKeys.has("ArrowRight")||inputKeys.has("KeyD")||touchInputs.has("ArrowRight");
@@ -1155,6 +1157,7 @@
       else closeAdventureMenu();
       return;
     }
+    if(!$("adventure-sidebar").hidden)return;
     if (code==="KeyE"||code==="Enter") {
       if (!inputKeys.has("KeyE")&&!inputKeys.has("Enter")) {
         if (!modal) interactWithGate();
