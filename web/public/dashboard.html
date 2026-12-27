@@ -506,6 +506,8 @@ footer{border-top-color:#ffffff12}
 <footer>♡ Bixie · <a href="/servers">Bixie Servers</a> · <a href="/fanarts">Fanarts</a> · <a href="/terms">Términos y condiciones</a> · <a href="/help">Ayuda</a></footer>
 <script>
 let csrf="",selected="",selectedName="",eventType="welcome",embeds=[],embedButtons=[],autoReactionRules=[];
+let ticketTypesDraft={};
+const DEFAULT_TICKET_TYPE_KEYS=new Set(["afiliaciones","reportes","otro","pedir_rol","reclamar_recompensa"]);
 const $=id=>document.getElementById(id);
 const friendly="Oops, parece que hubo algunos fallos. Intenta de nuevo en un momento.";
 async function api(url,options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(csrf)headers["x-csrf-token"]=csrf;const r=await fetch(url,{...options,headers,credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||friendly);e.status=r.status;throw e;}return d;}
@@ -980,8 +982,79 @@ async function runModerationAction(){
 $("run-mod-action")?.addEventListener("click",runModerationAction);
 $("refresh-mod-cases")?.addEventListener("click",()=>loadModeration().catch(e=>msg("mod-action-message",e.message||friendly,true)));
 
-async function loadTickets(){await loadDashboardChannels();await loadDashboardRoles();const d=await api("/api/dashboard/"+selected+"/tickets");setChannelValue("ticket-panel-channel",d.panelChannelId||"");setCategoryValue("ticket-category",d.categoryId||"");setChannelValue("ticket-logs",d.logsChannelId||"");setChannelValue("ticket-report-channel",d.reportChannelId||d.logsChannelId||"");setMultiRoleValues("ticket-roles",d.supportRoleIds||[]);$("ticket-format").value=d.nameFormat||"number_username";await loadEmbeds();$("ticket-panel-embed").value=d.panelEmbedKey||"";$("ticket-message-embed").value=d.ticketEmbedKey||"";const host=$("ticket-types");host.replaceChildren();for(const [key,t] of Object.entries(d.types||{})){const row=document.createElement("div");row.className="type-row";const check=document.createElement("input");check.type="checkbox";check.checked=t.enabled!==false;check.dataset.type=key;const label=document.createElement("input");label.type="text";label.maxLength=80;label.value=t.label||key;label.dataset.label=key;label.setAttribute("aria-label","Nombre del tipo "+key);const desc=document.createElement("input");desc.type="text";desc.maxLength=100;desc.value=t.description||"";desc.dataset.description=key;desc.setAttribute("aria-label","Descripción del tipo "+key);row.append(check,label,desc);host.append(row);}}
-async function saveTickets(publish=false){const types={};document.querySelectorAll("#ticket-types input[type=checkbox]").forEach(x=>{const key=x.dataset.type;types[key]={enabled:x.checked,label:document.querySelector('#ticket-types input[data-label="'+key+'"]')?.value||key,description:document.querySelector('#ticket-types input[data-description="'+key+'"]')?.value||""};});const body={panelChannelId:$("ticket-panel-channel").value.trim(),categoryId:$("ticket-category").value.trim(),logsChannelId:$("ticket-logs").value.trim(),reportChannelId:$("ticket-report-channel").value.trim(),supportRoleIds:selectedRoleIds("ticket-roles"),nameFormat:$("ticket-format").value,panelEmbedKey:$("ticket-panel-embed").value,ticketEmbedKey:$("ticket-message-embed").value,types};try{await api("/api/dashboard/"+selected+"/tickets",{method:"PUT",body:JSON.stringify(body)});if(publish)await api("/api/dashboard/"+selected+"/tickets/publish",{method:"POST",body:"{}"});msg("ticket-message",publish?"✓ Panel publicado o actualizado.":"✓ Configuración guardada.");}catch(e){msg("ticket-message",friendly,true);}}
+function renderTicketTypes(){
+ const host=$("ticket-types");if(!host)return;host.replaceChildren();
+ for(const [key,item] of Object.entries(ticketTypesDraft)){
+  const row=document.createElement("div");row.className="type-row";row.dataset.ticketType=key;
+  const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=item.enabled!==false;enabled.setAttribute("aria-label","Activar "+(item.label||key));
+  const emoji=document.createElement("input");emoji.type="text";emoji.maxLength=100;emoji.value=item.emoji||"🎟️";emoji.placeholder="🎟️";emoji.setAttribute("aria-label","Emoji de "+key);
+  const label=document.createElement("input");label.type="text";label.maxLength=80;label.value=item.label||key;label.placeholder="Nombre visible";label.setAttribute("aria-label","Nombre del tipo "+key);
+  const description=document.createElement("input");description.type="text";description.maxLength=100;description.value=item.description||"";description.placeholder="Descripción que verá la comunidad";description.setAttribute("aria-label","Descripción del tipo "+key);
+  const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="Quitar";remove.disabled=DEFAULT_TICKET_TYPE_KEYS.has(key);remove.title=remove.disabled?"Los tipos predeterminados se pueden desactivar, pero no eliminar.":"Retirar esta categoría";
+  remove.addEventListener("click",()=>{delete ticketTypesDraft[key];renderTicketTypes();});
+  row.append(enabled,emoji,label,description,remove);host.append(row);
+ }
+}
+async function loadTickets(){
+ await loadDashboardChannels();await loadDashboardRoles();
+ const d=await api("/api/dashboard/"+selected+"/tickets");
+ setChannelValue("ticket-panel-channel",d.panelChannelId||"");setCategoryValue("ticket-category",d.categoryId||"");
+ setChannelValue("ticket-logs",d.logsChannelId||"");setChannelValue("ticket-report-channel",d.reportChannelId||d.logsChannelId||"");
+ setMultiRoleValues("ticket-roles",d.supportRoleIds||[]);$("ticket-format").value=d.nameFormat||"number_username";
+ await loadEmbeds();$("ticket-panel-embed").value=d.panelEmbedKey||"";$("ticket-message-embed").value=d.ticketEmbedKey||"";
+ ticketTypesDraft=structuredClone(d.types||{});renderTicketTypes();
+ const q=d.quickReport||{};
+ $("quick-report-title").value=q.title||"🚩 Reportar un problema";$("quick-report-intro").value=q.intro||"";
+ $("quick-report-field-label").value=q.fieldLabel||"¿Qué ha ocurrido?";$("quick-report-field-description").value=q.fieldDescription||"";
+ $("quick-report-placeholder").value=q.placeholder||"";$("quick-report-min").value=q.minLength||20;
+ $("quick-report-max").value=q.maxLength||1800;$("quick-report-cooldown").value=q.cooldownSeconds||120;
+ $("quick-report-max-files").value=q.maxAttachments??5;$("quick-report-attachments").checked=q.attachmentsEnabled!==false;
+ $("quick-report-success").value=q.successMessage||"Tu reporte llegó al equipo de moderación. Gracias por informar.";
+}
+async function addTicketType(){
+ const key=$("ticket-type-new-key").value.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_-]/g,"_").replace(/_+/g,"_").slice(0,32);
+ const label=$("ticket-type-new-label").value.trim(),description=$("ticket-type-new-description").value.trim(),emoji=$("ticket-type-new-emoji").value.trim()||"🎟️";
+ if(!/^[a-z0-9_-]{1,32}$/.test(key)){msg("ticket-message","Escribe un identificador corto, por ejemplo soporte_tecnico.",true);return;}
+ if(!label){msg("ticket-message","Añade un nombre visible para la categoría.",true);return;}
+ if(ticketTypesDraft[key]){msg("ticket-message","Ya existe una categoría con ese identificador.",true);return;}
+ if(Object.keys(ticketTypesDraft).length>=25){msg("ticket-message","Discord permite hasta 25 tipos en un menú. Retira uno antes de añadir otro.",true);return;}
+ ticketTypesDraft[key]={label,description,emoji,enabled:true};renderTicketTypes();
+ $("ticket-type-new-key").value="";$("ticket-type-new-label").value="";$("ticket-type-new-description").value="";
+ msg("ticket-message","Categoría añadida al borrador. Guarda la configuración para aplicarla.");
+}
+async function saveTickets(publish=false){
+ const types={};
+ for(const row of document.querySelectorAll("#ticket-types [data-ticket-type]")){
+  const key=row.dataset.ticketType;
+  types[key]={
+   enabled:row.querySelector('input[type="checkbox"]').checked,
+   emoji:row.querySelectorAll("input")[1].value.trim()||"🎟️",
+   label:row.querySelectorAll("input")[2].value.trim()||key,
+   description:row.querySelectorAll("input")[3].value.trim()
+  };
+ }
+ const min=Number($("quick-report-min").value),max=Number($("quick-report-max").value);
+ if(!Number.isInteger(min)||!Number.isInteger(max)||min<10||min>500||max<min||max>1800){msg("ticket-message","Revisa la longitud del reporte: mínimo entre 10 y 500; máximo mayor o igual y no superior a 1800.",true);return;}
+ const body={
+  panelChannelId:$("ticket-panel-channel").value.trim(),categoryId:$("ticket-category").value.trim(),
+  logsChannelId:$("ticket-logs").value.trim(),reportChannelId:$("ticket-report-channel").value.trim(),
+  supportRoleIds:selectedRoleIds("ticket-roles"),nameFormat:$("ticket-format").value,
+  panelEmbedKey:$("ticket-panel-embed").value,ticketEmbedKey:$("ticket-message-embed").value,types,
+  quickReport:{
+   title:$("quick-report-title").value,intro:$("quick-report-intro").value,fieldLabel:$("quick-report-field-label").value,
+   fieldDescription:$("quick-report-field-description").value,placeholder:$("quick-report-placeholder").value,
+   minLength:min,maxLength:max,cooldownSeconds:Number($("quick-report-cooldown").value)||120,
+   attachmentsEnabled:$("quick-report-attachments").checked,maxAttachments:Number($("quick-report-max-files").value)||0,
+   successMessage:$("quick-report-success").value
+  }
+ };
+ try{
+  const result=await api("/api/dashboard/"+selected+"/tickets",{method:"PUT",body:JSON.stringify(body)});
+  ticketTypesDraft=structuredClone(result.settings?.types||types);renderTicketTypes();
+  if(publish)await api("/api/dashboard/"+selected+"/tickets/publish",{method:"POST",body:"{}"});
+  msg("ticket-message",publish?"✓ Panel de tickets y reporte rápido publicados o actualizados.":"✓ Categorías y formulario de reporte guardados.");
+ }catch(e){msg("ticket-message",e.message||friendly,true);}
+}
 let formQuestions=[],activeFormId=null,formsCache=[];
 function renderFormQuestions(){
  const host=$("form-questions");host.replaceChildren();
@@ -1379,7 +1452,7 @@ $("button-action").addEventListener("change",syncButtonAction);
 $("open-embed-buttons").addEventListener("click",openEmbedButtons);
 $("cancel-embed-button").addEventListener("click",()=>show("embeds"));
 $("add-embed-button").addEventListener("click",()=>{if(embedButtons.length>=5){msg("button-editor-message","Cada embed admite hasta cinco botones.",true);return;}const action=$("button-action").value;const item={label:$("button-label").value.trim()||"Abrir",style:$("button-style").value,action,channelId:$("button-channel").value.trim(),url:$("button-url").value.trim(),embedId:$("button-embed").value,embedIds:[...$("button-embeds").selectedOptions].map(o=>o.value),message:$("button-message").value.trim(),roleId:$("button-role").value.trim()};if(action==="channel"&&!/^\d{17,20}$/.test(item.channelId)){msg("button-editor-message","Escribe un ID de canal válido.",true);return;}if(action==="role"&&!/^\d{17,20}$/.test(item.roleId)){msg("button-editor-message","Selecciona un rol válido.",true);return;}if(action==="url"&&!/^https:\/\//i.test(item.url)){msg("button-editor-message","Usa una dirección HTTPS válida.",true);return;}if(action==="ephemeral_embed"&&!item.embedId){msg("button-editor-message","Elige el embed que se mostrará.",true);return;}if(action==="ephemeral_embeds"&&!item.embedIds.length){msg("button-editor-message","Elige uno o varios embeds.",true);return;}if(["message","dm"].includes(action)&&!item.message){msg("button-editor-message","Escribe el mensaje que enviará el botón.",true);return;}embedButtons.push(item);$("button-label").value="";renderEmbedButtons();msg("button-editor-message","✓ Botón agregado. Guarda la plantilla para aplicar los cambios.");});
-["embed-title","embed-description","embed-color"].forEach(id=>$(id).addEventListener("input",renderPreview));$("event-template").addEventListener("change",()=>renderEventTemplatePreview(false));$("event-dm-template").addEventListener("change",()=>renderEventTemplatePreview(true));$("welcome-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("goodbye-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("save-event").addEventListener("click",saveEvent);$("test-event")?.addEventListener("click",testEvent);$("save-tickets").addEventListener("click",()=>saveTickets(false));$("save-reminder").addEventListener("click",saveReminder);$("publish-tickets").addEventListener("click",()=>saveTickets(true));
+["embed-title","embed-description","embed-color"].forEach(id=>$(id).addEventListener("input",renderPreview));$("event-template").addEventListener("change",()=>renderEventTemplatePreview(false));$("event-dm-template").addEventListener("change",()=>renderEventTemplatePreview(true));$("welcome-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("goodbye-mode").addEventListener("change",()=>{syncEventModeFields();renderEventTemplatePreview(false);});$("save-event").addEventListener("click",saveEvent);$("test-event")?.addEventListener("click",testEvent);$("save-tickets").addEventListener("click",()=>saveTickets(false));$("save-reminder").addEventListener("click",saveReminder);$("publish-tickets").addEventListener("click",()=>saveTickets(true));$("ticket-type-add").addEventListener("click",addTicketType);
 $("bump-button").addEventListener("click",async()=>{try{const d=await api("/api/servers/"+selected+"/bump",{method:"POST",body:"{}"});msg("bump-message","🚀 ¡Bump realizado! Tu servidor quedó destacado.");await loadBump();}catch(e){msg("bump-message",e.message||friendly,true);await loadBump().catch(()=>{});}});
 $("bump-register-button").addEventListener("click",async()=>{try{await api("/api/servers/register",{method:"POST",body:JSON.stringify({guildId:selected})});await loadBump();msg("bump-message","✓ Servidor registrado. Ya puedes hacer bump.");}catch(e){msg("bump-message",e.message||friendly,true);}});
 $("register-server").addEventListener("click",async()=>{try{await api("/api/servers/register",{method:"POST",body:JSON.stringify({guildId:selected})});await loadProfile();msg("profile-message","✓ Servidor registrado.");}catch(e){msg("profile-message",e.message||friendly,true);}});
