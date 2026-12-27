@@ -98,7 +98,7 @@ Bixie necesita estos permisos para crear y utilizar el canal: Gestionar canales,
 
 Configura BIXIE_STORAGE_SECRET con un secreto aleatorio de al menos 32 caracteres. No lo cambies después de guardar proyectos: los archivos existentes dependen de esa clave para poder descifrarse. Si falta la clave o Bixie no tiene los permisos, el creador debe mostrar un error y no debe guardar datos de los proyectos en DATABASE_URL.
 
-Los enlaces públicos mantienen el dominio y la ruta de páginas de Bixie, ampliados para identificar el origen del almacenamiento: /p/:guildId/:userId/:slug. Por ejemplo, cambiar el servidor o el usuario produce un espacio diferente aunque el nombre de la página sea el mismo. Las páginas permanecen privadas como borradores hasta que su propietario decide publicarlas; retirar una publicación no borra el proyecto.
+Los enlaces públicos mantienen el dominio y la ruta de páginas de Bixie, ampliados para identificar el origen del almacenamiento: `/p/:guildId/:userId/:slug` para Inicio y `/p/:guildId/:userId/:slug/:pageSlug` para páginas internas. Por ejemplo, cambiar el servidor o el usuario produce un espacio diferente aunque el nombre de la página sea el mismo. Las páginas permanecen privadas como borradores hasta que su propietario decide publicarlas; retirar una publicación no borra el proyecto.
 
 ### Identidad global animada de Bixie
 
