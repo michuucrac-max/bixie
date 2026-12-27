@@ -198,3 +198,37 @@ test("upward and horizontal attacks use a visible cooldown and dedicated effect"
   assert.match(client,/function drawAttackEffect\(\)/);
   assert.match(client,/function spawnImpact\(/);
 });
+
+ 
+test("practice arena starts without campaign saves and exposes the new test panels",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  assert.match(client,/let trainingMode=true/);
+  assert.match(client,/function runTestInteraction\(\)/);
+  assert.match(client,/function resetPracticeDummies\(\)/);
+  assert.match(client,/function renderPracticeMap\(\)/);
+  assert.match(client,/speakerRevealTimer=setInterval/);
+  for(const id of ["start-card","pause-menu-overlay","panel-map","panel-inventory","panel-charms","panel-interact","practice-map-svg","amulet-list","test-dialogue"])assert.ok(page.includes('id="'+id+'"'));
+});
+
+test("directional attacks use W+J and S+J, while I remains inventory",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  assert.match(client,/performMelee\(upAttack\?"up":downAttack\?"down":"side"\)/);
+  assert.match(client,/direction==="up"/);
+  assert.match(client,/direction==="down"/);
+  assert.doesNotMatch(client,/inputKeys\.has\("KeyI"\)/);
+  assert.ok(page.includes('id="action-up-attack"'));
+  assert.ok(page.includes('id="action-down-attack"'));
+});
+
+test("pause options save graphics, volume, mobile HUD and configurable keybindings",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  assert.match(client,/function openPauseMenu\(/);
+  assert.match(client,/function renderKeybinds\(/);
+  assert.match(client,/function handleRebind\(/);
+  for(const id of ["graphics-quality","master-volume","mobile-hud-enabled","mobile-hud-scale","mobile-hud-opacity","mobile-hud-position","keybind-list","keybind-reset"])assert.ok(page.includes('id="'+id+'"'));
+  assert.ok(client.includes('map:"KeyM"'));
+  assert.ok(client.includes('inventory:"KeyI"'));
+});
