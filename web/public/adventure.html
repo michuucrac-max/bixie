@@ -15,11 +15,11 @@
 <title>Bixie · Campo de pruebas</title>
 <link rel="stylesheet" href="/seasonal.css?v=0.58.5">
 <link rel="stylesheet" href="/site-minimal.css?v=0.58.5">
-<link rel="stylesheet" href="/adventure.css?v=0.58.8">
+<link rel="stylesheet" href="/adventure.css?v=0.58.9">
 <script defer src="/site-effects.js?v=0.58.5"></script>
 <script defer src="/seasonal.js?v=0.58.5"></script>
 <script defer src="/global-nav.js?v=0.58.5"></script>
-<script defer src="/adventure.js?v=0.58.8"></script>
+<script defer src="/adventure.js?v=0.58.9"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
@@ -56,6 +56,7 @@
         <div class="canvas-topline">
           <span class="world-location" id="world-location">🧪 Campo de pruebas</span>
           <span class="world-mode" id="world-mode">PRÁCTICA</span>
+          <button class="world-tool boss-return-tool" id="boss-return" type="button" title="Volver al campo de pruebas" aria-label="Volver al campo de pruebas" hidden>↩</button>
           <button class="world-tool" type="button" data-open-tab="map" aria-label="Abrir mapa (M)" title="Mapa · M">⌖<kbd>M</kbd></button>
           <button class="world-tool" type="button" data-open-tab="inventory" aria-label="Abrir inventario (I)" title="Inventario · I">▣<kbd>I</kbd></button>
           <button class="world-tool" type="button" id="pause-toggle" aria-label="Pausar" title="Pausa">Ⅱ</button>
@@ -68,12 +69,12 @@
             <span class="action-glyph">J</span><span class="action-copy"><strong>Golpe</strong><small>Horizontal</small></span>
             <span class="action-cooldown" id="attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="attack-cooldown-mask"></i>
           </button>
-          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, W más J">
-            <span class="action-glyph">↑J</span><span class="action-copy"><strong>Golpe alto</strong><small>W + J</small></span>
+          <button class="combat-action" id="action-up-attack" type="button" aria-label="Ataque hacia arriba, Q más J">
+            <span class="action-glyph">↑J</span><span class="action-copy"><strong>Golpe alto</strong><small>Q + J</small></span>
             <span class="action-cooldown" id="up-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="up-attack-cooldown-mask"></i>
           </button>
-          <button class="combat-action" id="action-down-attack" type="button" aria-label="Ataque hacia abajo, S más J">
-            <span class="action-glyph">↓J</span><span class="action-copy"><strong>Golpe bajo</strong><small>S + J</small></span>
+          <button class="combat-action" id="action-down-attack" type="button" aria-label="Ataque hacia abajo, C más J">
+            <span class="action-glyph">↓J</span><span class="action-copy"><strong>Golpe bajo</strong><small>C + J</small></span>
             <span class="action-cooldown" id="down-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="down-attack-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-pulse" type="button" aria-label="Pulso de campana, tecla K">
@@ -100,7 +101,7 @@
             <button class="game-primary-button" id="start-game">Entrar al campo <span>→</span></button>
             <button class="game-secondary-button" id="open-start-settings" type="button">Configuración</button>
           </div>
-          <small>W + J: ataque alto · S + J: pogo y golpe bajo · Espacio ×2: alas · W junto a una pared: trepar · E: hablar.</small>
+          <small>W: mirar arriba y trepar · S: mirar abajo · J: golpe lateral · Q/C + J: golpes verticales · Espacio ×2: alas.</small>
         </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
           <div class="dialogue-scene-glow" aria-hidden="true"></div>
@@ -176,8 +177,7 @@
         <div class="panel-heading"><span class="panel-kicker">HERRAMIENTAS</span><h2>Interactuar</h2><p>Prueba diálogos, objetivos y estados de Bixie.</p></div>
         <div class="interaction-tools">
           <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Hablar con Nara</strong><small>Activa el diálogo de la guía del campo.</small></button>
-          <button class="interaction-tool" id="test-boss" type="button"><span>⚑</span><strong>Despertar al Vigía</strong><small>Inicia el combate del primer jefe.</small></button>
-          <button class="interaction-tool" id="reset-practice-boss" type="button"><span>↻</span><strong>Reiniciar al Vigía</strong><small>Restablece el encuentro para otra prueba.</small></button>
+          <button class="interaction-tool challenge-boss-tool" id="challenge-boss" type="button"><span>⚔</span><strong>Desafiar al Vigía</strong><small>Entrar a su santuario privado e iniciar el combate.</small></button>
           <button class="interaction-tool" id="reset-dummies" type="button"><span>◎</span><strong>Reiniciar muñecos</strong><small>Restaura los tres objetivos de práctica.</small></button>
           <button class="interaction-tool" id="restore-test-stats" type="button"><span>♡</span><strong>Restaurar vida y energía</strong><small>Rellena los indicadores del HUD.</small></button>
           <button class="interaction-tool" id="simulate-test-hit" type="button"><span>◈</span><strong>Simular impacto</strong><small>Comprueba la protección y el amuleto Caparazón lunar.</small></button>
