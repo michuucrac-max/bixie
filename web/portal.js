@@ -469,7 +469,7 @@ export function mountWebPortal(app, client) {
     ]);
     if (retiredPaths.has(requestPath) ||
         requestPath.startsWith("/api/page-builder") ||
-        requestPath.startsWith("/api/public-sites/") ||
+        (requestPath === "/api/public-sites" || requestPath.startsWith("/api/public-sites/")) ||
         requestPath === "/s" || requestPath.startsWith("/s/") ||
         requestPath === "/p" || requestPath.startsWith("/p/")) {
       res.setHeader("Cache-Control", "no-store");
