@@ -275,10 +275,10 @@ async function handleSelfServiceRoleSelection(interaction) {
       :[...allowed.filter(id=>member.roles.cache.has(id)),...(member.roles.cache.has(quietRole?.id)?[quietRole.id]:[])].filter(Boolean);
   const toAdd=selected.filter(id=>!member.roles.cache.has(id));
   if(action==="pings"&&selected.length&&quietRole&&member.roles.cache.has(quietRole.id))toRemove.push(quietRole.id);
-  if(action==="quiet"&&quietRole&&!member.roles.cache.has(quietRole.id))toAdd.push(quietRole.id);
-  if(action==="quiet"&&quietRole&&member.roles.cache.has(quietRole.id)){
-    await interaction.reply({content:"Tu preferencia de menos avisos ya estaba activa.",ephemeral:true});
-    return true;
+  const quietWasActive=Boolean(action==="quiet"&&quietRole&&member.roles.cache.has(quietRole.id));
+  if(action==="quiet"&&quietRole){
+    if(quietWasActive)toRemove.push(quietRole.id);
+    else toAdd.push(quietRole.id);
   }
   try{
     if(toRemove.length)await member.roles.remove([...new Set(toRemove)],"Bixie · actualizar roles voluntarios");
@@ -288,7 +288,9 @@ async function handleSelfServiceRoleSelection(interaction) {
         ? (selected.length?"Tu color se actualizó.":"Retiraste tu color personalizado.")
         : action==="pings"
           ? ("Tus roles de aviso se actualizaron: "+selected.length+" seleccionados.")
-          : "La preferencia de menos avisos está activa. Bixie retiró tus roles de ping voluntarios.",
+          : quietWasActive
+            ? "Desactivaste la preferencia de menos avisos. Elige de nuevo los roles de aviso que quieras recibir."
+            : "La preferencia de menos avisos está activa. Bixie retiró tus roles de ping voluntarios.",
       ephemeral:true
     });
   }catch(error){
