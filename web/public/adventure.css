@@ -633,3 +633,116 @@ body.adventure-page>main.adventure-shell{display:block;width:100%;height:100dvh;
   .adventure-sidebar{padding:8px}.adventure-tabs{gap:3px}.adventure-tab{padding:0 5px;font-size:.6rem}
 }
 @media(prefers-reduced-motion:reduce){.dialogue-overlay.is-opening .story-card{animation:none}.hud-heart,.hud-energy-track i{transition:none}}
+
+
+/* Pantallas de sistema centrales: mapa, inventario, amuletos e interacción */
+.adventure-layout{display:block;grid-template-columns:minmax(0,1fr)}
+.game-column{position:relative;min-width:0}
+.game-column>.game-frame{width:100%}
+.adventure-sidebar{position:absolute;inset:0;z-index:16;display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-height:none;min-width:0;min-height:0;overflow:hidden;padding:clamp(10px,2vw,24px);border:1px solid #c7d2cb66;border-radius:18px;background:radial-gradient(ellipse at 50% 42%,#182a2bdc,#080d10f5 76%);box-shadow:0 22px 70px #000b;backdrop-filter:blur(14px)}
+.adventure-sidebar[hidden]{display:none!important}
+.adventure-sidebar>.menu-close{position:absolute;top:12px;right:14px;z-index:3;width:38px;height:38px;border:1px solid #dce8d633;border-radius:50%;background:#0b1110;color:#f2f3ec;font-size:1.3rem}
+.adventure-tabs{display:flex;justify-content:center;gap:clamp(8px,2.4vw,28px);align-items:center;padding:2px 48px 14px;border:0;border-bottom:1px solid #c9d8ce33;background:transparent}
+.adventure-tab{min-width:100px;min-height:40px;border-radius:0;border-bottom:2px solid transparent;color:#b8c4bd;font-family:Georgia,serif;font-size:clamp(.78rem,1.2vw,1rem);letter-spacing:.04em}
+.adventure-tab.is-active{border-color:#e4eadc;background:transparent;color:#fffdf2}
+.adventure-panel{min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:min(1050px,100%);margin:0 auto;padding:clamp(12px,2vw,25px)}
+.panel-heading{border:0;text-align:center;padding:0 0 12px}
+.panel-heading .panel-kicker{letter-spacing:.25em;color:#9eb6a7}
+.panel-heading h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(1.35rem,2.4vw,2rem);letter-spacing:.06em;color:#f2f2e8}
+.panel-heading p{color:#aab9af;font-size:.82rem}
+.practice-map-frame{position:relative;flex:1;display:grid;place-items:center;min-height:210px;margin:10px 0 4px;border:1px solid #a8c4b322;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at center,#15201f99,#050808 72%)}
+.practice-map-frame svg{display:block;width:100%;height:100%;min-height:245px;max-height:410px;overflow:visible}
+.map-region{fill:#20352e55;stroke:#a8beb188;stroke-width:2}
+.map-moss{fill:#1d342b55;stroke:#8eaa91;stroke-width:2.5}
+.map-corridor{fill:none;stroke:#07100f;stroke-width:36;stroke-linecap:round;stroke-linejoin:round}
+.map-corridor-glow{fill:none;stroke:#9ca9a2;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:7 5;opacity:.75}
+.map-rooms{fill:none;stroke:#82938d;stroke-width:1.7;opacity:.78}
+.map-platforms{fill:#52665c;stroke:#c1d3c1;stroke-width:1.2;opacity:.78}
+.map-label{fill:#cad5c9;font:12px Georgia,serif;letter-spacing:2px}
+.map-title{fill:#f1f0e8;font:16px Georgia,serif;letter-spacing:3px}
+.map-subtitle{fill:#a9b4ab;font:11px Georgia,serif;letter-spacing:1px}
+.map-junction{fill:#ceddce;stroke:#18251f;stroke-width:3}
+.map-bench{fill:#d9b7c8;stroke:#f0e2e4;stroke-width:2}
+.map-player-halo{fill:#e8e9d6;opacity:.18}
+.map-player{fill:#f5f6e8;stroke:#18231e;stroke-width:2}
+.map-legend{display:flex;justify-content:center;gap:24px;color:#abb9b1;font-size:.7rem}
+.map-legend i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#f5f6e8}
+.map-legend span+span i{background:#d9b7c8}
+.panel-tip{text-align:center;color:#a3b0a7;font-size:.7rem}
+.amulet-panel{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px}
+.amulet-equipped-block{padding:10px 14px;border:1px solid #b9c9c033;border-radius:12px;background:#09100f88}
+.amulet-equipped-heading{display:flex;justify-content:space-between;align-items:center;color:#d9e1d9;font-family:Georgia,serif;font-size:.88rem}
+.amulet-equipped-heading span{color:#aebcb1;font:700 .62rem system-ui;letter-spacing:.14em}
+.amulet-slots{display:flex;align-items:center;gap:8px;min-height:42px;margin:7px 0 9px}
+.amulet-slot{display:grid;place-items:center;width:34px;height:34px;border:1px solid #aebeb35c;border-radius:50%;background:radial-gradient(circle,#53665d,#111b18);color:#e9e5cb;font-size:1.12rem}
+.amulet-notch-track{display:flex;gap:5px;align-items:center;min-height:10px}
+.amulet-notch{display:block;flex:1;height:7px;max-width:58px;border:1px solid #87958c77;border-radius:9px;background:#111a16}
+.amulet-notch.is-used{border-color:#e3d7ad;background:linear-gradient(90deg,#d6c89f,#85958a);box-shadow:0 0 9px #c9d8bd55}
+.amulet-selected-name{display:none}
+.amulet-detail{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:96px;padding:12px 15px;border:1px solid #becdbb40;border-radius:12px;background:linear-gradient(100deg,#192923dd,#101917dd)}
+.amulet-detail-icon{display:grid;place-items:center;width:62px;height:62px;border:1px solid #dae5cf88;border-radius:50%;background:radial-gradient(circle,#b5c5a855,#101a17);color:#f2e9ca;font-size:2rem;box-shadow:0 0 28px #d5e4c922}
+.amulet-detail-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.amulet-detail-heading h3{margin:0;color:#f1eee2;font:500 1.05rem Georgia,serif}
+.amulet-detail-heading span{color:#c6c5a8;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase}
+.amulet-detail-copy p{margin:5px 0;color:#c2cdc3;font-size:.75rem;line-height:1.45}
+.amulet-detail-copy>strong{color:#e3d7ad;font-size:.7rem}
+.amulet-detail .game-primary-button{min-height:38px;padding:0 14px;font-size:.73rem;white-space:nowrap}
+.amulet-detail .game-primary-button:disabled{opacity:.45;cursor:not-allowed}
+.amulet-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:9px;align-content:start;overflow:auto;padding:8px 3px 12px}
+.amulet-card{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-height:58px;max-height:82px;padding:5px;border:1px solid #b5c7b43b;border-radius:12px;background:radial-gradient(circle at 50% 36%,#283a33,#101815 75%);color:#f5f1df;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.amulet-card:hover{transform:translateY(-2px);border-color:#d9e5cd}
+.amulet-card.is-selected{border:2px solid #e8e4cd;box-shadow:0 0 18px #e5efd033;background:radial-gradient(circle at 50% 36%,#526457,#17221c)}
+.amulet-card-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d4dfcb66;border-radius:50%;background:radial-gradient(circle at 35% 28%,#d3d7be66,#314039 55%,#0c1210);font-family:Georgia,serif;font-size:1.5rem;text-shadow:0 2px 8px #000}
+.amulet-card[data-amulet="sharp-claw"] .amulet-card-icon{color:#ebd1ff}
+.amulet-card[data-amulet="swift-feather"] .amulet-card-icon{color:#b6e5ef}
+.amulet-card[data-amulet="tempo-thread"] .amulet-card-icon{color:#e4c5f4}
+.amulet-card[data-amulet="bell-core"] .amulet-card-icon{color:#f3dca8}
+.amulet-card[data-amulet="spring-heart"] .amulet-card-icon{color:#f4b5d2}
+.amulet-card[data-amulet="moon-shell"] .amulet-card-icon{color:#c0cbff}
+.amulet-card[data-amulet="wall-grip"] .amulet-card-icon{color:#c6e5ab}
+.amulet-card[data-amulet="winged-brooch"] .amulet-card-icon{color:#dae6ff}
+.amulet-card[data-amulet="downbeat-pin"] .amulet-card-icon{color:#b5e8dc}
+.amulet-card[data-amulet="deep-bell"] .amulet-card-icon{color:#f2d28e}
+.amulet-card[data-amulet="echo-lens"] .amulet-card-icon{color:#cbc4ff}
+.amulet-card[data-amulet="moss-bead"] .amulet-card-icon{color:#b8e5b9}
+.amulet-card[data-amulet="glass-step"] .amulet-card-icon{color:#b8e3f4}
+.amulet-card[data-amulet="thorn-mark"] .amulet-card-icon{color:#f1bec4}
+.amulet-equipped-mark{position:absolute;right:4px;bottom:4px;display:none;place-items:center;width:17px;height:17px;border-radius:50%;background:#dfe9d4;color:#17231d;font:800 .62rem system-ui}
+.amulet-card.is-equipped .amulet-equipped-mark{display:grid}
+.inventory-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.inventory-entry{border:1px solid #bdc9bf3b;background:#0e1715a8}
+.inventory-summary{color:#d6e0d7;text-align:center}
+.interaction-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(790px,100%);margin:auto}
+.interaction-tool{min-height:88px;border-color:#b5c8ba44;background:#101a17}
+.interaction-tool:hover{border-color:#dce9da;background:#1b2b24}
+.dialogue-overlay{align-items:flex-end;justify-content:center;padding:20px 4% 4%;background:linear-gradient(180deg,#05090a32 0%,#050909b9 55%,#05090af2 100%);backdrop-filter:blur(5px)}
+.dialogue-scene-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 20% 42%,#a0d2b329,transparent 38%),radial-gradient(ellipse at 78% 30%,#c8a7e91b,transparent 34%),linear-gradient(180deg,transparent 30%,#07100ee0 100%);animation:dialogue-scene-drift 8s ease-in-out infinite alternate}
+.dialogue-overlay.is-opening .story-card{animation:dialogue-rise .48s cubic-bezier(.2,.85,.25,1) both}
+.story-card{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:18px;width:min(980px,100%);max-width:none;padding:18px 22px;border:1px solid #d5e5d17a;border-radius:16px;background:linear-gradient(112deg,#111d19f2,#101616ef 72%);box-shadow:0 20px 60px #000b,0 0 34px #b8d9c41a}
+.story-card>*{max-width:none}
+.story-icon{display:grid;place-items:center;width:92px;height:92px;border:1px solid #c6d7bc77;border-radius:50%;background:radial-gradient(circle,#9fb7a766,#1a2922 70%);color:#f4e8c6;font-size:2.8rem;box-shadow:0 0 35px #b4cfb42b}
+.story-lines{min-width:0}
+.dialogue-speaker{display:inline-block;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid #d8e0c88a;color:#edebd8;font:500 1.05rem Georgia,serif;letter-spacing:.08em}
+#story-text{margin:0;color:#e0e6dd;font-size:clamp(.82rem,1.25vw,1rem);line-height:1.65;white-space:pre-line}
+.dialogue-reply{margin:8px 0 0;padding-top:8px;border-top:1px solid #ced9ca33;color:#b9d2c3;font-size:.78rem;line-height:1.5}
+.story-card .game-primary-button{min-height:42px;padding:0 16px;white-space:nowrap}
+.adventure-footer{margin-top:13px}
+@keyframes dialogue-scene-drift{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1%,-1%,0) scale(1.04)}}
+@media(max-width:760px){
+  .adventure-sidebar{padding:8px;border-radius:12px}
+  .adventure-tabs{gap:2px;padding:0 38px 8px 0}
+  .adventure-tab{min-width:0;flex:1;padding:0 4px;font-size:.68rem}
+  .adventure-panel{padding:10px 5px}
+  .amulet-detail{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:9px}
+  .amulet-detail-icon{width:44px;height:44px;font-size:1.5rem}
+  .amulet-detail .game-primary-button{grid-column:2;justify-self:start}
+  .amulet-list{grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:5px}
+  .amulet-card{min-height:48px;max-height:62px;padding:3px}
+  .amulet-card-icon{width:34px;height:34px;font-size:1.2rem}
+  .interaction-tools{grid-template-columns:1fr;gap:7px}
+  .interaction-tool{min-height:60px}
+  .dialogue-overlay{padding:12px 8px 78px}
+  .story-card{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:10px}
+  .story-icon{width:44px;height:44px;font-size:1.4rem}
+  .story-card .game-primary-button{grid-column:2;justify-self:start}
+}
