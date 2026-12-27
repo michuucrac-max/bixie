@@ -11,9 +11,13 @@ let client = null;
 let channelPromise = null;
 let channelAvailable = false;
 const pending = new Map();
-const MIRROR_BATCH_INTERVAL_MS = 1_000;
-const MIRROR_MAX_WAIT_MS = 3_000;
+const MIRROR_BATCH_INTERVAL_MS = 2_500;
+const MIRROR_MAX_WAIT_MS = 8_000;
 const MIRROR_RETRY_MS = 30_000;
+// Discord applies shared per-channel limits to rapid message edits. Keep the
+// encrypted primary store on a single paced write lane and coalesce newer snapshots.
+const MIRROR_MIN_EDIT_INTERVAL_MS = 2_500;
+let lastMirrorEditAt = 0;
 let mirrorFlushTimer = null;
 let mirrorFlushMaxTimer = null;
 let retryTimer = null;
@@ -224,6 +228,13 @@ function scheduleMirrorRetry() {
   retryTimer.unref?.();
 }
 
+async function waitForMirrorEditSlot() {
+  const remaining = MIRROR_MIN_EDIT_INTERVAL_MS - (Date.now() - lastMirrorEditAt);
+  if (remaining > 0) {
+    await new Promise(resolve => setTimeout(resolve, remaining));
+  }
+}
+
 async function writeMirrorDocument(channel, key, snapshot) {
   const digest = sha256(Buffer.from(JSON.stringify(snapshot), "utf8"));
   const previous = await findRecords(channel, key);
@@ -244,6 +255,7 @@ async function writeMirrorDocument(channel, key, snapshot) {
   const saved = record
     ? await record.message.edit(payload)
     : await channel.send(payload);
+  if (record) lastMirrorEditAt = Date.now();
   if (!saved.attachments.first()) throw new Error("Discord no confirmó el adjunto runtime.");
   updateIndexedRecord(key, saved, digest);
 }
@@ -294,6 +306,20 @@ export async function flushDiscordJsonStorage() {
         if (newer) {
           pending.delete(key);
           entry = { value: newer.value, waiters: [...entry.waiters, ...newer.waiters] };
+        }
+
+        // Pace edits to existing storage messages. New snapshots arriving while
+        // this key waits replace the older pending snapshot before it is written.
+        const existing = (await findRecords(channel, key))[0];
+        const desiredDigest = sha256(Buffer.from(JSON.stringify(entry.value), "utf8"));
+        const existingHasAttachment = Boolean(existing?.message?.attachments?.first?.());
+        if (existing && (existing.marker?.digest !== desiredDigest || !existingHasAttachment)) {
+          await waitForMirrorEditSlot();
+          const latest = pending.get(key);
+          if (latest) {
+            pending.delete(key);
+            entry = { value: latest.value, waiters: [...entry.waiters, ...latest.waiters] };
+          }
         }
 
         await writeMirrorDocument(channel, key, entry.value);
