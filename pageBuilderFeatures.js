@@ -1362,13 +1362,16 @@ function normalizeShortDomain() {
   if (!raw || raw.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
   return raw;
 }
-export function getPageBuilderShortUrl(slug) {
+export function getPageBuilderShortUrl(slug, pageSlug = "") {
   const normalized = normalizePageSlug(slug);
   if (!normalized) return "";
+  const normalizedPageSlug = pageSlug ? normalizePageSlug(pageSlug) : "";
+  if (pageSlug && !normalizedPageSlug) return "";
+  const pagePath = normalizedPageSlug ? "/" + encodeURIComponent(normalizedPageSlug) : "";
   const domain = normalizeShortDomain();
-  if (domain) return "https://" + encodeURIComponent(normalized) + "." + domain;
+  if (domain) return "https://" + encodeURIComponent(normalized) + "." + domain + pagePath;
   const base = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/+$/, "");
-  return base + "/s/" + encodeURIComponent(normalized);
+  return base + "/s/" + encodeURIComponent(normalized) + pagePath;
 }
 async function loadPageShortLinks() {
   if (pageShortLinksCache) return pageShortLinksCache;
@@ -1414,17 +1417,25 @@ async function updatePageShortLink(slug, target, enabled) {
   pageShortLinksQueue = operation.catch(() => {});
   return operation;
 }
-export async function getPublishedPageByShortSlug(shortSlug) {
+export async function getPublishedPageByShortSlug(shortSlug, pageSlug = "") {
   const normalized = normalizePageSlug(shortSlug);
   if (!normalized) return null;
+  const normalizedPageSlug = pageSlug ? normalizePageSlug(pageSlug) : "";
+  if (pageSlug && !normalizedPageSlug) return null;
   const state = await loadPageShortLinks();
   const target = state.links[normalized];
   if (!target || !validSnowflake(target.guildId) || !validSnowflake(target.ownerId)) return null;
-  const project = await getPublishedPage(target.guildId, target.ownerId, target.projectSlug || normalized);
+  const project = await getPublishedPage(
+    target.guildId,
+    target.ownerId,
+    target.projectSlug || normalized,
+    normalizedPageSlug
+  );
   if (!project) return null;
+  const baseUrl = getPageBuilderPublicUrl(target.guildId, target.ownerId, project.slug);
   return {
     project,
-    url: getPageBuilderPublicUrl(target.guildId, target.ownerId, project.slug)
+    url: normalizedPageSlug ? baseUrl + "/" + encodeURIComponent(normalizedPageSlug) : baseUrl
   };
 }
 export function getPageBuilderPublicUrl(guildId, ownerId, slug) {
