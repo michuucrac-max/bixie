@@ -3571,7 +3571,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Entretenimiento",value:"entertainment",description:"Mensajes anónimos, museo y respuestas automáticas"},
         {label:"Tickets y soporte",value:"tickets",description:"Paneles, categorías, registros y solicitudes"},
         {label:"Servidor y visibilidad",value:"server",description:"Bixie Servers, registro y bumps"},
-        {label:"Herramientas",value:"tools",description:"Embeds, contadores, autorreacciones y utilidades"},
+        {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
         {label:"Más comandos",value:"commands2",description:"Utilidades y acceeres independientes"},
