@@ -566,10 +566,9 @@ export function mountWebPortal(app, client) {
       const projects = await getPageBuilderProjects(req.mollySession.user.id, guildId);
       const projectsWithLinks = projects.map(project => ({
         ...project,
-        shortUrl: project.published ? getPageBuilderShortUrl(project.slug) : null,
-        canonicalUrl: project.published
-          ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug)
-          : null
+        shortUrl: getPageBuilderShortUrl(project.slug),
+        canonicalUrl: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug),
+        isPublic: project.published === true
       }));
       return res.json({ projects: projectsWithLinks, access });
     } catch (error) {
@@ -606,8 +605,10 @@ export function mountWebPortal(app, client) {
       const project = await savePageBuilderProject(req.mollySession.user.id, guildId, req.body?.project || req.body || {});
       return res.status(201).json({
         ok: true, project,
-        url: project.published ? getPageBuilderShortUrl(project.slug) : null,
-        canonicalUrl: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
+        url: getPageBuilderShortUrl(project.slug),
+        shortUrl: getPageBuilderShortUrl(project.slug),
+        canonicalUrl: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug),
+        published: project.published === true
       });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo guardar el proyecto." });
@@ -622,8 +623,10 @@ export function mountWebPortal(app, client) {
       const project = await savePageBuilderProject(req.mollySession.user.id, guildId, req.body?.project || req.body || {}, req.params.projectId);
       return res.json({
         ok: true, project,
-        url: project.published ? getPageBuilderShortUrl(project.slug) : null,
-        canonicalUrl: project.published ? getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug) : null
+        url: getPageBuilderShortUrl(project.slug),
+        shortUrl: getPageBuilderShortUrl(project.slug),
+        canonicalUrl: getPageBuilderPublicUrl(guildId, req.mollySession.user.id, project.slug),
+        published: project.published === true
       });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message || "No se pudo actualizar el proyecto." });
