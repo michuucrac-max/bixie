@@ -341,7 +341,7 @@ function makeManagerPayload(guildId, userId, selectedId = null) {
         new ChannelSelectMenuBuilder()
           .setCustomId("bixie_buttons_form_channel:" + selected.id)
           .setPlaceholder("Canal donde se recibirán las respuestas")
-          .setChannelTypes([ChannelType.GuildText, ChannelType.GuildAnnouncement])
+          .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setMinValues(1)
           .setMaxValues(1)
       ));
@@ -394,7 +394,7 @@ async function showConfigurationPane(interaction, button, action) {
         new ChannelSelectMenuBuilder()
           .setCustomId("bixie_buttons_channel:" + button.id)
           .setPlaceholder("Selecciona un canal de este servidor")
-          .setChannelTypes([ChannelType.GuildText, ChannelType.GuildAnnouncement])
+          .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setMinValues(1)
           .setMaxValues(1)
       )
@@ -588,7 +588,7 @@ async function sendQuestionnaireResult(interaction, button) {
     }
     const url = new URL(uploaded.url);
     if (url.protocol !== "https:" || !["cdn.discordapp.com", "media.discordapp.net"].includes(url.hostname.toLowerCase()) ||
-        !url.pathname.startsWith("/attachments/")) {
+        !(/^\/(?:attachments|ephemeral-attachments)\//.test(url.pathname))) {
       throw new Error("Discord no devolvió un enlace válido para la imagen adjunta.");
     }
     const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
@@ -672,17 +672,19 @@ async function handleRoleButton(interaction, button) {
   return true;
 }
 
-function questionnaireModalForMember(button) {
+export function questionnaireModalForMember(button) {
   const form = button.form;
   const components = [];
-  for (const question of form.questions.slice(0, MAX_FORM_QUESTIONS)) {
+  for (const [index, question] of form.questions.slice(0, MAX_FORM_QUESTIONS).entries()) {
     const input = new TextInputBuilder()
       .setCustomId(question.id)
       .setStyle(TextInputStyle.Paragraph)
       .setRequired(true)
       .setMaxLength(1000)
       .setPlaceholder("Escribe tu respuesta aquí.");
-    components.push(new LabelBuilder().setLabel(question.prompt).setTextInputComponent(input));
+    const label = new LabelBuilder().setLabel(question.prompt);
+    if (index === 0 && form.description) label.setDescription(form.description.slice(0, 100));
+    components.push(label.setTextInputComponent(input));
   }
   if (form.allowImage) {
     const upload = new FileUploadBuilder({
@@ -841,7 +843,7 @@ async function handleModal(interaction) {
     }
     const key = managerKey(interaction.guildId, interaction.user.id);
     const pending = pendingPublishes.get(key);
-    if (!pending?.channelId) {
+    if (!pending?.channelId || pending.expiresAt < Date.now()) {
       await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar panel.", flags: MessageFlags.Ephemeral });
       return true;
     }
@@ -944,7 +946,7 @@ export async function handleInteractiveButtons(interaction) {
             new ChannelSelectMenuBuilder()
               .setCustomId("bixie_buttons_publish_channel")
               .setPlaceholder("Canal donde se publicará el panel")
-              .setChannelTypes([ChannelType.GuildText, ChannelType.GuildAnnouncement])
+              .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
               .setMinValues(1)
               .setMaxValues(1)
           ),
@@ -1065,7 +1067,7 @@ export async function handleInteractiveButtons(interaction) {
         await interaction.reply({ content: "Selecciona un canal de texto válido.", flags: MessageFlags.Ephemeral });
         return true;
       }
-      pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), { channelId });
+      pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), { channelId, expiresAt: Date.now() + 10 * 60_000 });
       await interaction.showModal(publishModal());
       return true;
     }
