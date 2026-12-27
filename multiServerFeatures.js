@@ -34,7 +34,10 @@ const DEFAULT_GUILD_CONFIG = {
   confessions: { enabled: false, channelId: null, title: "{emoji:community} Confesión anónima", footer: "Bixie · Confesiones anónimas", cooldownSeconds: 120 },
   autoReplies: [],
   museum: { enabled: false, sourceChannelId: null, outputChannelId: null, emoji: "⭐", posts: {} },
-  roles: { autoRoleIds: [], persistentRoleIds: [], persistentEnabled: false },
+  roles: {
+    autoRoleIds: [], persistentRoleIds: [], persistentEnabled: false,
+    colorRoleIds: [], pingRoleIds: [], rolePanelChannelId: "", rolePanelMessageId: ""
+  },
   suggestions: { enabled: true, cooldownSeconds: 300, records: [] },
   persistentMembers: {}
 };
@@ -110,6 +113,10 @@ function guildConfig(guildId) {
   data.roles ||= { autoRoleIds: [], persistentRoleIds: [] };
   data.roles.autoRoleIds ||= [];
   data.roles.persistentRoleIds ||= [];
+  data.roles.colorRoleIds = Array.isArray(data.roles.colorRoleIds) ? [...new Set(data.roles.colorRoleIds.map(String))].slice(0,25) : [];
+  data.roles.pingRoleIds = Array.isArray(data.roles.pingRoleIds) ? [...new Set(data.roles.pingRoleIds.map(String))].slice(0,25) : [];
+  data.roles.rolePanelChannelId = String(data.roles.rolePanelChannelId || "");
+  data.roles.rolePanelMessageId = String(data.roles.rolePanelMessageId || "");
   if (typeof data.roles.persistentEnabled !== "boolean") data.roles.persistentEnabled = data.roles.persistentRoleIds.length > 0;
   data.persistentMembers ||= {};
   return data;
@@ -145,8 +152,120 @@ export function getWebMultiServerSettings(guildId) {
     suggestions: {
       enabled: data.suggestions.enabled !== false,
       cooldownSeconds: Number(data.suggestions.cooldownSeconds) || 300
+    },
+    roles: {
+      autoRoleIds: [...data.roles.autoRoleIds],
+      persistentRoleIds: [...data.roles.persistentRoleIds],
+      persistentEnabled: data.roles.persistentEnabled === true,
+      colorRoleIds: [...data.roles.colorRoleIds],
+      pingRoleIds: [...data.roles.pingRoleIds],
+      rolePanelChannelId: data.roles.rolePanelChannelId
     }
   };
+}
+
+export async function publishWebSelfRolePanel(guild) {
+  if(!guild?.id)throw new Error("Selecciona un servidor válido.");
+  const data=guildConfig(String(guild.id));
+  if(!data.roles.rolePanelChannelId)throw new Error("Selecciona primero el canal donde publicar el panel de roles.");
+  const channel=await guild.channels.fetch(data.roles.rolePanelChannelId).catch(()=>null);
+  if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)throw new Error("El canal elegido ya no está disponible.");
+  const bot=await guild.members.fetchMe().catch(()=>guild.members.me||null);
+  const permissions=bot?channel.permissionsFor(bot):null;
+  if(!permissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])) {
+    throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.");
+  }
+  const [colorRoles,pingRoles]=await Promise.all([
+    Promise.all(data.roles.colorRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null))),
+    Promise.all(data.roles.pingRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null)))
+  ]);
+  const colorOptions=colorRoles.filter(role=>role&&!role.managed&&role.id!==guild.id&&bot&&role.position<bot.roles.highest.position);
+  const pingOptions=pingRoles.filter(role=>role&&!role.managed&&role.id!==guild.id&&bot&&role.position<bot.roles.highest.position);
+  const embed=new EmbedBuilder()
+    .setColor(BIXIE_COLORS.brand)
+    .setTitle("🎨 Personaliza tu espacio")
+    .setDescription("Elige cómo quieres aparecer y qué avisos te interesan. Estas opciones son voluntarias y no conceden permisos de moderación.")
+    .addFields(
+      {name:"Colores",value:colorOptions.length?"Selecciona un color para tu nombre. Solo puedes tener uno de este grupo.":"El equipo todavía no ha añadido colores.",inline:false},
+      {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false}
+    )
+    .setFooter({text:"Bixie · Roles voluntarios"});
+  const rows=[];
+  if(colorOptions.length)rows.push(new ActionRowBuilder().addComponents(
+    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:colors").setPlaceholder("Elige un color").setMinValues(0).setMaxValues(1)
+  ));
+  if(pingOptions.length)rows.push(new ActionRowBuilder().addComponents(
+    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:pings").setPlaceholder("Elige tus avisos").setMinValues(0).setMaxValues(Math.max(1,Math.min(5,pingOptions.length)))
+  ));
+  let message=null;
+  if(data.roles.rolePanelMessageId)message=await channel.messages.fetch(data.roles.rolePanelMessageId).catch(()=>null);
+  if(message&&message.author?.id===guild.client.user.id){
+    await message.edit({embeds:[embed],components:rows,allowedMentions:{parse:[]}});
+  }else{
+    message=await channel.send({embeds:[embed],components:rows,allowedMentions:{parse:[]}});
+    data.roles.rolePanelMessageId=message.id;
+  }
+  await saveStore();
+  return {channelId:channel.id,messageId:message.id,colorRoles:colorOptions.length,pingRoles:pingOptions.length};
+}
+
+function isSafeSelfServiceRole(role,guild,botMember) {
+  if(!role||role.managed||role.id===guild.id||!botMember||role.position>=botMember.roles.highest.position)return false;
+  const forbidden=[
+    PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,
+    PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ModerateMembers,
+    PermissionFlagsBits.KickMembers,PermissionFlagsBits.BanMembers,PermissionFlagsBits.ManageWebhooks,
+    PermissionFlagsBits.MentionEveryone,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,
+    PermissionFlagsBits.ManageNicknames,PermissionFlagsBits.ManageEmojisAndStickers
+  ];
+  return !forbidden.some(permission=>role.permissions.has(permission));
+}
+
+async function handleSelfServiceRoleSelection(interaction) {
+  if(!interaction.guild||!interaction.isRoleSelectMenu())return false;
+  const action=String(interaction.customId||"").split(":")[1];
+  if(!["colors","pings"].includes(action))return false;
+  const data=guildConfig(String(interaction.guild.id));
+  const allowed=action==="colors"?data.roles.colorRoleIds:data.roles.pingRoleIds;
+  const selected=[...new Set((interaction.values||[]).map(String))];
+  if(selected.some(id=>!allowed.includes(id))){
+    await interaction.reply({content:"Solo puedes seleccionar los roles que el equipo configuró en este panel.",ephemeral:true});
+    return true;
+  }
+  const [member,bot]=await Promise.all([
+    interaction.guild.members.fetch(interaction.user.id).catch(()=>null),
+    interaction.guild.members.fetchMe().catch(()=>interaction.guild.members.me||null)
+  ]);
+  if(!member||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
+    await interaction.reply({content:"Bixie no puede administrar los roles de esta selección. Avisa al equipo.",ephemeral:true});
+    return true;
+  }
+  const configured=allowed.filter(id=>member.roles.cache.has(id)||selected.includes(id));
+  const roleMap=new Map();
+  for(const id of new Set([...configured,...selected])){
+    const role=await interaction.guild.roles.fetch(id).catch(()=>null);
+    if(!isSafeSelfServiceRole(role,interaction.guild,bot)){
+      await interaction.reply({content:"Uno de los roles ya no es apto para selección voluntaria. Avisa al equipo para actualizar el panel.",ephemeral:true});
+      return true;
+    }
+    roleMap.set(id,role);
+  }
+  const toRemove=action==="colors"?configured.filter(id=>!selected.includes(id)):allowed.filter(id=>member.roles.cache.has(id)&&!selected.includes(id));
+  const toAdd=selected.filter(id=>!member.roles.cache.has(id));
+  try{
+    if(toRemove.length)await member.roles.remove(toRemove,"Bixie · actualizar roles voluntarios");
+    if(toAdd.length)await member.roles.add(toAdd,"Bixie · selección voluntaria de roles");
+    await interaction.reply({
+      content:action==="colors"
+        ? (selected.length?"Tu color se actualizó.":"Retiraste tu color personalizado.")
+        : ("Tus roles de aviso se actualizaron: "+selected.length+" seleccionados."),
+      ephemeral:true
+    });
+  }catch(error){
+    await interaction.reply({content:"No se pudieron actualizar los roles. Revisa los permisos y la jerarquía de Bixie.",ephemeral:true}).catch(()=>{});
+    console.warn("[BIXIE][SELF-ROLES]",error?.message||error);
+  }
+  return true;
 }
 
 export async function updateWebMultiServerSettings(guildId, patch = {}) {
@@ -212,6 +331,15 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
       if (!Number.isInteger(seconds) || seconds < 60 || seconds > 3600) throw new Error("La pausa de sugerencias debe estar entre 60 y 3600 segundos.");
       data.suggestions.cooldownSeconds = seconds;
     }
+  }
+  if (patch.roles && typeof patch.roles === "object") {
+    const value=patch.roles;
+    for(const [key,max] of [["colorRoleIds",25],["pingRoleIds",25]]){
+      if(value[key]===undefined)continue;
+      if(!Array.isArray(value[key])||value[key].length>max)throw new Error("La lista "+key+" no es válida.");
+      data.roles[key]=[...new Set(value[key].map(String).filter(Boolean))];
+    }
+    if(value.rolePanelChannelId!==undefined)data.roles.rolePanelChannelId=String(value.rolePanelChannelId||"");
   }
   await saveStore();
   return getWebMultiServerSettings(guildId);
@@ -1108,6 +1236,9 @@ export async function handleRolePrefix(message, args = []) {
 }
 
 export async function handleMultiServerInteraction(interaction) {
+  if (interaction.isRoleSelectMenu() && String(interaction.customId||"").startsWith("bixie_self_role:")) {
+    return handleSelfServiceRoleSelection(interaction);
+  }
   if (interaction.isButton() && String(interaction.customId || "").startsWith("bixie_suggestion_status:")) {
     return updateSuggestionStatus(interaction);
   }
