@@ -195,10 +195,11 @@
     wallX:scene.mechanic==="dashWall"?scene.mechanicX:null,
     bridgeX:scene.mechanic==="darkBridge"?scene.mechanicX:null,
     vineX:scene.mechanic==="vine"?scene.mechanicX:null,
+    water:scene.style==="floating-isles"||scene.style==="tide-dome"||scene.style==="mirror-shore",
     ambientSeed:areaIndexForRoom(area.id)*17+index*7
   }))));
   function areaIndexForRoom(id){return AREAS.findIndex(area=>area.id===id);}
-  const TUTORIALS=Object.freeze({  const TUTORIALS=Object.freeze({
+  const TUTORIALS=Object.freeze({
     doubleJump:"Pulsa Espacio otra vez mientras estás en el aire para realizar un segundo salto.",
     dash:"Pulsa Shift para impulsarte en la dirección que miras. Consume energía y te ayuda a esquivar.",
     glide:"Mantén Espacio mientras desciendes para planear y cruzar distancias largas.",
@@ -468,12 +469,12 @@
 
   function enterArea(id,{silent=false,roomId=null,spawnX=null,skipSave=false}={}){
     const area=AREAS.find(item=>item.id===id);if(!area||!areaUnlocked(id))return false;
-    if(state.started&&!skipSave&&state.currentArea!==id){
-      const destination=ROOMS.find(room=>room.areaId===id&&room.index===0);
-      if(destination){transitionRoom(destination,1);return true;}
+    const selectedRoom=ROOMS.find(room=>room.id===roomId&&room.areaId===id)||ROOMS.find(room=>room.areaId===id);
+    if(state.started&&!skipSave&&(state.currentArea!==id||state.currentRoom!==selectedRoom.id)){
+      const direction=state.currentArea===id&&selectedRoom.index<currentRoom().index?-1:1;
+      transitionRoom(selectedRoom,direction);return true;
     }
     state.currentArea=id;
-    const selectedRoom=ROOMS.find(room=>room.id===roomId&&room.areaId===id)||ROOMS.find(room=>room.areaId===id);
     state.currentRoom=selectedRoom.id;loadAreaRuntime(area);
     if(!state.visitedAreas.includes(id)){
       state.visitedAreas.push(id);state.explored[id]=Math.max(0,Number(state.explored[id])||0);
@@ -993,7 +994,7 @@
       const id=area.id+"-echo-"+orb.index;
       if(state.collected.includes(id))continue;
       const pulse=1+Math.sin(time*.004+orb.index*2)*.13;
-      ctx.save();ctx.translate(orb.x,orb.y+Math.sin(time*.002+i)*5);ctx.scale(pulse,pulse);
+      ctx.save();ctx.translate(orb.x,orb.y+Math.sin(time*.002+orb.index)*5);ctx.scale(pulse,pulse);
       ctx.globalAlpha=.2;ctx.fillStyle=area.accent;ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fill();
       ctx.globalAlpha=1;ctx.strokeStyle=area.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle="#fff8e9";ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
@@ -1011,7 +1012,6 @@
   }
   function drawAlly(area,time) {
     const x=currentRoom().allyX;if(x===null)return;
-    const met=state.alliesMet.includes(area.ally.id);
     ctx.save();ctx.translate(x,GROUND-30+Math.sin(time*.003)*2);
     ctx.fillStyle="#09122255";ctx.beginPath();ctx.ellipse(0,30,30,7,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=area.id==="bosque"?"#b38b83":area.id==="ruinas"?"#b5a3a0":area.id==="cantera"?"#b4a0cd":"#9ab8bd";
@@ -1020,8 +1020,6 @@
     ctx.fillStyle="#4b4056";ctx.beginPath();ctx.arc(-7,-7,1.3,0,Math.PI*2);ctx.arc(7,-7,1.3,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#f6e4eb";ctx.beginPath();ctx.arc(0,2,2.4,0,Math.PI*2);ctx.fill();
     ctx.restore();
-    if(!met) drawSmallLabel(x,GROUND-67,"E · "+area.ally.name.split(",")[0],area.accent);
-    else drawSmallLabel(x,GROUND-67,"✦ "+area.ally.name.split(",")[0],area.accent);
   }
   function drawGuardian(area,time) {
     const x=currentRoom().bossX;if(x===null)return;
@@ -1040,8 +1038,6 @@
     ctx.beginPath();ctx.arc(-13,-79,4,0,Math.PI*2);ctx.arc(13,-79,4,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=1;ctx.strokeStyle="#fff5dd";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-63,8,.15,Math.PI-.15);ctx.stroke();
     ctx.restore();
-    const bossLabel=bossFight?"⚔ "+area.boss.name:(defeated?"✓ "+area.boss.name:"E · "+area.boss.name);
-    drawSmallLabel(x,GROUND-165,bossLabel,area.accent);
   }
   function drawCat(cat,time) {
     const moving=Math.abs(cat.vx)>35,airborne=!cat.grounded,attackPose=cat.attackTimer>0?1:0;
@@ -1247,6 +1243,7 @@
   }
   function transitionRoom(destination,direction=1){
     if(!destination||bossFight||roomTransition||!areaUnlocked(destination.areaId))return;
+    closeAdventureMenu();
     inputKeys.clear();touchInputs.clear();
     roomTransition={phase:"out",elapsed:0,destination,direction};
   }
@@ -1392,7 +1389,8 @@
       else enemy.x=enemy.baseX+Math.sin(enemy.phase)*44;
       enemy.x=Math.max(enemy.baseX-62,Math.min(enemy.baseX+62,enemy.x));
       enemy.cooldown=Math.max(0,enemy.cooldown-dt);
-      if(Math.abs(distance)<38&&Math.abs(player.y-(GROUND-player.h))<34&&enemy.cooldown<=0){
+      const verticallyAligned=Math.abs((player.y+player.h/2)-enemy.y)<52;
+      if(Math.abs(distance)<38&&verticallyAligned&&enemy.cooldown<=0){
         enemy.cooldown=1.05;takeDamage("Una criatura te ha alcanzado. Esquiva o contraataca.");
       }
     }
@@ -1464,7 +1462,7 @@
       if(object.type==="chest"&&!object.used){
         ctx.fillStyle="#7a4e65";roundRect(ctx,-23,-20,46,28,6,true);
         ctx.fillStyle="#d9b17b";roundRect(ctx,-23,-22,46,10,5,true);
-        ctx.fillStyle="#ffe6a6";ctx.fillRect(-3,-15,7,12);drawSmallLabel(0,-60,"E · Abrir","#ffe0a6");
+        ctx.fillStyle="#ffe6a6";ctx.fillRect(-3,-15,7,12);
       }else if(object.type==="shrine"){
         ctx.strokeStyle="#a9e5ed";ctx.lineWidth=4;ctx.globalAlpha=.7;
         ctx.beginPath();ctx.arc(0,-20,24+Math.sin(time*.003)*2,0,Math.PI*2);ctx.stroke();
