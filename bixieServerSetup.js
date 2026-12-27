@@ -709,9 +709,33 @@ async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
           if (member.user.bot) results.assignedBots++;
           else results.assignedMembers++;
         }
-        if (member.premiumSince && roles.booster && !member.roles.cache.has(roles.booster.id)) {
-          await member.roles.add(roles.booster, "Bixie · reconocimiento por boost activo");
-          results.assignedBoosters++;
+        if (roles["separator-community"] && !member.roles.cache.has(roles["separator-community"].id)) {
+          await member.roles.add(roles["separator-community"], "Bixie · agrupar miembros de la comunidad");
+        }
+        const hasStaffRole = ["developer", "administrator", "moderator", "support"].some(key => roles[key] && member.roles.cache.has(roles[key].id));
+        if (hasStaffRole && roles["separator-staff"] && !member.roles.cache.has(roles["separator-staff"].id)) {
+          await member.roles.add(roles["separator-staff"], "Bixie · agrupar al equipo");
+        }
+        const hasCreatorRole = ["artist", "contributor"].some(key => roles[key] && member.roles.cache.has(roles[key].id));
+        if (hasCreatorRole && roles["separator-creators"] && !member.roles.cache.has(roles["separator-creators"].id)) {
+          await member.roles.add(roles["separator-creators"], "Bixie · agrupar creadores");
+        }
+        const colorRoleKeys = ["color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver"];
+        if (colorRoleKeys.some(key => roles[key] && member.roles.cache.has(roles[key].id)) && roles["separator-colors"] && !member.roles.cache.has(roles["separator-colors"].id)) {
+          await member.roles.add(roles["separator-colors"], "Bixie · agrupar perfiles con color");
+        }
+        const rankRoleKeys = ["rank-10", "rank-50", "rank-100", "rank-150", "rank-200", "rank-250", "rank-300"];
+        if (rankRoleKeys.some(key => roles[key] && member.roles.cache.has(roles[key].id)) && roles["separator-ranks"] && !member.roles.cache.has(roles["separator-ranks"].id)) {
+          await member.roles.add(roles["separator-ranks"], "Bixie · agrupar rangos");
+        }
+        if (member.premiumSince && roles.booster) {
+          if (!member.roles.cache.has(roles.booster.id)) {
+            await member.roles.add(roles.booster, "Bixie · reconocimiento por boost activo");
+            results.assignedBoosters++;
+          }
+          if (roles["separator-supporters"] && !member.roles.cache.has(roles["separator-supporters"].id)) {
+            await member.roles.add(roles["separator-supporters"], "Bixie · agrupar apoyos activos");
+          }
         }
         if (member.id === botMember.id && roles["bixie-bot"] && !member.roles.cache.has(roles["bixie-bot"].id)) {
           await member.roles.add(roles["bixie-bot"], "Bixie · identificar el bot oficial");
@@ -792,7 +816,13 @@ export async function handleBixieServerMemberAdd(member) {
     : null;
   try {
     if (role && !member.roles.cache.has(role.id)) await member.roles.add(role, "Bixie · rol base automático al entrar");
-    if (boosterRole && !member.roles.cache.has(boosterRole.id)) await member.roles.add(boosterRole, "Bixie · reconocimiento por boost activo");
+    const separatorCommunity = member.guild.roles.cache.find(item => item.name === "━━━━ COMUNIDAD ━━━━");
+    if (separatorCommunity && !member.roles.cache.has(separatorCommunity.id)) await member.roles.add(separatorCommunity, "Bixie · agrupar miembros de la comunidad");
+    if (boosterRole && !member.roles.cache.has(boosterRole.id)) {
+      await member.roles.add(boosterRole, "Bixie · reconocimiento por boost activo");
+      const separatorSupporters = member.guild.roles.cache.find(item => item.name === "━━━━ APOYOS ━━━━");
+      if (separatorSupporters && !member.roles.cache.has(separatorSupporters.id)) await member.roles.add(separatorSupporters, "Bixie · agrupar apoyos activos");
+    }
     if (bixieRole && !member.roles.cache.has(bixieRole.id)) await member.roles.add(bixieRole, "Bixie · identificar el bot oficial");
     return true;
   } catch (error) {
@@ -1171,6 +1201,17 @@ export async function handleBixieSelfRoleInteraction(interaction) {
       const hasRole = member.roles.cache.has(role.id);
       if (chosen.has(definition.key) && !hasRole) { await member.roles.add(role, colorMode ? "Bixie · color elegido" : "Bixie · elección de interés"); added.push(role); }
       else if (!chosen.has(definition.key) && hasRole) { await member.roles.remove(role, colorMode ? "Bixie · color actualizado" : "Bixie · interés retirado"); removed.push(role); }
+    }
+    const separatorKey = colorMode ? "separator-colors" : "separator-creators";
+    const separatorName = colorMode ? "━━━━ COLORES ━━━━" : "━━━━ CREADORES ━━━━";
+    const separator = interaction.guild.roles.cache.find(role => role.name === separatorName);
+    const shouldHaveSeparator = colorMode
+      ? chosen.size > 0
+      : chosen.has("artist") || Boolean(BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === "contributor") &&
+          member.roles.cache.has(interaction.guild.roles.cache.find(role => role.name === "⭐ Colaborador")?.id || ""));
+    if (separator && separator.position < bot.roles.highest.position) {
+      if (shouldHaveSeparator && !member.roles.cache.has(separator.id)) await member.roles.add(separator, "Bixie · organizar roles de perfil");
+      else if (!shouldHaveSeparator && member.roles.cache.has(separator.id)) await member.roles.remove(separator, "Bixie · actualizar grupo de perfil");
     }
     await interaction.update({
       content: (colorMode ? "Tu color se actualizó." : "Tus intereses y avisos se actualizaron.") + " Añadidos: **" + added.length + "** · retirados: **" + removed.length + "**.",
