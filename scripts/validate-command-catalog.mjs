@@ -29,7 +29,7 @@ for (const command of dashboardCategories) {
 for (const command of ["setwelcome","setbye","setboost","setgoodbye","welcome-settings","goodbye-settings","private-welcome-settings","boost-settings","logs-settings","roles-settings","reaction-roles","activity-roles","tag-roles","self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings","moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings","tickets-settings","server-settings","economy-settings","revival-settings","bump-settings","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","market","configure","set"]) {
   assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has(command), "El comando/atajo antiguo /" + command + " no debe publicarse.");
 }
-for (const command of ["help","embed","report","rankup","work","shop","avatar","giveaway","automessage","tickets","bump-reminder","botprofile","tools","economy","auction","babel","birthday","invites","mod","purge","purgeall","role-template","emoji","voice-rooms","role-schedule","bixie-setup"]) {
+for (const command of ["help","embed","report","rankup","work","shop","avatar","giveaway","automessage","tickets","bump-reminder","botprofile","tools","economy","auction","babel","birthday","invites","mod","purge","purgeall","role-template","emoji","voice-rooms","role-schedule"]) {
   assert.ok(CORE_STANDALONE_COMMAND_NAMES.has(command), "Debe conservarse el comando activo " + command);
 }
 assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has("set") && !DASHBOARD_ROUTED_COMMANDS.has("set"), "El comando retirado /set no debe figurar en los catálogos activos.");
@@ -45,8 +45,9 @@ assert.ok(rolesSection?.controllers.includes("scheduledRoleFeatures.js"), "El pl
 assert.ok(CORE_STANDALONE_COMMAND_NAMES.has("voice-rooms"), "El dashboard de salas temporales debe ser un comando independiente.");
 assert.ok(temporaryVoiceSection?.controllers.includes("temporaryVoiceFeatures.js"), "El módulo de salas temporales debe estar vinculado a la sección Servidor.");
 const serverSetup = fs.readFileSync("bixieServerSetup.js", "utf8");
-assert.ok(serverSetup.includes("isBixieDeveloper(interaction.user?.id)") && serverSetup.includes("BIXIE-SETUP:"), "La configuración del servidor debe estar reservada a desarrolladores verificados y actualizar sus propios paneles.");
-assert.ok(serverSetup.includes("setupOfficialBixieServer") && serverSetup.includes("DEFAULT_HOME_GUILD_ID"), "La configuración debe estar limitada al servidor oficial de Bixie.");
+assert.ok(!serverSetup.includes("handleBixieServerSetupSlash") && !serverSetup.includes('setName("bixie-setup")') && serverSetup.includes("BIXIE-SETUP:"), "La configuración automática no debe exponer el comando retirado y debe conservar los marcadores del panel de estado.");
+assert.ok(serverSetup.includes("async function setupOfficialBixieServer") && serverSetup.includes("DEFAULT_HOME_GUILD_ID"), "La lógica interna del servidor oficial debe conservar su límite de servidor.");
+assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has("bixie-setup"), "El comando de configuración automática del servidor debe permanecer retirado.");
 const temporaryVoiceModule = fs.readFileSync("temporaryVoiceFeatures.js", "utf8");
 assert.ok(temporaryVoiceModule.includes("handleTemporaryVoiceStateUpdate") && temporaryVoiceModule.includes("temporaryVoiceSlashCommands"), "El módulo debe exponer los controladores y el comando Slash.");
 const moderationFeatures = fs.readFileSync("moderationFeatures.js", "utf8");
