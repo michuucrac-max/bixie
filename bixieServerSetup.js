@@ -452,15 +452,9 @@ function buildPanelComponents(guild, key, channels) {
     security: [["Abrir dashboard de Bixie", web + "/dashboard"]]
   };
   const rows = [];
-  if (key === "roles") {
-    rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("bixie_self_roles_open").setLabel("Intereses y avisos").setEmoji("🎭").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("bixie_self_colors_open").setLabel("Color del nombre").setEmoji("🎨").setStyle(ButtonStyle.Secondary)
-    ));
-  }
   if (key === "report") {
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("bixie_quick_report").setLabel("Enviar reporte").setEmoji("🚩").setStyle(ButtonStyle.Primary)
+      new ButtonBuilder().setCustomId("bixie_quick_report").setLabel("Enviar reporte").setStyle(ButtonStyle.Primary)
     ));
     return rows;
   }
@@ -1141,6 +1135,7 @@ export async function setupOfficialBixieServer(guild) {
     results.warnings.push("Voz temporal: " + String(error.message || error).slice(0, 180));
   }
 
+  await removeManagedPanel(channels["reaction-roles"], "roles", results);
   const panels = buildPanels(guild);
   const publishedPanels = {};
   for (const [key, embed] of Object.entries(panels)) {
@@ -1159,13 +1154,24 @@ export async function setupOfficialBixieServer(guild) {
     const reactionChannel = channels["reaction-roles"];
     const reactionDefinitions = [
       ["🎨", roles.artist], ["💻", roles["developer-interest"]], ["🎮", roles.gamer],
-      ["🎵", roles.music], ["🍥", roles.anime], ["🎉", roles.events], ["📣", roles.news]
+      ["🎵", roles.music], ["🍥", roles.anime], ["🎉", roles.events], ["📣", roles.news],
+      ["🧡", roles["color-orange"], "colors"], ["💛", roles["color-yellow"], "colors"],
+      ["💙", roles["color-blue"], "colors"], ["❤️", roles["color-red"], "colors"],
+      ["🖤", roles["color-black"], "colors"], ["💜", roles["color-purple"], "colors"],
+      ["🩷", roles["color-pink"], "colors"], ["💚", roles["color-green"], "colors"],
+      ["🤎", roles["color-brown"], "colors"]
     ].filter(([, role]) => role && !role.managed && role.permissions.bitfield === 0n && role.position < botMember.roles.highest.position);
     const reactionRules = [];
     if (reactionPanel && reactionChannel) {
-      for (const [emoji, role] of reactionDefinitions) {
+      for (const [emoji, role, exclusiveGroup] of reactionDefinitions) {
         await reactionPanel.react(emoji);
-        reactionRules.push({ channelId: reactionChannel.id, messageId: reactionPanel.id, emoji, roleId: role.id });
+        reactionRules.push({
+          channelId: reactionChannel.id,
+          messageId: reactionPanel.id,
+          emoji,
+          roleId: role.id,
+          ...(exclusiveGroup ? { exclusiveGroup } : {})
+        });
       }
     }
     const rewards = [10, 50, 100, 150, 200, 250, 300]
