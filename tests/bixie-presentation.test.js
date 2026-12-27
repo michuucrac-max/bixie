@@ -5,6 +5,7 @@ import {
   buildBixieLoadingEmbed,
   buildBixieProgressEmbed,
   buildBixieFooterPayload,
+  getBixieAnimatedMediaUrls,
   installBixieDeferredReplyFeedback
 } from "../bixiePresentation.js";
 import { buildEmbedFromTemplate } from "../embedStorage.js";
@@ -123,4 +124,29 @@ test("embed templates preserve object footers and their configured icon", () => 
   }).toJSON();
   assert.equal(embed.footer.text, "Bixie · Plantilla");
   assert.equal(embed.footer.icon_url, "https://cdn.example.com/saved-footer.png");
+});
+
+
+test("Bixie profile media keeps GIF extensions for animated avatar and banner hashes", () => {
+  const user = {
+    avatar: "a_animated-avatar",
+    banner: "a_animated-banner",
+    displayAvatarURL: options => "https://cdn.discordapp.com/avatars/user/avatar." + options.extension + "?size=" + options.size,
+    bannerURL: options => "https://cdn.discordapp.com/banners/user/banner." + options.extension + "?size=" + options.size
+  };
+  const media = getBixieAnimatedMediaUrls(user, { avatarSize: 128, bannerSize: 1024 });
+  assert.match(media.avatarUrl, /avatar\.gif\?size=128$/);
+  assert.match(media.bannerUrl, /banner\.gif\?size=1024$/);
+});
+
+test("Bixie profile media uses PNG for non-animated avatar and banner hashes", () => {
+  const user = {
+    avatar: "static-avatar",
+    banner: "static-banner",
+    displayAvatarURL: options => "https://cdn.discordapp.com/avatars/user/avatar." + options.extension,
+    bannerURL: options => "https://cdn.discordapp.com/banners/user/banner." + options.extension
+  };
+  const media = getBixieAnimatedMediaUrls(user);
+  assert.equal(media.avatarUrl, "https://cdn.discordapp.com/avatars/user/avatar.png");
+  assert.equal(media.bannerUrl, "https://cdn.discordapp.com/banners/user/banner.png");
 });
