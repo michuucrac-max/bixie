@@ -44,7 +44,8 @@ export function sanitizeAdventureSave(input, userId) {
   const currentArea = REGION_ORDER[Math.max(0, Math.min(maxRegion, requestedRegion < 0 ? 0 : requestedRegion))];
   if (!visitedAreas.includes(currentArea)) visitedAreas.push(currentArea);
 
-  const collectedInput = uniqueKnown(source.collected, new Set(["campanilla", "semilla", "cristal", "pluma", "flor", "nota", "estrella", "recuerdo"]));
+  const collectibleIds = new Set(REGION_ORDER.flatMap(id => Array.from({ length: 4 }, (_, index) => id + "-echo-" + index)));
+  const collectedInput = uniqueKnown(source.collected, collectibleIds);
   const pagesFound = REGION_ORDER.filter((id, index) => index < unlockedCount && visitedAreas.includes(id));
   const allyIds = new Set(["muna","pipo","nara","oru","lila","taro","alba"]);
   const alliesMet = uniqueKnown(source.alliesMet, allyIds);
@@ -107,7 +108,7 @@ export function mergeAdventureSaves(previousInput, incomingInput, userId) {
     alliesMet: [...new Set([...previous.alliesMet, ...incoming.alliesMet])],
     collected: [...new Set([...previous.collected, ...incoming.collected])],
     shards: Math.max(previous.shards, incoming.shards),
-    hearts: Math.max(previous.hearts, incoming.hearts)
+    hearts: incoming.hearts
   }, userId);
 }
 
