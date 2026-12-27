@@ -1166,7 +1166,7 @@
     if(code===binding("right")){inputKeys.add("ArrowRight");return;}
     inputKeys.add(code);
   }
-  function resizeCanvas(){  function resizeCanvas(){
+  function resizeCanvas(){
     const rect=canvas.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);
