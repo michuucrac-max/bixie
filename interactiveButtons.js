@@ -476,9 +476,9 @@ function questionnaireModal(button) {
     .addLabelComponents(
       makeTextLabel("Título del cuestionario", "form_title", TextInputStyle.Short, form.title || button.label, true, 45),
       makeTextLabel("Descripción", "form_description", TextInputStyle.Paragraph, form.description || "", false, 1000),
-      makeTextLabel("Pregunta 1", "form_q1", TextInputStyle.Paragraph, q1, true, 1000, "Primera pregunta"),
-      makeTextLabel("Pregunta 2 (opcional)", "form_q2", TextInputStyle.Paragraph, q2, false, 1000),
-      makeTextLabel("Pregunta 3 (opcional)", "form_q3", TextInputStyle.Paragraph, q3, false, 1000)
+      makeTextLabel("Pregunta 1", "form_q1", TextInputStyle.Paragraph, q1, true, 45, "Primera pregunta"),
+      makeTextLabel("Pregunta 2 (opcional)", "form_q2", TextInputStyle.Paragraph, q2, false, 45),
+      makeTextLabel("Pregunta 3 (opcional)", "form_q3", TextInputStyle.Paragraph, q3, false, 45)
     );
 }
 
@@ -541,11 +541,12 @@ export function buildPublishedButtonRows(guildId, buttons) {
   return rows;
 }
 
-async function checkBotCanSend(channel, guild, requireFiles = false) {
+async function checkBotCanSend(channel, guild, requireFiles = false, requireEmbed = false) {
   const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
   const permissions = botMember ? channel.permissionsFor(botMember) : null;
   const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages];
-  if (requireFiles) required.push(PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks);
+  if (requireFiles) required.push(PermissionFlagsBits.AttachFiles);
+  if (requireEmbed) required.push(PermissionFlagsBits.EmbedLinks);
   if (!permissions?.has(required)) throw new Error("Bixie no tiene todos los permisos necesarios en ese canal.");
 }
 
@@ -558,7 +559,7 @@ async function sendQuestionnaireResult(interaction, button) {
   if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
     throw new Error("El canal de resultados ya no existe o no es un canal de texto.");
   }
-  await checkBotCanSend(channel, interaction.guild, Boolean(form.allowImage));
+  await checkBotCanSend(channel, interaction.guild, Boolean(form.allowImage), true);
   const answers = form.questions.map(question => ({
     name: question.prompt.slice(0, 256),
     value: String(interaction.fields.getTextInputValue(question.id) || "").trim().slice(0, 1000) || "—"
@@ -1043,7 +1044,7 @@ export async function handleInteractiveButtons(interaction) {
       }
       await interaction.deferUpdate();
       try {
-        await checkBotCanSend(channel, interaction.guild, button.form.allowImage);
+        await checkBotCanSend(channel, interaction.guild, button.form.allowImage, true);
         saveButton(interaction.guildId, {
           ...button,
           form: { ...button.form, resultChannelId: channelId }
