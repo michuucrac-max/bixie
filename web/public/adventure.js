@@ -445,6 +445,7 @@
 
   async function saveGame(force=false) {
     storeLocal();
+    if(trainingMode){setSaveStatus("Campo de pruebas · guardado pausado");return;}
     if (!authenticated || !csrfToken || !syncAvailable) {
       setSaveStatus(authenticated?"Discord conectado · guardado local":"Guardado en este dispositivo",authenticated?"error":"");
       return;
@@ -1130,7 +1131,7 @@
     const bob=cat.grounded?(moving?Math.abs(Math.sin(cat.anim*1.45))*3:Math.sin(time*.003)*1.4):Math.min(7,Math.abs(cat.vy)*.008);
     const run=moving?Math.sin(cat.anim*1.6)*7:0;
     const landing=cat.landTimer>0?Math.sin(cat.landTimer/.2*Math.PI):0;
-    const squash=(cat.grounded&&!moving?.012*Math.sin(time*.002):0)+landing*.07;
+    const squash=(cat.grounded&&!moving ? .012*Math.sin(time*.002) : 0)+landing*.07;
     const tilt=cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:.11*attackPose*cat.facing;
     ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob+landing*2);ctx.rotate(tilt);
     ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
@@ -1572,6 +1573,7 @@
     for(const enemy of areaEnemies){
       if(!enemy.alive)continue;
       enemy.phase+=dt*(1.4+enemy.speed/90);
+      enemy.flash=Math.max(0,(enemy.flash||0)-dt);
       if(!enemy.dummy){
         const distance=player.x+player.w/2-enemy.x;
         if(Math.abs(distance)<245)enemy.x+=Math.sign(distance)*enemy.speed*.58*dt;
