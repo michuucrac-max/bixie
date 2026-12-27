@@ -8764,6 +8764,41 @@ export function isSlashCommandEnabled(guildId, commandName) {
   return config.commandSettings?.[guildId]?.[commandName] !== false;
 }
 export function getCommunityConfig() { return structuredClone(config); }
+
+const WEB_LEVEL_ROLE_MILESTONES = Object.freeze([10, 50, 100, 150, 200, 250, 300]);
+export function getWebLevelRoleRewards(guildId) {
+  const existing = Array.isArray(config.rankRewards?.[String(guildId)]) ? config.rankRewards[String(guildId)] : [];
+  return WEB_LEVEL_ROLE_MILESTONES.map(level => ({
+    level,
+    roleId: String(existing.find(item => Number(item?.level) === level)?.roleId || "")
+  }));
+}
+export async function updateWebLevelRoleRewards(guildId, rewards = []) {
+  const id=String(guildId||"");
+  if(!/^\\d{17,20}$/.test(id))throw new Error("El servidor no es válido.");
+  if(!Array.isArray(rewards)||rewards.length>WEB_LEVEL_ROLE_MILESTONES.length)throw new Error("Configura únicamente los siete niveles disponibles.");
+  const byLevel=new Map();
+  const usedRoles=new Set();
+  for(const item of rewards){
+    const level=Number(item?.level),roleId=String(item?.roleId||"");
+    if(!WEB_LEVEL_ROLE_MILESTONES.includes(level))throw new Error("El nivel seleccionado no es uno de los hitos permitidos.");
+    if(byLevel.has(level))throw new Error("No repitas un mismo nivel.");
+    if(roleId&&!/^\\d{17,20}$/.test(roleId))throw new Error("Uno de los roles seleccionados no es válido.");
+    if(roleId&&usedRoles.has(roleId))throw new Error("Cada hito debe usar un rol diferente.");
+    if(roleId)usedRoles.add(roleId);
+    byLevel.set(level,roleId);
+  }
+  const current=Array.isArray(config.rankRewards?.[id])?config.rankRewards[id]:[];
+  const preserved=current.filter(item=>!WEB_LEVEL_ROLE_MILESTONES.includes(Number(item?.level)));
+  const next=WEB_LEVEL_ROLE_MILESTONES
+    .map(level=>({level,roleId:byLevel.get(level)||""}))
+    .filter(item=>item.roleId);
+  config.rankRewards ||= {};
+  config.rankRewards[id]=[...preserved,...next].sort((a,b)=>Number(a.level)-Number(b.level));
+  saveConfig();
+  await flushCommunityStorage();
+  return getWebLevelRoleRewards(id);
+}
 export function isRankupEnabled(guildId) { return config.rankup?.[String(guildId)]?.enabled === true; }
 
 
