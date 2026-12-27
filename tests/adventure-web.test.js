@@ -184,7 +184,7 @@ test("the practice arena is isolated from campaign save and unlock progress",()=
   assert.match(client,/function enterTrainingMap\(\)/);
   assert.match(client,/function leaveTrainingMap\(\)/);
   assert.match(client,/if\(trainingMode\)return;/);
-  assert.match(client,/if\(trainingMode\)\{setSaveStatus\("Campo de pruebas · guardado pausado";return;\}/);
+  assert.ok(client.includes('if(trainingMode){setSaveStatus("Campo de pruebas · guardado pausado");return;}'));
   assert.match(client,/trainingReturn=\{/);
   assert.match(client,/state\.inventory=\{\.\.\.saved\.inventory\}/);
 });
