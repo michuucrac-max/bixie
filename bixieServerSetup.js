@@ -381,12 +381,12 @@ function buildPanels(guild) {
     ? Math.floor(uptimeSeconds / 60) + " min"
     : Math.floor(uptimeSeconds / 3600) + " h " + Math.floor((uptimeSeconds % 3600) / 60) + " min";
   return {
-    welcome: makePanel(guild, "welcome", "🌷 Bienvenido a bixie’s heaven | factory", "Te damos la bienvenida a la comunidad oficial de Bixie. Este servidor es el punto de información y comunicación del proyecto: aquí encontrarás novedades, documentación, asistencia, sugerencias y espacios para compartir tus ideas.", [
+    welcome: makePanel(guild, "welcome", "🌷 Bienvenido a bixie's heaven | factory", "Te damos la bienvenida a la comunidad oficial de Bixie. Este servidor es el punto de información y comunicación del proyecto: aquí encontrarás novedades, documentación, asistencia, sugerencias y espacios para compartir tus ideas.", [
       { name: "¿Qué es Bixie?", value: "Bixie es un bot de Discord que reúne herramientas de administración, moderación, seguridad, automatización y entretenimiento. Su dashboard web permite configurar las funciones del bot y consultar la información de cada servidor." },
       { name: "Antes de empezar", value: "Lee las reglas, completa el CAPTCHA y revisa el panel de roles por reacción. Puedes presentarte con el apodo que prefieras; no necesitas publicar tu edad, ubicación ni datos personales." },
       { name: "Documentos y enlaces oficiales", value: "[Página web](" + base + ") · [Dashboard](" + base + "/dashboard)\n[Términos de servicio](" + base + "/terms) · [Privacidad y cookies](" + base + "/privacy)\n[Donaciones](" + base + "/donate) · [Repositorio oficial](https://github.com/michuucrac-max/molly)\n[Servidor oficial](https://discord.gg/Ep5PucrYQP)" }
     ]),
-    rules: makePanel(guild, "rules", "📜 Reglas de bixie’s heaven | factory", [
+    rules: makePanel(guild, "rules", "📜 Reglas de bixie's heaven | factory", [
       "**01 · Respeto y convivencia.** Trata a todas las personas con educación. No se permiten acoso, amenazas, discriminación, humillaciones ni ataques personales.",
       "**02 · Privacidad primero.** No solicites ni publiques direcciones, teléfonos, centro educativo, ubicación, edad exacta, documentos, contraseñas, tokens o conversaciones privadas. Comparte solo lo imprescindible.",
       "**03 · Seguridad y protección.** No envíes phishing, archivos sospechosos, enlaces engañosos, suplantaciones ni instrucciones para perjudicar cuentas o servidores. Informa los riesgos al equipo mediante un ticket.",
@@ -987,7 +987,7 @@ export async function setupOfficialBixieServer(guild) {
     rankRewardsConfigured: 0, reactionRolesConfigured: 0, warnings: []
   };
   try {
-    const name = "bixie’s heaven | factory";
+    const name = "bixie's heaven | factory";
     const description = "Comunidad oficial de Bixie: participa en actividades, comparte tus proyectos, conoce a otras personas y descubre todas las funciones del bot. Lee las reglas y verifica tu cuenta para empezar.";
     const changes = {};
     if (guild.name !== name) changes.name = name;
