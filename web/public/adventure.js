@@ -811,6 +811,7 @@
     drawAreaObjects(area,time);
     drawEnemies(time);
     drawCombatProjectiles();
+    drawVisualEffects();
     drawMemory(area,time);
     drawAlly(area,time);
     drawGuardian(area,time);
@@ -884,6 +885,19 @@
   function drawRoomArchitecture(area,room,time){
     const pulse=.5+.5*Math.sin(time*.0015+room.ambientSeed);
     ctx.save();
+    if(room.style==="training-arena"){
+      ctx.fillStyle="#1c2544";ctx.globalAlpha=.9;ctx.fillRect(0,72,ROOM_WIDTH,GROUND-72);
+      ctx.globalAlpha=.25;ctx.strokeStyle="#c4bcff";ctx.lineWidth=2;
+      for(let x=45;x<ROOM_WIDTH;x+=80){ctx.beginPath();ctx.moveTo(x,105);ctx.lineTo(x,GROUND-12);ctx.stroke();}
+      ctx.globalAlpha=.65;ctx.strokeStyle="#b9aaff";ctx.lineWidth=2;
+      for(const x of [360,625,915]){ctx.beginPath();ctx.arc(x,GROUND-180,38,0,Math.PI*2);ctx.stroke();ctx.fillRect(x-3,GROUND-150,6,15);}
+      ctx.globalAlpha=.85;ctx.fillStyle="#dce0ff";ctx.font="bold 15px system-ui";ctx.textAlign="center";
+      ctx.fillText("CAMPO DE PRUEBAS",640,112);
+      ctx.globalAlpha=.62;ctx.font="12px system-ui";ctx.fillText("MOVIMIENTO · SALTO · ATAQUE LATERAL · ATAQUE ALTO",640,134);
+      ctx.globalAlpha=.28;ctx.fillStyle="#b8aaff";roundRect(ctx,50,160,180,84,12,true);roundRect(ctx,1045,160,180,84,12,true);
+      ctx.globalAlpha=.8;ctx.fillStyle="#eeeaff";ctx.font="bold 11px system-ui";ctx.fillText("J · GOLPE",140,193);ctx.fillText("I · ATAQUE ALTO",1135,193);
+      ctx.restore();ctx.globalAlpha=1;return;
+    }
     ctx.globalAlpha=.42;ctx.fillStyle=area.near;
     ctx.fillRect(0,0,30,GROUND);ctx.fillRect(ROOM_WIDTH-30,0,30,GROUND);
     ctx.globalAlpha=.75;
