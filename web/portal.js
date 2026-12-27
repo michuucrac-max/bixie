@@ -462,7 +462,6 @@ function webApiRateLimit(req, res, next) {
 }
 export function mountWebPortal(app, client) {
   portalClient = client;
-  mountAdventureRoutes(app, { getSession, requireSession, requireCsrf });
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
@@ -480,6 +479,7 @@ export function mountWebPortal(app, client) {
     return next();
   });
   app.use("/api", webApiRateLimit);
+  mountAdventureRoutes(app, { getSession, requireSession, requireCsrf });
 
   app.get("/api/donate/messages", async (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
