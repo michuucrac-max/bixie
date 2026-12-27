@@ -1671,14 +1671,32 @@
   }
   function drawEnemies(time){
     for(const enemy of areaEnemies){
-      if(!enemy.alive)continue;ctx.save();ctx.translate(enemy.x,enemy.y+Math.sin(time*.006+enemy.phase)*3);
-      ctx.globalAlpha=enemy.flash>0?.55:1;ctx.fillStyle=enemy.color;
-      ctx.beginPath();ctx.ellipse(0,0,20,17,Math.sin(enemy.phase)*.08,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#1c203b";ctx.beginPath();ctx.arc(-7,-3,3,0,Math.PI*2);ctx.arc(7,-3,3,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#fff2d9";ctx.beginPath();ctx.arc(-8,-4,1,0,Math.PI*2);ctx.arc(6,-4,1,0,Math.PI*2);ctx.fill();
+      if(!enemy.alive)continue;
+      const bob=Math.sin(time*.006+enemy.phase)*3;
+      ctx.save();ctx.translate(enemy.x,enemy.y+bob);
+      ctx.globalAlpha=enemy.flash>0?.72:1;
+      ctx.fillStyle=enemy.color;
+      if(enemy.dummy){
+        ctx.strokeStyle="#e8e0ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle=enemy.color;ctx.beginPath();ctx.ellipse(0,0,18,24,Math.sin(time*.003+enemy.phase)*.06,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#20213d";ctx.beginPath();ctx.arc(-6,-5,2.5,0,Math.PI*2);ctx.arc(6,-5,2.5,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#f5edff";ctx.font="bold 9px system-ui";ctx.textAlign="center";ctx.fillText("PRÁCTICA",0,-36);
+      }else{
+        ctx.beginPath();ctx.ellipse(0,0,20,17,Math.sin(enemy.phase)*.08,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#1c203b";ctx.beginPath();ctx.arc(-7,-3,3,0,Math.PI*2);ctx.arc(7,-3,3,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#fff2d9";ctx.beginPath();ctx.arc(-8,-4,1,0,Math.PI*2);ctx.arc(6,-4,1,0,Math.PI*2);ctx.fill();
+      }
       ctx.fillStyle="#11172a";roundRect(ctx,-18,-28,36,4,2,true);
-      ctx.fillStyle="#f2a6c6";roundRect(ctx,-18,-28,36*(enemy.hp/enemy.maxHp),4,2,true);
-      ctx.restore();enemy.flash=Math.max(0,(enemy.flash||0)-.016);
+      ctx.fillStyle="#f2a6c6";roundRect(ctx,-18,-28,36*Math.max(0,enemy.hp/enemy.maxHp),4,2,true);
+      ctx.restore();
+    }
+  }
+  function drawVisualEffects(){
+    for(const effect of visualEffects){
+      ctx.save();ctx.globalAlpha=Math.max(0,effect.life/effect.maxLife);
+      ctx.fillStyle=effect.color;ctx.shadowColor=effect.color;ctx.shadowBlur=7;
+      ctx.beginPath();ctx.arc(effect.x,effect.y,effect.size*Math.max(.25,effect.life/effect.maxLife),0,Math.PI*2);ctx.fill();
+      ctx.restore();
     }
   }
   function drawCombatProjectiles(){
