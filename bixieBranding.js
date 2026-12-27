@@ -49,18 +49,48 @@ function validateDiscordCdnUrl(value) {
 }
 
 export function getBixieBrandingDownloadCandidates(value) {
-  const source = validateDiscordCdnUrl(value);
-  const candidates = [source.href];
-  // Discord's older signed attachment URL may expire. Public, non-ephemeral
-  // attachments can still be reachable at the canonical CDN path.
-  const unsigned = new URL(source.href);
-  unsigned.search = "";
-  if (unsigned.href !== source.href) candidates.push(unsigned.href);
-  return candidates;
+  // Discord attachment URLs are signed. Removing ex/is/hm causes HTTP 404,
+  // so keep the complete URL and refresh its signature through Discord's API.
+  return [validateDiscordCdnUrl(value).href];
 }
 
-async function downloadBixieGif(url, name) {
-  const candidates = getBixieBrandingDownloadCandidates(url);
+export function getBixieBrandingSourceIdentity(value) {
+  const source = validateDiscordCdnUrl(value);
+  source.search = "";
+  source.hash = "";
+  return source.href;
+}
+
+/** Obtain a fresh signed CDN URL without depending on a message-history scan. */
+export async function refreshBixieAttachmentUrl(client, value) {
+  const source = validateDiscordCdnUrl(value);
+  if (typeof client?.rest?.post !== "function") {
+    throw new Error("El cliente REST de Discord no está disponible para renovar el enlace del GIF.");
+  }
+  const response = await client.rest.post("/attachments/refresh-urls", {
+    body: { attachment_urls: [source.href] }
+  });
+  const refreshedEntry = Array.isArray(response?.refreshed_urls)
+    ? response.refreshed_urls.find(entry => entry?.original === source.href) || response.refreshed_urls[0]
+    : null;
+  const refreshed = validateDiscordCdnUrl(refreshedEntry?.refreshed);
+  if (refreshed.pathname !== source.pathname) {
+    throw new Error("Discord devolvió un adjunto distinto al GIF solicitado.");
+  }
+  return refreshed.href;
+}
+
+async function downloadBixieGif(client, url, name) {
+  let refreshedUrl = null;
+  try {
+    refreshedUrl = await refreshBixieAttachmentUrl(client, url);
+  } catch (error) {
+    console.warn("[BIXIE][BRANDING] No se pudo renovar la URL firmada del GIF de " + name + ":", error?.message || error);
+  }
+  const candidates = [...new Set([
+    ...(refreshedUrl ? [refreshedUrl] : []),
+    ...getBixieBrandingDownloadCandidates(url)
+  ])];
   let lastError = null;
   for (let index = 0; index < candidates.length; index++) {
     const candidate = new URL(candidates[index]);
@@ -137,7 +167,7 @@ export async function applyGlobalBixieBranding(client) {
       const assetKey = name === "avatar" ? "profileAvatar" : "profileBanner";
       sourceUrl = await resolveBixieImageAsset(client, assetKey).catch(() => configuredSource);
     }
-    const sourceHash = sha256(sourceUrl);
+    const sourceHash = sha256(getBixieBrandingSourceIdentity(sourceUrl));
     const remoteHash = remoteUser?.[name] || "";
     const previous = state.assets[name];
     if (previous?.sourceHash === sourceHash && previous?.applied === true &&
@@ -146,7 +176,7 @@ export async function applyGlobalBixieBranding(client) {
       continue;
     }
     try {
-      const { buffer, dimensions } = await downloadBixieGif(sourceUrl, name);
+      const { buffer, dimensions } = await downloadBixieGif(client, sourceUrl, name);
       if (name === "avatar") await client.user.setAvatar(buffer);
       else await client.user.setBanner(buffer);
 
