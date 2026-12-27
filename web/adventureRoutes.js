@@ -6,6 +6,13 @@ const BOSS_IDS = ["vigia", "relojero", "eco", "marea", "polen", "torbellino", "a
 const EXPLORE_REQUIREMENTS = [2, 3, 3, 3, 3, 3, 4];
 const SKILL_REWARDS = ["doubleJump", "dash", "glide", "light", "climb", "windStep", null];
 const MAX_SHARDS = 9999;
+const MAX_HEALTH=5;
+const MAX_ENERGY=100;
+const ENEMY_IDS=new Set(REGION_ORDER.flatMap(id=>Array.from({length:8},(_,index)=>id+"-enemy-"+index)));
+const COLLECTIBLE_IDS=new Set(REGION_ORDER.flatMap(id=>[
+  ...Array.from({length:6},(_,index)=>id+"-echo-"+index),
+  id+"-chest-0",id+"-chest-1",id+"-crate-0",id+"-crate-1",id+"-crate-2"
+]));
 let store = null;
 let storeLoadPromise = null;
 let writeQueue = Promise.resolve();
@@ -45,15 +52,19 @@ export function sanitizeAdventureSave(input, userId) {
   const currentArea = REGION_ORDER[Math.max(0, Math.min(maxRegion, requestedRegion < 0 ? 0 : requestedRegion))];
   if (!visitedAreas.includes(currentArea)) visitedAreas.push(currentArea);
 
-  const collectibleIds = new Set(REGION_ORDER.flatMap(id => Array.from({ length: 4 }, (_, index) => id + "-echo-" + index)));
-  const collectedInput = uniqueKnown(source.collected, collectibleIds);
+  const collectedInput=uniqueKnown(source.collected,COLLECTIBLE_IDS);
+  const defeatedEnemies=uniqueKnown(source.defeatedEnemies,ENEMY_IDS);
+  const inventorySource=isRecord(source.inventory)?source.inventory:{heartPotion:2,bellCharge:1};
+  const inventory={heartPotion:Math.max(0,Math.min(20,Math.floor(Number(inventorySource.heartPotion)||0))),bellCharge:Math.max(0,Math.min(20,Math.floor(Number(inventorySource.bellCharge)||0)))};
   const pagesFound = REGION_ORDER.filter((id, index) => index < unlockedCount && visitedAreas.includes(id));
   const allyIds = new Set(["muna","pipo","nara","oru","lila","taro","alba"]);
   const alliesMet = uniqueKnown(source.alliesMet, allyIds);
   const shards = Math.max(0, Math.min(MAX_SHARDS, Math.floor(Number(source.shards) || 0)));
   const rawHearts = Number(source.hearts);
-  const hearts = Number.isFinite(rawHearts) ? Math.max(1, Math.min(3, Math.floor(rawHearts))) : 3;
-  const started = source.started === true;
+  const hearts=Number.isFinite(rawHearts)?Math.max(1,Math.min(MAX_HEALTH,Math.floor(rawHearts))):MAX_HEALTH;
+  const rawEnergy=Number(source.energy);
+  const energy=Number.isFinite(rawEnergy)?Math.max(0,Math.min(MAX_ENERGY,Math.floor(rawEnergy))):MAX_ENERGY;
+  const started=source.started===true;
 
   const abilities = ["jump"];
   if (bossesDefeated.length >= 1) abilities.push("doubleJump");
@@ -73,10 +84,13 @@ export function sanitizeAdventureSave(input, userId) {
     bossesDefeated,
     abilities,
     pagesFound,
-    alliesMet: alliesMet,
-    collected: collectedInput,
+    alliesMet:alliesMet,
+    collected:collectedInput,
+    defeatedEnemies,
+    inventory,
     shards,
     hearts,
+    energy,
     completed: bossesDefeated.includes("aurora"),
     updatedAt: Date.now()
   };
@@ -109,8 +123,11 @@ export function mergeAdventureSaves(previousInput, incomingInput, userId) {
     alliesMet: [...new Set([...previous.alliesMet, ...incoming.alliesMet])],
     collected: [...new Set([...previous.collected, ...incoming.collected])],
     shards: Math.max(previous.shards, incoming.shards),
-    hearts: incoming.hearts
-  }, userId);
+    hearts:incoming.hearts,
+    energy:incoming.energy,
+    inventory:incoming.inventory,
+    defeatedEnemies:[...new Set([...previous.defeatedEnemies,...incoming.defeatedEnemies])]
+  },userId);
 }
 
 async function loadStore() {
@@ -183,5 +200,8 @@ export const ADVENTURE_SAVE_RULES = Object.freeze({
   regions: REGION_ORDER,
   bosses: BOSS_IDS,
   requirements: EXPLORE_REQUIREMENTS,
-  maxShards: MAX_SHARDS
+  maxShards:MAX_SHARDS,
+  maxHealth:MAX_HEALTH,
+  maxEnergy:MAX_ENERGY,
+  enemyCountPerRegion:8
 });

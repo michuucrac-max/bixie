@@ -13,13 +13,13 @@
 <meta property="og:url" content="https://bixie.go.altare.global/adventure">
 <meta name="twitter:card" content="summary">
 <title>El Valle de las Campanas · Bixie</title>
-<link rel="stylesheet" href="/seasonal.css?v=0.58.1">
-<link rel="stylesheet" href="/site-minimal.css?v=0.58.1">
-<link rel="stylesheet" href="/adventure.css?v=0.58.1">
-<script defer src="/site-effects.js?v=0.58.1"></script>
-<script defer src="/seasonal.js?v=0.58.1"></script>
-<script defer src="/global-nav.js?v=0.58.1"></script>
-<script defer src="/adventure.js?v=0.58.1"></script>
+<link rel="stylesheet" href="/seasonal.css?v=0.58.2">
+<link rel="stylesheet" href="/site-minimal.css?v=0.58.2">
+<link rel="stylesheet" href="/adventure.css?v=0.58.2">
+<script defer src="/site-effects.js?v=0.58.2"></script>
+<script defer src="/seasonal.js?v=0.58.2"></script>
+<script defer src="/global-nav.js?v=0.58.2"></script>
+<script defer src="/adventure.js?v=0.58.2"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
@@ -42,7 +42,8 @@
 
   <section class="adventure-hud" aria-label="Estado de la aventura">
     <div class="hud-item"><span class="hud-label">REGIÓN</span><strong id="hud-region">Bosque de las Campanas</strong></div>
-    <div class="hud-item"><span class="hud-label">CORAZONES</span><strong id="hud-hearts" aria-live="polite">♥ ♥ ♥</strong></div>
+    <div class="hud-item hud-health"><span class="hud-label">VIDA</span><strong id="hud-hearts" aria-live="polite">♥ ♥ ♥ ♥ ♥</strong></div>
+    <div class="hud-item hud-energy"><span class="hud-label">ENERGÍA</span><strong id="hud-energy-text">100 / 100</strong><span class="hud-energy-track"><i id="hud-energy-fill"></i></span></div>
     <div class="hud-item"><span class="hud-label">ESQUIRLAS</span><strong id="hud-shards">◇ 0</strong></div>
     <div class="hud-item hud-progress"><span class="hud-label">GUARDIANES</span><strong id="hud-bosses">0 / 7</strong><span class="hud-progress-track"><i id="hud-progress-fill"></i></span></div>
   </section>
@@ -54,6 +55,12 @@
         <div class="canvas-topline">
           <span class="world-location" id="world-location">🌲 Bosque de las Campanas</span>
           <span class="world-weather" id="world-weather">✦ Brisa tranquila</span>
+          <span class="world-mode" id="world-mode">Exploración</span>
+        </div>
+        <div class="boss-hud" id="boss-hud" hidden>
+          <div class="boss-hud-heading"><strong id="boss-hud-name">Guardián</strong><span id="boss-hud-value">100 / 100</span></div>
+          <div class="boss-hud-track"><i id="boss-hud-fill"></i></div>
+          <small>FASE <span id="boss-hud-phase">1</span> · Busca una abertura para atacar</small>
         </div>
         <div class="game-notice" id="game-notice" aria-live="polite" hidden></div>
         <div class="game-start-card" id="start-card">
@@ -64,26 +71,14 @@
           <button class="game-primary-button" id="start-game">Comenzar aventura <span>✦</span></button>
           <small>Tu partida se guarda en este dispositivo. Conecta Discord para sincronizarla en tu cuenta.</small>
         </div>
-        <div class="boss-overlay" id="boss-overlay" hidden>
-          <div class="boss-dialogue">
-            <div class="boss-icon" id="boss-icon">🌳</div>
-            <span class="dialogue-kicker" id="boss-kicker">DESAFÍO DEL GUARDIÁN</span>
-            <h2 id="boss-name">El Vigía de Musgo</h2>
-            <p id="boss-story"></p>
-            <div class="boss-phase" id="boss-phase"></div>
-            <p class="boss-clue" id="boss-clue"></p>
-            <div class="boss-choices" id="boss-choices"></div>
-            <p class="boss-feedback" id="boss-feedback" aria-live="polite"></p>
-            <button class="game-quiet-button" id="boss-hint">Mostrar pista</button>
-            <button class="game-quiet-button" id="boss-leave">Volver al sendero</button>
-          </div>
-        </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
-          <div class="story-card">
+          <div class="story-card" role="dialog" aria-live="polite" aria-label="Conversación">
             <div class="story-icon" id="story-icon">🌼</div>
-            <span class="dialogue-kicker" id="story-kicker">UN NUEVO ENCUENTRO</span>
-            <h2 id="story-title">Hola, viajera</h2>
-            <p id="story-text"></p>
+            <div class="story-lines">
+              <span class="dialogue-speaker" id="story-speaker">Habitante del valle</span>
+              <p id="story-text"></p>
+              <p class="dialogue-reply" id="story-reply">Bixie: Seguiré explorando.</p>
+            </div>
             <button class="game-primary-button" id="story-continue">Continuar <span>→</span></button>
           </div>
         </div>
@@ -92,12 +87,16 @@
       <div class="game-controls">
         <div class="controls-copy">
           <strong>Explora a tu ritmo</strong>
-          <span>Los guardianes proponen acertijos; no hay prisa ni penalización permanente.</span>
+          <span>Explora, combate, recoge objetos y encuentra puntos de descanso.</span>
         </div>
         <div class="keyboard-legend">
-          <span><kbd>←</kbd> <kbd>→</kbd> Mover</span>
+          <span><kbd>A</kbd> <kbd>D</kbd> Mover</span>
           <span><kbd>Espacio</kbd> Saltar</span>
+          <span><kbd>J</kbd> Atacar</span>
+          <span><kbd>K</kbd> Pulso</span>
+          <span><kbd>Shift</kbd> Esquivar</span>
           <span><kbd>E</kbd> Interactuar</span>
+          <span><kbd>C</kbd> Poción</span>
         </div>
       </div>
 
@@ -108,7 +107,10 @@
         </div>
         <div class="touch-actions">
           <button class="touch-button touch-small" data-key="KeyE" aria-label="Interactuar">E</button>
+          <button class="touch-button touch-attack" data-key="KeyJ" aria-label="Atacar">⚔</button>
+          <button class="touch-button touch-small" data-key="KeyK" aria-label="Pulso de campana">✦</button>
           <button class="touch-button touch-jump" data-key="Space" aria-label="Saltar">↑</button>
+          <button class="touch-button touch-small" data-key="ShiftLeft" aria-label="Esquivar">↝</button>
         </div>
       </div>
     </div>
@@ -117,15 +119,17 @@
       <nav class="adventure-tabs" aria-label="Panel de aventura">
         <button class="adventure-tab is-active" data-tab="map" aria-selected="true">🗺️ Mapa</button>
         <button class="adventure-tab" data-tab="skills" aria-selected="false">✨ Habilidades</button>
+        <button class="adventure-tab" data-tab="inventory" aria-selected="false">🎒 Bolsa</button>
         <button class="adventure-tab" data-tab="journal" aria-selected="false">📖 Diario</button>
       </nav>
 
       <section class="adventure-panel" id="panel-map">
         <div class="panel-heading">
           <span class="panel-kicker">EL MUNDO CONECTADO</span>
-          <h2>Rutas del valle</h2>
-          <p>Las habilidades nuevas revelan caminos que antes parecían imposibles.</p>
+          <h2>Mapa del valle</h2>
+          <p>Selecciona una región desbloqueada para viajar a ella.</p>
         </div>
+        <div class="world-map" id="world-map" aria-label="Mapa de las siete regiones"></div>
         <div class="region-list" id="region-list"></div>
         <div class="next-objective">
           <span class="objective-icon">✧</span>
@@ -140,7 +144,17 @@
           <p>Cada guardián enseña una forma distinta de recorrer el valle.</p>
         </div>
         <div class="skill-list" id="skill-list"></div>
-        <div class="skill-tip">Consejo: vuelve a visitar lugares antiguos. A veces una habilidad nueva revela un secreto que estaba a plena vista.</div>
+        <div class="skill-tip">J ataca, K consume energía para lanzar un pulso y Shift esquiva. Salta y usa las habilidades desbloqueadas para evitar ataques.</div>
+      </section>
+
+      <section class="adventure-panel" id="panel-inventory" hidden>
+        <div class="panel-heading">
+          <span class="panel-kicker">OBJETOS DE VIAJE</span>
+          <h2>Inventario</h2>
+          <p>Administra pociones y cargas antes de entrar en una zona peligrosa.</p>
+        </div>
+        <div id="inventory-list" class="inventory-list"></div>
+        <p id="inventory-summary" class="inventory-summary">Salud 5/5 · Energía 100/100</p>
       </section>
 
       <section class="adventure-panel" id="panel-journal" hidden>

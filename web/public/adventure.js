@@ -9,9 +9,9 @@
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
   const GROUND = 466;
-  const WORLD_WIDTH = 1540;
+  const WORLD_WIDTH = 3200;
   const SAVE_KEY = "bixie-valle-save-v1";
-  const MAX_HEARTS = 3;
+  const MAX_HEARTS = 5;
   const SKILLS = Object.freeze({
     jump: { name: "Salto ligero", icon: "🪽", description: "Salta sobre obstáculos y plataformas." },
     listen: { name: "Oído atento", icon: "🎐", description: "Reconoce ecos y señales escondidas." },
@@ -132,6 +132,17 @@
     }
   ]);
 
+  for (const [regionIndex, area] of AREAS.entries()) {
+    area.pageX=1510;area.bossX=2960;
+    area.orbs.push(
+      {x:1730,y:350-(regionIndex%2)*38},
+      {x:2220,y:315+(regionIndex%3)*18},
+      {x:2630,y:370-(regionIndex%2)*24}
+    );
+    area.platforms.push(...Array.from({length:9},(_,index)=>({
+      x:1320+index*178,y:292+((index+regionIndex)%4)*32,w:104+(index%3)*20
+    })));
+  }
   const KEY_ACTIONS = {
     ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right",
     Space:"jump", ArrowUp:"jump", KeyW:"up", ShiftLeft:"dash", ShiftRight:"dash",
@@ -141,8 +152,9 @@
   function defaultState() {
     return {
       version:1, started:false, currentArea:"bosque", visitedAreas:[],
-      explored:{}, bossesDefeated:[], alliesMet:[], collected:[],
-      shards:0, hearts:MAX_HEARTS, playerX:76, updatedAt:Date.now()
+      explored:{}, bossesDefeated:[], alliesMet:[], collected:[], defeatedEnemies:[],
+      inventory:{heartPotion:2,bellCharge:1},
+      shards:0, hearts:MAX_HEARTS, energy:100, playerX:76, updatedAt:Date.now()
     };
   }
 
@@ -177,9 +189,18 @@
     if (!candidate.started) candidate.currentArea = "bosque";
     if (!candidate.visitedAreas.includes("bosque")) candidate.visitedAreas.push("bosque");
     candidate.alliesMet = [...new Set((Array.isArray(raw.alliesMet) ? raw.alliesMet : []).filter(id => AREAS.some(area => area.ally.id === id)))];
-    candidate.collected = [...new Set((Array.isArray(raw.collected) ? raw.collected : []).filter(value => typeof value === "string" && value.length <= 80))];
-    candidate.shards = Math.max(0, Math.min(9999, Math.floor(Number(raw.shards) || 0)));
-    candidate.hearts = Math.max(1, Math.min(MAX_HEARTS, Math.floor(Number(raw.hearts) || MAX_HEARTS)));
+    const collectibleIds=new Set(AREAS.flatMap(area=>[
+      ...Array.from({length:6},(_,index)=>area.id+"-echo-"+index),
+      area.id+"-chest-0",area.id+"-chest-1",area.id+"-crate-0",area.id+"-crate-1",area.id+"-crate-2"
+    ]));
+    candidate.collected=[...new Set((Array.isArray(raw.collected)?raw.collected:[]).filter(value=>collectibleIds.has(value)))];
+    const enemyIds=new Set(AREAS.flatMap(area=>Array.from({length:8},(_,index)=>area.id+"-enemy-"+index)));
+    candidate.defeatedEnemies=[...new Set((Array.isArray(raw.defeatedEnemies)?raw.defeatedEnemies:[]).filter(value=>enemyIds.has(value)))];
+    const inventoryRaw=raw.inventory&&typeof raw.inventory==="object"?raw.inventory:base.inventory;
+    candidate.inventory={heartPotion:Math.max(0,Math.min(20,Math.floor(Number(inventoryRaw.heartPotion)||0))),bellCharge:Math.max(0,Math.min(20,Math.floor(Number(inventoryRaw.bellCharge)||0)))};
+    candidate.shards=Math.max(0,Math.min(9999,Math.floor(Number(raw.shards)||0)));
+    candidate.hearts=Math.max(1,Math.min(MAX_HEARTS,Math.floor(Number(raw.hearts)||MAX_HEARTS)));
+    candidate.energy=Math.max(0,Math.min(100,Number.isFinite(Number(raw.energy))?Math.floor(Number(raw.energy)):100));
     candidate.playerX = Math.max(50, Math.min(WORLD_WIDTH - 100, Number(raw.playerX) || 76));
     candidate.updatedAt = Number(raw.updatedAt) || Date.now();
     candidate.started = Boolean(raw.started);
@@ -234,15 +255,10 @@
 
   function toServerSave() {
     return {
-      started:state.started,
-      currentArea:state.currentArea,
-      visitedAreas:state.visitedAreas,
-      explored:state.explored,
-      bossesDefeated:state.bossesDefeated,
-      alliesMet:state.alliesMet,
-      collected:state.collected,
-      shards:state.shards,
-      hearts:state.hearts
+      started:state.started,currentArea:state.currentArea,visitedAreas:state.visitedAreas,
+      explored:state.explored,bossesDefeated:state.bossesDefeated,alliesMet:state.alliesMet,
+      collected:state.collected,defeatedEnemies:state.defeatedEnemies,inventory:state.inventory,
+      shards:state.shards,hearts:state.hearts,energy:state.energy
     };
   }
 
@@ -264,7 +280,9 @@
     }
     merged.visitedAreas=[...new Set([...merged.visitedAreas,...localState.visitedAreas])].filter(id=>areaUnlockedWithCount(id,count+1));
     merged.shards=Math.max(merged.shards,localState.shards);
-    merged.hearts=Math.max(merged.hearts,localState.hearts);
+    merged.hearts=localState.hearts;merged.energy=localState.energy;
+    merged.inventory={...localState.inventory};
+    merged.defeatedEnemies=[...new Set([...merged.defeatedEnemies,...localState.defeatedEnemies])];
     merged.alliesMet=[...new Set([...merged.alliesMet,...localState.alliesMet])];
     merged.collected=[...new Set([...merged.collected,...localState.collected])];
     merged.started=merged.started||localState.started;
@@ -363,7 +381,7 @@
   function enterArea(id,{silent=false}={}) {
     const area=AREAS.find(item=>item.id===id);
     if (!area || !areaUnlocked(id)) return false;
-    state.currentArea=id;
+    state.currentArea=id;loadAreaRuntime(area);
     if (!state.visitedAreas.includes(id)) {
       state.visitedAreas.push(id);
       state.explored[id]=Math.max(0,Number(state.explored[id])||0);
@@ -387,8 +405,12 @@
   function showStory(icon,title,text) {
     modal="story";
     $("story-icon").textContent=icon;
-    $("story-title").textContent=title;
+    $("story-speaker").textContent=title;
     $("story-text").textContent=text;
+    const isBixieLine=/habilidad|valle recuerda|campanas vuelven/i.test(title);
+    $("story-reply").textContent=isBixieLine
+      ?"Bixie: Voy a usar lo que he aprendido para seguir adelante."
+      :"Bixie: Gracias por contármelo. Lo recordaré mientras exploro el valle.";
     $("dialogue-overlay").hidden=false;
   }
   function closeStory() {
@@ -412,11 +434,12 @@
   function refreshPanels() {
     renderMap();
     renderSkills();
-    renderJournal();
+    renderJournal();renderInventory();
     $("next-objective").textContent=objectiveText();
   }
 
   function renderMap() {
+    renderWorldMap();
     const list=$("region-list");
     list.innerHTML="";
     AREAS.forEach((area,index)=>{
@@ -491,6 +514,8 @@
     $("hud-region").textContent=area.name;
     $("hud-hearts").textContent="♥ ".repeat(state.hearts).trim()+(state.hearts<MAX_HEARTS?" ♡".repeat(MAX_HEARTS-state.hearts):"");
     $("hud-shards").textContent="◇ "+state.shards;
+    $("hud-energy-text").textContent=Math.floor(state.energy)+" / 100";
+    $("hud-energy-fill").style.width=state.energy+"%";
     $("hud-bosses").textContent=state.bossesDefeated.length+" / "+AREAS.length;
     $("hud-progress-fill").style.width=(state.bossesDefeated.length/AREAS.length*100)+"%";
   }
@@ -502,9 +527,8 @@
       button.classList.toggle("is-active",active);
       button.setAttribute("aria-selected",String(active));
     });
-    document.querySelectorAll(".adventure-panel").forEach(panel=>{
-      panel.hidden=panel.id!=="panel-"+name;
-    });
+    document.querySelectorAll(".adventure-panel").forEach(panel=>{panel.hidden=panel.id!=="panel-"+name;});
+    if(name==="inventory")renderInventory();
   }
 
   function pressKey(code) {
@@ -518,7 +542,8 @@
     const candidates=[
       {type:"ally",x:area.allyX,distance:Math.abs(player.x-area.allyX)},
       {type:"page",x:area.pageX,distance:Math.abs(player.x-area.pageX)},
-      {type:"boss",x:area.bossX,distance:Math.abs(player.x-area.bossX)}
+      ...areaObjects.filter(item=>!item.used&&(item.type==="chest"||item.type==="shrine")).map(item=>({type:item.type,x:item.x,distance:Math.abs(player.x-item.x),object:item})),
+      ...(!bossFight?[{type:"boss",x:area.bossX,distance:Math.abs(player.x-area.bossX)}]:[])
     ];
     return candidates.sort((a,b)=>a.distance-b.distance)[0];
   }
@@ -527,7 +552,9 @@
     if (modal) return;
     const area=currentArea();
     const target=nearestTarget();
-    if (!target || target.distance>84) { addMessage("No hay nada cerca para interactuar."); return; }
+    if (!target || target.distance>88) { addMessage("No hay nada cerca para interactuar."); return; }
+    if(target.type==="chest"){openAreaObject(target.object);return;}
+    if(target.type==="shrine"){useShrine(target.object);return;}
     if (target.type==="ally") {
       if (!state.alliesMet.includes(area.ally.id)) {
         state.alliesMet.push(area.ally.id);
@@ -558,99 +585,30 @@
   }
 
   function openBoss() {
-    const area=currentArea();
-    currentBoss=area.boss;
-    bossPhase=0;bossMistakes=0;bossHintVisible=false;
-    modal="boss";
-    $("boss-icon").textContent=currentBoss.icon;
-    $("boss-name").textContent=currentBoss.name;
-    $("boss-story").textContent=currentBoss.intro;
-    $("boss-overlay").hidden=false;
-    renderBossPhase();
-  }
-
-  function renderBossPhase() {
-    const phase=currentBoss.phases[bossPhase];
-    if (!phase) return;
-    $("boss-phase").textContent="SEÑAL "+(bossPhase+1)+" / "+currentBoss.phases.length;
-    $("boss-clue").textContent=phase.clue;
-    $("boss-feedback").textContent=bossHintVisible?("💡 "+phase.hint):"Elige la habilidad que mejor encaja con la señal.";
-    const choices=$("boss-choices");
-    choices.innerHTML="";
-    const available=abilities();
-    const decoys=available.filter(id=>id!==phase.answer);
-    const pick=[phase.answer,...decoys.slice(0,2)].sort((a,b)=>((a.charCodeAt(0)+bossPhase*7)%7)-((b.charCodeAt(0)+bossPhase*7)%7));
-    pick.forEach(id=>{
-      const skill=SKILLS[id];
-      if (!skill) return;
-      const button=document.createElement("button");
-      button.type="button";button.className="boss-choice";
-      button.innerHTML="<span></span><strong></strong>";
-      button.querySelector("span").textContent=skill.icon;
-      button.querySelector("strong").textContent=skill.name;
-      button.addEventListener("click",()=>chooseBossSkill(id));
-      choices.append(button);
-    });
-  }
-
-  function chooseBossSkill(id) {
-    const phase=currentBoss?.phases?.[bossPhase];
-    if (!phase || modal!=="boss") return;
-    if (id===phase.answer) {
-      bossPhase++;
-      bossHintVisible=false;
-      if (bossPhase>=currentBoss.phases.length) {
-        completeBoss();
-      } else {
-        $("boss-feedback").textContent="✧ La señal encaja. Una nueva parte de la melodía aparece.";
-        renderBossPhase();
-      }
-      return;
-    }
-    bossMistakes++;
-    state.hearts=Math.max(0,state.hearts-1);
-    renderHud();
-    if (state.hearts<=0 || bossMistakes>=3) {
-      state.hearts=MAX_HEARTS-1;
-      $("boss-choices").querySelectorAll("button").forEach(button=>button.disabled=true);
-      saveGame(true);
-      $("boss-feedback").textContent="El patrón se dispersó. Descansas junto al sendero y puedes volver a intentarlo.";
-      setTimeout(()=>{
-        $("boss-overlay").hidden=true;modal=null;currentBoss=null;
-        addMessage("Has recuperado el aliento. Tus descubrimientos siguen a salvo.");
-        saveGame(true);
-      },1050);
-    } else {
-      $("boss-feedback").textContent="Esa señal no coincide. "+(3-bossMistakes)+" oportunidades más. Puedes pedir una pista.";
-      renderHud();
-      saveGame(true);
-    }
+    const area=currentArea(),found=state.explored[area.id]||0;
+    if(found<area.required){addMessage("Te faltan "+(area.required-found)+" ecos para despertar al guardián.");return;}
+    if(hasBoss(area.boss.id)||bossFight)return;
+    currentBoss=area.boss;const maxHp=100+areaIndex(area.id)*18;
+    bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.2,elapsed:0,flash:0};
+    modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
+    $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
+    $("world-mode").textContent="Combate · Guardián";
+    addMessage("¡Comienza el combate! J para atacar · K para el pulso · Shift para esquivar.");
+    saveGame(true);
   }
 
   function completeBoss() {
     const area=currentArea();
-    if (!state.bossesDefeated.includes(area.boss.id)) state.bossesDefeated.push(area.boss.id);
-    state.hearts=Math.min(MAX_HEARTS,state.hearts+1);
-    const nextSkill=area.boss.reward;
-    const nextIndex=unlockedCount()-1;
-    const nextArea=AREAS[nextIndex];
-    $("boss-overlay").hidden=true;modal=null;currentBoss=null;
+    if(!bossFight||state.bossesDefeated.includes(area.boss.id))return;
+    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;
+    $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
+    state.hearts=Math.min(MAX_HEARTS,state.hearts+2);state.energy=100;
     renderHud();refreshPanels();saveGame(true);
-    if (nextSkill) {
-      showStory(SKILLS[nextSkill].icon,"¡Habilidad descubierta!", "Has aprendido "+SKILLS[nextSkill].name+".\n\n"+SKILLS[nextSkill].description+"\n\nUna nueva región aparece en el mapa.");
-    } else {
-      showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. Cada región recupera sus colores y los recuerdos regresan a casa.\n\nHas completado la historia principal. El valle sigue abierto para que descubras los rincones que te falten.");
-    }
-    if (nextArea && nextArea.id!==area.id) {
-      const once=()=>{
-        $("story-continue").removeEventListener("click",once);
-        closeStory();
-        enterArea(nextArea.id);
-      };
-      $("story-continue").addEventListener("click",once);
-    } else {
-      $("story-continue").onclick=closeStory;
-    }
+    if(area.boss.reward){
+      const skill=SKILLS[area.boss.reward];
+      showStory(skill.icon,"¡Habilidad descubierta!","Has aprendido "+skill.name+". "+skill.description+" La nueva ruta ya aparece en el mapa.");
+    }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
+    addMessage("Guardián derrotado. Has recuperado salud y energía.");
   }
 
   function collectOrb(index) {
@@ -686,7 +644,7 @@
     player.dashCooldown=Math.max(0,player.dashCooldown-dt);
     if (inputKeys.has("dash-pressed")) {
       inputKeys.delete("dash-pressed");
-      if (skillUnlocked("dash")&&player.dashCooldown<=0) {
+      if (skillUnlocked("dash")&&player.dashCooldown<=0&&useDashEnergy()) {
         player.dashTimer=.19;player.dashCooldown=.8;
       }
     }
@@ -750,6 +708,7 @@
     }
     if (Math.abs(player.x-previousX)>1.4) player.anim+=dt*7;
 
+    updateCombat(dt);
     const target=nearestTarget();
     if (target&&target.distance<82) {
       $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · Pulsa E";
@@ -797,10 +756,14 @@
     drawAtmosphere(area,time);
     drawGate(area,time);
     drawOrbs(area,time);
+    drawAreaObjects(area,time);
+    drawEnemies(time);
+    drawCombatProjectiles();
     drawMemory(area,time);
     drawAlly(area,time);
     drawGuardian(area,time);
     drawCat(player,time);
+    drawAttackEffect();
 
     // hint for interact target.
     const target=nearestTarget();
@@ -1000,6 +963,7 @@
     const bob=cat.grounded?Math.sin(time*.012)*2:0;
     const run=Math.sin(cat.anim*1.6)*4;
     ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob);ctx.scale(cat.facing,1);
+    if(cat.invulnerabilityTimer>0&&Math.floor(cat.invulnerabilityTimer*18)%2===0)ctx.globalAlpha=.35;
     if(lightActive){const glow=ctx.createRadialGradient(0,0,10,0,0,66);glow.addColorStop(0,"#ffe9a044");glow.addColorStop(1,"#ffe9a000");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fill();}
     if(cat.dashTimer>0){ctx.globalAlpha=.28;ctx.fillStyle="#c1b4ff";ctx.beginPath();ctx.ellipse(-30,7,24,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.fillStyle="#080e1e66";ctx.beginPath();ctx.ellipse(0,cat.h/2+7,25,6,0,0,Math.PI*2);ctx.fill();
@@ -1125,24 +1089,306 @@
     addMessage("Busca a Muna, recoge fragmentos y encuentra al primer guardián.");
   }
 
+
+  let areaEnemies=[],areaObjects=[],projectiles=[],bossFight=null,combatHudClock=0;
+  player.attackTimer=0;player.attackCooldown=0;player.specialCooldown=0;player.invulnerabilityTimer=0;
+
+  function loadAreaRuntime(area){
+    areaEnemies=Array.from({length:8},(_,index)=>{
+      const id=area.id+"-enemy-"+index,hp=2+index%3;
+      return {id,index,x:680+index*310,baseX:680+index*310,y:GROUND-34,hp,maxHp:hp,
+        speed:48+(index%3)*13,phase:index*.91,cooldown:.35+(index%4)*.22,
+        alive:!state.defeatedEnemies.includes(id),color:["#8db3a8","#ba91c9","#d0ad78","#7da6c9"][index%4]};
+    });
+    areaObjects=[
+      {id:area.id+"-shrine",type:"shrine",x:500,used:false},
+      {id:area.id+"-chest-0",type:"chest",x:1080,used:state.collected.includes(area.id+"-chest-0"),reward:"heartPotion"},
+      {id:area.id+"-crate-0",type:"crate",x:1450,hp:2,used:state.collected.includes(area.id+"-crate-0")},
+      {id:area.id+"-chest-1",type:"chest",x:2180,used:state.collected.includes(area.id+"-chest-1"),reward:"bellCharge"},
+      {id:area.id+"-crate-1",type:"crate",x:2500,hp:2,used:state.collected.includes(area.id+"-crate-1")},
+      {id:area.id+"-crate-2",type:"crate",x:2740,hp:2,used:state.collected.includes(area.id+"-crate-2")}
+    ];
+    projectiles=[];bossFight=null;currentBoss=null;
+    $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
+  }
+  function renderInventory(){
+    const list=$("inventory-list");if(!list)return;list.innerHTML="";
+    const items=[
+      {id:"heartPotion",name:"Poción de corazón",icon:"🧪",description:"Recupera dos corazones.",count:state.inventory.heartPotion},
+      {id:"bellCharge",name:"Carga de campana",icon:"🔔",description:"Restaura 45 puntos de energía.",count:state.inventory.bellCharge}
+    ];
+    for(const item of items){
+      const row=document.createElement("article");row.className="inventory-entry";
+      row.innerHTML='<span class="inventory-icon"></span><span class="inventory-copy"><strong></strong><small></small></span><b class="inventory-count"></b>';
+      row.querySelector(".inventory-icon").textContent=item.icon;
+      row.querySelector(".inventory-copy strong").textContent=item.name;
+      row.querySelector(".inventory-copy small").textContent=item.description;
+      row.querySelector(".inventory-count").textContent="×"+item.count;
+      const button=document.createElement("button");button.type="button";button.textContent="Usar";
+      button.disabled=item.count<1;button.addEventListener("click",()=>useItem(item.id));
+      row.append(button);list.append(row);
+    }
+    $("inventory-summary").textContent="Salud "+state.hearts+"/"+MAX_HEARTS+" · Energía "+Math.floor(state.energy)+"/100";
+  }
+  function useItem(id){
+    if(id==="heartPotion"){
+      if(state.inventory.heartPotion<1||state.hearts>=MAX_HEARTS){addMessage(state.hearts>=MAX_HEARTS?"Tu salud ya está completa.":"No te quedan pociones.");return;}
+      state.inventory.heartPotion--;state.hearts=Math.min(MAX_HEARTS,state.hearts+2);addMessage("Has recuperado dos corazones.");
+    }else if(id==="bellCharge"){
+      if(state.inventory.bellCharge<1||state.energy>=100){addMessage(state.energy>=100?"Tu energía ya está completa.":"No te quedan cargas de campana.");return;}
+      state.inventory.bellCharge--;state.energy=Math.min(100,state.energy+45);addMessage("La campana restaura tu energía.");
+    }
+    renderHud();renderInventory();storeLocal();saveGame(true);
+  }
+  function openAreaObject(object){
+    if(!object||object.used)return;
+    if(object.type==="chest"){
+      object.used=true;state.collected.push(object.id);
+      if(object.reward==="heartPotion")state.inventory.heartPotion=Math.min(20,state.inventory.heartPotion+1);
+      else state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);
+      renderInventory();renderHud();storeLocal();saveGame(true);
+      showStory("🎁","Cofre del valle",object.reward==="heartPotion"?"Has encontrado una poción de corazón. Guárdala para un combate complicado.":"Has encontrado una carga de campana. Te ayudará a recuperar energía durante la aventura.");
+    }
+  }
+  function useShrine(object){
+    if(!object)return;const changed=state.hearts<MAX_HEARTS||state.energy<100;
+    state.hearts=MAX_HEARTS;state.energy=100;player.checkpoint=player.x;renderHud();saveGame(true);
+    addMessage(changed?"El santuario ha restaurado tu salud y tu energía.":"El santuario guarda este punto como lugar seguro.");
+  }
+  function renderWorldMap(){
+    const map=$("world-map");if(!map)return;map.innerHTML="";
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 700 170");svg.setAttribute("preserveAspectRatio","none");
+    const points=[[34,105],[133,58],[232,118],[333,52],[432,118],[535,58],[666,105]];
+    const path=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+    path.setAttribute("points",points.map(point=>point.join(",")).join(" "));
+    path.setAttribute("fill","none");path.setAttribute("stroke","rgba(185,165,255,.45)");
+    path.setAttribute("stroke-width","7");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+    svg.append(path);map.append(svg);
+    AREAS.forEach((area,index)=>{
+      const [x,y]=points[index],unlocked=areaUnlocked(area.id);
+      const node=document.createElement("button");node.type="button";
+      node.className="world-map-node"+(state.currentArea===area.id?" is-current":"")+(hasBoss(area.boss.id)?" is-cleared":"")+(unlocked?"":" is-locked");
+      node.style.left=(x/700*100)+"%";node.style.top=(y/170*100)+"%";
+      node.disabled=!unlocked;node.title=area.name+(unlocked?" · Viajar":" · Región bloqueada");
+      node.setAttribute("aria-label",node.title);node.innerHTML="<span>"+(unlocked?area.emoji:"🔒")+"</span><small>"+(index+1)+"</small>";
+      if(unlocked)node.addEventListener("click",()=>enterArea(area.id));map.append(node);
+    });
+  }
+  function takeDamage(message="Has recibido un golpe."){
+    if(player.invulnerabilityTimer>0)return;
+    player.invulnerabilityTimer=1.05;state.hearts=Math.max(0,state.hearts-1);
+    state.energy=Math.max(0,state.energy-8);renderHud();
+    if(state.hearts<=0){
+      state.hearts=MAX_HEARTS;state.energy=55;player.x=Math.max(65,player.checkpoint-70);
+      player.y=GROUND-player.h;player.vx=0;player.vy=0;player.invulnerabilityTimer=1.8;
+      if(bossFight)bossFight.hp=Math.min(bossFight.hp,bossFight.maxHp*.78);
+      message="Bixie vuelve al último punto seguro. La aventura continúa.";
+    }
+    addMessage(message);saveGame(true);
+  }
+  function hitEnemy(enemy,damage){
+    if(!enemy||!enemy.alive)return;enemy.hp-=damage;enemy.flash=.13;
+    if(enemy.hp<=0){
+      enemy.alive=false;state.defeatedEnemies.push(enemy.id);state.shards=Math.min(9999,state.shards+2);
+      if(enemy.index%3===0)state.inventory.heartPotion=Math.min(20,state.inventory.heartPotion+1);
+      addMessage(enemy.index%3===0?"Criatura derrotada · +2 esquirlas y una poción.":"Criatura derrotada · +2 esquirlas.");
+      renderHud();renderInventory();saveGame(true);
+    }
+  }
+  function performMelee(){
+    player.attackTimer=.2;player.attackCooldown=.34;const direction=player.facing;let connected=false;
+    for(const enemy of areaEnemies){
+      const distance=(enemy.x-(player.x+player.w/2))*direction;
+      if(enemy.alive&&distance>0&&distance<108&&Math.abs(enemy.y-(player.y+player.h/2))<78){
+        hitEnemy(enemy,1);enemy.x+=direction*18;connected=true;
+      }
+    }
+    for(const object of areaObjects){
+      const distance=(object.x-player.x)*direction;
+      if(object.type==="crate"&&!object.used&&distance>0&&distance<96){
+        object.hp--;object.flash=.12;connected=true;
+        if(object.hp<=0){
+          object.used=true;state.collected.push(object.id);state.shards=Math.min(9999,state.shards+3);
+          state.inventory.bellCharge=Math.min(20,state.inventory.bellCharge+1);
+          addMessage("Caja rota · +3 esquirlas y una carga de campana.");
+          renderHud();renderInventory();saveGame(true);
+        }
+      }
+    }
+    if(bossFight){
+      const distance=(currentArea().bossX-(player.x+player.w/2))*direction;
+      if(distance>0&&distance<158){
+        bossFight.hp=Math.max(0,bossFight.hp-12);bossFight.flash=.18;connected=true;updateBossHud();
+        if(bossFight.hp<=0){completeBoss();return;}
+      }
+    }
+    if(connected)flashTimer=.17;
+  }
+  function launchBellPulse(){
+    if(state.energy<25){player.specialCooldown=.35;addMessage("Necesitas 25 puntos de energía para el pulso de campana.");return;}
+    state.energy-=25;player.specialCooldown=.9;
+    projectiles.push({friendly:true,x:player.x+player.w/2+player.facing*25,y:player.y+player.h/2,
+      vx:player.facing*570,vy:-12,life:1.2,radius:17,damage:3});
+    renderHud();saveGame(true);
+  }
+  function updateBossHud(){
+    if(!bossFight)return;const ratio=Math.max(0,bossFight.hp/bossFight.maxHp);
+    $("boss-hud-fill").style.width=(ratio*100)+"%";
+    $("boss-hud-value").textContent=Math.max(0,Math.ceil(bossFight.hp))+" / "+bossFight.maxHp;
+    $("boss-hud-phase").textContent=String(bossFight.phase);$("boss-hud").dataset.phase=String(bossFight.phase);
+  }
+  function updateCombat(dt){
+    player.attackCooldown=Math.max(0,player.attackCooldown-dt);
+    player.specialCooldown=Math.max(0,player.specialCooldown-dt);
+    player.invulnerabilityTimer=Math.max(0,player.invulnerabilityTimer-dt);
+    player.attackTimer=Math.max(0,player.attackTimer-dt);state.energy=Math.min(100,state.energy+9*dt);
+    if((inputKeys.has("KeyJ")||touchInputs.has("KeyJ"))&&player.attackCooldown<=0&&!modal)performMelee();
+    if((inputKeys.has("special-pressed")||touchInputs.has("KeyK"))&&player.specialCooldown<=0&&!modal){
+      inputKeys.delete("special-pressed");launchBellPulse();
+    }
+    for(const enemy of areaEnemies){
+      if(!enemy.alive)continue;enemy.phase+=dt*(1.4+enemy.speed/90);
+      const distance=player.x-enemy.x;
+      if(Math.abs(distance)<245)enemy.x+=Math.sign(distance)*enemy.speed*.58*dt;
+      else enemy.x=enemy.baseX+Math.sin(enemy.phase)*44;
+      enemy.x=Math.max(enemy.baseX-62,Math.min(enemy.baseX+62,enemy.x));
+      enemy.cooldown=Math.max(0,enemy.cooldown-dt);
+      if(Math.abs(distance)<38&&Math.abs(player.y-(GROUND-player.h))<34&&enemy.cooldown<=0){
+        enemy.cooldown=1.05;takeDamage("Una criatura te ha alcanzado. Esquiva o contraataca.");
+      }
+    }
+    for(const projectile of projectiles){
+      projectile.x+=projectile.vx*dt;projectile.y+=projectile.vy*dt;projectile.life-=dt;
+      if(projectile.friendly){
+        for(const enemy of areaEnemies){
+          if(enemy.alive&&Math.hypot(enemy.x-projectile.x,enemy.y-projectile.y)<30){
+            hitEnemy(enemy,projectile.damage);projectile.life=0;break;
+          }
+        }
+        if(projectile.life>0&&bossFight&&Math.abs(currentArea().bossX-projectile.x)<52&&Math.abs((GROUND-92)-projectile.y)<85){
+          bossFight.hp=Math.max(0,bossFight.hp-18);bossFight.flash=.2;projectile.life=0;updateBossHud();
+          if(bossFight.hp<=0)completeBoss();
+        }
+      }else if(Math.hypot((player.x+player.w/2)-projectile.x,(player.y+player.h/2)-projectile.y)<26){
+        projectile.life=0;takeDamage("El pulso del guardián te ha alcanzado.");
+      }
+    }
+    projectiles=projectiles.filter(p=>p.life>0&&p.x>-40&&p.x<WORLD_WIDTH+40);
+    if(bossFight){
+      bossFight.elapsed+=dt;bossFight.attackClock-=dt;bossFight.flash=Math.max(0,bossFight.flash-dt);
+      const ratio=bossFight.hp/bossFight.maxHp;bossFight.phase=ratio<=.28?3:ratio<=.62?2:1;
+      if(bossFight.attackClock<=0){
+        const fromX=currentArea().bossX-18,targetX=player.x+player.w/2,targetY=player.y+player.h/2;
+        const angle=Math.atan2(targetY-(GROUND-95),targetX-fromX);
+        const shots=bossFight.phase===1?1:bossFight.phase===2?2:3;
+        for(let shot=0;shot<shots;shot++){
+          const spread=(shot-(shots-1)/2)*.24,speed=250+bossFight.phase*34;
+          projectiles.push({friendly:false,x:fromX,y:GROUND-95,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,life:3,radius:12,damage:1});
+        }
+        bossFight.attackClock=Math.max(.78,2.15-bossFight.phase*.36);
+      }
+      updateBossHud();
+    }
+    combatHudClock+=dt;if(combatHudClock>.18){combatHudClock=0;renderHud();}
+  }
+  function useDashEnergy(){
+    if(state.energy<18){addMessage("Necesitas 18 puntos de energía para esquivar.");return false;}
+    state.energy-=18;player.invulnerabilityTimer=Math.max(player.invulnerabilityTimer,.24);renderHud();return true;
+  }
+  function openBoss(){
+    const area=currentArea(),found=state.explored[area.id]||0;
+    if(found<area.required){addMessage("Te faltan "+(area.required-found)+" ecos para despertar al guardián.");return;}
+    if(hasBoss(area.boss.id)||bossFight)return;
+    currentBoss=area.boss;const maxHp=100+areaIndex(area.id)*18;
+    bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.2,elapsed:0,flash:0};
+    modal=null;$("boss-hud").hidden=false;$("boss-hud-name").textContent=area.boss.name;
+    $("boss-hud-fill").style.width="100%";$("boss-hud-value").textContent=maxHp+" / "+maxHp;
+    $("boss-hud-phase").textContent="1";$("world-mode").textContent="Combate · Guardián";
+    addMessage("¡Comienza el combate! J para atacar · K para el pulso · Shift para esquivar.");saveGame(true);
+  }
+  function completeBoss(){
+    const area=currentArea();if(!bossFight||state.bossesDefeated.includes(area.boss.id))return;
+    state.bossesDefeated.push(area.boss.id);bossFight=null;currentBoss=null;
+    $("boss-hud").hidden=true;$("world-mode").textContent="Exploración";
+    state.hearts=Math.min(MAX_HEARTS,state.hearts+2);state.energy=100;
+    renderHud();refreshPanels();saveGame(true);
+    if(area.boss.reward){
+      const skill=SKILLS[area.boss.reward];
+      showStory(skill.icon,"¡Habilidad descubierta!","Has aprendido "+skill.name+". "+skill.description+" La nueva ruta ya aparece en el mapa.");
+    }else showStory("🌅","El valle recuerda","Las siete campanas vuelven a sonar. La niebla se retira y los recuerdos regresan a casa. El valle sigue abierto para explorar.");
+    addMessage("Guardián derrotado. Has recuperado salud y energía.");
+  }
+  function respawn(message){
+    takeDamage(message||"Has vuelto al último punto seguro.");
+    player.x=Math.max(60,player.checkpoint-100);player.y=GROUND-player.h;
+    player.vx=0;player.vy=0;player.grounded=true;player.jumps=0;
+  }
+  function drawAreaObjects(area,time){
+    for(const object of areaObjects){
+      ctx.save();ctx.translate(object.x,GROUND-20+Math.sin(time*.002+object.x)*1.4);
+      if(object.type==="chest"&&!object.used){
+        ctx.fillStyle="#7a4e65";roundRect(ctx,-23,-20,46,28,6,true);
+        ctx.fillStyle="#d9b17b";roundRect(ctx,-23,-22,46,10,5,true);
+        ctx.fillStyle="#ffe6a6";ctx.fillRect(-3,-15,7,12);drawSmallLabel(0,-60,"E · Abrir","#ffe0a6");
+      }else if(object.type==="shrine"){
+        ctx.strokeStyle="#a9e5ed";ctx.lineWidth=4;ctx.globalAlpha=.7;
+        ctx.beginPath();ctx.arc(0,-20,24+Math.sin(time*.003)*2,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle="#d5f6ef";ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(0,-20,9,0,Math.PI*2);ctx.fill();
+        drawSmallLabel(0,-60,"E · Santuario","#a9e5ed");
+      }else if(object.type==="crate"&&!object.used){
+        ctx.fillStyle="#795d56";roundRect(ctx,-17,-22,34,28,4,true);
+        ctx.strokeStyle="#d2a77e";ctx.lineWidth=3;ctx.strokeRect(-12,-17,24,18);
+        ctx.beginPath();ctx.moveTo(-13,-15);ctx.lineTo(13,0);ctx.moveTo(13,-15);ctx.lineTo(-13,0);ctx.stroke();
+        ctx.fillStyle="#ffe6a6";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("×"+object.hp,0,-29);
+      }
+      ctx.restore();
+    }
+  }
+  function drawEnemies(time){
+    for(const enemy of areaEnemies){
+      if(!enemy.alive)continue;ctx.save();ctx.translate(enemy.x,enemy.y+Math.sin(time*.006+enemy.phase)*3);
+      ctx.globalAlpha=enemy.flash>0?.55:1;ctx.fillStyle=enemy.color;
+      ctx.beginPath();ctx.ellipse(0,0,20,17,Math.sin(enemy.phase)*.08,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#1c203b";ctx.beginPath();ctx.arc(-7,-3,3,0,Math.PI*2);ctx.arc(7,-3,3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff2d9";ctx.beginPath();ctx.arc(-8,-4,1,0,Math.PI*2);ctx.arc(6,-4,1,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#11172a";roundRect(ctx,-18,-28,36,4,2,true);
+      ctx.fillStyle="#f2a6c6";roundRect(ctx,-18,-28,36*(enemy.hp/enemy.maxHp),4,2,true);
+      ctx.restore();enemy.flash=Math.max(0,(enemy.flash||0)-.016);
+    }
+  }
+  function drawCombatProjectiles(){
+    for(const projectile of projectiles){
+      ctx.save();ctx.globalAlpha=.86;ctx.fillStyle=projectile.friendly?"#b8a6ff":"#ffaecc";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=18;
+      ctx.beginPath();ctx.arc(projectile.x,projectile.y,projectile.radius||12,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+  }
+  function drawAttackEffect(){
+    if(player.attackTimer<=0)return;ctx.save();
+    ctx.translate(player.x+player.w/2+player.facing*39,player.y+player.h/2);ctx.scale(player.facing,1);
+    ctx.strokeStyle="#fff0c9";ctx.lineWidth=7;ctx.lineCap="round";ctx.globalAlpha=Math.min(1,player.attackTimer/.12);
+    ctx.beginPath();ctx.arc(0,0,39,-.95,.95);ctx.stroke();ctx.strokeStyle="#bdaaff";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,47,-.9,.9);ctx.stroke();ctx.restore();
+  }
+  function drawPrompt(target){
+    const labels={ally:"E · Hablar",page:"E · Leer",boss:"E · Enfrentar",chest:"E · Abrir",shrine:"E · Descansar"};
+    drawSmallLabel(player.x+player.w/2,Math.max(72,player.y-24),labels[target.type]||"E · Interactuar","#f4e8ff");
+  }
+
   document.addEventListener("keydown",onKeyDown);
+  document.addEventListener("keydown",event=>{
+    if(event.repeat)return;
+    if(event.code==="KeyC")useItem("heartPotion");
+    if(event.code==="KeyK")inputKeys.add("special-pressed");
+  });
   document.addEventListener("keyup",event=>releaseKey(event.code));
   window.addEventListener("blur",()=>{inputKeys.clear();touchInputs.clear();});
   $("start-game").addEventListener("click",startGame);
   $("story-continue").addEventListener("click",closeStory);
-  $("boss-hint").addEventListener("click",()=>{
-    if (!currentBoss) return;
-    bossHintVisible=true;
-    const hint=currentBoss.phases[bossPhase]?.hint||"Escucha la señal con calma.";
-    $("boss-feedback").textContent="💡 "+hint;
-  });
-  $("boss-leave").addEventListener("click",()=>{
-    $("boss-overlay").hidden=true;modal=null;currentBoss=null;
-  });
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
   document.querySelectorAll(".touch-button").forEach(button=>{
     const code=button.dataset.key;
-    const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");if(code==="KeyE"&&!modal)interactWithGate();};
+    const start=event=>{event.preventDefault();touchInputs.add(code);if(code==="Space")inputKeys.add("jump-pressed");if(code==="ShiftLeft")inputKeys.add("dash-pressed");if(code==="KeyE"&&!modal)interactWithGate();};
     const end=event=>{event.preventDefault();touchInputs.delete(code);};
     button.addEventListener("pointerdown",start);
     button.addEventListener("pointerup",end);
@@ -1151,11 +1397,13 @@
   });
 
   // Prevent browser zoom and page scrolling only while the user is playing on the canvas.
-  canvas.addEventListener("pointerdown",()=>canvas.focus?.());
+  canvas.addEventListener("pointerdown",event=>{canvas.focus?.();if(event.button===0&&!modal)inputKeys.add("KeyJ");});
+  window.addEventListener("pointerup",()=>inputKeys.delete("KeyJ"));
   window.addEventListener("beforeunload",storeLocal);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true);});
 
   loadSave().then(()=>{
+    loadAreaRuntime(currentArea());renderInventory();renderHud();refreshPanels();
     resizeCanvas();
     requestAnimationFrame(loop);
   }).catch(error=>{

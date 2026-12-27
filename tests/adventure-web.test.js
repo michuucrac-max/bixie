@@ -87,3 +87,20 @@ test("a later device cannot erase unlocked bosses, companions, collected items o
   assert.equal(merged.hearts, 1);
   assert.equal(merged.explored.bosque, 2);
 });
+
+test("combat saves clamp health and energy and allow only known enemy defeats",()=>{
+  const save=sanitizeAdventureSave({started:true,hearts:99,energy:-300,defeatedEnemies:["bosque-enemy-0","bosque-enemy-7","unknown-enemy"],inventory:{heartPotion:100,bellCharge:-3,admin:99}},userId);
+  assert.equal(save.hearts,ADVENTURE_SAVE_RULES.maxHealth);assert.equal(save.energy,0);
+  assert.deepEqual(save.defeatedEnemies,["bosque-enemy-0","bosque-enemy-7"]);
+  assert.deepEqual(save.inventory,{heartPotion:20,bellCharge:0});
+});
+test("new region collectibles include chests and destructible supply crates",()=>{
+  const save=sanitizeAdventureSave({started:true,collected:["bosque-echo-5","bosque-chest-0","bosque-crate-2","fake-drop"]},userId);
+  assert.deepEqual(save.collected,["bosque-echo-5","bosque-chest-0","bosque-crate-2"]);
+});
+test("inventory consumption and energy are saved as current values rather than merged upward",()=>{
+  const previous=sanitizeAdventureSave({started:true,currentArea:"bosque",hearts:5,energy:100,inventory:{heartPotion:5,bellCharge:4}},userId);
+  const incoming=sanitizeAdventureSave({started:true,currentArea:"bosque",hearts:3,energy:22,inventory:{heartPotion:1,bellCharge:0}},userId);
+  const merged=mergeAdventureSaves(previous,incoming,userId);
+  assert.equal(merged.hearts,3);assert.equal(merged.energy,22);assert.deepEqual(merged.inventory,{heartPotion:1,bellCharge:0});
+});
