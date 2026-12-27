@@ -127,14 +127,14 @@ test("unlocked areas retain their visited room, cabin checkpoint and player posi
     started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],
     explored:{bosque:2},bossesDefeated:["vigia"],
     currentRoom:"ruinas-room-2",visitedRooms:["bosque-room-1","ruinas-room-2"],
-    checkpoint:{area:"ruinas",room:"ruinas-room-2",x:1580,savedAt:1700000000000},
-    playerX:1630,tutorialsSeen:["doubleJump","unknown"]
+    checkpoint:{area:"ruinas",room:"ruinas-room-2",x:1120,savedAt:1700000000000},
+    playerX:1170,tutorialsSeen:["doubleJump","unknown"]
   },userId);
   assert.equal(save.currentArea,"ruinas");
   assert.equal(save.currentRoom,"ruinas-room-2");
   assert.ok(save.visitedRooms.includes("ruinas-room-2"));
-  assert.deepEqual(save.checkpoint,{area:"ruinas",room:"ruinas-room-2",x:1580,savedAt:1700000000000});
-  assert.equal(save.playerX,1630);
+  assert.deepEqual(save.checkpoint,{area:"ruinas",room:"ruinas-room-2",x:1120,savedAt:1700000000000});
+  assert.equal(save.playerX,1170);
   assert.deepEqual(save.tutorialsSeen,["doubleJump"]);
 });
 
@@ -157,5 +157,21 @@ test("a stale device cannot replace a newer cabin checkpoint",()=>{
   assert.equal(merged.checkpoint.area,"bosque");
   assert.equal(merged.checkpoint.savedAt,300);
   assert.equal(merged.currentRoom,"ruinas-room-1");
+});
+
+
+
+test("the new room schema keeps checkpoints and player coordinates inside a 1280px scene",()=>{
+  const save=sanitizeAdventureSave({
+    started:true,currentArea:"ruinas",visitedAreas:["bosque","ruinas"],
+    explored:{bosque:2},bossesDefeated:["vigia"],
+    currentRoom:"ruinas-room-2",visitedRooms:["bosque-room-1","ruinas-room-2"],
+    checkpoint:{area:"ruinas",room:"ruinas-room-2",x:5000,savedAt:99},
+    playerX:5000
+  },userId);
+  assert.equal(ADVENTURE_SAVE_RULES.roomWidth,1280);
+  assert.equal(save.schemaVersion,3);
+  assert.equal(save.checkpoint.x,1190);
+  assert.equal(save.playerX,1180);
 });
 
