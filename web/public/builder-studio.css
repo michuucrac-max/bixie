@@ -136,3 +136,11 @@
 .block-style-field input[type=checkbox]{width:16px;height:16px;accent-color:#a895f5}
 .block-style-field select{width:100%;padding:7px 6px;font-size:.66rem}
 .block-style-reset{grid-column:1/-1;width:100%;font-size:.65rem}
+
+
+.site-url-preview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;min-width:min(100%,340px);flex:1 1 100%;padding:12px 14px;border:1px solid #a99af344;border-radius:12px;background:#a99af30c}
+.site-url-preview>span{grid-column:1/-1;color:#c9bdf4;font-size:.66rem;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
+.site-url-preview code{min-width:0;overflow-wrap:anywhere;color:#f4efff;font-size:.76rem}
+.site-url-preview small{grid-column:1/-1;color:#aaa3c4;font-size:.65rem;line-height:1.45}
+.site-url-preview button{grid-column:2;grid-row:2/4;white-space:nowrap}
+@media(max-width:620px){.site-url-preview{grid-template-columns:1fr}.site-url-preview button{grid-column:1;grid-row:auto;width:100%}}
