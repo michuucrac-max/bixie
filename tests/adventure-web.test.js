@@ -258,3 +258,37 @@ test("practice includes a real guide NPC, pogo bounce, wall grip and temporary d
   assert.match(client,/player\.wingTimer=amuletEquipped\("winged-brooch"\)/);
   assert.ok(page.includes("Nara"));
 });
+
+test("practice spikes respawn at nearby safe surfaces, not the cabin",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  assert.match(client,/spikes:\[\{x:452,w:68\},\{x:710,w:72\}\]/);
+  assert.match(client,/function respawnAtNearbySurface\(/);
+  assert.match(client,/function checkSpikeCollision\(/);
+  assert.match(client,/if\(trainingMode\)respawnAtNearbySurface/);
+  assert.match(client,/function updateSafeSurface\(/);
+});
+
+test("practice interactions can open Nara, objects and the first boss",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  assert.match(client,/function interact\(\)[\s\S]*target\.type==="boss"\)\{openBoss\(\);return;\}/);
+  assert.match(client,/function openBoss\(/);
+  assert.match(client,/function updateBossFight\(/);
+  assert.match(client,/function drawBossTelegraphs\(/);
+  for(const id of ["test-boss","reset-practice-boss","story-continue"])assert.ok(page.includes('id="'+id+'"'));
+});
+
+test("enemy, object, boss and projectile hitboxes use compact rectangles",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  for(const signature of ["function rectsOverlap(","function getPlayerHitbox(","function getEnemyHitbox(","function getObjectHitbox(","function projectileHitbox("])assert.ok(client.includes(signature));
+  assert.match(client,/rectsOverlap\(attackBox,getEnemyHitbox\(enemy\)\)/);
+  assert.match(client,/rectsOverlap\(getPlayerHitbox\(\),projectileBox\)/);
+});
+
+test("practice inventory is compact and translucent and rendering adapts to quality",()=>{
+  const css=readFileSync(new URL("../web/public/adventure.css",import.meta.url),"utf8");
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  assert.match(css,/#panel-inventory\{[\s\S]*?background:rgba\(13,21,19,.56\)/);
+  assert.match(client,/const qualityScale=gameSettings\.graphics==="low"\?\.78/);
+  assert.match(client,/const particleCap=gameSettings\.graphics==="low"\?28/);
+});
