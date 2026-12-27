@@ -6,10 +6,6 @@ const releases = JSON.parse(fs.readFileSync("release-notes.json", "utf8"));
 const portal = fs.readFileSync("web/portal.js", "utf8");
 const index = fs.readFileSync("index.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
-const builder = fs.readFileSync("web/public/builder.html", "utf8");
-const builderJs = fs.readFileSync("web/public/builder-studio.js", "utf8");
-const builderCss = fs.readFileSync("web/public/builder-studio.css", "utf8");
-const builderExtensions = fs.readFileSync("web/public/builder-extensions.js", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
@@ -41,43 +37,14 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: isDatabaseReady()"), "El estado público debe mostrar compilación, versión y disponibilidad de PostgreSQL.");
 assert.ok(portal.includes("WEB_PUBLIC_DIR"), "El servidor debe servir los recursos desde web/public.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
-assert.ok(portal.includes('app.get("/builder"') && portal.includes('sendFile("builder.html"'), "Bixie Studio debe tener una ruta web.");
-for (const route of [
-  'app.get("/api/page-builder/access"',
-  'app.get("/api/page-builder/projects"',
-  'app.post("/api/page-builder/preview"',
-  'app.post("/api/page-builder/projects"',
-  'app.put("/api/page-builder/projects/:projectId"',
-  'app.delete("/api/page-builder/projects/:projectId"',
-  'app.post("/api/page-builder/projects/:projectId/publish"',
-  'app.post("/api/page-builder/projects/:projectId/unpublish"',
-  'app.get("/p/:guildId/:userId/:slug"',
-  'app.get("/p/:guildId/:userId/:slug/:pageSlug"'
-]) assert.ok(portal.includes(route), "Falta una ruta de Bixie Studio: " + route);
-assert.ok(nav.includes('href="/builder"') && nav.includes('data-section="builder"'), "La navegación global debe enlazar al creador web.");
-assert.ok(builder.includes(`type="module" src="/builder-studio.js?v=${pkg.version}"`) && builder.includes(`type="module" src="/builder-extensions.js?v=${pkg.version}"`) && builder.includes(`/builder-studio.css?v=${pkg.version}`), "Bixie Studio debe cargar el editor visual, el catálogo de extensiones y el módulo de distribución con recursos versionados.");
-assert.ok(builder.includes('id="page-add"') && builder.includes('id="project-title"') && builder.includes('id="project-slug"') && builder.includes('id="import-html"'), "El estudio debe permitir crear páginas, nombrar el sitio, asignar su URL e importar HTML.");
-assert.ok(builder.includes('id="object-list"') && builder.includes('data-add="heading"') && builder.includes('data-add="text"') && builder.includes('data-add="button"') && builder.includes('data-add="image"') && builder.includes('data-add="timeline"') && builder.includes('data-add="testimonials"') && builder.includes('data-add="footer"'), "El editor debe ofrecer los bloques comunes y ampliados, incluidos los nuevos tipos.");
-assert.ok(builder.includes('id="page-preview"') && builder.includes('id="content-properties"') && builder.includes('id="object-x"') && builder.includes('id="object-y"') && builder.includes('id="object-width"') && builder.includes('id="object-height"'), "El lienzo debe permitir seleccionar, mover y dimensionar objetos.");
-assert.ok(builder.includes('id="env-public"') && builder.includes('id="env-private"') && builder.includes('id="database-enabled"') && builder.includes('id="database-collections"'), "Cada proyecto debe tener su entorno y su configuración de base de datos.");
-assert.ok(builder.includes('id="installed-extensions"') && builder.includes('id="assistant-messages"') && builder.includes('id="assistant-input"'), "El Studio debe incluir un asistente conversacional y gestión de extensiones instaladas.");
-assert.ok(builder.includes('id="open-extension-marketplace"') && builder.includes('id="extension-marketplace-dialog"') && builder.includes('id="extension-publish-button"') && builderJs.includes("loadExtensionMarketplace") && builderJs.includes("publishCurrentPageExtension"), "El Studio debe conectar la tienda de extensiones para explorar, instalar y publicar paquetes.");
-assert.ok(builder.includes('id="html-base-url"') && builderJs.includes("rewriteImportedCss") && builderJs.includes("externalScriptsKept") && builderJs.includes("file.size>1200000"), "El importador HTML debe conservar recursos HTTPS y admitir archivos amplios.");
-assert.ok(builder.includes('id="page-mode"') && builder.includes('id="code-html"') && builder.includes('id="code-css"') && builder.includes('id="code-js"') && builderJs.includes("function changePageMode") && builderJs.includes("function blocksToHtml"), "El Studio debe ofrecer modos visual y de código, conservando HTML, CSS y JavaScript por página.");
-assert.ok(builder.includes("/site-minimal.css?v=" + pkg.version), "Bixie Studio debe cargar el sistema visual minimalista compartido.");
-assert.ok(builder.includes('id="server-gate"') && builder.includes('id="server-select"') && builder.includes('id="add-bixie"') && builder.includes('id="invite-gate"') && builder.includes('id="invite-progress"') && builder.includes('id="invite-refresh"') && builder.includes("no requiere invitaciones"), "Bixie Studio debe seleccionar un servidor e instalar Bixie sin cuotas de invitaciones.");
-assert.ok(builderJs.includes("/api/page-builder/preview") && builderJs.includes("/api/page-builder/projects") && builderJs.includes("function addPage") && builderJs.includes("async function importHtml") && builderJs.includes("publishProject"), "El editor debe soportar sitios multipágina, importación HTML y publicación.");
-assert.ok(builderJs.includes("bixie-canvas-select") && builderJs.includes("bixie-canvas-layout") && builderJs.includes("function bindGeometry") && pageBuilder.includes('addEventListener("pointerdown"'), "El lienzo debe seleccionar, mover y redimensionar objetos mediante controles visuales.");
-assert.ok(builderJs.includes("BIXIE_ENV") || builder.includes("id=\"env-public\""), "El entorno de cada sitio debe estar conectado al editor.");
-assert.ok(builderExtensions.includes("announcement-banner") && builderExtensions.includes("table-of-contents") && builderExtensions.includes("back-to-top") && builderExtensions.includes("copy-page-link"), "El catálogo debe exponer las nuevas extensiones funcionales.");
+assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
+assert.ok(index.includes('status(410)') && index.includes("/builder"), "Las rutas antiguas del creador deben responder HTTP 410.");
+for (const filename of ["builder.html", "builder.js", "builder.css", "builder-layout.js", "builder-studio.js", "builder-studio.css", "builder-extensions.js"]) assert.ok(!fs.existsSync("web/public/" + filename), "El recurso retirado no debe publicarse: " + filename);
+assert.ok(!nav.includes('href="/builder"') && !nav.includes('data-section="builder"'), "La navegación global no debe ofrecer páginas web.");
 assert.ok(serverExtensions.includes("IntersectionObserver") && serverExtensions.includes("document.execCommand") && serverExtensions.includes("scrollTo") && serverExtensions.includes("data-bixie-extension"), "Las extensiones deben ejecutar interacciones reales y no ser solo etiquetas visuales.");
 assert.ok(pageBuilder.includes("STORAGE_TOPIC_PREFIX") && pageBuilder.includes("BIXIE_PAGE_BUILDER_V1") && pageBuilder.includes("aes-256-gcm") && pageBuilder.includes("PermissionFlagsBits.ManageChannels") && pageBuilder.includes("MAX_SITE_PAGES") && pageBuilder.includes("sanitizeTheme") && pageBuilder.includes("buildSiteNavigation") && pageBuilder.includes("bixie-preview-navigate") && pageBuilder.includes("PAGE_SHORT_LINKS_KEY") && pageBuilder.includes("getStoredJson(PAGE_SHORT_LINKS_KEY") && pageBuilder.includes("setStoredJson(PAGE_SHORT_LINKS_KEY") && !pageBuilder.includes("getStoredJson(storageKey") && !pageBuilder.includes("setStoredJson(storageKey"), "Bixie Studio debe cifrar proyectos multipágina y mantener la navegación del lienzo aislada en la vista previa.");
 assert.ok(pageBuilder.includes("createIfMissing = true") && pageBuilder.includes("resolveStorageChannel(guild, false)") && pageBuilder.includes("if (!channel) return null"), "Las páginas públicas no deben crear canales de almacenamiento al recibir visitas anónimas.");
 assert.ok(pageBuilder.includes('sandbox="allow-scripts allow-forms allow-popups"') && !pageBuilder.includes("allow-same-origin"), "Las páginas publicadas deben usar un iframe aislado sin acceso same-origin.");
-assert.ok(builderCss.includes(".tool-item") && builderCss.includes(".stage") && builderCss.includes(".assistant") && builderCss.includes(".geometry-grid"), "El estudio debe incluir estilos para la caja de objetos, el lienzo, el chat y el inspector de propiedades.");
-for (const blockType of ["timeline", "testimonials"]) {
-  assert.ok(pageBuilder.includes('"'+blockType+'"') && pageBuilder.includes("builder-"+blockType), "El renderizador debe admitir el bloque visual "+blockType+".");
-}
 
 
 assert.ok(releases[pkg.version], "La versión del paquete debe tener una entrada de novedades.");
@@ -96,7 +63,7 @@ assert.ok(portal.includes('scope: "identify guilds guilds.join"'), "OAuth debe p
 assert.ok(portal.includes("guilds: guilds.map(g =>"), "La sesión debe conservar todos los servidores del usuario.");
 assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir permisos para invitar bots.");
 assert.ok(portal.includes("canManage,") && portal.includes("canInvite,"), "La API debe exponer ambos estados de permiso.");
-assert.ok(portal.includes('["servers","bots","dashboard","builder"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/builder","/donate"].includes(savedNext)'), "OAuth debe permitir volver a las secciones autenticadas y conservar el retorno de la página de donaciones.");
+assert.ok(portal.includes('["servers","bots","dashboard"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate"].includes(savedNext)'), "OAuth no debe ofrecer el creador retirado y debe conservar el retorno de donaciones.");
 for (const id of ["guilds-installed","guilds-missing","guild-search","guild-filter","guild-sort"]) assert.ok(dashboard.includes(id), "Falta control del selector: "+id);
 assert.ok(dashboard.includes("Actualizar lista desde Discord"), "El usuario debe poder renovar los permisos de Discord.");
 assert.ok(dashboard.includes("dashboard-tool-search") && dashboard.includes("recent-dashboard-tools"), "Falta el buscador global o accesos recientes.");
