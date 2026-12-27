@@ -174,7 +174,7 @@
     return {
       version:2,started:false,currentArea:"bosque",currentRoom:"bosque-room-1",
       visitedAreas:[],visitedRooms:["bosque-room-1"],tutorialsSeen:[],
-      checkpoint:{area:"bosque",room:"bosque-room-1",x:170},
+      checkpoint:{area:"bosque",room:"bosque-room-1",x:170,savedAt:0},
       explored:{},bossesDefeated:[],alliesMet:[],collected:[],defeatedEnemies:[],
       inventory:{heartPotion:2,bellCharge:1},
       shards:0,hearts:MAX_HEARTS,energy:100,playerX:170,updatedAt:Date.now()
@@ -221,7 +221,7 @@
     const checkpointArea=areaUnlockedWithCount(checkpointRaw.area,count)?checkpointRaw.area:"bosque";
     const checkpointRoom=ROOMS.find(room=>room.id===checkpointRaw.room&&room.areaId===checkpointArea)||ROOMS.find(room=>room.areaId===checkpointArea);
     const checkpointX=Number(checkpointRaw.x);
-    candidate.checkpoint={area:checkpointArea,room:checkpointRoom.id,x:Math.max(checkpointRoom.startX+45,Math.min(checkpointRoom.endX-90,Number.isFinite(checkpointX)?checkpointX:170))};
+    candidate.checkpoint={area:checkpointArea,room:checkpointRoom.id,x:Math.max(checkpointRoom.startX+45,Math.min(checkpointRoom.endX-90,Number.isFinite(checkpointX)?checkpointX:170)),savedAt:Number.isFinite(Number(checkpointRaw.savedAt))?Number(checkpointRaw.savedAt):0};
     candidate.tutorialsSeen=[...new Set((Array.isArray(raw.tutorialsSeen)?raw.tutorialsSeen:[]).filter(id=>Object.hasOwn(TUTORIALS,id)))];
     candidate.alliesMet = [...new Set((Array.isArray(raw.alliesMet) ? raw.alliesMet : []).filter(id => AREAS.some(area => area.ally.id === id)))];
     const collectibleIds=new Set(AREAS.flatMap(area=>[
@@ -320,7 +320,7 @@
     merged.visitedRooms=[...new Set([...merged.visitedRooms,...localState.visitedRooms])].filter(id=>{const room=ROOMS.find(item=>item.id===id);return room&&areaUnlockedWithCount(room.areaId,count+1);});
     merged.currentRoom=ROOMS.some(room=>room.id===localState.currentRoom&&room.areaId===merged.currentArea)?localState.currentRoom:merged.currentArea+"-room-1";
     merged.tutorialsSeen=[...new Set([...merged.tutorialsSeen,...localState.tutorialsSeen])];
-    merged.checkpoint={...localState.checkpoint};
+    merged.checkpoint=(localState.checkpoint.savedAt||0)>=(merged.checkpoint.savedAt||0)?{...localState.checkpoint}:{...merged.checkpoint};
     merged.shards=Math.max(merged.shards,localState.shards);
     merged.hearts=localState.hearts;merged.energy=localState.energy;
     merged.inventory={...localState.inventory};
@@ -1118,7 +1118,7 @@
   function startGame(){
     state=defaultState();state.started=true;state.visitedAreas=["bosque"];state.visitedRooms=["bosque-room-1"];
     $("start-card").hidden=true;enterArea("bosque",{roomId:"bosque-room-1",spawnX:170,skipSave:true});
-    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170};useCabin({id:"bosque-cabin"});ensureAudio();
+    state.checkpoint={area:"bosque",room:"bosque-room-1",x:170,savedAt:0};useCabin({id:"bosque-cabin"});ensureAudio();
     addMessage("Tu primera cabaña ya está guardada. Explora las tres salas del bosque.");
   }
 
@@ -1190,7 +1190,7 @@
   }
   function useCabin(object){
     if(!object)return;
-    state.checkpoint={area:state.currentArea,room:state.currentRoom,x:Math.round(player.x)};
+    state.checkpoint={area:state.currentArea,room:state.currentRoom,x:Math.round(player.x),savedAt:Date.now()};
     player.checkpoint=player.x;state.playerX=Math.round(player.x);
     state.hearts=MAX_HEARTS;state.energy=100;renderHud();renderInventory();storeLocal();saveGame(true);playSfx("save");
     showStory("🏡","Cabaña guardada","Tu aventura está a salvo. Aquí puedes recuperar todos tus corazones y la energía antes de volver al valle.","Bixie: Perfecto. Este será mi refugio; puedo continuar desde aquí.");
