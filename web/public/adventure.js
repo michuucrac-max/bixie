@@ -1041,8 +1041,7 @@
     const code=event.code;
     if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(code)) event.preventDefault();
     if (code==="Escape") {
-      if (modal==="boss") { $("boss-overlay").hidden=true;modal=null;currentBoss=null; }
-      else if (modal==="story") closeStory();
+      if (modal==="story") closeStory();
       return;
     }
     if (code==="KeyE"||code==="Enter") {
