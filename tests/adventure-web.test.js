@@ -211,10 +211,13 @@ test("practice arena starts without campaign saves and exposes the new test pane
   for(const id of ["start-card","pause-menu-overlay","panel-map","panel-inventory","panel-charms","panel-interact","practice-map-svg","amulet-list","test-dialogue"])assert.ok(page.includes('id="'+id+'"'));
 });
 
-test("directional attacks use W+J and S+J, while I remains inventory",()=>{
+test("W/S are look controls and vertical attacks use independent keys",()=>{
   const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
   const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
   assert.match(client,/performMelee\(upAttack\?"up":downAttack\?"down":"side"\)/);
+  assert.match(client,/lookUp:"KeyW",lookDown:"KeyS"/);
+  assert.match(client,/upAttack:"KeyQ",downAttack:"KeyC"/);
+  assert.match(client,/player.lookDirection=up\?-1:down\?1:0/);
   assert.match(client,/direction==="up"/);
   assert.match(client,/direction==="down"/);
   assert.doesNotMatch(client,/inputKeys\.has\("KeyI"\)/);
@@ -268,14 +271,16 @@ test("practice spikes respawn at nearby safe surfaces, not the cabin",()=>{
   assert.match(client,/function updateSafeSurface\(/);
 });
 
-test("practice interactions can open Nara, objects and the first boss",()=>{
+test("the Vigia challenge opens its own room and can return to practice",()=>{
   const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
   const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
-  assert.match(client,/function interact\(\)[\s\S]*target\.type==="boss"\)\{openBoss\(\);return;\}/);
-  assert.match(client,/function openBoss\(/);
+  assert.match(client,/const BOSS_ROOM=Object\.freeze\(/);
+  assert.match(client,/if\(bossArenaActive\)return BOSS_ROOM/);
+  assert.match(client,/function startBossChallenge\(/);
+  assert.match(client,/function returnToPracticeRoom\(/);
   assert.match(client,/function updateBossFight\(/);
   assert.match(client,/function drawBossTelegraphs\(/);
-  for(const id of ["test-boss","reset-practice-boss","story-continue"])assert.ok(page.includes('id="'+id+'"'));
+  for(const id of ["challenge-boss","boss-return","story-continue"])assert.ok(page.includes('id="'+id+'"'));
 });
 
 test("enemy, object, boss and projectile hitboxes use compact rectangles",()=>{
