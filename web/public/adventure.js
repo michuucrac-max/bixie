@@ -579,7 +579,7 @@
     activeTab=name;$("adventure-sidebar").hidden=false;inputKeys.clear();touchInputs.clear();
     document.querySelectorAll(".adventure-tab").forEach(button=>{const selected=button.dataset.tab===name;button.classList.toggle("is-active",selected);button.setAttribute("aria-selected",String(selected));});
     document.querySelectorAll(".adventure-panel").forEach(panel=>{panel.hidden=panel.id!=="panel-"+name;});
-    if(name==="inventory")renderInventory();if(name==="map")renderPracticeMap();if(name==="charms")renderAmulets();if(name==="interact")refreshInteractionPanel();
+    if(name==="inventory")renderInventory();if(name==="map")renderPracticeMap();if(name==="charms")renderAmulets();if(name==="spells")renderSpells();if(name==="interact")refreshInteractionPanel();
   }
   function togglePanel(name){if(!$("adventure-sidebar").hidden&&activeTab===name)closeAdventureMenu();else setTab(name);}
   function closeAdventureMenu(){
@@ -1415,7 +1415,7 @@
     if(!$("adventure-sidebar").hidden){
       if(code==="Escape"){closeAdventureMenu();return;}
       if((code===binding("equip")||code==="Enter")&&!event.repeat&&activeTab==="charms"){equipSelectedAmulet();return;}
-      if(code===binding("interact")&&!event.repeat&&activeTab==="interact"){runTestInteraction();return;}
+      if(code===binding("interact")&&!event.repeat){closeAdventureMenu();interact();return;}
       return;
     }
     if((code===binding("equip")||code==="Enter")&&!event.repeat){if(activeTab==="charms")equipSelectedAmulet();return;}
@@ -1630,31 +1630,52 @@
       Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,String(value)));
       if(textValue)node.textContent=textValue;svg.append(node);return node;
     };
+    add("defs",{},null);
+    const defs=svg.querySelector("defs");
+    const gradient=document.createElementNS(ns,"linearGradient");gradient.setAttribute("id","atlas-ground");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","1");gradient.setAttribute("y2","1");
+    [["0","#30463a"],[".55","#27392f"],["1","#1c2c27"]].forEach(([offset,color])=>{const stop=document.createElementNS(ns,"stop");stop.setAttribute("offset",offset);stop.setAttribute("stop-color",color);gradient.append(stop);});defs.append(gradient);
+    const paper=document.createElementNS(ns,"linearGradient");paper.setAttribute("id","atlas-paper");paper.setAttribute("x1","0");paper.setAttribute("y1","0");paper.setAttribute("x2","0");paper.setAttribute("y2","1");
+    [["0","#18241f"],["1","#0d1513"]].forEach(([offset,color])=>{const stop=document.createElementNS(ns,"stop");stop.setAttribute("offset",offset);stop.setAttribute("stop-color",color);paper.append(stop);});defs.append(paper);
+    add("rect",{x:0,y:0,width:1280,height:540,fill:"url(#atlas-paper)"});
+    for(let i=0;i<13;i++){
+      const x=40+i*101,y=68+(i%3)*128;
+      add("path",{d:"M"+x+" "+y+" q44 -34 88 0 q-44 24 -88 0",class:"atlas-contour"});
+    }
     if(bossArenaActive){
-      add("rect",{x:24,y:34,width:1232,height:420,rx:28,class:"map-region map-moss"});
-      add("path",{d:"M88 370 L1190 370 M220 370 L220 170 Q640 14 1060 170 L1060 370",class:"map-corridor"});
-      add("circle",{cx:1015,cy:250,r:68,class:"map-bench"});
-      add("circle",{cx:1015,cy:250,r:38,class:"map-junction"});
-      add("circle",{cx:Math.max(40,Math.min(1240,player.x+player.w/2)),cy:390,r:11,class:"map-player"});
-      add("text",{x:42,y:65,class:"map-title"},"SANTUARIO DEL VIGÍA");
-      add("text",{x:1238,y:65,class:"map-subtitle","text-anchor":"end"},"M · CERRAR");
+      add("path",{d:"M86 374 Q130 300 238 324 L316 245 Q413 144 548 190 L694 111 Q845 67 970 165 L1176 246 Q1228 292 1182 390 L1015 448 L804 420 L610 465 L414 412 L202 450Z",fill:"url(#atlas-ground)",class:"atlas-island"});
+      add("path",{d:"M150 385 Q285 340 420 369 T690 338 T1004 300 L1125 355",class:"atlas-trail"});
+      add("path",{d:"M250 362 Q367 256 500 300 Q654 354 780 250 Q891 160 1050 236",class:"atlas-river"});
+      for(const x of [188,350,515,700,875,1080]){
+        add("path",{d:"M"+x+" 405 q-32 -85 5 -166 q14 48 0 82 q42 -22 52 -71 q20 62 -20 106 q-13 22 -5 49",class:"atlas-root"});
+      }
+      add("path",{d:"M1015 272 l20 -35 20 35 -20 35Z",class:"atlas-sanctum"});
+      add("circle",{cx:1015,cy:272,r:38,class:"atlas-sanctum-ring"});
+      add("text",{x:42,y:54,class:"map-title"},"RECINTO DE LAS RAÍCES");
+      add("text",{x:640,y:505,class:"map-subtitle","text-anchor":"middle"},"PLACA DE OFRENDA · VIGÍA");
+      const markerX=150+Math.max(0,Math.min(ROOM_WIDTH,player.x))/ROOM_WIDTH*980;
+      add("circle",{cx:markerX,cy:383,r:12,class:"atlas-player-halo"});
+      add("path",{d:"M"+markerX+" 369 l-9 17 h18Z",class:"atlas-player"});
       return;
     }
-    add("path",{d:"M72 305 C124 260 125 170 213 158 L390 153 C447 110 531 112 580 164 L770 164 C830 128 917 145 958 198 L1127 205 C1195 221 1202 292 1152 326 L1076 369 L900 368 C844 419 752 415 708 374 L514 383 C450 422 364 405 328 362 L164 369 C94 365 51 340 72 305Z",class:"map-region map-moss"});    add("path",{d:"M72 305 C124 260 125 170 213 158 L390 153 C447 110 531 112 580 164 L770 164 C830 128 917 145 958 198 L1127 205 C1195 221 1202 292 1152 326 L1076 369 L900 368 C844 419 752 415 708 374 L514 383 C450 422 364 405 328 362 L164 369 C94 365 51 340 72 305Z",class:"map-region map-moss"});
-    add("path",{d:"M115 286 L275 286 L325 250 L493 250 L547 214 L705 214 L753 250 L919 250 L982 286 L1136 286",class:"map-corridor"});
-    add("path",{d:"M115 286 L275 286 L325 250 L493 250 L547 214 L705 214 L753 250 L919 250 L982 286 L1136 286",class:"map-corridor-glow"});
-    add("path",{d:"M226 162 L226 245 M391 155 L391 250 M581 164 L581 212 M770 164 L770 250 M958 198 L958 284 M328 362 L328 286 M708 374 L708 286 M900 368 L900 286",class:"map-rooms"});
-    add("path",{d:"M150 316 L247 316 L247 330 L150 330Z M405 278 L485 278 L485 292 L405 292Z M604 240 L689 240 L689 254 L604 254Z M802 280 L885 280 L885 294 L802 294Z M1003 315 L1091 315 L1091 329 L1003 329Z",class:"map-platforms"});
-    const zones=[["GRUTA MUSGOSA",190,346],["HONDONADA ÓSEA",575,309],["LA MÉDULA",968,346]];
-    zones.forEach(([label,x,y])=>add("text",{x,y,class:"map-label","text-anchor":"middle"},label));
-    [[250,286],[493,250],[705,214],[919,250]].forEach(([x,y])=>add("circle",{cx:x,cy:y,r:6,class:"map-junction"}));
-    [[190,316],[575,278],[968,315]].forEach(([x,y])=>add("circle",{cx:x,cy:y,r:9,class:"map-bench"}));
-    const markerX=135+Math.max(0,Math.min(ROOM_WIDTH,player.x))/ROOM_WIDTH*1015;
-    const markerY=markerX<430?278:markerX<780?244:280;
-    add("circle",{cx:markerX,cy:markerY,r:15,class:"map-player-halo"});
-    add("path",{d:"M"+(markerX-7)+" "+(markerY+6)+" L"+markerX+" "+(markerY-9)+" L"+(markerX+7)+" "+(markerY+6)+"Z",class:"map-player"});
-    add("text",{x:36,y:45,class:"map-title"},"CAMPO DE PRUEBAS");
-    add("text",{x:1243,y:45,class:"map-subtitle","text-anchor":"end"},"M · CERRAR");
+    add("path",{d:"M68 340 Q91 260 193 228 Q267 166 372 194 Q470 103 578 156 Q691 112 771 180 Q877 128 980 191 Q1100 189 1190 286 Q1226 366 1146 426 Q1039 468 915 427 Q800 480 682 430 Q540 470 430 414 Q286 466 178 408 Q91 402 68 340Z",fill:"url(#atlas-ground)",class:"atlas-island"});
+    add("path",{d:"M95 352 Q196 282 276 324 Q355 368 437 303 Q536 218 626 276 Q722 334 821 258 Q931 172 1038 240 Q1114 286 1185 315",class:"atlas-river"});
+    add("path",{d:"M105 374 Q210 335 286 368 Q378 409 455 342 Q550 267 637 316 Q731 370 831 293 Q932 216 1041 276 Q1121 322 1174 344",class:"atlas-trail"});
+    add("path",{d:"M135 248 q34 -80 90 -35 q40 32 58 -4 M390 204 q35 -68 82 -24 q34 31 64 -8 M830 211 q29 -68 72 -24 q32 27 52 -4 M1026 374 q35 -70 76 -24",class:"atlas-ridges"});
+    add("path",{d:"M180 382 Q274 340 348 356 M455 337 Q540 288 634 316 M744 346 Q835 300 919 284 M980 296 Q1064 310 1138 354",class:"atlas-route"});
+    add("path",{d:"M255 315 l18 -28 18 28 -18 26Z",class:"atlas-landmark"});
+    add("path",{d:"M570 296 l22 -35 22 35 -22 31Z",class:"atlas-landmark"});
+    add("path",{d:"M920 272 l20 -30 20 30 -20 29Z",class:"atlas-landmark"});
+    add("text",{x:202,y:285,class:"atlas-label"},"LINDE DE LINO");
+    add("text",{x:521,y:245,class:"atlas-label"},"PASO DE LAS SEMILLAS");
+    add("text",{x:850,y:220,class:"atlas-label"},"POZO DE SAVIA");
+    add("text",{x:1012,y:405,class:"atlas-label"},"BORDE DE JUNCO");
+    [[255,315],[592,296],[941,272]].forEach(([x,y],index)=>add("circle",{cx:x,cy:y,r:16,class:"atlas-node","data-node":index}));
+    const markerX=150+Math.max(0,Math.min(ROOM_WIDTH,player.x))/ROOM_WIDTH*980;
+    const markerY=markerX<450?356:markerX<830?316:300;
+    add("circle",{cx:markerX,cy:markerY,r:16,class:"atlas-player-halo"});
+    add("path",{d:"M"+markerX+" "+(markerY-11)+" l-9 18 h18Z",class:"atlas-player"});
+    add("text",{x:42,y:54,class:"map-title"},"ATLAS DEL BREÑAL");
+    add("text",{x:1238,y:54,class:"map-subtitle","text-anchor":"end"},"M · CERRAR");
   }
   function refreshInteractionPanel(){
     const label=$("interaction-position");if(label)label.textContent="Bixie: "+Math.round(player.x)+" / "+ROOM_WIDTH+" · Objetivos: "+areaEnemies.filter(enemy=>enemy.alive).length+"/3";
@@ -1663,10 +1684,29 @@
     loadRoomRuntime(currentArea(),TRAINING_ROOM);player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
     renderPracticeMap();refreshInteractionPanel();addMessage("Muñecos restaurados. La arena está lista.");
   }
-  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura. W mira arriba, S mira abajo, Q/C + J golpean en vertical y el botón Desafiar al Vigía abre su santuario privado.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
+  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura. W/S miran arriba o abajo; W + J golpea arriba y S + J hace pogo. K, L y U lanzan hechizos. E sirve para hablar con personajes.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
   function resetPracticeBoss(){if(bossArenaActive){bossFight=null;currentBoss=null;$("boss-hud").hidden=true;openBoss();}else startBossChallenge();}
   function simulatePracticeHit(){takeDamage("Impacto simulado. Comprueba la protección y los corazones.");renderHud();renderInventory();}
 
+  function castSpell(id){
+    if(id==="echo-bell")return launchBellPulse();
+    if(id==="spore-fan")return castSporeFan();
+    if(id==="root-wave")return castRootWave();
+    addMessage("Ese hechizo todavía no está disponible.");return false;
+  }
+  function renderSpells(){
+    const list=$("spell-list");if(!list)return;list.innerHTML="";
+    for(const spell of SPELLS){
+      const card=document.createElement("article");card.className="spell-card";
+      card.innerHTML='<span class="spell-mark" aria-hidden="true"></span><div class="spell-copy"><strong></strong><small></small><p></p></div><button type="button" class="spell-cast-button"></button>';
+      card.querySelector(".spell-mark").textContent=spell.icon||"✦";
+      card.querySelector(".spell-copy strong").textContent=spell.name;
+      card.querySelector(".spell-copy small").textContent=spell.key+" · "+spell.cost+" energía";
+      card.querySelector(".spell-copy p").textContent=spell.description;
+      const button=card.querySelector(".spell-cast-button");button.textContent="Lanzar";button.dataset.spellId=spell.id;button.addEventListener("click",()=>castSpell(spell.id));
+      list.append(card);
+    }
+  }
   function renderInventory(){
     const list=$("inventory-list");if(!list)return;list.innerHTML="";
     const items=[
@@ -2155,7 +2195,7 @@
     const area=currentArea(),found=state.explored[area.id]||0;
     if(found<area.required){addMessage("Aún no se puede despertar al guardián.");return;}
     if((!trainingMode&&hasBoss(area.boss.id))||bossFight)return;
-    currentBoss=area.boss;const maxHp=trainingMode?230:100+areaIndex(area.id)*18;
+    currentBoss=area.boss;const maxHp=trainingMode?380:100+areaIndex(area.id)*18;
     const bossX=currentRoom().bossX??PRACTICE_BOSS_X;
     bossFight={hp:maxHp,maxHp,phase:1,attackClock:1.35,elapsed:0,flash:0,
       x:bossX,originX:bossX,anim:0,attackState:"idle",attackType:"",tellTimer:0,attackTimer:0,patternIndex:0,
@@ -2505,6 +2545,11 @@
   $("action-up-attack").addEventListener("click",()=>performMelee("up"));
   $("action-down-attack").addEventListener("click",()=>performMelee("down"));
   $("action-pulse").addEventListener("click",launchBellPulse);
+  $("action-spore-fan").addEventListener("click",castSporeFan);
+  $("action-root-wave").addEventListener("click",castRootWave);
+  $("spell-cast-bell").addEventListener("click",launchBellPulse);
+  $("spell-cast-fan").addEventListener("click",castSporeFan);
+  $("spell-cast-roots").addEventListener("click",castRootWave);
   $("action-dash").addEventListener("click",()=>{if(player.dashCooldown<=0&&useDashEnergy())startPlayerDash();});
   document.querySelectorAll(".adventure-tab").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.tab)));
   document.querySelectorAll(".world-tool[data-open-tab]").forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.openTab)));
