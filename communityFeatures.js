@@ -8872,7 +8872,10 @@ export async function sendRankupMessage(guild, member, xpResult) {
     for (const reward of (config.rankRewards?.[guild.id] || []).filter(item => Number(item.level) === level)) {
       const role = await guild.roles.fetch(reward.roleId).catch(() => null), bot = guild.members.me;
       if (role && !role.managed && bot && role.position < bot.roles.highest.position && !member.roles.cache.has(role.id)) {
-        await member.roles.add(role, "Recompensa por alcanzar nivel " + level).catch(() => {});
+        const separator = guild.roles.cache.find(item => item.name === "━━━━ RANGOS ━━━━");
+        const rolesToAdd = [role];
+        if (separator && !separator.managed && separator.position < bot.roles.highest.position && !member.roles.cache.has(separator.id)) rolesToAdd.push(separator);
+        await member.roles.add(rolesToAdd, "Recompensa por alcanzar nivel " + level).catch(() => {});
       }
     }
     if (!channel?.isTextBased()) continue;
