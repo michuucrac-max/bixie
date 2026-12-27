@@ -84,5 +84,6 @@ test("a later device cannot erase unlocked bosses, companions, collected items o
   assert.deepEqual(merged.alliesMet, ["muna"]);
   assert.deepEqual(merged.collected, ["bosque-echo-0"]);
   assert.equal(merged.shards, 8);
+  assert.equal(merged.hearts, 1);
   assert.equal(merged.explored.bosque, 2);
 });
