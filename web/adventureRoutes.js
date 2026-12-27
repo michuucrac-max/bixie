@@ -116,7 +116,8 @@ export function mountAdventureRoutes(app, { getSession, requireSession, requireC
     }
   });
 
-  app.post("/api/adventure/save", requireSession, requireCsrf, async (req, res) => {
+  app.post("/api/adventure/save", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
     if (!isDatabaseReady()) return res.status(503).json({ error: "El guardado de Bixie no está disponible temporalmente." });
     try {
       const userId = String(req.mollySession.user.id);
