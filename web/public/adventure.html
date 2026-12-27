@@ -4,30 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101528">
-<meta name="description" content="Explora un mundo de regiones conectadas, salas secretas, refugios, combates y habilidades por descubrir junto a Bixie.">
+<meta name="description" content="Arena de pruebas de Bixie: movimiento, combate, amuletos y habilidades disponibles.">
 <link rel="canonical" href="https://bixie.go.altare.global/adventure">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bixie">
-<meta property="og:title" content="El Valle de las Campanas · Aventura de Bixie">
-<meta property="og:description" content="Un mundo de regiones conectadas, refugios, salas y combates originales.">
+<meta property="og:title" content="Bixie · Campo de pruebas">
+<meta property="og:description" content="Prueba movimientos, amuletos y habilidades en una arena libre.">
 <meta property="og:url" content="https://bixie.go.altare.global/adventure">
 <meta name="twitter:card" content="summary">
 <title>Bixie · Campo de pruebas</title>
 <link rel="stylesheet" href="/seasonal.css?v=0.58.5">
 <link rel="stylesheet" href="/site-minimal.css?v=0.58.5">
-<link rel="stylesheet" href="/adventure.css?v=0.58.6">
+<link rel="stylesheet" href="/adventure.css?v=0.58.7">
 <script defer src="/site-effects.js?v=0.58.5"></script>
 <script defer src="/seasonal.js?v=0.58.5"></script>
 <script defer src="/global-nav.js?v=0.58.5"></script>
-<script defer src="/adventure.js?v=0.58.6"></script>
+<script defer src="/adventure.js?v=0.58.7"></script>
 </head>
 <body class="adventure-page">
 <main class="adventure-shell">
   <header class="adventure-heading">
     <div class="adventure-heading-copy">
       <span class="adventure-eyebrow"><span class="adventure-live-dot"></span> UNA AVENTURA DE BIXIE</span>
-      <h1>El Valle de las <span>Campanas</span></h1>
-      <p>Un mundo interconectado que ha olvidado su canción. Explora sus salas, descansa en refugios y descubre habilidades que abrirán nuevos caminos.</p>
+      <h1>Campo de <span>pruebas</span></h1>
+      <p>Una arena libre para practicar los movimientos, el combate y las combinaciones de amuletos de Bixie.</p>
     </div>
     <div class="adventure-account">
       <div class="adventure-save-state" id="save-state" role="status" aria-live="polite">Preparando la partida…</div>
@@ -77,7 +77,7 @@
             <span class="action-cooldown" id="down-attack-cooldown">LISTO</span><i class="action-cooldown-mask" id="down-attack-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-pulse" type="button" aria-label="Pulso de campana, tecla K">
-            <span class="action-glyph">✦</span><span class="action-copy"><strong>Campana</strong><small>K · 25 energía</small></span>
+            <span class="action-glyph">✦</span><span class="action-copy"><strong>Campana</strong><small>K · 25 / 15 energía</small></span>
             <span class="action-cooldown" id="pulse-cooldown">LISTO</span><i class="action-cooldown-mask" id="pulse-cooldown-mask"></i>
           </button>
           <button class="combat-action" id="action-dash" type="button" aria-label="Impulso, tecla Shift">
@@ -100,9 +100,10 @@
             <button class="game-primary-button" id="start-game">Entrar al campo <span>→</span></button>
             <button class="game-secondary-button" id="open-start-settings" type="button">Configuración</button>
           </div>
-          <small>W + J: ataque hacia arriba · S + J: ataque hacia abajo · M: mapa · I: inventario · Esc: pausa.</small>
+          <small>W + J: ataque alto · S + J: pogo y golpe bajo · Espacio ×2: alas · W junto a una pared: trepar · E: hablar.</small>
         </div>
         <div class="dialogue-overlay" id="dialogue-overlay" hidden>
+          <div class="dialogue-scene-glow" aria-hidden="true"></div>
           <div class="story-card" role="dialog" aria-live="polite" aria-label="Conversación">
             <div class="story-icon" id="story-icon">🌼</div>
             <div class="story-lines">
@@ -131,7 +132,8 @@
             <footer class="pause-footer"><button class="game-secondary-button" id="return-to-main" type="button">Volver al menú inicial</button><span>Los ajustes se guardan en este dispositivo.</span></footer>
           </div>
         </section>
-          <aside class="adventure-sidebar" id="adventure-sidebar" hidden>
+      </div>
+      <aside class="adventure-sidebar" id="adventure-sidebar" hidden>
       <button class="menu-close" id="close-adventure-menu" type="button" aria-label="Cerrar menú">×</button>
       <nav class="adventure-tabs" aria-label="Panel de aventura">
         <button class="adventure-tab is-active" data-tab="map" aria-selected="true" type="button">Mapa</button>
@@ -141,7 +143,7 @@
       </nav>
 
       <section class="adventure-panel" id="panel-map">
-        <div class="panel-heading"><span class="panel-kicker">VISTA DE SALA</span><h2>Campo de pruebas</h2><p>Mapa de la arena, sus plataformas y muñecos de entrenamiento.</p></div>
+        <div class="panel-heading"><span class="panel-kicker">CARTOGRAFÍA</span><h2>Mapa</h2><p>La ruta de la arena, sus tres sectores y los puntos de práctica.</p></div>
         <div class="practice-map-frame"><svg id="practice-map-svg" viewBox="0 0 1280 540" role="img" aria-label="Mapa del campo de pruebas"></svg></div>
         <div class="map-legend"><span><i class="legend-player"></i>Bixie</span><span><i class="legend-dummy"></i>Muñecos</span></div>
         <p class="panel-tip">Pulsa M para abrir o cerrar el mapa.</p>
@@ -150,15 +152,30 @@
         <div class="panel-heading"><span class="panel-kicker">OBJETOS DE PRUEBA</span><h2>Inventario</h2><p>Todos los consumibles están disponibles para probar sus efectos.</p></div>
         <div id="inventory-list" class="inventory-list"></div><p id="inventory-summary" class="inventory-summary">Vida 5/5 · Energía 100/100</p>
       </section>
-      <section class="adventure-panel" id="panel-charms" hidden>
-        <div class="panel-heading"><span class="panel-kicker">EQUIPAMIENTO</span><h2>Amuletos</h2><p>Todos están desbloqueados. Equipa hasta tres al mismo tiempo.</p></div>
-        <div class="amulet-slots" id="amulet-slots"></div><strong id="amulet-selected-name" class="amulet-selected-name">Garra afilada</strong>
-        <p class="panel-tip">Selecciona un amuleto y pulsa E o Enter para equiparlo o retirarlo.</p><div class="amulet-list" id="amulet-list"></div>
+      <section class="adventure-panel amulet-panel" id="panel-charms" hidden>
+        <div class="panel-heading"><span class="panel-kicker">EQUIPAMIENTO</span><h2>Amuletos</h2><p>Selecciona un icono para consultar su efecto. Todas las muescas están desbloqueadas en pruebas.</p></div>
+        <div class="amulet-equipped-block">
+          <div class="amulet-equipped-heading"><strong>Equipados</strong><span id="amulet-notch-count">0 / 10 MUESCAS</span></div>
+          <div class="amulet-slots" id="amulet-slots"></div>
+          <div class="amulet-notches" id="amulet-notches" aria-label="Muescas de amuletos"></div>
+        </div>
+        <strong id="amulet-selected-name" class="amulet-selected-name">Garra afilada</strong>
+        <div class="amulet-detail" id="amulet-detail" aria-live="polite">
+          <span class="amulet-detail-icon" id="amulet-detail-icon">✦</span>
+          <div class="amulet-detail-copy">
+            <div class="amulet-detail-heading"><h3 id="amulet-detail-name">Garra afilada</h3><span id="amulet-detail-cost">2 muescas</span></div>
+            <p id="amulet-detail-description">Aumenta el daño de los ataques cuerpo a cuerpo.</p>
+            <strong id="amulet-detail-effect">Daño de ataque +1.</strong>
+          </div>
+          <button class="game-primary-button" id="amulet-equip-button" type="button">Equipar amuleto · E</button>
+        </div>
+        <div class="amulet-list" id="amulet-list" aria-label="Colección de amuletos"></div>
+        <p class="panel-tip">E o Enter: equipar / retirar el amuleto seleccionado · 10 muescas disponibles.</p>
       </section>
       <section class="adventure-panel" id="panel-interact" hidden>
         <div class="panel-heading"><span class="panel-kicker">HERRAMIENTAS</span><h2>Interactuar</h2><p>Prueba diálogos, objetivos y estados de Bixie.</p></div>
         <div class="interaction-tools">
-          <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Probar diálogo</strong><small>Entrada suave y nombre revelado letra por letra.</small></button>
+          <button class="interaction-tool" id="test-dialogue" type="button"><span>✦</span><strong>Hablar con Nara</strong><small>Activa el diálogo de la guía del campo.</small></button>
           <button class="interaction-tool" id="reset-dummies" type="button"><span>◎</span><strong>Reiniciar muñecos</strong><small>Restaura los tres objetivos de práctica.</small></button>
           <button class="interaction-tool" id="restore-test-stats" type="button"><span>♡</span><strong>Restaurar vida y energía</strong><small>Rellena los indicadores del HUD.</small></button>
           <button class="interaction-tool" id="simulate-test-hit" type="button"><span>◈</span><strong>Simular impacto</strong><small>Comprueba la protección y el amuleto Caparazón lunar.</small></button>
@@ -166,7 +183,6 @@
         <p id="interaction-position" class="panel-tip">Bixie: 130 / 1280 · Objetivos: 3/3</p>
       </section>
     </aside>
-      </div>
 
       <div class="touch-controls" aria-label="Controles táctiles">
         <div class="touch-direction">
