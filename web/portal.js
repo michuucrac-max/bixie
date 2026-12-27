@@ -20,7 +20,6 @@ import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettin
 import { getModerationDashboardSettings, updateModerationLogChannel, executeModerationDashboardAction } from "../moderationFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
-import { configurePageBuilder, getPageBuilderAccess, getPageBuilderProjects, savePageBuilderProject, deletePageBuilderProject, setPageBuilderProjectPublished, getPublishedPage, getPublicPageBuilderCollection, sanitizePageBuilderProject, buildPageDocument, renderPublishedPageWrapper, getPageBuilderPublicUrl, getPageBuilderShortUrl, getPublishedPageByShortSlug, configurePageBuilderInviteCounter, getPageBuilderExtensionMarketplace, publishPageBuilderExtension, installPageBuilderExtension, deletePageBuilderExtension } from "../pageBuilderFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
