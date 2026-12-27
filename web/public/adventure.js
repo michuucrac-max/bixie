@@ -1123,44 +1123,51 @@
     ctx.restore();
   }
   function drawCat(cat,time) {
-    const moving=Math.abs(cat.vx)>35,airborne=!cat.grounded,attackPose=cat.attackTimer>0?1:0;
+    const moving=Math.abs(cat.vx)>35,airborne=!cat.grounded;
+    const attackProgress=cat.attackTimer>0?1-cat.attackTimer/cat.attackDuration:0;
+    const attackPose=cat.attackTimer>0?Math.sin(attackProgress*Math.PI):0;
     const bob=cat.grounded?(moving?Math.abs(Math.sin(cat.anim*1.45))*3:Math.sin(time*.003)*1.4):Math.min(7,Math.abs(cat.vy)*.008);
-    const run=moving?Math.sin(cat.anim*1.6)*5:0;
-    const squash=cat.grounded&&!moving&&!attackPose?Math.sin(time*.002)*.012:0;
-    ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob);ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
+    const run=moving?Math.sin(cat.anim*1.6)*7:0;
+    const landing=cat.landTimer>0?Math.sin(cat.landTimer/.2*Math.PI):0;
+    const squash=(cat.grounded&&!moving?.012*Math.sin(time*.002):0)+landing*.07;
+    const tilt=cat.dashTimer>0?cat.facing*.16:cat.hurtTimer>0?-cat.facing*.1:cat.attackDirection==="up"?-.09*attackPose:.11*attackPose*cat.facing;
+    ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2+bob+landing*2);ctx.rotate(tilt);
+    ctx.scale(cat.facing*(1+squash+attackPose*.04),1-squash-(airborne?.025:0));
     if(cat.invulnerabilityTimer>0&&Math.floor(cat.invulnerabilityTimer*18)%2===0)ctx.globalAlpha=.35;
     if(lightActive){const glow=ctx.createRadialGradient(0,0,10,0,0,66);glow.addColorStop(0,"#ffe9a044");glow.addColorStop(1,"#ffe9a000");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fill();}
-    if(cat.dashTimer>0){ctx.globalAlpha=.28;ctx.fillStyle="#c1b4ff";ctx.beginPath();ctx.ellipse(-30,7,24,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+    if(cat.dashTimer>0){ctx.globalAlpha=.24;ctx.fillStyle="#c1b4ff";ctx.beginPath();ctx.ellipse(-30,7,30,10,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.fillStyle="#080e1e66";ctx.beginPath();ctx.ellipse(0,cat.h/2+7,25,6,0,0,Math.PI*2);ctx.fill();
-    // Tail and body.
-    ctx.strokeStyle="#a78bea";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,7);ctx.bezierCurveTo(-37,8+Math.sin(time*.006)*4,-32,-16+Math.sin(time*.004+cat.anim)*7,-23,-22+Math.sin(time*.005+cat.anim)*5);ctx.stroke();
+    ctx.strokeStyle="#a78bea";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,7);
+    ctx.bezierCurveTo(-37,8+Math.sin(time*.006)*4,-32,-16+Math.sin(time*.004+cat.anim)*7,-23,-22+Math.sin(time*.005+cat.anim)*5-attackPose*7);ctx.stroke();
+    ctx.fillStyle="#8167c7";ctx.beginPath();
+    ctx.ellipse(-11,26+(airborne?-4:run*.24),8,5,0,0,Math.PI*2);
+    ctx.ellipse(11,26+(airborne?-4:-run*.24),8,5,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#9a80e7";ctx.lineWidth=7;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(-13,5);ctx.quadraticCurveTo(-23,14,-18-run*.35,22);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(13,5);
+    if(cat.attackTimer>0&&cat.attackDirection==="up")ctx.quadraticCurveTo(23,-8,13,-36-attackPose*7);
+    else if(cat.attackTimer>0)ctx.quadraticCurveTo(25,0,30+attackPose*13,8);
+    else ctx.quadraticCurveTo(22,14,18+run*.25,21);
+    ctx.stroke();
     ctx.fillStyle="#9177d8";ctx.beginPath();ctx.ellipse(0,10,18,18,0,0,Math.PI*2);ctx.fill();
-    // A little tunic keeps Bixie dressed in her familiar violet style.
     ctx.fillStyle="#7760bc";ctx.beginPath();ctx.moveTo(-15,2);ctx.quadraticCurveTo(0,-5+run*.12,15,2);ctx.lineTo(19,25+run*.18);ctx.quadraticCurveTo(0,34-run*.08,-19,25-run*.18);ctx.closePath();ctx.fill();
     ctx.strokeStyle="#c7b3ff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-15,24);ctx.quadraticCurveTo(0,30,15,24);ctx.stroke();
     ctx.fillStyle="#b59af4";ctx.beginPath();ctx.ellipse(0,15,10,10,0,0,Math.PI*2);ctx.fill();
-    // Ears and head.
     ctx.fillStyle="#9a80e7";ctx.beginPath();ctx.moveTo(-18,-17);ctx.lineTo(-17,-38);ctx.lineTo(-2,-26);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(18,-17);ctx.lineTo(17,-38);ctx.lineTo(2,-26);ctx.closePath();ctx.fill();
     ctx.fillStyle="#c6a7f8";ctx.beginPath();ctx.arc(0,-15,23,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#edc5f4";ctx.beginPath();ctx.moveTo(-14,-25);ctx.lineTo(-16,-33);ctx.lineTo(-7,-27);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(14,-25);ctx.lineTo(16,-33);ctx.lineTo(7,-27);ctx.closePath();ctx.fill();
-    // Eyes, muzzle and nose.
     ctx.fillStyle="#29244c";ctx.beginPath();ctx.ellipse(-8,-17,3.3,5,0,0,Math.PI*2);ctx.ellipse(8,-17,3.3,5,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-9,-19,1.1,0,Math.PI*2);ctx.arc(7,-19,1.1,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#f2d7ee";ctx.beginPath();ctx.ellipse(0,-7,8,5,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#8c5a9d";ctx.beginPath();ctx.arc(0,-9,2,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="#784b91";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-4);ctx.stroke();
-    // Little bell.
     ctx.fillStyle="#f4d58c";ctx.beginPath();ctx.arc(0,10,4.5,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#fff3c2";ctx.beginPath();ctx.arc(-1,8,1.5,0,Math.PI*2);ctx.fill();
-    // Feet.
-    ctx.fillStyle="#8167c7";ctx.beginPath();
-    if(airborne){ctx.ellipse(-10,25,7,7,-.5,0,Math.PI*2);ctx.ellipse(10,25,7,7,.5,0,Math.PI*2);}
-    else{ctx.ellipse(-10,28+run*.2,8,5,0,0,Math.PI*2);ctx.ellipse(10,28-run*.2,8,5,0,0,Math.PI*2);}
-    ctx.fill();
     ctx.restore();
   }
-  function drawSmallLabel(x,y,text,color) {
+
+    function drawSmallLabel(x,y,text,color) {
     ctx.save();ctx.font="bold 12px system-ui";const width=ctx.measureText(text).width+20;
     ctx.fillStyle="#11172acc";roundRect(ctx,x-width/2,y-18,width,24,8,true);
     ctx.strokeStyle=color;ctx.globalAlpha=.55;ctx.strokeRect(x-width/2,y-18,width,24);ctx.globalAlpha=1;
