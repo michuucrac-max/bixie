@@ -1427,5 +1427,9 @@
   "0.58.0": {
     "title": "Servidor oficial renovado: roles por reacción y estado en vivo",
     "description": "Se consolidó la selección de roles en un único panel por reacciones. Los miembros pueden activar intereses y avisos, y elegir uno de nueve colores; al cambiar el color anterior se retira automáticamente. Se reutilizan los roles de color existentes, se renombran con una nomenclatura uniforme y se crea únicamente el color que falta. No se duplican roles ni se conceden permisos administrativos.\nSe mejoran las reglas, la bienvenida pública y privada, las despedidas, los agradecimientos por boosts, los banners y las descripciones de canales. Los canales mantienen descripciones en español sin emojis personalizados. Se eliminan los botones antiguos de selección y se unifican los paneles duplicados.\nEl panel de estado se alimenta de la conexión real con Discord y del almacenamiento principal; se refresca al iniciar y cada cinco minutos. La API pública distingue el almacenamiento principal de PostgreSQL secundario. No se muestra una transmisión en vivo si no está realmente configurada."
+  },
+  "0.58.1": {
+    "title": "El Valle de las Campanas · aventura web de Bixie",
+    "description": "• Se añade un juego web 2D de exploración con Bixie, escenarios animados, plataformas, fragmentos ocultos, personajes y un mapa de siete regiones.\n• Cada guardián propone un desafío de varias señales. Al resolverlo, se desbloquea una habilidad que abre nuevas rutas y mecánicas de movimiento.\n• Incluye controles de teclado y táctiles, diario de historia, compañeros y guardado local. Al iniciar sesión con Discord, la partida se sincroniza de forma privada con la cuenta.\n• El juego vive en /adventure y no añade comandos ni modifica la economía del bot."
   }
 }
