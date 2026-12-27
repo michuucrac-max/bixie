@@ -21,6 +21,7 @@ import { getModerationDashboardSettings, updateModerationLogChannel, executeMode
 import { getWebApplicationForm, getWebApplicationSettings, listWebApplicationForms, createWebApplicationForm, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication, notifyApplicationResponse, deleteApplicationForm, canManageApplications, canManageApplicationForm } from "../engagementFeatures.js";
 import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, subscribeBabelTowerUpdates } from "../babelTowerFeatures.js";
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
+import { mountAdventureRoutes } from "./adventureRoutes.js";
 
 // ─────────────────────────────────────────────────────────────
 // WEB FILES · El portal sirve desde web/public, sin depender del cwd.
@@ -461,6 +462,7 @@ function webApiRateLimit(req, res, next) {
 }
 export function mountWebPortal(app, client) {
   portalClient = client;
+  mountAdventureRoutes(app, { getSession, requireSession, requireCsrf });
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
