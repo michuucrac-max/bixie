@@ -143,11 +143,11 @@ test("optional interests, color palette, booster and rank roles are permission-s
     assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key).color > 0, key + " needs a visible color");
   }
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
-  assert.match(setupSource, /bixie’s heaven \\| factory/);
-  assert.match(setupSource, /boostRoleId: roles\\.booster\\.id/);
+  assert.match(setupSource, /bixie’s heaven \| factory/);
+  assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
   assert.match(setupSource, /welcomeMode: "both"/);
   assert.match(setupSource, /goodbyeMode: "public"/);
-  assert.match(setupSource, /setLabel\("Ir a verificación"\)/);
+  assert.match(setupSource, /guide: \[\["Ir a verificación"/);
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
   assert.match(communitySource, /separator-supporters/);
   assert.match(communitySource, /finalizó el boost activo/);
