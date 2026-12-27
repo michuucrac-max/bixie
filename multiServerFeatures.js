@@ -36,7 +36,7 @@ const DEFAULT_GUILD_CONFIG = {
   museum: { enabled: false, sourceChannelId: null, outputChannelId: null, emoji: "⭐", posts: {} },
   roles: {
     autoRoleIds: [], persistentRoleIds: [], persistentEnabled: false,
-    colorRoleIds: [], pingRoleIds: [], rolePanelChannelId: "", rolePanelMessageId: ""
+    colorRoleIds: [], pingRoleIds: [], quietRoleId: "", rolePanelChannelId: "", rolePanelMessageId: ""
   },
   suggestions: { enabled: true, cooldownSeconds: 300, records: [] },
   persistentMembers: {}
@@ -115,6 +115,7 @@ function guildConfig(guildId) {
   data.roles.persistentRoleIds ||= [];
   data.roles.colorRoleIds = Array.isArray(data.roles.colorRoleIds) ? [...new Set(data.roles.colorRoleIds.map(String))].slice(0,25) : [];
   data.roles.pingRoleIds = Array.isArray(data.roles.pingRoleIds) ? [...new Set(data.roles.pingRoleIds.map(String))].slice(0,25) : [];
+  data.roles.quietRoleId = String(data.roles.quietRoleId || "");
   data.roles.rolePanelChannelId = String(data.roles.rolePanelChannelId || "");
   data.roles.rolePanelMessageId = String(data.roles.rolePanelMessageId || "");
   if (typeof data.roles.persistentEnabled !== "boolean") data.roles.persistentEnabled = data.roles.persistentRoleIds.length > 0;
@@ -159,6 +160,7 @@ export function getWebMultiServerSettings(guildId) {
       persistentEnabled: data.roles.persistentEnabled === true,
       colorRoleIds: [...data.roles.colorRoleIds],
       pingRoleIds: [...data.roles.pingRoleIds],
+      quietRoleId: data.roles.quietRoleId,
       rolePanelChannelId: data.roles.rolePanelChannelId
     }
   };
@@ -175,19 +177,23 @@ export async function publishWebSelfRolePanel(guild) {
   if(!permissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])) {
     throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.");
   }
-  const [colorRoles,pingRoles]=await Promise.all([
+  const [colorRoles,pingRoles,quietRole]=await Promise.all([
     Promise.all(data.roles.colorRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null))),
-    Promise.all(data.roles.pingRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null)))
+    Promise.all(data.roles.pingRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null))),
+    data.roles.quietRoleId?guild.roles.fetch(data.roles.quietRoleId).catch(()=>null):Promise.resolve(null)
   ]);
-  const colorOptions=colorRoles.filter(role=>role&&!role.managed&&role.id!==guild.id&&bot&&role.position<bot.roles.highest.position);
-  const pingOptions=pingRoles.filter(role=>role&&!role.managed&&role.id!==guild.id&&bot&&role.position<bot.roles.highest.position);
+  const safeRole=(role)=>role&&!role.managed&&role.id!==guild.id&&bot&&role.position<bot.roles.highest.position&&isSafeSelfServiceRole(role,guild,bot);
+  const colorOptions=colorRoles.filter(safeRole);
+  const pingOptions=pingRoles.filter(safeRole);
+  const quietOption=safeRole(quietRole)?quietRole:null;
   const embed=new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("🎨 Personaliza tu espacio")
     .setDescription("Elige cómo quieres aparecer y qué avisos te interesan. Estas opciones son voluntarias y no conceden permisos de moderación.")
     .addFields(
       {name:"Colores",value:colorOptions.length?"Selecciona un color para tu nombre. Solo puedes tener uno de este grupo.":"El equipo todavía no ha añadido colores.",inline:false},
-      {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false}
+      {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false},
+      {name:"Menos pings",value:quietOption?"Activa esta preferencia para retirar tus roles de avisos de Bixie. Si la activas, no podrás mantener roles de ping voluntarios a la vez.":"El equipo todavía no ha configurado el rol de menos avisos.",inline:false}
     )
     .setFooter({text:"Bixie · Roles voluntarios"});
   const rows=[];
@@ -196,6 +202,9 @@ export async function publishWebSelfRolePanel(guild) {
   ));
   if(pingOptions.length)rows.push(new ActionRowBuilder().addComponents(
     new RoleSelectMenuBuilder().setCustomId("bixie_self_role:pings").setPlaceholder("Elige tus avisos").setMinValues(0).setMaxValues(Math.max(1,Math.min(5,pingOptions.length)))
+  ));
+  if(quietOption)rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("bixie_self_role:quiet").setLabel("Prefiero menos avisos").setEmoji("🔕").setStyle(ButtonStyle.Secondary)
   ));
   let message=null;
   if(data.roles.rolePanelMessageId)message=await channel.messages.fetch(data.roles.rolePanelMessageId).catch(()=>null);
@@ -222,12 +231,16 @@ function isSafeSelfServiceRole(role,guild,botMember) {
 }
 
 async function handleSelfServiceRoleSelection(interaction) {
-  if(!interaction.guild||!interaction.isRoleSelectMenu())return false;
+  if(!interaction.guild||(!interaction.isRoleSelectMenu()&&!interaction.isButton()))return false;
   const action=String(interaction.customId||"").split(":")[1];
-  if(!["colors","pings"].includes(action))return false;
+  if(!["colors","pings","quiet"].includes(action))return false;
   const data=guildConfig(String(interaction.guild.id));
   const allowed=action==="colors"?data.roles.colorRoleIds:data.roles.pingRoleIds;
-  const selected=[...new Set((interaction.values||[]).map(String))];
+  const selected=interaction.isRoleSelectMenu()?[...new Set((interaction.values||[]).map(String))]:[];
+  if(action==="quiet"&&!data.roles.quietRoleId){
+    await interaction.reply({content:"El equipo todavía no ha configurado la preferencia de menos avisos.",ephemeral:true});
+    return true;
+  }
   if(selected.some(id=>!allowed.includes(id))){
     await interaction.reply({content:"Solo puedes seleccionar los roles que el equipo configuró en este panel.",ephemeral:true});
     return true;
@@ -240,6 +253,11 @@ async function handleSelfServiceRoleSelection(interaction) {
     await interaction.reply({content:"Bixie no puede administrar los roles de esta selección. Avisa al equipo.",ephemeral:true});
     return true;
   }
+  const quietRole=data.roles.quietRoleId?await interaction.guild.roles.fetch(data.roles.quietRoleId).catch(()=>null):null;
+  if(action==="quiet"&&(!isSafeSelfServiceRole(quietRole,interaction.guild,bot)||!allowed.every(id=>!id||id!==data.roles.quietRoleId))){
+    await interaction.reply({content:"La preferencia de menos avisos ya no está configurada de forma segura. Avisa al equipo.",ephemeral:true});
+    return true;
+  }
   const configured=allowed.filter(id=>member.roles.cache.has(id)||selected.includes(id));
   const roleMap=new Map();
   for(const id of new Set([...configured,...selected])){
@@ -250,15 +268,27 @@ async function handleSelfServiceRoleSelection(interaction) {
     }
     roleMap.set(id,role);
   }
-  const toRemove=action==="colors"?configured.filter(id=>!selected.includes(id)):allowed.filter(id=>member.roles.cache.has(id)&&!selected.includes(id));
+  const toRemove=action==="colors"
+    ?configured.filter(id=>!selected.includes(id))
+    :action==="pings"
+      ?allowed.filter(id=>member.roles.cache.has(id)&&!selected.includes(id))
+      :[...allowed.filter(id=>member.roles.cache.has(id)),...(member.roles.cache.has(quietRole?.id)?[quietRole.id]:[])].filter(Boolean);
   const toAdd=selected.filter(id=>!member.roles.cache.has(id));
+  if(action==="pings"&&selected.length&&quietRole&&member.roles.cache.has(quietRole.id))toRemove.push(quietRole.id);
+  if(action==="quiet"&&quietRole&&!member.roles.cache.has(quietRole.id))toAdd.push(quietRole.id);
+  if(action==="quiet"&&quietRole&&member.roles.cache.has(quietRole.id)){
+    await interaction.reply({content:"Tu preferencia de menos avisos ya estaba activa.",ephemeral:true});
+    return true;
+  }
   try{
-    if(toRemove.length)await member.roles.remove(toRemove,"Bixie · actualizar roles voluntarios");
-    if(toAdd.length)await member.roles.add(toAdd,"Bixie · selección voluntaria de roles");
+    if(toRemove.length)await member.roles.remove([...new Set(toRemove)],"Bixie · actualizar roles voluntarios");
+    if(toAdd.length)await member.roles.add([...new Set(toAdd)],"Bixie · selección voluntaria de roles");
     await interaction.reply({
       content:action==="colors"
         ? (selected.length?"Tu color se actualizó.":"Retiraste tu color personalizado.")
-        : ("Tus roles de aviso se actualizaron: "+selected.length+" seleccionados."),
+        : action==="pings"
+          ? ("Tus roles de aviso se actualizaron: "+selected.length+" seleccionados.")
+          : "La preferencia de menos avisos está activa. Bixie retiró tus roles de ping voluntarios.",
       ephemeral:true
     });
   }catch(error){
@@ -339,7 +369,11 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
       if(!Array.isArray(value[key])||value[key].length>max)throw new Error("La lista "+key+" no es válida.");
       data.roles[key]=[...new Set(value[key].map(String).filter(Boolean))];
     }
+    if(value.quietRoleId!==undefined)data.roles.quietRoleId=String(value.quietRoleId||"");
     if(value.rolePanelChannelId!==undefined)data.roles.rolePanelChannelId=String(value.rolePanelChannelId||"");
+    if(data.roles.quietRoleId&&[...data.roles.colorRoleIds,...data.roles.pingRoleIds].includes(data.roles.quietRoleId)){
+      throw new Error("El rol de menos avisos debe ser independiente de los roles de color y de avisos.");
+    }
   }
   await saveStore();
   return getWebMultiServerSettings(guildId);
