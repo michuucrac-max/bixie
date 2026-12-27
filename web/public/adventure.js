@@ -605,7 +605,7 @@
     const target=nearestTarget();
     if(!target||target.distance>112){runTestInteraction();return;}
     if(target.type==="practiceNpc"){
-      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. Para enfrentarte al Vigía, acércate a su altar y pulsa E. Observa los avisos antes de saltar o esquivar.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
+      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. Para enfrentarte al Vigía, abre Interactuar y pulsa Desafiar al Vigía: entrarás en su propio santuario. W mira arriba, S mira abajo y Q/C + J hacen los golpes verticales. Observa los avisos antes de saltar o esquivar.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
     }
     if(target.type==="boss"){openBoss();return;}
     if(target.type==="ally"){const area=currentArea();showStory(area.ally.icon||"✦",area.ally.name||"Habitante del valle",area.ally.text||"¡Qué bueno verte por aquí! El sendero está tranquilo hoy.","Bixie: Gracias por recibirme.");return;}
@@ -1583,7 +1583,7 @@
     loadRoomRuntime(currentArea(),TRAINING_ROOM);player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
     renderPracticeMap();refreshInteractionPanel();addMessage("Muñecos restaurados. La arena está lista.");
   }
-  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura y aquí puedes enfrentarte al Vigía del Claro cuando quieras.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
+  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura. W mira arriba, S mira abajo, Q/C + J golpean en vertical y el botón Desafiar al Vigía abre su santuario privado.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
   function resetPracticeBoss(){if(bossArenaActive){bossFight=null;currentBoss=null;$("boss-hud").hidden=true;openBoss();}else startBossChallenge();}
   function simulatePracticeHit(){takeDamage("Impacto simulado. Comprueba la protección y los corazones.");renderHud();renderInventory();}
 
