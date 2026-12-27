@@ -13,7 +13,7 @@ import { decodeBotProfileImageData, getGuildBotProfile, updateGuildBotProfile, r
 import { getCommandUsageSummary } from "../commandStats.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
-import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest, getWebAutoReactionSettings, updateWebAutoReactionSettings, getWebAllianceSettings, updateWebAllianceSettings, getWebVerificationSettings, updateWebVerificationSettings, getWebVerificationProfiles, createWebVerificationProfile, duplicateWebVerificationProfile, deleteWebVerificationProfile, createWebVerificationPanel, deleteWebVerificationPanel, publishWebVerificationPanel, publishAllWebVerificationPanels, completeWebVerification, isWebVerificationCompleted, recordWebVerificationCompletion, getVerificationCooldownRemaining, setVerificationCooldown, clearVerificationCooldown, formatVerificationMessage, refreshCommunityConfig, getWebHoneypotSettings, updateWebHoneypotSettings, refreshWebHoneypotNotice, getWebActivityRoleRules, updateWebActivityRoleRules, getUniqueInviteCount } from "../communityFeatures.js";
+import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest, getWebAutoReactionSettings, updateWebAutoReactionSettings, getWebAllianceSettings, updateWebAllianceSettings, getWebVerificationSettings, updateWebVerificationSettings, getWebVerificationProfiles, createWebVerificationProfile, duplicateWebVerificationProfile, deleteWebVerificationProfile, createWebVerificationPanel, deleteWebVerificationPanel, publishWebVerificationPanel, publishAllWebVerificationPanels, completeWebVerification, isWebVerificationCompleted, recordWebVerificationCompletion, getVerificationCooldownRemaining, setVerificationCooldown, clearVerificationCooldown, formatVerificationMessage, refreshCommunityConfig, getWebHoneypotSettings, updateWebHoneypotSettings, refreshWebHoneypotNotice, getWebActivityRoleRules, updateWebActivityRoleRules, getWebLevelRoleRewards, updateWebLevelRoleRewards, getUniqueInviteCount } from "../communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate, getDiscordEmbedTextLength } from "../embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "../ticketFeatures.js";
 import { getAutoModerationDashboardSettings, updateAutoModerationDashboardSettings } from "../automodFeatures.js";
@@ -2795,6 +2795,31 @@ export function mountWebPortal(app, client) {
   });
 
 
+
+  app.get("/api/dashboard/:guildId/level-rewards", requireSession, async (req,res)=>{
+    const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    res.setHeader("Cache-Control","no-store, private");
+    return res.json({rewards:getWebLevelRoleRewards(guild.id)});
+  });
+  app.put("/api/dashboard/:guildId/level-rewards", requireSession, async (req,res)=>{
+    if(!requireCsrf(req,res,req.mollySession))return;
+    const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
+    const rewards=Array.isArray(req.body?.rewards)?req.body.rewards:[];
+    const allowedLevels=new Set([10,50,100,150,200,250,300]);
+    if(rewards.length>7||rewards.some(item=>!allowedLevels.has(Number(item?.level))))return res.status(400).json({error:"Solo puedes configurar los hitos 10, 50, 100, 150, 200, 250 y 300."});
+    const roleIds=rewards.map(item=>String(item?.roleId||"")).filter(Boolean);
+    if(new Set(roleIds).size!==roleIds.length)return res.status(400).json({error:"Cada nivel debe tener un rol diferente."});
+    if(roleIds.some(id=>!snowflake(id)))return res.status(400).json({error:"Uno de los roles seleccionados no es válido."});
+    const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,roleIds);
+    if(!validation.ok)return res.status(validation.status).json({error:validation.error});
+    try{
+      const saved=await updateWebLevelRoleRewards(guild.id,rewards);
+      return res.json({ok:true,rewards:saved});
+    }catch(error){return res.status(400).json({error:error.message||"No se pudieron guardar las recompensas de nivel."});}
+  });
 
   app.get("/api/dashboard/:guildId/roles", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
