@@ -2,9 +2,10 @@
 
 Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
 
-**Versión actual: 0.56.0**
+**Versión actual: 0.57.0**
 
-**Novedades 0.56.0:** Bixie Studio incorpora un editor HTML/CSS/JavaScript con pestañas, números de línea, sangría, vista previa simultánea y accesos rápidos. Añade plantillas multipágina para Comunidad, Portafolio, Documentación, Evento y Catálogo; permite gestionar páginas y grupos, editar sus URLs y personalizar logo, favicon, fondos, fuentes y medidas. Cada bloque cuenta con ajustes visuales individuales validados por el servidor. El avatar de Bixie en Studio utiliza una URL de Discord renovable y conserva una alternativa visible cuando el recurso no está disponible.
+**Novedades 0.57.0:** renovación de la comunidad oficial: roles automáticos de miembro y bot, roles voluntarios por intereses y reacción, una paleta de colores para nombres, rangos por actividad y reconocimiento de boosts. Se actualizan la estructura y descripciones de canales, los paneles, botones, bienvenida, despedida y mensajes de apoyo. Se retira el creador de páginas y se bloquean sus antiguas rutas públicas; los datos guardados no se eliminan.
+
 
 **Novedades 0.44.83:** el gestor `/emoji` y `b;emoji` ahora reúne las acciones Agregar, Editar y Eliminar. La eliminación acepta varios nombres o `TODOS` desde el menú y exige confirmación antes de borrar. Se retiran `/emoji-delete`, `/emoji-library`, `/emojis` y los atajos antiguos de biblioteca. Al iniciar, Bixie elimina todos los emojis registrados por la antigua biblioteca, sin importar su etiqueta de origen; los emojis creados con el gestor manual `/emoji` se conservan.
 
