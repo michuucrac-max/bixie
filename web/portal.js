@@ -8,7 +8,7 @@ import { getGlobalEconomyProfile, getGlobalEconomyRank } from "../economyFeature
 import { getRaceProfile, setActiveRace, getRaceCatalog, getRaceMutations, createWebRaceRoll, chooseWebRaceResults, replaceWebRaceSlots, rejectWebRaceRoll } from "../raceFeatures.js";
 import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, updateSocialIdentity, getSocialIdentity, isFollowing, toggleFollow, publishSocialUpdate, editSocialUpdate, deleteSocialUpdate, flushSocialStorage, refreshSocialStorage } from "../socialFeatures.js";
 import { getEngagementProfile } from "../engagementFeatures.js";
-import { getWebMultiServerSettings, updateWebMultiServerSettings } from "../multiServerFeatures.js";
+import { getWebMultiServerSettings, updateWebMultiServerSettings, publishWebSelfRolePanel } from "../multiServerFeatures.js";
 import { decodeBotProfileImageData, getGuildBotProfile, updateGuildBotProfile, resetGuildBotProfile } from "../botProfileFeatures.js";
 import { getCommandUsageSummary } from "../commandStats.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
@@ -2211,6 +2211,44 @@ export function mountWebPortal(app, client) {
       for (const key of fields) if (body[section][key] !== undefined) patch[section][key] = body[section][key];
     }
     if (body.autoReplies !== undefined) patch.autoReplies = body.autoReplies;
+    if(body.roles!==undefined){
+      if(!body.roles||typeof body.roles!=="object"||Array.isArray(body.roles))return res.status(400).json({error:"La configuración de roles voluntarios no es válida."});
+      patch.roles={};
+      const colorIds=body.roles.colorRoleIds===undefined?undefined:body.roles.colorRoleIds;
+      const pingIds=body.roles.pingRoleIds===undefined?undefined:body.roles.pingRoleIds;
+      for(const [key,ids] of [["colorRoleIds",colorIds],["pingRoleIds",pingIds]]){
+        if(ids===undefined)continue;
+        if(!Array.isArray(ids)||ids.length>25||ids.some(id=>!snowflake(String(id))))return res.status(400).json({error:"La lista "+key+" admite hasta 25 roles de este servidor."});
+        const unique=[...new Set(ids.map(String))];
+        const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,unique);
+        if(!validation.ok)return res.status(validation.status).json({error:validation.error});
+        const forbidden=[
+          PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,
+          PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ModerateMembers,
+          PermissionFlagsBits.KickMembers,PermissionFlagsBits.BanMembers,PermissionFlagsBits.ManageWebhooks,
+          PermissionFlagsBits.MentionEveryone,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,
+          PermissionFlagsBits.ManageNicknames
+        ];
+        for(const id of unique){
+          const role=await guild.roles.fetch(id).catch(()=>null);
+          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"Solo puedes ofrecer roles voluntarios sin permisos de administración o moderación."});
+        }
+        patch.roles[key]=unique;
+      }
+      if(patch.roles.colorRoleIds&&patch.roles.pingRoleIds){
+        const overlap=patch.roles.colorRoleIds.filter(id=>patch.roles.pingRoleIds.includes(id));
+        if(overlap.length)return res.status(400).json({error:"Separa los roles de color y los de avisos para que no se asignen dos veces."});
+      }
+      if(body.roles.rolePanelChannelId!==undefined){
+        const id=String(body.roles.rolePanelChannelId||"");
+        if(id){
+          if(!snowflake(id))return res.status(400).json({error:"El canal del panel no es válido."});
+          const channel=await guild.channels.fetch(id).catch(()=>null);
+          if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"El panel de roles debe publicarse en un canal de texto."});
+        }
+        patch.roles.rolePanelChannelId=id;
+      }
+    }
     for (const path of [
       ["anonymous", "channelId"],
       ["museum", "sourceChannelId"],
@@ -2234,6 +2272,20 @@ export function mountWebPortal(app, client) {
     } catch (error) {
       return res.status(400).json({ error: safeText(error.message || "No se pudo guardar la configuración.", 500) });
     }
+  });
+
+  app.post("/api/dashboard/:guildId/entertainment/roles/publish",requireSession,async(req,res)=>{
+    if(!requireCsrf(req,res,req.mollySession))return;
+    const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor ahora."});
+    const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
+    if(!actor?.permissions.has(PermissionFlagsBits.ManageRoles)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&guild.ownerId!==actor?.id){
+      return res.status(403).json({error:"Necesitas Gestionar roles para publicar el panel de roles voluntarios."});
+    }
+    try{
+      const published=await publishWebSelfRolePanel(guild);
+      return res.json({ok:true,...published});
+    }catch(error){return res.status(400).json({error:safeText(error.message||"No se pudo publicar el panel.",500)});}
   });
 
   app.get("/api/dashboard/:guildId/verifiers",requireSession,async(req,res)=>{
