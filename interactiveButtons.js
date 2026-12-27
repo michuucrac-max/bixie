@@ -684,7 +684,10 @@ export function questionnaireModalForMember(button) {
       .setMaxLength(1000)
       .setPlaceholder("Escribe tu respuesta aquí.");
     const label = new LabelBuilder().setLabel(question.prompt);
-    if (index === 0 && form.description) label.setDescription(form.description.slice(0, 100));
+    if (index === 0) {
+      const intro = ["Las respuestas se envían al canal configurado por la administración.", String(form.description || "").trim()].filter(Boolean).join(" ");
+      label.setDescription(intro.slice(0, 100));
+    }
     components.push(label.setTextInputComponent(input));
   }
   if (form.allowImage) {
