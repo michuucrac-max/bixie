@@ -30,7 +30,7 @@ jobs:
       - name: Test temporary voice room names and registered channels
         run: npm run test:temporary-voice
       - name: Verify retained legacy page data helpers
-        run: npm run test:page-builder
+        run: npm run test:archived-page-data
       - name: Test animated global Bixie branding
         run: npm run test:bixie-branding
       - name: Test developer-only official Bixie server setup
