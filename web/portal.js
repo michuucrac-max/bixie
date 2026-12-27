@@ -464,7 +464,7 @@ function webApiRateLimit(req, res, next) {
 export function mountWebPortal(app, client) {
   portalClient = client;
   app.use((req, res, next) => {
-    const requestPath = String(req.path || "").toLowerCase().replace(/\\/+$/, "") || "/";
+    const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
       "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
       "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
