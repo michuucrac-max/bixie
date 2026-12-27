@@ -180,6 +180,16 @@
     palacio:["Atrio del alba","Galería de espejos","Salón de Aurora"]
   });
   const ROOM_ENEMY_INDICES=[[0,1],[2,3,4],[5,6,7]];
+  const TRAINING_ROOM=Object.freeze({
+    id:"training-test-room",areaId:"bosque",index:0,name:"Campo de pruebas",
+    startX:0,endX:ROOM_WIDTH,width:ROOM_WIDTH,spawnX:120,exitLeftX:null,exitRightX:null,
+    groundSegments:[{x:0,y:GROUND,w:ROOM_WIDTH}],
+    platforms:[{x:270,y:386,w:150},{x:555,y:348,w:145},{x:820,y:386,w:150}],
+    orbs:[],enemyIndices:[],enemySpots:[360,625,915],
+    allyX:null,pageX:null,bossX:null,objects:[],style:"training-arena",
+    mechanic:"none",mechanicX:null,gateX:null,wallX:null,bridgeX:null,vineX:null,
+    water:false,ambientSeed:77
+  });
   const ROOMS=Object.freeze(AREAS.flatMap(area=>ROOM_BLUEPRINTS[area.id].map((scene,index)=>({
     id:area.id+"-room-"+(index+1),areaId:area.id,index,name:ROOM_NAMES[area.id][index],
     startX:0,endX:ROOM_WIDTH,width:ROOM_WIDTH,spawnX:145,
@@ -315,8 +325,18 @@
   let pageReadForArea = new Set();
   let inputKeys = new Set();
   let touchInputs = new Set();
+  let trainingMode=false;
+  let trainingReturn=null;
+  let visualEffects=[];
+  let landingTimer=0;
+  let cooldownHudClock=0;
 
-  const player = { x:76,y:GROUND-44,w:40,h:44,vx:0,vy:0,grounded:true,jumps:0,facing:1,dashTimer:0,dashCooldown:0,climbing:false,anim:0,checkpoint:76 };
+  const player = {
+    x:76,y:GROUND-44,w:40,h:44,vx:0,vy:0,grounded:true,jumps:0,facing:1,
+    dashTimer:0,dashCooldown:0,climbing:false,anim:0,checkpoint:76,
+    attackTimer:0,attackDuration:.24,attackCooldown:0,attackDirection:"side",
+    attackKick:0,hurtTimer:0,interactTimer:0,landTimer:0
+  };
   const ambient = Array.from({length:36},(_,index)=>({
     x:(index*179+37)%WORLD_WIDTH,
     y:35+(index*67)%300,
@@ -344,6 +364,7 @@
   }
 
   function storeLocal() {
+    if(trainingMode)return;
     state.playerX=Math.max(50,Math.min(WORLD_WIDTH-100,Math.round(player.x)));
     state.updatedAt=Date.now();
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); } catch {}
@@ -457,7 +478,9 @@
   }
 
   function currentArea(){return AREAS.find(area=>area.id===state.currentArea)||AREAS[0];}
-  function currentRoom(){return ROOMS.find(room=>room.id===state.currentRoom)||ROOMS.find(room=>room.areaId===state.currentArea)||ROOMS[0];}
+  function currentRoom(){
+    return trainingMode?TRAINING_ROOM:(ROOMS.find(room=>room.id===state.currentRoom)||ROOMS.find(room=>room.areaId===state.currentArea)||ROOMS[0]);
+  }
   function roomFor(areaId,index){return ROOMS.find(room=>room.areaId===areaId&&room.index===index)||null;}
   function addMessage(text) {
     const notice=$("game-notice");
@@ -1191,8 +1214,8 @@
     lastFrame=timestamp;
     localSaveElapsed+=dt;
     remoteSaveElapsed+=dt;
-    if(localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
-    if(remoteSaveElapsed>=20&&state.started){remoteSaveElapsed=0;saveGame(false);}
+    if(!trainingMode&&localSaveElapsed>=4&&state.started){localSaveElapsed=0;storeLocal();}
+    if(!trainingMode&&remoteSaveElapsed>=20&&state.started){remoteSaveElapsed=0;saveGame(false);}
     updateRoomTransition(dt);update(dt);updateMusic();
     drawWorld(timestamp);
     requestAnimationFrame(loop);
@@ -1212,7 +1235,48 @@
   function loadAreaRuntime(area){
     loadRoomRuntime(area,currentRoom());
   }
+  function enterTrainingMap(){
+    if(!state.started)startGame();
+    if(trainingMode)return;
+    trainingReturn={
+      area:state.currentArea,room:state.currentRoom,x:player.x,y:player.y,
+      vx:player.vx,vy:player.vy,cameraX,hearts:state.hearts,energy:state.energy,
+      inventory:{...state.inventory}
+    };
+    trainingMode=true;roomTransition=null;lightActive=false;closeAdventureMenu();
+    loadRoomRuntime(currentArea(),TRAINING_ROOM);
+    player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;
+    player.grounded=true;player.jumps=0;player.attackCooldown=0;player.dashCooldown=0;
+    cameraX=0;visualEffects=[];renderHud();
+    $("world-location").textContent="🧪 Campo de pruebas";
+    $("world-weather").textContent="Prueba ataques, saltos y habilidades";
+    $("world-mode").textContent="Práctica";
+    addMessage("Campo de pruebas: J golpea; ↑ + J o I ataca hacia arriba. Practica con los muñecos.");
+  }
+  function leaveTrainingMap(){
+    if(!trainingMode||!trainingReturn)return;
+    const saved=trainingReturn;trainingReturn=null;trainingMode=false;
+    state.currentArea=saved.area;state.currentRoom=saved.room;
+    state.hearts=saved.hearts;state.energy=saved.energy;state.inventory={...saved.inventory};
+    loadAreaRuntime(currentArea());
+    player.x=saved.x;player.y=saved.y;player.vx=saved.vx;player.vy=saved.vy;
+    player.grounded=true;player.attackTimer=0;player.attackCooldown=0;
+    cameraX=saved.cameraX;visualEffects=[];refreshPanels();renderHud();
+    $("world-location").textContent=currentArea().emoji+" "+currentArea().name+" · "+currentRoom().name;
+    $("world-weather").textContent=currentArea().weather;$("world-mode").textContent="Exploración";
+    addMessage("Has vuelto a tu aventura. El campo de pruebas no altera tu progreso.");
+  }
   function loadRoomRuntime(area,room){
+    if(trainingMode){
+      areaEnemies=[
+        {id:"training-dummy-0",index:0,x:360,baseX:360,roamMin:360,roamMax:360,y:GROUND-34,hp:5,maxHp:5,speed:0,phase:0,cooldown:0,alive:true,flash:0,dummy:true,color:"#a8a3c9"},
+        {id:"training-dummy-1",index:1,x:625,baseX:625,roamMin:625,roamMax:625,y:331,hp:5,maxHp:5,speed:0,phase:1,cooldown:0,alive:true,flash:0,dummy:true,color:"#8fc4d0"},
+        {id:"training-dummy-2",index:2,x:915,baseX:915,roamMin:915,roamMax:915,y:GROUND-34,hp:5,maxHp:5,speed:0,phase:2,cooldown:0,alive:true,flash:0,dummy:true,color:"#d5a9c8"}
+      ];
+      areaObjects=[];projectiles=[];bossFight=null;currentBoss=null;
+      $("boss-hud").hidden=true;$("world-mode").textContent="Práctica";
+      return;
+    }
     areaEnemies=room.enemyIndices.map((index,slot)=>{
       const id=area.id+"-enemy-"+index,hp=2+index%3,x=room.enemySpots[slot]??(300+slot*250);
       const floor=room.groundSegments.reduce((best,segment)=>{
@@ -1364,9 +1428,13 @@
     addMessage(message);saveGame(true);
   }
   function hitEnemy(enemy,damage){
-    if(!enemy||!enemy.alive)return;enemy.hp-=damage;enemy.flash=.13;playSfx("hit");
+    if(!enemy||!enemy.alive)return;
+    enemy.hp-=damage;enemy.flash=.18;enemy.hitFlash=.18;playSfx("hit");
+    spawnImpact(enemy.x,enemy.y,enemy.color,7);
     if(enemy.hp<=0){
-      enemy.alive=false;state.defeatedEnemies.push(enemy.id);state.shards=Math.min(9999,state.shards+2);
+      enemy.alive=false;
+      if(trainingMode){addMessage("¡Buen impacto! El muñeco de práctica ha caído.");return;}
+      state.defeatedEnemies.push(enemy.id);state.shards=Math.min(9999,state.shards+2);
       if(enemy.index%3===0)state.inventory.heartPotion=Math.min(20,state.inventory.heartPotion+1);
       addMessage(enemy.index%3===0?"Criatura derrotada · +2 esquirlas y una poción.":"Criatura derrotada · +2 esquirlas.");
       renderHud();renderInventory();saveGame(true);
@@ -1747,6 +1815,7 @@
   document.addEventListener("keyup",event=>releaseKey(event.code));
   window.addEventListener("blur",()=>{inputKeys.clear();touchInputs.clear();});
   $("start-game").addEventListener("click",startGame);
+  $("practice-toggle").addEventListener("click",()=>trainingMode?leaveTrainingMap():enterTrainingMap());
   $("music-toggle").addEventListener("click",toggleMusic);
   document.addEventListener("pointerdown",()=>{if(musicEnabled)ensureAudio();},{once:true});
   document.addEventListener("keydown",()=>{if(musicEnabled)ensureAudio();},{once:true});
