@@ -1455,5 +1455,9 @@
   "0.58.7": {
     "title": "Bixie · pantallas centrales, amuletos y movimientos avanzados",
     "description": "Los paneles de mapa, inventario, amuletos e interacción se muestran como pantallas centrales superpuestas, en lugar de una columna lateral. El mapa adopta una vista oscura de cartografía con sectores, corredores y marcador de Bixie. La colección de amuletos se amplía y se presenta como una galería de iconos; al seleccionar uno se muestra su descripción, efecto y coste. El equipo utiliza diez muescas desbloqueadas en el modo de pruebas y cada amuleto tiene un coste propio y efectos aplicados al movimiento, combate, campana, protección, salto o escalada. Se añade Nara, una guía visible con la que se puede conversar, un pogo que rebota al acertar un golpe hacia abajo, agarre y escalada en paredes señaladas, salto doble con alas temporales y una animación de carrera más expresiva. Los diálogos ocupan una banda inferior con un fondo ambiental, retrato y presentación progresiva del nombre."
+  },
+  "0.58.8": {
+    "title": "Bixie · puntos de control seguros, hitboxes y primer guardián",
+    "description": "El Campo de pruebas incorpora pinchos con colisión visible y compacta. Al tocarlos o caer, Bixie pierde un corazón y reaparece en la última superficie segura o plataforma cercana, con invulnerabilidad breve; ya no regresa a la cabaña. Se conectan las interacciones reales del botón E: Nara, cofres, santuarios, refugios, páginas, puertas y el Vigía del Claro. El inventario pasa a una tarjeta pequeña, minimalista y translúcida. Los ataques, enemigos, objetos, proyectiles y el jefe usan hitboxes rectangulares más pequeñas que sus ilustraciones. El Vigía del Claro tiene tres fases, ráfagas de semillas, ondas bajas que se saltan, raíces con zona de aviso y una embestida con recuperación. Se optimiza el uso de resolución, partículas, sombras y refresco del HUD según la calidad gráfica."
   }
 }
