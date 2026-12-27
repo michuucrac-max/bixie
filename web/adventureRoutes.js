@@ -64,16 +64,19 @@ export function sanitizeAdventureSave(input, userId) {
     ?requestedRoom:currentArea+"-room-1";
   const visitedRooms=[...new Set([...visitedRoomInput,currentRoom])];
   const checkpointSource=isRecord(source.checkpoint)?source.checkpoint:{};
-  const checkpointArea=REGION_ORDER.slice(0,unlockedCount).includes(String(checkpointSource.area||""))&&visitedAreas.includes(String(checkpointSource.area))
-    ?String(checkpointSource.area):"bosque";
+  const checkpointAreaCandidate=String(checkpointSource.area||"");
+  const validCheckpointArea=REGION_ORDER.slice(0,unlockedCount).includes(checkpointAreaCandidate)&&visitedAreas.includes(checkpointAreaCandidate);
+  const checkpointArea=validCheckpointArea?checkpointAreaCandidate:"bosque";
   const checkpointRoomCandidate=String(checkpointSource.room||"");
-  const checkpointRoom=ROOM_IDS.has(checkpointRoomCandidate)&&checkpointRoomCandidate.startsWith(checkpointArea+"-")&&visitedRooms.includes(checkpointRoomCandidate)
-    ?checkpointRoomCandidate:checkpointArea+"-room-1";
+  const validCheckpointRoom=validCheckpointArea&&ROOM_IDS.has(checkpointRoomCandidate)&&checkpointRoomCandidate.startsWith(checkpointArea+"-")&&visitedRooms.includes(checkpointRoomCandidate);
+  const checkpointRoom=validCheckpointRoom?checkpointRoomCandidate:checkpointArea+"-room-1";
   const roomIndex=Number(checkpointRoom.slice(-1))-1;
   const checkpointXRaw=Number(checkpointSource.x);
-  const checkpointX=Number.isFinite(checkpointXRaw)?Math.max(ROOM_BOUNDS[roomIndex]+45,Math.min(ROOM_BOUNDS[roomIndex+1]-90,checkpointXRaw)):170;
+  const checkpointX=validCheckpointRoom&&Number.isFinite(checkpointXRaw)
+    ?Math.max(ROOM_BOUNDS[roomIndex]+45,Math.min(ROOM_BOUNDS[roomIndex+1]-90,checkpointXRaw))
+    :ROOM_BOUNDS[roomIndex]+170;
   const checkpointSavedAt=Number(checkpointSource.savedAt);
-  const checkpoint={area:checkpointArea,room:checkpointRoom,x:checkpointX,savedAt:Number.isFinite(checkpointSavedAt)?checkpointSavedAt:0};
+  const checkpoint={area:checkpointArea,room:checkpointRoom,x:checkpointX,savedAt:validCheckpointRoom&&Number.isFinite(checkpointSavedAt)?checkpointSavedAt:0};
   const tutorialsSeen=uniqueKnown(source.tutorialsSeen,TUTORIAL_IDS);
   const playerXRaw=Number(source.playerX);
   const playerX=Number.isFinite(playerXRaw)?Math.max(50,Math.min(WORLD_WIDTH-100,playerXRaw)):170;
