@@ -673,11 +673,11 @@
     player.anim+=dt*9;
     if (move) {
       player.facing=move;
-      if (player.dashTimer<=0) player.vx=move*3.8;
+      if (player.dashTimer<=0) player.vx=move*228;
     } else if (player.dashTimer<=0) player.vx*=Math.pow(.002,dt);
     if (player.dashTimer>0) {
       player.dashTimer-=dt;
-      player.vx=player.facing*13.5;
+      player.vx=player.facing*810;
     }
     player.dashCooldown=Math.max(0,player.dashCooldown-dt);
     if (inputKeys.has("dash-pressed")) {
@@ -689,9 +689,9 @@
     if (inputKeys.has("jump-pressed")) {
       inputKeys.delete("jump-pressed");
       if (player.grounded) {
-        player.vy=-11.8;player.grounded=false;player.jumps=1;
+        player.vy=-710;player.grounded=false;player.jumps=1;
       } else if (skillUnlocked("doubleJump")&&player.jumps<2) {
-        player.vy=-10.5;player.jumps=2;
+        player.vy=-630;player.jumps=2;
         flashTimer=.22;
       }
     }
@@ -708,14 +708,14 @@
     }
 
     if (area.mechanic==="vine"&&Math.abs(player.x-area.vineX)<35&&up&&skillUnlocked("climb")) {
-      player.vy=-3.1;player.y-=3.1;player.grounded=false;player.climbing=true;
+      player.vy=0;player.y-=185*dt;player.grounded=false;player.climbing=true;
     } else {
       player.climbing=false;
-      if (jump&&skillUnlocked("glide")&&player.vy>0) player.vy=Math.min(player.vy,2.25);
-      player.vy=Math.min(13,player.vy+27*dt);
-      player.y+=player.vy;
+      if (jump&&skillUnlocked("glide")&&player.vy>0) player.vy=Math.min(player.vy,135);
+      player.vy=Math.min(780,player.vy+1620*dt);
+      player.y+=player.vy*dt;
     }
-    player.x+=player.vx;
+    player.x+=player.vx*dt;
     player.x=Math.max(8,Math.min(WORLD_WIDTH-player.w-8,player.x));
 
     if (area.mechanic==="glideGap"&&player.x>590&&player.x<850&&player.y>GROUND-15&&player.vy>0) {
@@ -752,7 +752,8 @@
     } else {
       $("world-location").textContent=currentArea().emoji+" "+currentArea().name;
     }
-    cameraX=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.40));
+    const cameraTarget=Math.max(0,Math.min(WORLD_WIDTH-WIDTH,player.x-WIDTH*.40));
+    cameraX+=(cameraTarget-cameraX)*Math.min(1,dt*7);
     if (flashTimer>0) flashTimer-=dt;
     if (messageTimer>0) {
       messageTimer-=dt;
