@@ -317,15 +317,15 @@ app.use((req, _res, next) => {
 app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
-        "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
+        "/builder", "/builder.html", "/builder.js", "/builder.css", "/builder-studio.js",
         "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
     ]);
     const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
     const host = String(req.hostname || "").trim().toLowerCase();
-    const retiredSubdomain = Boolean(domain && host.endsWith("." + domain));
+    const retiredSubdomain = Boolean(domain && (host === domain || host.endsWith("." + domain)));
     const retiredRoute = retiredPaths.has(requestPath) ||
         requestPath.startsWith("/api/page-builder") ||
-        requestPath.startsWith("/api/public-sites/") ||
+        (requestPath === "/api/public-sites" || requestPath.startsWith("/api/public-sites/")) ||
         requestPath === "/s" || requestPath.startsWith("/s/") ||
         requestPath === "/p" || requestPath.startsWith("/p/") ||
         retiredSubdomain;
