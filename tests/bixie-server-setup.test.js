@@ -119,9 +119,9 @@ test("a verified developer cannot run the setup in a different guild", async () 
   assert.match(reply.content, /servidor oficial/i);
 });
 
-test("optional interests, color palette, booster and rank roles are permission-safe", () => {
+test("optional interests, palette colors, booster and rank roles are permission-safe", () => {
   for (const key of ["artist", "developer-interest", "gamer", "music", "anime", "events", "news", "booster",
-    "color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver",
+    "color-orange", "color-yellow", "color-blue", "color-red", "color-black", "color-purple", "color-pink", "color-green", "color-brown",
     "rank-10", "rank-50", "rank-100", "rank-150", "rank-200", "rank-250", "rank-300"]) {
     const role = BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key);
     assert.ok(role, "missing optional role " + key);
@@ -133,30 +133,71 @@ test("optional interests, color palette, booster and rank roles are permission-s
   for (const key of ["reaction-roles", "level-ups", "off-topic", "questions", "video-games", "anime-manga", "music", "memes", "creations", "recommendations"]) {
     assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
   }
+  assert.equal(channels.filter(channel => ["choose-roles", "reaction-roles"].includes(channel.key)).length, 1);
+  assert.ok(!channels.some(channel => channel.key === "choose-roles"), "the old separate role picker must be removed");
+  assert.ok(channels.find(channel => channel.key === "reaction-roles").legacyNames.includes("🎭│elige-tus-roles"));
+  assert.ok(channels.every(channel => !/<a?:[A-Za-z0-9_]+:\d+>/.test(channel.description || "")), "channel descriptions must not use custom emoji markup");
+  assert.ok(channels.every(channel => String(channel.description || "").trim().length >= 35), "channel descriptions must explain the channel purpose");
+
   for (const key of ["separator-staff", "separator-community", "separator-creators", "separator-colors", "separator-ranks", "separator-supporters"]) {
     const role = BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key);
     assert.ok(role?.hoist, key + " should separate its member group");
     assert.equal(role.color, 0, key + " must not override the chosen profile color");
     assert.equal(role.permissions.length, 0, key + " must not grant permissions");
   }
-  for (const key of ["color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver"]) {
-    assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key).color > 0, key + " needs a visible color");
-  }
+  const colorKeys = ["color-orange", "color-yellow", "color-blue", "color-red", "color-black", "color-purple", "color-pink", "color-green", "color-brown"];
+  const colorRoles = colorKeys.map(key => BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key));
+  assert.equal(colorRoles.length, 9);
+  assert.ok(colorRoles.every(role => role && role.color > 0), "all nine colors need actual Discord role colors");
+  assert.equal(new Set(colorRoles.map(role => role.name)).size, 9, "color roles must have unique names");
+  assert.equal(colorRoles.find(role => role.key === "color-orange").name, "🧡│𝑵𝒂𝒓𝒂𝒏𝒋𝒂");
+  assert.equal(colorRoles.find(role => role.key === "color-yellow").name, "💛│𝑨𝒎𝒂𝒓𝒊𝒍𝒍𝒐");
+  assert.equal(colorRoles.find(role => role.key === "color-blue").name, "💙│𝑨𝒛𝒖𝒍");
+  assert.equal(colorRoles.find(role => role.key === "color-red").name, "❤️│𝑹𝒐𝒋𝒐");
+  assert.equal(colorRoles.find(role => role.key === "color-black").name, "🖤│𝑵𝒆𝒈𝒓𝒐");
+  assert.equal(colorRoles.find(role => role.key === "color-purple").name, "💜│𝑴𝒐𝒓𝒂");
+  assert.equal(colorRoles.find(role => role.key === "color-pink").name, "🩷│𝑹𝒐𝒔𝒂");
+  assert.equal(colorRoles.find(role => role.key === "color-green").name, "💚│𝑽𝒆𝒓𝒅𝒆");
+  assert.equal(colorRoles.find(role => role.key === "color-brown").name, "🤎│𝑪𝒂𝒇𝒆́");
+  const activeRoleNames = BIXIE_SERVER_SETUP_PLAN.roles.map(role => role.name);
+  assert.equal(new Set(activeRoleNames).size, activeRoleNames.length, "the official role plan must not create duplicate names");
+
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
-  assert.match(setupSource, /bixie’s heaven \| factory/);
-  assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
+  assert.match(setupSource, /bixie’s heaven \\| factory/);
+  assert.match(setupSource, /boostRoleId: roles\\.booster\\.id/);
   assert.match(setupSource, /welcomeMode: "both"/);
   assert.match(setupSource, /goodbyeMode: "public"/);
-  assert.match(setupSource, /guide: \[\["Ir a verificación"/);
+  assert.match(setupSource, /guide: \\[\\["Ir a verificación"/);
   const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
   assert.match(setupSource, /separator-supporters/);
   assert.match(communitySource, /finalizó el boost activo/);
-  assert.match(setupSource, /bixie_self_colors_open/);
-  assert.match(setupSource, /bixie_self_roles_open/);
-  assert.match(setupSource, /reactionPanel\.react\(emoji\)/);
+  assert.doesNotMatch(setupSource, /bixie_self_colors_open|bixie_self_roles_open|bixie_self_roles_select/);
+  assert.doesNotMatch(setupSource, /\\.setEmoji\\(/);
+  assert.match(setupSource, /reactionPanel\\.react\\(emoji\\)/);
+  assert.match(setupSource, /exclusiveGroup/);
+  assert.match(setupSource, /removeManagedPanel\\(channels\\["reaction-roles"\\], "reaction-roles"/);
+  assert.match(setupSource, /welcomeDmEmbedTitle: "Bienvenida"/);
+  assert.match(setupSource, /Términos de servicio/);
+  assert.match(setupSource, /welcomeDmEmbedImage:/);
+  assert.match(setupSource, /refreshOfficialBixieStatusPanel/);
   assert.match(setupSource, /configureOfficialBixieRoleSystems/);
-
+  assert.match(communitySource, /exclusiveGroup === "colors"/);
+  assert.match(communitySource, /separator-colors/);
+  assert.match(communitySource, /separator-creators/);
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
+});
+test("the public status reflects Discord-primary storage and the official panel refreshes", () => {
+  const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  const setup = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  const status = JSON.parse(fs.readFileSync(new URL("../status.json", import.meta.url), "utf8"));
+  assert.equal(status.version, 14);
+  assert.ok(status.statuses.length >= 3);
+  assert.match(entry, /const primaryStorageReady = storageStatus\\.primary \\? storageStatus\\.ready : isPostgresReady\\(\\)/);
+  assert.match(entry, /discordStorageReady: storageStatus\\.ready/);
+  assert.match(entry, /postgresSecondaryReady: isPostgresReady\\(\\)/);
+  assert.match(entry, /refreshOfficialBixieStatusPanel\\(homeGuild\\)/);
+  assert.match(entry, /5 \\* 60 \\* 1000/);
+  assert.match(setup, /refreshOfficialBixieStatusPanel/);
 });
 test("the web page creator is absent from the public portal and its assets", () => {
   const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
