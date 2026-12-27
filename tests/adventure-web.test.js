@@ -232,3 +232,29 @@ test("pause options save graphics, volume, mobile HUD and configurable keybindin
   assert.ok(client.includes('map:"KeyM"'));
   assert.ok(client.includes('inventory:"KeyI"'));
 });
+
+
+test("central overlays provide the reference-style map, amulet gallery and notch budget",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../web/public/adventure.css",import.meta.url),"utf8");
+  assert.match(client,/const MAX_AMULET_NOTCHES = 10/);
+  assert.match(client,/function amuletCost\(/);
+  assert.match(client,/function renderPracticeMap\(/);
+  assert.match(page,/id="amulet-notches"/);
+  assert.match(page,/id="amulet-detail-description"/);
+  assert.match(page,/id="amulet-equip-button"/);
+  assert.match(css,/\.adventure-sidebar\{position:absolute;inset:0/);
+  assert.match(css,/\.amulet-card-icon/);
+});
+
+test("practice includes a real guide NPC, pogo bounce, wall grip and temporary double-jump wings",()=>{
+  const client=readFileSync(new URL("../web/public/adventure.js",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../web/public/adventure.html",import.meta.url),"utf8");
+  assert.match(client,/function drawPracticeNpc\(/);
+  assert.match(client,/type:"practiceNpc"/);
+  assert.match(client,/player\.pogoTimer=\.24/);
+  assert.match(client,/player\.wallCling=true/);
+  assert.match(client,/player\.wingTimer=amuletEquipped\("winged-brooch"\)/);
+  assert.ok(page.includes("Nara"));
+});
