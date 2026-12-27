@@ -1,6 +1,6 @@
 {
   "name": "bixie",
-  "version": "0.58.0",
+  "version": "0.58.1",
   "description": "Bixie — bot de Discord para comunidad, seguridad y administración",
   "main": "index.js",
   "type": "module",
@@ -41,7 +41,8 @@
     "test:bixie-branding": "node --test tests/bixie-branding.test.js",
     "test:bixie-server-setup": "node --test tests/bixie-server-setup.test.js",
     "test:archived-page-data": "node --test tests/page-builder.test.js",
-    "test:interactive-buttons": "node --test tests/interactive-buttons.test.js"
+    "test:interactive-buttons": "node --test tests/interactive-buttons.test.js",
+    "test:adventure-web": "node --test tests/adventure-web.test.js"
   },
   "author": "nachi",
   "license": "MIT",
