@@ -113,15 +113,40 @@ test("a verified developer cannot run the setup in a different guild", async () 
   assert.match(reply.content, /servidor oficial/i);
 });
 
-test("optional interest roles have no administrative permissions and invite stats are in the plan", () => {
-  for (const key of ["artist", "developer-interest", "gamer", "news"]) {
+test("optional interests, color palette, booster and rank roles are permission-safe", () => {
+  for (const key of ["artist", "developer-interest", "gamer", "music", "anime", "events", "news", "booster",
+    "color-rose", "color-peach", "color-gold", "color-mint", "color-sky", "color-lavender", "color-violet", "color-silver",
+    "rank-10", "rank-50", "rank-100", "rank-150", "rank-200", "rank-250", "rank-300"]) {
     const role = BIXIE_SERVER_SETUP_PLAN.roles.find(item => item.key === key);
     assert.ok(role, "missing optional role " + key);
-    assert.equal(role.permissions.length, 0);
+    assert.equal(role.permissions.length, 0, key + " must not grant permissions");
   }
   const inviteChannel = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels).find(channel => channel.key === "invites");
   assert.equal(inviteChannel?.access, "read-only");
+  const channels = BIXIE_SERVER_SETUP_PLAN.categories.flatMap(category => category.channels);
+  for (const key of ["reaction-roles", "level-ups", "off-topic", "questions"]) {
+    assert.ok(channels.some(channel => channel.key === key), "missing channel " + key);
+  }
+  assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.key === "separator-colors"));
+  assert.ok(BIXIE_SERVER_SETUP_PLAN.roles.some(role => role.key === "separator-ranks"));
+  const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
+  assert.match(setupSource, /bixie_self_colors_open/);
+  assert.match(setupSource, /bixie_self_roles_open/);
+  assert.match(setupSource, /reactionPanel\.react\(emoji\)/);
+  assert.match(setupSource, /configureOfficialBixieRoleSystems/);
+  assert.match(setupSource, /boostRoleId: roles\.booster\.id/);
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
+});
+test("the web page creator is absent from the public portal and its assets", () => {
+  const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
+  const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  assert.doesNotMatch(portal, /pageBuilderFeatures/);
+  assert.doesNotMatch(portal, /app\.get\(["']\/builder/);
+  assert.match(portal, /status\(410\)/);
+  assert.match(entry, /api\/page-builder/);
+  assert.match(entry, /api\/public-sites/);
+  assert.match(entry, /status\(410\)/);
+  assert.equal(fs.existsSync(new URL("../web/public/builder.html", import.meta.url)), false);
 });
 
 
