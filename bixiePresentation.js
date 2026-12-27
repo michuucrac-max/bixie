@@ -50,6 +50,22 @@ export function setBixieFooter(embed, value, emojiKey = "general") {
   return embed;
 }
 
+
+/** Build stable CDN URLs that preserve animated profile media when Discord provides GIF hashes. */
+export function getBixieAnimatedMediaUrls(user, { avatarSize = 128, bannerSize = 1024 } = {}) {
+  const extensionFor = hash => String(hash || "").startsWith("a_") ? "gif" : "png";
+  return {
+    avatarUrl: user?.displayAvatarURL?.({
+      extension: extensionFor(user.avatar),
+      size: avatarSize
+    }) || "",
+    bannerUrl: user?.bannerURL?.({
+      extension: extensionFor(user.banner),
+      size: bannerSize
+    }) || ""
+  };
+}
+
 const PROCESS_LABELS = Object.freeze({
   "verification setup": "Preparando la verificación",
   "verification disable": "Actualizando la verificación",
