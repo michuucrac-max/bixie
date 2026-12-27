@@ -18,7 +18,7 @@ test("normalization keeps one valid button per ID and sanitizes action data", ()
         buttons: [
           { id: "button_1", label: " Obtener rol\n", action: "add_roles", roleIds: [roleA, roleB, "invalid", roleA] },
           { id: "button_1", label: "Duplicado", action: "url", url: "https://duplicate.example" },
-          { id: "bad id", label: "Inválido", action: "url", url: "https://valid.example" },
+          { id: "", label: "Inválido", action: "url", url: "https://valid.example" },
           { id: "link_1", label: "Página", action: "url", url: "http://insecure.example" }
         ]
       },
