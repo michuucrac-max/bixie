@@ -804,3 +804,28 @@ body.adventure-page>main.adventure-shell{display:block;width:100%;height:100dvh;
   #panel-inventory .inventory-icon{width:24px;height:24px}
   .interaction-tools{grid-template-columns:1fr}
 }
+
+
+/* 0.58.9 · desafío del Vigía en santuario independiente y controles de mirada */
+#challenge-boss[hidden],#boss-return[hidden]{display:none!important}
+.challenge-boss-tool{
+  grid-column:1/-1;
+  min-height:88px;
+  border-color:#bdd7ad88;
+  background:linear-gradient(115deg,rgba(43,73,53,.92),rgba(20,35,31,.96));
+  box-shadow:inset 0 1px #e3efd633,0 8px 24px #0005;
+}
+.challenge-boss-tool>span{color:#dcebb5;text-shadow:0 0 12px #cde5a877}
+.challenge-boss-tool strong{color:#f1f4df;font-size:.95rem}
+.challenge-boss-tool small{color:#c0d2bd}
+.challenge-boss-tool:hover{border-color:#e0efc2;background:linear-gradient(115deg,rgba(55,91,64,.96),rgba(24,45,37,.98))}
+.boss-return-tool{min-width:40px;width:auto;padding-inline:9px;color:#f0e9d7;border-color:#bcd0bb66}
+.boss-return-tool:hover{border-color:#dce9cb;background:#dce9cb18}
+#panel-interact .interaction-tools{align-content:start}
+#panel-interact .challenge-boss-tool{margin-top:4px}
+.combat-action[aria-label^="Ataque hacia arriba"],
+.combat-action[aria-label^="Ataque hacia abajo"]{min-width:0}
+@media(max-width:680px){
+  .challenge-boss-tool{grid-column:1/-1;min-height:76px}
+  .boss-return-tool{min-width:34px;padding-inline:6px}
+}
