@@ -1017,14 +1017,18 @@ export async function handleInteractiveButtons(interaction) {
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
+      await interaction.deferUpdate();
       const channelId = String(interaction.values?.[0] || "");
-      const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+      const channel = interaction.channels?.get?.(channelId) ||
+        interaction.guild.channels.cache.get(channelId) ||
+        await interaction.guild.channels.fetch(channelId).catch(() => null);
       if (!button || !channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.reply({ content: "Selecciona un canal de texto válido del servidor.", flags: MessageFlags.Ephemeral });
+        await interaction.followUp({ content: "Selecciona un canal de texto válido del servidor.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id || null)).catch(() => {});
         return true;
       }
       saveButton(interaction.guildId, { ...button, action: "channel", channelId, roleIds: [], url: "" });
-      await showManager(interaction, id);
+      await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id));
       return true;
     }
 
@@ -1035,14 +1039,17 @@ export async function handleInteractiveButtons(interaction) {
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
+      await interaction.deferUpdate();
       const channelId = String(interaction.values?.[0] || "");
-      const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+      const channel = interaction.channels?.get?.(channelId) ||
+        interaction.guild.channels.cache.get(channelId) ||
+        await interaction.guild.channels.fetch(channelId).catch(() => null);
       if (!button || button.action !== "form" || !channel ||
           ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.reply({ content: "Selecciona un canal de texto válido para recibir los resultados.", flags: MessageFlags.Ephemeral });
+        await interaction.followUp({ content: "Selecciona un canal de texto válido para recibir los resultados.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id || null)).catch(() => {});
         return true;
       }
-      await interaction.deferUpdate();
       try {
         await checkBotCanSend(channel, interaction.guild, button.form.allowImage, true);
         saveButton(interaction.guildId, {
@@ -1063,9 +1070,9 @@ export async function handleInteractiveButtons(interaction) {
         return true;
       }
       const channelId = String(interaction.values?.[0] || "");
-      const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+      const channel = interaction.channels?.get?.(channelId) || interaction.guild.channels.cache.get(channelId);
       if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.reply({ content: "Selecciona un canal de texto válido.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No pude recuperar ese canal desde la selección. Vuelve a elegir un canal de texto del servidor.", flags: MessageFlags.Ephemeral });
         return true;
       }
       pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), { channelId, expiresAt: Date.now() + 10 * 60_000 });
