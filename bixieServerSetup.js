@@ -769,8 +769,17 @@ async function assignAutomaticCommunityRoles(guild, roles, botMember, results) {
           await member.roles.add(roles["separator-creators"], "Bixie · agrupar creadores");
         }
         const colorRoleKeys = ["color-orange", "color-yellow", "color-blue", "color-red", "color-black", "color-purple", "color-pink", "color-green", "color-brown"];
-        if (colorRoleKeys.some(key => roles[key] && member.roles.cache.has(roles[key].id)) && roles["separator-colors"] && !member.roles.cache.has(roles["separator-colors"].id)) {
+        const memberColorRoles = colorRoleKeys.map(key => roles[key]).filter(role => role && member.roles.cache.has(role.id));
+        if (memberColorRoles.length > 1) {
+          for (const duplicateColor of memberColorRoles.slice(1)) {
+            await member.roles.remove(duplicateColor, "Bixie · normalizar el perfil a un solo color");
+          }
+        }
+        const hasSingleColor = memberColorRoles.length > 0;
+        if (hasSingleColor && roles["separator-colors"] && !member.roles.cache.has(roles["separator-colors"].id)) {
           await member.roles.add(roles["separator-colors"], "Bixie · agrupar perfiles con color");
+        } else if (!hasSingleColor && roles["separator-colors"] && member.roles.cache.has(roles["separator-colors"].id)) {
+          await member.roles.remove(roles["separator-colors"], "Bixie · retirar grupo sin color activo");
         }
         const rankRoleKeys = ["rank-10", "rank-50", "rank-100", "rank-150", "rank-200", "rank-250", "rank-300"];
         if (rankRoleKeys.some(key => roles[key] && member.roles.cache.has(roles[key].id)) && roles["separator-ranks"] && !member.roles.cache.has(roles["separator-ranks"].id)) {
