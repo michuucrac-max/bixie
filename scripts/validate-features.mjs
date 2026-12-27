@@ -352,7 +352,7 @@ assert.ok(statusConfig.statuses.some(item => item.text.includes("{uptime}")), "P
 assert.ok(index.includes('Number(stored.version) >= 14'), "The DB loader must migrate older persisted presence catalogues.");
 assert.ok(index.includes("const primaryStorageReady = storageStatus.primary ? storageStatus.ready : isPostgresReady()"), "Presence health must follow the configured primary storage.");
 assert.ok(index.includes('const configuredStreamUrl = String(status.url || process.env.BIXIE_STREAM_URL || "").trim()') && !index.includes("statuses.splice("), "Streaming should only be shown when an activity explicitly requests it, not injected from a URL alone.");
-assert.ok(index.includes("Math.min(3, statuses.length)"), "The streaming activity must be appended after the sole custom status.");
+assert.ok(!index.includes("statuses.splice("), "No streaming activity may be injected without an explicitly configured live activity.");
 
 const verificationPage = fs.readFileSync("web/public/verify.html", "utf8");
 assert.ok(community.includes("function makeVerificationCode(guildId)") && community.includes("activeCodes.has(code)"), "Active private CAPTCHA codes must be unique within each guild.");
