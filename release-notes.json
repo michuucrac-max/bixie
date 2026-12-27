@@ -1447,5 +1447,9 @@
   "0.58.1": {
     "title": "El Valle de las Campanas · aventura web de Bixie",
     "description": "• Se añade un juego web 2D de exploración con Bixie, escenarios animados, plataformas, fragmentos ocultos, personajes y un mapa de siete regiones.\n• Cada guardián propone un desafío de varias señales. Al resolverlo, se desbloquea una habilidad que abre nuevas rutas y mecánicas de movimiento.\n• Incluye controles de teclado y táctiles, diario de historia, compañeros y guardado local. Al iniciar sesión con Discord, la partida se sincroniza de forma privada con la cuenta.\n• El juego vive en /adventure y no añade comandos ni modifica la economía del bot."
+  },
+  "0.58.6": {
+    "title": "Campo de pruebas · menús, controles y amuletos",
+    "description": "La experiencia jugable se limita al campo de pruebas independiente. Se añade un menú inicial y un menú de pausa con calidad gráfica, volumen, HUD móvil configurable y reasignación de teclas. M abre el mapa e I el inventario; E o Enter equipa y retira amuletos. W + J ataca hacia arriba y S + J hacia abajo. La pestaña Interactuar ofrece diálogos animados, reinicio de muñecos, restauración de vida y simulación de impactos. La vida y la energía quedan integradas en el HUD. Se incluyen seis amuletos desbloqueados con efectos funcionales."
   }
 }
