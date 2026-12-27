@@ -868,7 +868,7 @@ async function loadDashboardChannels(){
  const guildAtStart=String(selected),data=await api("/api/dashboard/"+guildAtStart+"/channels");
  if(String(selected)!==guildAtStart)return data;
  const channels=data.channels||[],categories=data.categories||[];
- const ids=["autoreact-channels","alliance-intake","alliance-publish","honeypot-channel","honeypot-notice-channel","anon-channel","museum-source","museum-output","mod-exempt-channels","mod-log-channel","mod-action-channel","embed-channel","button-channel","form-channel","form-response-channel","event-channel","ticket-panel-channel","ticket-logs"];
+ const ids=["autoreact-channels","alliance-intake","alliance-publish","honeypot-channel","honeypot-notice-channel","anon-channel","museum-source","museum-output","mod-exempt-channels","mod-log-channel","mod-action-channel","embed-channel","button-channel","form-channel","form-response-channel","event-channel","ticket-panel-channel","ticket-logs","self-role-panel-channel","server-content-channel"];
  for(const id of ids){
   const select=$(id);if(!select)continue;
   const prior=select.multiple?[...select.selectedOptions].map(option=>option.value):select.value;
@@ -1387,6 +1387,40 @@ $("honeypot-notice-mode")?.addEventListener("change",updateHoneypotEditor);
 async function loadActivityRoles(){await loadDashboardRoles();const d=await api("/api/dashboard/"+selected+"/activity-roles"),rule=(d.rules||[])[0]||{};$("activity-required-role").value=rule.requiredRoleId||"";$("activity-message-threshold").value=rule.messageThreshold||25;$("activity-add-role").value=rule.addRoleId||"";$("activity-remove-role").value=rule.removeRoleId||"";msg("activity-roles-message",rule.enabled===false?"La regla está desactivada.":"Configuración cargada.");}
 async function saveActivityRoles(disable=false){const addRoleId=disable?"":$("activity-add-role").value.trim();const rules=disable?[]:[{id:"web-dashboard",enabled:true,requiredRoleId:$("activity-required-role").value.trim(),messageThreshold:Number($("activity-message-threshold").value),addRoleId,removeRoleId:$("activity-remove-role").value.trim()}];if(!disable&&!addRoleId){msg("activity-roles-message","Selecciona el rol que se asignará.",true);return;}try{await api("/api/dashboard/"+selected+"/activity-roles",{method:"PUT",body:JSON.stringify({rules})});msg("activity-roles-message",disable?"Regla desactivada.":"✓ Regla guardada.");}catch(e){msg("activity-roles-message",e.message||friendly,true);}}
 
+async function loadSelfRoles(){
+ await Promise.all([loadDashboardRoles(),loadDashboardChannels()]);
+ const result=await api("/api/dashboard/"+selected+"/entertainment");
+ const roles=result.roles||{};
+ setMultiRoleValues("self-color-roles",roles.colorRoleIds||[]);
+ setMultiRoleValues("self-ping-roles",roles.pingRoleIds||[]);
+ setChannelValue("self-role-panel-channel",roles.rolePanelChannelId||"");
+ msg("self-roles-message","Los roles disponibles se cargarán en el panel después de guardarlos y publicarlo.");
+}
+async function saveSelfRoles(){
+ const colorRoleIds=selectedRoleIds("self-color-roles"),pingRoleIds=selectedRoleIds("self-ping-roles");
+ if(colorRoleIds.length>25||pingRoleIds.length>25){msg("self-roles-message","Cada grupo admite hasta 25 roles.",true);return;}
+ if(colorRoleIds.some(id=>pingRoleIds.includes(id))){msg("self-roles-message","Un rol no puede estar en ambos grupos. Separa colores y avisos.",true);return;}
+ const rolePanelChannelId=$("self-role-panel-channel").value.trim();
+ if(!rolePanelChannelId){msg("self-roles-message","Selecciona dónde se publicará el panel.",true);return;}
+ try{
+  const result=await api("/api/dashboard/"+selected+"/entertainment",{method:"PUT",body:JSON.stringify({roles:{colorRoleIds,pingRoleIds,rolePanelChannelId}})});
+  const roles=result.settings?.roles||{};
+  setMultiRoleValues("self-color-roles",roles.colorRoleIds||colorRoleIds);
+  setMultiRoleValues("self-ping-roles",roles.pingRoleIds||pingRoleIds);
+  msg("self-roles-message","✓ Roles disponibles guardados. Ahora publica el panel para que la comunidad pueda elegirlos.");
+ }catch(e){msg("self-roles-message",e.message||friendly,true);}
+}
+async function publishSelfRoles(){
+ const button=$("publish-self-roles");button.disabled=true;
+ try{
+  const result=await api("/api/dashboard/"+selected+"/entertainment/roles/publish",{method:"POST",body:"{}"});
+  msg("self-roles-message","✓ Panel publicado o actualizado en el canal seleccionado. Colores: "+result.colorRoles+" · Avisos: "+result.pingRoles+".");
+ }catch(e){msg("self-roles-message",e.message||friendly,true);}
+ finally{button.disabled=false;}
+}
+$("save-self-roles")?.addEventListener("click",saveSelfRoles);
+$("publish-self-roles")?.addEventListener("click",publishSelfRoles);
+
 async function loadLevelRewards(){
  await loadDashboardRoles();
  const d=await api("/api/dashboard/"+selected+"/level-rewards");
@@ -1446,7 +1480,7 @@ $("captcha-panel-delete")?.addEventListener("click",async()=>{
 });
 $("captcha-reward-add")?.addEventListener("click",()=>addCaptchaExtraReward({roleId:"",durationMinutes:0,replacementRoleId:""}));
 $("captcha-save")?.addEventListener("click",saveVerification);$("captcha-publish")?.addEventListener("click",publishVerification);$("captcha-publish-all")?.addEventListener("click",publishAllVerifications);$("activity-roles-save")?.addEventListener("click",()=>saveActivityRoles(false));$("activity-roles-disable")?.addEventListener("click",()=>saveActivityRoles(true));
-async function go(view){if(!selected){return;}rememberDashboardTool("view",view);show(view);try{if(view==="embeds")await openEmbeds();if(view==="community"){await loadEmbeds();}if(view==="entertainment"){await loadEntertainment();}if(view==="autoreactions")await loadAutoReactions();if(view==="alliances")await loadAlliances();if(view==="forms"){await loadForms();}if(view==="tickets")await loadTickets();if(view==="moderation")await loadModeration();if(view==="verification")await loadVerification();if(view==="honeypot")await loadHoneypot();if(view==="activity-roles")await loadActivityRoles();if(view==="level-roles")await loadLevelRewards();if(view==="bump"){await loadReminder();await loadBump();}if(view==="profile")await loadProfile();if(view==="bot-profile")await loadBotProfile();}catch(e){const target=view==="bot-profile"?"bot-profile-message":view==="forms"?"form-message":view==="embeds"?"embed-message":view==="tickets"?"ticket-message":view==="moderation"?"moderation-message":view==="verification"?"captcha-message":view==="honeypot"?"honeypot-message":view==="activity-roles"?"activity-roles-message":view==="bump"?"bump-message":"guild-message";msg(target,e.message||friendly,true);}}
+async function go(view){if(!selected){return;}rememberDashboardTool("view",view);show(view);try{if(view==="embeds")await openEmbeds();if(view==="community"){await loadEmbeds();}if(view==="entertainment"){await loadEntertainment();}if(view==="autoreactions")await loadAutoReactions();if(view==="alliances")await loadAlliances();if(view==="forms"){await loadForms();}if(view==="tickets")await loadTickets();if(view==="moderation")await loadModeration();if(view==="verification")await loadVerification();if(view==="honeypot")await loadHoneypot();if(view==="activity-roles")await loadActivityRoles();if(view==="level-roles")await loadLevelRewards();if(view==="self-roles")await loadSelfRoles();if(view==="bump"){await loadReminder();await loadBump();}if(view==="profile")await loadProfile();if(view==="bot-profile")await loadBotProfile();}catch(e){const target=view==="bot-profile"?"bot-profile-message":view==="forms"?"form-message":view==="embeds"?"embed-message":view==="tickets"?"ticket-message":view==="moderation"?"moderation-message":view==="verification"?"captcha-message":view==="honeypot"?"honeypot-message":view==="activity-roles"?"activity-roles-message":view==="self-roles"?"self-roles-message":view==="bump"?"bump-message":"guild-message";msg(target,e.message||friendly,true);}}
 async function boot(){
  const query=new URLSearchParams(location.search);
  const login=$("login"),app=$("app"),loginButton=$("login-button"),account=$("account");
