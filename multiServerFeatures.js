@@ -1272,7 +1272,7 @@ export async function handleRolePrefix(message, args = []) {
 }
 
 export async function handleMultiServerInteraction(interaction) {
-  if (interaction.isRoleSelectMenu() && String(interaction.customId||"").startsWith("bixie_self_role:")) {
+  if ((interaction.isRoleSelectMenu() || interaction.isButton()) && String(interaction.customId||"").startsWith("bixie_self_role:")) {
     return handleSelfServiceRoleSelection(interaction);
   }
   if (interaction.isButton() && String(interaction.customId || "").startsWith("bixie_suggestion_status:")) {
