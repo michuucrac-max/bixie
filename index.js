@@ -25,7 +25,7 @@ import {
 import express from "express";
 import { normalizeSpanishCommandInteraction, normalizePrefixCommandName, normalizePrefixArguments } from "./spanishCommands.js";
 import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./web/portal.js";
-import { getPublishedPageByShortSlug } from "./pageBuilderFeatures.js";
+
 import { closeDatabase } from "./database.js";
 import { initializeCommandStats, recordCommandExecution, flushCommandStats } from "./commandStats.js";
 import { flushSocialStorage, refreshSocialStorage } from "./socialFeatures.js";
@@ -312,29 +312,26 @@ app.use((req, _res, next) => {
     next();
 });
 
-// Wildcard subdomains for published Bixie pages. DNS and TLS must point to this service.
-app.use(async (req, res, next) => {
-    if (req.method !== "GET") return next();
-    const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return next();
+// Bixie ya no ofrece creación, edición ni publicación de páginas web.
+// Bloquea rutas antiguas, API, archivos del editor y dominios cortos que hubieran quedado configurados.
+app.use((req, res, next) => {
+    const requestPath = String(req.path || "").toLowerCase();
+    const retiredPaths = new Set([
+        "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
+        "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
+    ]);
+    const domain = String(process.env.BIXIE_SHORT_DOMAIN || "").trim().toLowerCase().replace(/^\\.+|\\.+$/g, "");
     const host = String(req.hostname || "").trim().toLowerCase();
-    if (!host.endsWith("." + domain)) return next();
-    const slug = host.slice(0, -(domain.length + 1));
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return next();
-    const parts = String(req.path || "/").split("/").filter(Boolean);
-    if (parts.length > 1) return res.status(404).send("La dirección corta solo admite una página interna por ruta.");
-    if (parts.length === 1 && /\.[a-z0-9]{2,8}$/i.test(parts[0])) return next();
-    const pageSlug = parts[0] || "";
-    if (pageSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageSlug)) return res.status(404).send("La dirección de esta página no es válida.");
-    try {
-        const destination = await getPublishedPageByShortSlug(slug, pageSlug);
-        if (!destination) return res.status(404).send("Esta dirección no corresponde a una página publicada.");
-        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-        return res.redirect(302, destination.url);
-    } catch (error) {
-        console.error("[BIXIE][PAGE-BUILDER][SUBDOMAIN]", error.message);
-        return res.status(503).send("No se pudo resolver esta página.");
+    const retiredSubdomain = Boolean(domain && host.endsWith("." + domain));
+    const retiredRoute = retiredPaths.has(requestPath) ||
+        requestPath.startsWith("/api/page-builder") ||
+        requestPath === "/s" || requestPath.startsWith("/s/") ||
+        retiredSubdomain;
+    if (retiredRoute) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(410).send("Bixie ya no ofrece el creador de páginas web. Consulta /help para descubrir las funciones disponibles.");
     }
+    return next();
 });
 
 // Public website assets. Express serves public/index.html at /.
