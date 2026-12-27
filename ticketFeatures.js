@@ -157,10 +157,13 @@ function makeEmbed(saved, title, description) {
 }
 function panelEmbed(guildId, cfg, guild = null) {
   const saved = cfg.panelCustomEmbed || template(guildId, cfg.panelEmbedKey);
-  const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.");
+  const embed = makeEmbed(saved, "🎟️ Centro de soporte", "Cuéntanos qué necesitas. Elige el área adecuada y Bixie abrirá un espacio privado para que puedas explicar tu situación con calma.");
   if (saved?.title) embed.setTitle(resolveBixieEmojiText(applyTicketPlaceholders(saved.title, guild)).slice(0,256));
   if (saved?.description) embed.setDescription(resolveBixieEmojiText(applyTicketPlaceholders(saved.description, guild)).slice(0,4096));
-  return embed.setFooter({ text: "Bixie · " + (saved?.name || "Sistema de tickets") + " " + TICKET_PANEL_MARKER });
+  return embed.addFields(
+    { name: "¿Cómo funciona?", value: "① Elige el motivo de tu consulta.\n② Describe lo que necesitas.\n③ El equipo te responderá dentro de tu ticket privado.", inline: false },
+    { name: "Antes de enviar", value: "Comparte solo la información necesaria. No envíes contraseñas, códigos de acceso ni datos privados.", inline: false }
+  ).setFooter({ text: "Bixie · " + (saved?.name || "Centro de soporte") + " " + TICKET_PANEL_MARKER });
 }
 export function getTicketDashboardSettings(guildId) {
   const cfg = cfgFor(String(guildId));
@@ -261,7 +264,7 @@ export async function publishTicketDashboardPanel(guild) {
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
   const bot = await guild.members.fetchMe();
   if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie necesita ver el canal, enviar mensajes e insertar enlaces.");
-  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] };
+  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg), quickReportRow(cfg)] };
   const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
   const isTicketPanel = message =>
     message.author?.id === guild.client.user.id &&
@@ -305,31 +308,35 @@ async function showQuickReportModal(interaction) {
     await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", flags: MessageFlags.Ephemeral });
     return true;
   }
+  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
   const description = new TextInputBuilder()
     .setCustomId("description")
     .setStyle(TextInputStyle.Paragraph)
-    .setPlaceholder("Explica qué ha ocurrido, cuándo y dónde. No incluyas contraseñas ni datos privados.")
-    .setMinLength(10)
-    .setMaxLength(1800)
+    .setPlaceholder(String(settings.placeholder||DEFAULT_QUICK_REPORT.placeholder).slice(0,100))
+    .setMinLength(Math.max(10,Math.min(500,Number(settings.minLength)||20)))
+    .setMaxLength(Math.max(10,Math.min(1800,Number(settings.maxLength)||1800)))
     .setRequired(true);
-  const attachments = new FileUploadBuilder()
-    .setCustomId("attachments")
-    .setMinValues(0)
-    .setMaxValues(5)
-    .setRequired(false);
+  const labels=[
+    new LabelBuilder()
+      .setLabel(String(settings.fieldLabel||DEFAULT_QUICK_REPORT.fieldLabel).slice(0,45))
+      .setDescription(String(settings.fieldDescription||DEFAULT_QUICK_REPORT.fieldDescription).slice(0,100))
+      .setTextInputComponent(description)
+  ];
+  if(settings.attachmentsEnabled!==false&&Number(settings.maxAttachments)>0){
+    const attachments = new FileUploadBuilder()
+      .setCustomId("attachments")
+      .setMinValues(0)
+      .setMaxValues(Math.max(1,Math.min(5,Number(settings.maxAttachments)||5)))
+      .setRequired(false);
+    labels.push(new LabelBuilder()
+      .setLabel("Archivos de prueba")
+      .setDescription("Adjunta capturas o documentos relevantes (opcional).")
+      .setFileUploadComponent(attachments));
+  }
   const modal = new ModalBuilder()
     .setCustomId("bixie_quick_report_submit")
-    .setTitle("Enviar un reporte")
-    .addLabelComponents(
-      new LabelBuilder()
-        .setLabel("¿Qué ha ocurrido?")
-        .setDescription("Describe la situación de forma clara.")
-        .setTextInputComponent(description),
-      new LabelBuilder()
-        .setLabel("Archivos de prueba")
-        .setDescription("Puedes adjuntar hasta cinco capturas o documentos.")
-        .setFileUploadComponent(attachments)
-    );
+    .setTitle(String(settings.title||DEFAULT_QUICK_REPORT.title).slice(0,45))
+    .addLabelComponents(...labels);
   await interaction.showModal(modal);
   return true;
 }
@@ -345,12 +352,17 @@ async function submitQuickReport(interaction) {
     await interaction.reply({ content: "El canal de reportes ya no está disponible. Avisa a la administración.", flags: MessageFlags.Ephemeral });
     return true;
   }
+  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
   const description = interaction.fields.getTextInputValue("description").trim();
-  if (description.length < 10) {
-    await interaction.reply({ content: "Añade un poco más de información para que el equipo pueda revisar el reporte.", flags: MessageFlags.Ephemeral });
+  const minLength=Math.max(10,Math.min(500,Number(settings.minLength)||20));
+  const maxLength=Math.max(minLength,Math.min(1800,Number(settings.maxLength)||1800));
+  if (description.length < minLength || description.length > maxLength) {
+    await interaction.reply({ content: "El reporte debe tener entre "+minLength+" y "+maxLength+" caracteres.", flags: MessageFlags.Ephemeral });
     return true;
   }
-  const uploaded = [...(interaction.fields.getUploadedFiles("attachments")?.values?.() || [])].slice(0, 5);
+  const uploaded = settings.attachmentsEnabled===false
+    ? []
+    : [...(interaction.fields.getUploadedFiles("attachments")?.values?.() || [])].slice(0, Math.max(0,Math.min(5,Number(settings.maxAttachments)||0)));
   const accepted = [];
   for (const file of uploaded) {
     let host = "";
@@ -368,6 +380,7 @@ async function submitQuickReport(interaction) {
     return true;
   }
   const reportKey = interaction.guild.id + ":" + interaction.user.id;
+  const cooldownMs=Math.max(30,Math.min(86400,Number(settings.cooldownSeconds)||120))*1000;
   const cooldownUntil = Number(quickReportCooldowns.get(reportKey)) || 0;
   const remaining = cooldownUntil - Date.now();
   if (remaining > 0 || quickReportPending.has(reportKey)) {
@@ -380,8 +393,8 @@ async function submitQuickReport(interaction) {
   quickReportPending.add(reportKey);
   const report = new EmbedBuilder()
     .setColor(BIXIE_COLORS.warning)
-    .setTitle("🚩 Nuevo reporte rápido")
-    .setDescription(description.slice(0, 4096))
+    .setTitle(String(settings.title||DEFAULT_QUICK_REPORT.title).slice(0,256))
+    .setDescription([String(settings.intro||"").trim(),description].filter(Boolean).join("\n\n").slice(0,4096))
     .addFields(
       { name: "Persona que informa", value: "<@" + interaction.user.id + ">", inline: true },
       { name: "Servidor", value: String(interaction.guild.name || "Servidor").slice(0, 100), inline: true },
@@ -395,12 +408,12 @@ async function submitQuickReport(interaction) {
       ...(accepted.length ? { files: accepted } : {}),
       allowedMentions: { parse: [] }
     });
-    quickReportCooldowns.set(reportKey, Date.now() + QUICK_REPORT_COOLDOWN_MS);
+    quickReportCooldowns.set(reportKey, Date.now() + cooldownMs);
     if (quickReportCooldowns.size > 5000) {
       const now = Date.now();
       for (const [key, expiry] of quickReportCooldowns) if (Number(expiry) <= now) quickReportCooldowns.delete(key);
     }
-    await interaction.editReply("Tu reporte se ha enviado al equipo de moderación. No se ha creado ningún ticket.");
+    await interaction.editReply(String(settings.successMessage||DEFAULT_QUICK_REPORT.successMessage).slice(0,1900));
   } catch (error) {
     console.error("[BIXIE][QUICK-REPORT] No se pudo publicar el reporte:", error.message);
     if (interaction.deferred || interaction.replied) {
@@ -419,8 +432,16 @@ function panelRow(cfg) {
     description: String(v.description || "Abrir un ticket").slice(0, 100), emoji: v.emoji || "🎟️"
   }));
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-    .setCustomId("molly_ticket_open").setPlaceholder("Elige el motivo")
-    .addOptions(options.length ? options : [{ label: "Otro", value: "otro", description: "Otra solicitud" }]));
+    .setCustomId("molly_ticket_open").setPlaceholder("¿Sobre qué necesitas ayuda?")
+    .addOptions(options.length ? options : [{ label: "Otra consulta", value: "otro", description: "Cualquier otra solicitud" }]));
+}
+function quickReportRow(cfg) {
+  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
+  return new ActionRowBuilder().addComponents(new ButtonBuilder()
+    .setCustomId("bixie_quick_report")
+    .setLabel(String(settings.buttonLabel||"Reportar un problema").slice(0,80))
+    .setEmoji("🚩")
+    .setStyle(ButtonStyle.Secondary));
 }
 function rolesOf(cfg) { return [...new Set(cfg.supportRoleIds || [])].slice(0, 5); }
 async function log(guild, cfg, embed, files = []) {
