@@ -574,17 +574,24 @@
     for(const object of areaObjects){
       if(!object.used&&["chest","shrine","cabin"].includes(object.type))candidates.push({type:object.type,x:object.x,distance:Math.abs(center-object.x),object});
     }
-    if(room.bossX!==null&&!bossFight)candidates.push({type:"boss",x:room.bossX,distance:Math.abs(center-room.bossX)});
+    if(room.bossX!==null&&!bossFight&&!hasBoss(area.boss.id))candidates.push({type:"boss",x:room.bossX,distance:Math.abs(center-room.bossX)});
     if(room.exitLeftX!==null){const destination=roomFor(area.id,room.index-1);candidates.push({type:"door",x:room.exitLeftX,distance:Math.abs(center-room.exitLeftX),destination,direction:-1});}
     if(room.exitRightX!==null){const destination=roomFor(area.id,room.index+1);candidates.push({type:"door",x:room.exitRightX,distance:Math.abs(center-room.exitRightX),destination,direction:1});}
     return candidates.sort((a,b)=>a.distance-b.distance)[0]||null;
   }
   function interact(){
     const target=nearestTarget();
-    if(trainingMode&&target?.type==="practiceNpc"&&target.distance<104){
-      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Aquí puedes probar cada movimiento sin límites. Salta y pulsa Espacio otra vez para abrir tus alas; después, golpea hacia abajo con S + J sobre un muñeco para rebotar. También puedes acercarte a una pared marcada, mantener la dirección hacia ella y pulsar W para trepar.\n\nCuando quieras, abre Amuletos y combina sus muescas para cambiar tus habilidades.","Bixie: ¡Voy a probar el pogo y las paredes!");
-      return;
+    if(!target||target.distance>112){runTestInteraction();return;}
+    if(target.type==="practiceNpc"){
+      showStory("✦","Nara · Guía del campo","¡Hola, Bixie! Los pinchos te devuelven a la última superficie segura. Para enfrentarte al Vigía, acércate a su altar y pulsa E. Observa los avisos antes de saltar o esquivar.","Bixie: ¡Gracias, Nara! Voy a intentarlo.");return;
     }
+    if(target.type==="boss"){openBoss();return;}
+    if(target.type==="ally"){const area=currentArea();showStory(area.ally.icon||"✦",area.ally.name||"Habitante del valle",area.ally.text||"¡Qué bueno verte por aquí! El sendero está tranquilo hoy.","Bixie: Gracias por recibirme.");return;}
+    if(target.type==="chest"){openAreaObject(target.object);return;}
+    if(target.type==="shrine"){useShrine(target.object);return;}
+    if(target.type==="cabin"){useCabin(target.object);return;}
+    if(target.type==="door"){transitionRoom(target.destination,target.direction);return;}
+    if(target.type==="page"){showStory("📖","Página del valle","Unas notas antiguas describen los caminos, las criaturas y los secretos de esta región.","Bixie: Seguiré leyendo más adelante.");return;}
     runTestInteraction();
   }
   function collectOrb(index) {
@@ -1512,7 +1519,8 @@
     loadRoomRuntime(currentArea(),TRAINING_ROOM);player.x=130;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.grounded=true;
     renderPracticeMap();refreshInteractionPanel();addMessage("Muñecos restaurados. La arena está lista.");
   }
-  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. La arena conservará todos los objetos y muescas desbloqueados mientras estés en modo de pruebas.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
+  function runTestInteraction(){showStory("✦","Nara · Guía del campo","¡Bienvenida al laboratorio de movimiento! Puedes practicar ataques, pogo, salto doble, agarre a paredes y combinaciones de amuletos. Los pinchos te devuelven a una superficie segura y aquí puedes enfrentarte al Vigía del Claro cuando quieras.","Bixie: ¡Gracias, Nara! Probemos las habilidades.");}
+  function resetPracticeBoss(){if(bossFight){bossFight=null;currentBoss=null;$("boss-hud").hidden=true;}$("world-mode").textContent="PRÁCTICA";addMessage("El Vigía está listo para otra prueba.");}
   function simulatePracticeHit(){takeDamage("Impacto simulado. Comprueba la protección y los corazones.");renderHud();renderInventory();}
 
   function renderInventory(){
@@ -2196,6 +2204,8 @@
   $("story-continue").addEventListener("click",closeStory);
   $("close-adventure-menu").addEventListener("click",closeAdventureMenu);
   $("test-dialogue").addEventListener("click",runTestInteraction);
+  $("test-boss").addEventListener("click",openBoss);
+  $("reset-practice-boss").addEventListener("click",resetPracticeBoss);
   $("amulet-equip-button").addEventListener("click",equipSelectedAmulet);
   $("reset-dummies").addEventListener("click",resetPracticeDummies);
   $("restore-test-stats").addEventListener("click",()=>{
