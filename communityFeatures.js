@@ -5239,16 +5239,18 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
       ? await newMember.guild.roles.fetch(settings.boostRoleId).catch(() => null)
       : null;
     const botMember = newMember.guild.members.me || await newMember.guild.members.fetchMe().catch(() => null);
-    let hasManagedBoostRole = false;
+    let hasManagedBoostRole = Boolean(role && newMember.roles.cache.has(role.id));
     if (role && !role.managed && role.id !== newMember.guild.id &&
         botMember?.permissions.has(PermissionFlagsBits.ManageRoles) &&
         role.position < botMember.roles.highest.position) {
-      if (!newMember.roles.cache.has(role.id)) {
-        await newMember.roles.add(role, "Bixie · reconocimiento por boost activo").catch(error =>
-          console.warn("[BIXIE] No se pudo asignar el rol de boost " + role.id + " a " + newMember.id + ":", error.message)
-        );
+      if (!hasManagedBoostRole) {
+        try {
+          await newMember.roles.add(role, "Bixie · reconocimiento por boost activo");
+          hasManagedBoostRole = true;
+        } catch (error) {
+          console.warn("[BIXIE] No se pudo asignar el rol de boost " + role.id + " a " + newMember.id + ":", error.message);
+        }
       }
-      hasManagedBoostRole = newMember.roles.cache.has(role.id);
     } else if (settings.boostRoleId) {
       console.warn("[BIXIE] El rol configurado para boost no existe o Bixie no puede asignarlo en " + newMember.guild.id + ".");
     }
