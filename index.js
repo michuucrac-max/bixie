@@ -1324,7 +1324,8 @@ client.on(
         const isDashboardComponent =
             (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu() || interaction.isModalSubmit()) &&
             (customId.startsWith("molly_dash_") || customId.startsWith("molly_dashboard_") ||
-             customId.startsWith("molly_security_view:") || (interaction.isButton() && customId.startsWith("molly:embed:")));
+             customId.startsWith("molly_security_view:") ||
+             (interaction.isButton() && (customId.startsWith("molly:embed:") || customId.startsWith("molly_giveaway_join:"))));
         // Los acceeres generales abren el dashboard al principio. Los comandos
         // agrupados y las acciones con subcomandos pasan primero por su controlador
         // funcional y solo después llegan al enrutador de categorías del dashboard.
@@ -1382,9 +1383,8 @@ client.on(
                 ["temporary-voice-dashboard", handleTemporaryVoiceInteraction],
                 ["channel-creator", handleChannelCreatorInteraction],
                 ["babel-tower-components", handleBabelTowerInteraction],
-                // Registra los botones, menús y modales del dashboard principal de comunidad.
+                // El dashboard ya se enruta arriba para evitar procesar dos veces la misma interacción.
                 ["bot-profile-components", handleBotProfileInteraction],
-                ["community-dashboard", handleDashboardInteraction],
                 ["multiserver-components", handleMultiServerInteraction],
                 ["engagement-components", handleEngagementInteraction],
                 ["engagement-dashboard", handleEngagementDashboardInteraction],
