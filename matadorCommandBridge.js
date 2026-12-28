@@ -1,4 +1,5 @@
 import { PermissionFlagsBits, ChannelType } from "discord.js";
+import { COMMAND_SECTIONS } from "./commands/registry.js";
 
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
@@ -258,61 +259,129 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         uniqueCandidates.push(candidate);
     }
 
-    const hasOverflow = uniqueCandidates.length > maxCommands;
-    const directLimit = hasOverflow ? maxCommands - 1 : maxCommands;
-    const selected = uniqueCandidates.slice(0, directLimit);
-    const overflowCandidates = uniqueCandidates.slice(directLimit);
     const commands = [];
     const routes = new Map();
-    const overflowRoutes = new Map();
     const usedNames = new Set();
 
-    for (const candidate of selected) {
-        const descriptor = candidate.descriptor;
-        const name = shortUniqueName(descriptor.name, usedNames);
-        commands.push({
-            name,
-            about: stripMatadorEmojis(descriptor.about || "Comando de Bixie.").slice(0, 100),
-            kind: descriptor.kind || "chat",
-            options: Array.isArray(descriptor.options) ? descriptor.options.slice(0, 25) : []
-        });
-        routes.set(name, { ...candidate.route, matadorName: name });
+    // Matador gets one entry point per Bixie category. Actual slash commands
+    // remain internal routes selected through the category's action suggester.
+    const categoryByCommand = new Map();
+    for (const section of COMMAND_SECTIONS) {
+        for (const commandName of [
+            ...(section.commands.dashboardRoutes || []),
+            ...(section.commands.standalone || []),
+            ...(section.commands.personalModules || [])
+        ]) {
+            const key = cleanName(commandName);
+            if (key && !categoryByCommand.has(key)) categoryByCommand.set(key, section.id);
+        }
     }
 
-    for (const candidate of overflowCandidates) {
-        const displayName = cleanName(matadorName(candidate.descriptor.name));
-        overflowRoutes.set(displayName, { ...candidate.route, matadorName: displayName, about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.") });
+    const categoryData = new Map(COMMAND_SECTIONS.map(section => [section.id, {
+        section,
+        candidates: [],
+        routeMap: new Map(),
+        defaultRoute: null
+    }]));
+
+    const actionKeyFor = route => {
+        const root = cleanName(matadorName(route.commandName));
+        const group = cleanName(matadorName(route.subcommandGroup || ""));
+        const sub = cleanName(matadorName(route.subcommand || ""));
+        if (group && sub) return group + " " + sub;
+        if (sub) return sub;
+        return root;
+    };
+
+    for (const candidate of uniqueCandidates) {
+        const root = cleanName(matadorName(candidate.route.commandName));
+        const categoryId = categoryByCommand.get(root) || "tools";
+        const target = categoryData.get(categoryId) || categoryData.get("tools");
+        if (!target) continue;
+
+        const key = actionKeyFor(candidate.route);
+        const compactKey = cleanName(key);
+        if (!compactKey) continue;
+        if (!target.routeMap.has(compactKey)) {
+            target.routeMap.set(compactKey, {
+                ...candidate.route,
+                about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
+            });
+        }
+        if (root === cleanName(target.section.id) ||
+            (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root)) {
+            if (!target.defaultRoute || candidate.sourceIndex < target.defaultRoute.sourceIndex) {
+                target.defaultRoute = { ...candidate.route, sourceIndex: candidate.sourceIndex };
+            }
+        }
+        target.candidates.push(candidate);
     }
 
-    let overflowCommandName = null;
-    if (overflowCandidates.length) {
-        overflowCommandName = shortUniqueName("bixie-more", usedNames);
+    let coveredCount = 0;
+    let duplicateActionCount = 0;
+    for (const [categoryId, target] of categoryData) {
+        if (!target.routeMap.size) continue;
+        coveredCount += target.routeMap.size;
+        const section = target.section;
+        const commandName = shortUniqueName(categoryId, usedNames);
+        const optionsForCategory = [
+            {
+                name: "action",
+                about: "Acción de " + String(section.title || categoryId).slice(0, 65),
+                kind: "text",
+                required: false,
+                suggest: true
+            },
+            {
+                name: "arguments",
+                about: "Opciones de la acción en formato JSON",
+                kind: "text",
+                required: false
+            }
+        ];
         commands.push({
-            name: overflowCommandName,
-            about: "Accede al resto del catálogo de Bixie. Busca un comando y pasa sus opciones como un objeto JSON.",
+            name: commandName,
+            about: stripMatadorEmojis(section.description || ("Comandos de " + (section.title || categoryId) + ".")).slice(0, 100),
             kind: "chat",
-            options: [
-                { name: "command", about: "Nombre del comando de Bixie", kind: "text", required: true, suggest: true },
-                { name: "arguments", about: "Opciones del comando en formato JSON", kind: "text", required: false }
-            ]
+            options: optionsForCategory
         });
-        routes.set(overflowCommandName, {
-            commandName: overflowCommandName,
-            matadorName: overflowCommandName,
-            overflow: true,
-            overflowRoutes
+        routes.set(commandName, {
+            commandName: categoryId,
+            matadorName: commandName,
+            categoryRouter: true,
+            categoryId,
+            categoryRoutes: target.routeMap,
+            defaultRoute: target.defaultRoute || target.candidates[0] && target.candidates[0].route || null
         });
+        duplicateActionCount += Math.max(0, target.candidates.length - target.routeMap.size);
+    }
+
+    // Keep a single health-check command outside the categories.
+    if (!routes.has("ping")) {
+        const pingName = shortUniqueName("ping", usedNames);
+        commands.push({
+            name: pingName,
+            about: "Comprueba si Bixie está conectada a Matador.",
+            kind: "chat",
+            options: []
+        });
+        routes.set(pingName, { commandName: "ping", matadorName: pingName, synthetic: true });
+    }
+
+    if (commands.length > maxCommands) {
+        throw new Error("El catálogo de categorías excede el límite de Matador: " + commands.length + "/" + maxCommands);
     }
 
     return {
         commands,
         routes,
-        availableCount: uniqueCandidates.length,
-        duplicateCount,
+        availableCount: coveredCount,
+        duplicateCount: duplicateSourceRouteCount + duplicateCount + duplicateActionCount,
         unsupportedContextCount,
-        overflowCount: overflowCandidates.length,
-        overflowCommandName,
-        omittedCount: 0
+        overflowCount: 0,
+        overflowCommandName: null,
+        omittedCount: 0,
+        categoryCount: commands.length - (routes.has("ping") ? 1 : 0)
     };
 }
 
@@ -1494,6 +1563,33 @@ export function resolveMatadorOverflowSelection(raw = {}, overflowRoutes = new M
     } catch {
         return { selectedName, targetRoute, argumentValues: {}, error: "invalid_json" };
     }
+    if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
+        return { selectedName, targetRoute, argumentValues: {}, error: "invalid_shape" };
+    }
+    return { selectedName, targetRoute, argumentValues, error: null };
+}
+
+export function resolveMatadorCategorySelection(raw = {}, categoryRoutes = new Map(), defaultRoute = null) {
+    const data = objectValue(raw?.data);
+    const rawOptions = firstValue(raw?.options, data.options, raw?.fields, data.fields) ?? {};
+    const optionValues = collectOptionValues(rawOptions);
+    const scalar = name => {
+        const value = optionValues[name];
+        if (value && typeof value === "object") {
+            return firstValue(value.value, value.id, value.user_id, value.channel_id, value.role_id) ?? null;
+        }
+        return value ?? null;
+    };
+    const selectedName = String(scalar("action") ?? "").trim().toLowerCase();
+    const targetRoute = selectedName
+        ? (categoryRoutes?.get?.(cleanName(selectedName)) || null)
+        : defaultRoute || null;
+    const rawArguments = String(scalar("arguments") ?? "").trim();
+    if (!targetRoute) return { selectedName, targetRoute: null, argumentValues: {}, error: null };
+    if (!rawArguments) return { selectedName, targetRoute, argumentValues: {}, error: null };
+    let argumentValues;
+    try { argumentValues = JSON.parse(rawArguments); }
+    catch { return { selectedName, targetRoute, argumentValues: {}, error: "invalid_json" }; }
     if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
         return { selectedName, targetRoute, argumentValues: {}, error: "invalid_shape" };
     }
