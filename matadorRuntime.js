@@ -76,7 +76,9 @@ export function createMatadorRuntime({
     const appId = String(env.MATADOR_APP_ID || "").trim();
     // MATADOR_SERVER_ID identifies Bixie home server only; it is not a server allowlist.
     const primaryMatadorServerId = String(env.MATADOR_SERVER_ID || "130869014535602177").trim();
-    const configuredMatadorServerIds = String(env.MATADOR_SERVER_IDS || "").split(",").map(value => value.trim()).filter(Boolean);
+    // Only use a server-scoped command list when explicitly testing. Production
+    // commands are app-global and therefore available in every server Bixie joins.
+    const testServerId = String(env.MATADOR_TEST_SERVER_ID || "").trim();
     const sourceGuildId = String(env.BIXIE_HOME_GUILD_ID || "1578155596480249927").trim();
     const syncCommands = String(env.MATADOR_SYNC_COMMANDS ?? "true").trim().toLowerCase() !== "false";
     const client = clientFactory({
@@ -229,29 +231,20 @@ export function createMatadorRuntime({
             throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
         }
 
-        // Publish the same native catalogue in every server visible to the bot.
-        // Keep the primary server as a fallback, never delete global/foreign commands.
-        const readyServers = listFrom(client.readyData?.servers);
-        const serverIds = [...new Set([
-            ...readyServers.map(server => String(server?.id || server?.server_id || "").trim()).filter(Boolean),
-            ...configuredMatadorServerIds,
-            primaryMatadorServerId
-        ])];
-        if (!serverIds.length) throw new Error("Matador no devolvió ningún servidor donde registrar los comandos.");
-        const registrationResults = [];
+        // Matador commands belong to the application, not to one server.
+        // The API's optional ?server= scope is only for isolated test installs.
+        // A single global PUT makes the commands available wherever the app is
+        // installed and replaces the app catalogue exactly once.
+        await client.registerCommands(catalog.commands, {
+            appId,
+            ...(testServerId ? { serverId: testServerId } : {})
+        });
+        const registrationResults = testServerId ? [testServerId] : ["global"];
         const registrationErrors = [];
-        for (const serverId of serverIds) {
-            try {
-                await client.registerCommands(catalog.commands, { appId, serverId });
-                registrationResults.push(serverId);
-                commandCatalogByServer.set(serverId, catalog.commands.length);
-            } catch (error) {
-                registrationErrors.push({ serverId, message: error?.message || String(error) });
-                logger.error("[BIXIE][MATADOR] No se pudo publicar el catálogo en " + serverId + ": " + (error?.message || error));
-            }
-        }
-        if (!registrationResults.length) {
-            throw new Error("No se pudo registrar el catálogo en ningún servidor Matador: " + registrationErrors.map(item => item.serverId + " (" + item.message + ")").join("; "));
+        commandCatalogByServer.clear();
+        for (const server of listFrom(client.readyData?.servers)) {
+            const serverId = String(server?.id || server?.server_id || "").trim();
+            if (serverId) commandCatalogByServer.set(serverId, catalog.commands.length);
         }
         const clearedGlobalCommands = 0;
         commandRoutes.clear();
@@ -269,7 +262,17 @@ export function createMatadorRuntime({
         if (clearedGlobalCommands > 0) {
             logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
         }
-        return { count: catalog.commands.length, routes: commandRoutes.size, covered: coveredCommandCount, overflow: overflowCommandCount, serverIds: registrationResults, failedServerIds: registrationErrors, serverId: primaryMatadorServerId, clearedGlobalCommands };
+        return {
+            count: catalog.commands.length,
+            routes: commandRoutes.size,
+            covered: coveredCommandCount,
+            overflow: overflowCommandCount,
+            scope: testServerId ? "server" : "global",
+            serverIds: registrationResults,
+            failedServerIds: registrationErrors,
+            serverId: primaryMatadorServerId,
+            clearedGlobalCommands
+        };
     }
 
 
