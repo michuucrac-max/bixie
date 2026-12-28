@@ -362,6 +362,10 @@ export function createMatadorRuntime({
         if (!appId) {
             throw new Error("Falta MATADOR_APP_ID. No se puede registrar el catálogo completo de Matador.");
         }
+        if (testServerId) {
+            logger.warn("[BIXIE][MATADOR] MATADOR_TEST_SERVER_ID está definido: el catálogo se registra solo en el servidor de pruebas " +
+                testServerId + ". Elimínalo de Altare para publicar comandos globales en todos los servidores donde esté instalada la app.");
+        }
 
         const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId });
         if (!catalog.commands.length) {
@@ -449,6 +453,14 @@ export function createMatadorRuntime({
             lastStructureSync = new Date().toISOString();
             const readyIds = [...readyServerIds];
             const noServersInReady = readyIds.length === 0;
+            const readyServerSource = client.readyData?.servers;
+            const readyServerShape = Array.isArray(readyServerSource) ? "array"
+                : readyServerSource instanceof Map ? "map"
+                : readyServerSource && typeof readyServerSource === "object" ? "object"
+                : "missing";
+            const readyDataKeys = client.readyData && typeof client.readyData === "object"
+                ? Object.keys(client.readyData).slice(0, 40)
+                : [];
             structureSyncSummary = {
                 serverCount: 0,
                 servers: [],
@@ -458,11 +470,14 @@ export function createMatadorRuntime({
                     ? "Matador READY did not include a server list; the target cannot be verified safely."
                     : "The configured official Matador server is not present in the current READY snapshot.",
                 targetServerId: targetId,
-                readyServerIds: readyIds
+                readyServerIds: readyIds,
+                readyServerShape,
+                readyDataKeys
             };
             logger.warn("[BIXIE][MATADOR] No se sincronizó la estructura del servidor oficial. ID configurado: " + targetId +
                 ". IDs visibles en READY: " + (readyIds.join(", ") || "(ninguno)") +
-                ". Comprueba que la aplicación Bixie esté instalada en ese servidor y que MATADOR_SERVER_ID corresponda al ID, no al código del enlace.");
+                ". Forma de READY: " + readyServerShape + ". Campos superiores: " + (readyDataKeys.join(", ") || "(ninguno)") +
+                ". Comprueba que la aplicación esté instalada en ese servidor y que MATADOR_SERVER_ID sea el ID del servidor, no el código del enlace.");
             return structureSyncSummary;
         }
 
