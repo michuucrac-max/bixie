@@ -1,6 +1,6 @@
 {
   "name": "bixie",
-  "version": "0.59.4",
+  "version": "0.59.5",
   "description": "Bixie — bot de Discord para comunidad, seguridad y administración",
   "main": "index.js",
   "type": "module",
