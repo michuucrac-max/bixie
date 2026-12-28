@@ -213,9 +213,13 @@ test("exposes Matador form values through the Discord modal fields facade", () =
 });
 
 test("normalizes Matador's nested button, select-menu and form interaction envelopes", () => {
+    const interactionCalls = [];
     const client = {
         bot: { id: "matador-bot" },
-        replyInteraction: async () => ({ ok: true }),
+        replyInteraction: async (id, token, payload) => {
+            interactionCalls.push({ id, token, payload });
+            return { ok: true };
+        },
         editInteraction: async () => ({ ok: true }),
         retractInteraction: async () => ({ ok: true })
     };
@@ -265,18 +269,28 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(menu.message.embeds[0].description, "Panel principal");
 
     const form = createMatadorInteractionFacade({
-        id: "form-1",
-        token: "form-token",
         type: "component",
         data: {
+            id: "form-1",
+            token: "form-token",
             kind: "form",
             custom_id: "bixie_ticket_description:123",
             fields: [{ name: "description", value: "Necesito ayuda." }]
         }
     }, {}, client);
     assert.equal(form.isModalSubmit(), true);
+    assert.equal(form.isChatInputCommand(), false);
+    assert.equal(form.id, "form-1");
+    assert.equal(form.token, "form-token");
     assert.equal(form.customId, "bixie_ticket_description:123");
     assert.equal(form.fields.getTextInputValue("description"), "Necesito ayuda.");
+
+    const replies = [];
+    form.__matador = true;
+    await form.reply({ content: "Recibido" });
+    assert.equal(form.replied, true);
+    assert.equal(interactionCalls[0].id, "form-1");
+    assert.equal(interactionCalls[0].token, "form-token");
 });
 
 test("resolves /bixie-more selections and validates JSON arguments from nested Matador options", () => {
