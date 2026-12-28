@@ -1,5 +1,30 @@
 import { MatadorClient } from "./matadorAdapter.js";
-import { loadMatadorCommandCatalog } from "./matadorCommandBridge.js";
+import { loadMatadorCommandCatalog, stripMatadorEmojis, toMatadorPayload } from "./matadorCommandBridge.js";
+import { BIXIE_SERVER_SETUP_PLAN } from "./bixieServerSetup.js";
+
+function normalizeMatadorDisplayName(value) {
+    return stripMatadorEmojis(value).normalize("NFKC").replace(/[|¦│]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+}
+
+function matadorNameKey(value) {
+    return normalizeMatadorDisplayName(value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function listFrom(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") return Object.values(value);
+    return [];
+}
+
+function returnedId(value) {
+    const candidates = [value?.id, value?.channel?.id, value?.role?.id, value?.data?.id, value?.data?.channel?.id, value?.data?.role?.id];
+    const found = candidates.find(item => item !== undefined && item !== null && String(item).trim());
+    return found === undefined ? "" : String(found);
+}
+
+function serverFromReady(ready, serverId) {
+    return listFrom(ready?.servers).find(server => String(server?.id || server?.server_id || "") === String(serverId)) || null;
+}
 
 function getInteractionCommandName(interaction) {
     const candidates = [
