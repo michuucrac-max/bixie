@@ -74,7 +74,9 @@ export function createMatadorRuntime({
     if (!token) return null;
 
     const appId = String(env.MATADOR_APP_ID || "").trim();
-    const matadorServerId = String(env.MATADOR_SERVER_ID || "130868429702823936").trim();
+    // MATADOR_SERVER_ID identifies Bixie home server only; it is not a server allowlist.
+    const primaryMatadorServerId = String(env.MATADOR_SERVER_ID || "130869014535602177").trim();
+    const configuredMatadorServerIds = String(env.MATADOR_SERVER_IDS || "").split(",").map(value => value.trim()).filter(Boolean);
     const sourceGuildId = String(env.BIXIE_HOME_GUILD_ID || "1578155596480249927").trim();
     const syncCommands = String(env.MATADOR_SYNC_COMMANDS ?? "true").trim().toLowerCase() !== "false";
     const client = clientFactory({
@@ -83,6 +85,8 @@ export function createMatadorRuntime({
         appId
     });
     const commandRoutes = new Map();
+    const commandCatalogByServer = new Map();
+    const serverSyncById = new Map();
     const discordChannelToMatador = new Map();
     const mirroredMessageIds = new Set();
     let mirroredMessageCount = 0;
@@ -224,28 +228,31 @@ export function createMatadorRuntime({
             throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
         }
 
-        // Matador's server-scoped PUT replaces this server's command list.
-        // Remove stale app-global commands left by the earlier unscoped sync.
-        await client.registerCommands(catalog.commands, { appId, serverId: matadorServerId });
-        let clearedGlobalCommands = 0;
-        if (String(env.MATADOR_CLEAN_GLOBAL_COMMANDS ?? "true").trim().toLowerCase() !== "false") {
+        // Publish the same native catalogue in every server visible to the bot.
+        // Keep the primary server as a fallback, never delete global/foreign commands.
+        const readyServers = listFrom(client.readyData?.servers);
+        const serverIds = [...new Set([
+            ...readyServers.map(server => String(server?.id || server?.server_id || "").trim()).filter(Boolean),
+            ...configuredMatadorServerIds,
+            primaryMatadorServerId
+        ])];
+        if (!serverIds.length) throw new Error("Matador no devolvió ningún servidor donde registrar los comandos.");
+        const registrationResults = [];
+        const registrationErrors = [];
+        for (const serverId of serverIds) {
             try {
-                const existing = await client.request("apps/" + encodeURIComponent(appId) + "/commands");
-                const entries = Array.isArray(existing) ? existing : listFrom(existing?.commands || existing?.items || existing?.data);
-                for (const command of entries) {
-                    const hasScopeField = Object.prototype.hasOwnProperty.call(command || {}, "server_id") ||
-                        Object.prototype.hasOwnProperty.call(command || {}, "serverId") ||
-                        Object.prototype.hasOwnProperty.call(command || {}, "server");
-                    const commandServerId = String(command?.server_id ?? command?.serverId ?? command?.server?.id ?? "").trim();
-                    const id = String(command?.id ?? command?.command_id ?? command?.commandId ?? "").trim();
-                    if (!hasScopeField || commandServerId || !id) continue;
-                    await client.request("apps/" + encodeURIComponent(appId) + "/commands/" + encodeURIComponent(id), { method: "DELETE" });
-                    clearedGlobalCommands += 1;
-                }
+                await client.registerCommands(catalog.commands, { appId, serverId });
+                registrationResults.push(serverId);
+                commandCatalogByServer.set(serverId, catalog.commands.length);
             } catch (error) {
-                logger.warn("[BIXIE][MATADOR] No se pudieron retirar todas las definiciones globales antiguas: " + (error?.message || error));
+                registrationErrors.push({ serverId, message: error?.message || String(error) });
+                logger.error("[BIXIE][MATADOR] No se pudo publicar el catálogo en " + serverId + ": " + (error?.message || error));
             }
         }
+        if (!registrationResults.length) {
+            throw new Error("No se pudo registrar el catálogo en ningún servidor Matador: " + registrationErrors.map(item => item.serverId + " (" + item.message + ")").join("; "));
+        }
+        const clearedGlobalCommands = 0;
         commandRoutes.clear();
         for (const [name, route] of catalog.routes) commandRoutes.set(name, route);
         coveredCommandCount = Number(catalog.availableCount) || catalog.commands.length;
@@ -261,7 +268,7 @@ export function createMatadorRuntime({
         if (clearedGlobalCommands > 0) {
             logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
         }
-        return { count: catalog.commands.length, routes: commandRoutes.size, covered: coveredCommandCount, overflow: overflowCommandCount, serverId: matadorServerId, clearedGlobalCommands };
+        return { count: catalog.commands.length, routes: commandRoutes.size, covered: coveredCommandCount, overflow: overflowCommandCount, serverIds: registrationResults, failedServerIds: registrationErrors, serverId: primaryMatadorServerId, clearedGlobalCommands };
     }
 
 
@@ -284,28 +291,60 @@ export function createMatadorRuntime({
 
     async function syncOfficialServerStructure(discordClient, options = {}) {
         await waitForGatewayReady(Number(options.timeoutMs) || 20000);
-        const result = await syncMatadorServerStructure({
-            discordClient,
-            matadorClient: client,
-            sourceGuildId,
-            matadorServerId,
-            logger,
-            permissionMap: env.MATADOR_PERMISSION_MAP || null
-        });
-        discordChannelToMatador.clear();
-        for (const [sourceId, targetId] of result.publicChannelMappings || []) {
-            discordChannelToMatador.set(String(sourceId), String(targetId));
+        // Optional map: Matador server ID -> source Discord guild ID.
+        // The bot home server gets the default source; other Matador servers
+        // remain independent unless explicitly linked to a Discord guild.
+        let serverMap = {};
+        try {
+            const parsed = JSON.parse(String(env.MATADOR_SERVER_MAP || "{}"));
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) serverMap = parsed;
+        } catch {
+            throw new Error("MATADOR_SERVER_MAP debe ser JSON con IDs Matador como claves e IDs Discord como valores.");
         }
-        lastStructureSync = result.syncedAt || new Date().toISOString();
-        structureSyncSummary = { ...result, channelMappings: undefined };
-        logger.info("[BIXIE][MATADOR] Estructura actual sincronizada desde Discord: " +
-            result.sourceRoles + " roles, " + result.createdCategories + " categorías nuevas y " +
-            result.createdChannels + " canales nuevos; " + result.appliedRoleOverwrites + " reglas de rol aplicadas; " +
-            result.restrictedChannelsSkipped + " canales privados pendientes de mapa de permisos.");
-        if (result.warnings?.length) {
-            logger.warn("[BIXIE][MATADOR] La sincronización actual terminó con " + result.warnings.length + " avisos.");
+        if (!serverMap[primaryMatadorServerId]) serverMap[primaryMatadorServerId] = sourceGuildId;
+        const readyIds = new Set(listFrom(client.readyData?.servers).map(server => String(server?.id || server?.server_id || "")).filter(Boolean));
+        const mappedEntries = Object.entries(serverMap).filter(([targetId, discordId]) =>
+            String(targetId).trim() && String(discordId).trim() && (readyIds.size === 0 || readyIds.has(String(targetId)))
+        );
+        const syncResults = [];
+        for (const [targetId, discordId] of mappedEntries) {
+            const result = await syncMatadorServerStructure({
+                discordClient,
+                matadorClient: client,
+                sourceGuildId: String(discordId),
+                matadorServerId: String(targetId),
+                logger,
+                permissionMap: env.MATADOR_PERMISSION_MAP || null,
+                deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
+            });
+            syncResults.push({ targetId: String(targetId), sourceGuildId: String(discordId), ...result });
+            serverSyncById.set(String(targetId), { ...result, channelMappings: undefined });
+            if (String(targetId) === primaryMatadorServerId) {
+                discordChannelToMatador.clear();
+                for (const [sourceId, targetChannelId] of result.publicChannelMappings || []) {
+                    discordChannelToMatador.set(String(sourceId), String(targetChannelId));
+                }
+            }
+            logger.info("[BIXIE][MATADOR] Estructura sincronizada para " + targetId + ": " +
+                result.sourceRoles + " roles, " + result.createdChannels + " canales creados, " +
+                result.appliedRoleOverwrites + " permisos de canal aplicados, " +
+                result.restrictedChannelsSkipped + " canales privados pendientes.");
+            if (result.warnings?.length) logger.warn("[BIXIE][MATADOR] " + targetId + ": " + result.warnings.length + " avisos.");
         }
-        return result;
+        const primary = syncResults.find(item => item.targetId === primaryMatadorServerId) || syncResults[0] || null;
+        lastStructureSync = new Date().toISOString();
+        structureSyncSummary = {
+            serverCount: syncResults.length,
+            servers: syncResults.map(item => ({
+                serverId: item.targetId, sourceGuildId: item.sourceGuildId,
+                sourceRoles: item.sourceRoles, createdRoles: item.createdRoles,
+                createdChannels: item.createdChannels, appliedRoleOverwrites: item.appliedRoleOverwrites,
+                restrictedChannelsSkipped: item.restrictedChannelsSkipped, warnings: item.warnings
+            })),
+            primary: primary ? { ...primary, channelMappings: undefined, publicChannelMappings: undefined } : null
+        };
+        if (!syncResults.length) logger.warn("[BIXIE][MATADOR] No hay servidores vinculados en MATADOR_SERVER_MAP; el catálogo de comandos sí funciona en todos.");
+        return structureSyncSummary;
     }
 
     async function mirrorDiscordMessage(message) {
@@ -347,26 +386,35 @@ export function createMatadorRuntime({
     function getStatus() {
         const ready = client.readyData;
         const servers = listFrom(ready?.servers);
-        const server = serverFromReady(ready, matadorServerId);
-        const channels = listFrom(server?.channels);
-        const roles = listFrom(server?.roles);
-        const members = listFrom(server?.members);
-        const memberCount = Number(server?.member_count ?? server?.memberCount ?? server?.members_count ?? server?.membersCount ?? members.length) || 0;
-        const categories = channels.filter(channel =>
-            String(channel?.kind || channel?.type || "").toLowerCase() === "category"
-        ).length;
+        const server = serverFromReady(ready, primaryMatadorServerId);
+        const serverStats = servers.map(item => {
+            const channels = listFrom(item?.channels);
+            const members = listFrom(item?.members);
+            return {
+                id: String(item?.id || item?.server_id || ""),
+                name: stripMatadorEmojis(item?.name || "Servidor Matador"),
+                members: Number(item?.member_count ?? item?.memberCount ?? item?.members_count ?? item?.membersCount ?? members.length) || 0,
+                channels: channels.length,
+                privateChannels: channels.filter(channel => listFrom(channel?.overwrites || channel?.permission_overwrites).length > 0).length,
+                categories: channels.filter(channel => String(channel?.kind || channel?.type || "").toLowerCase() === "category").length,
+                roles: listFrom(item?.roles).length,
+                commands: commandCatalogByServer.get(String(item?.id || item?.server_id || "")) || 0
+            };
+        });
+        const homeStats = serverStats.find(item => item.id === primaryMatadorServerId) || null;
         return {
             enabled: true,
             connected: Boolean(ready),
             status: ready ? "online" : "offline",
             botName: stripMatadorEmojis(client.bot?.name || client.bot?.username || "Bixie"),
-            serverId: matadorServerId,
-            serverName: stripMatadorEmojis(server?.name || "Servidor Matador"),
+            serverId: primaryMatadorServerId,
+            serverName: stripMatadorEmojis(server?.name || "Servidor principal de Bixie"),
             guildCount: servers.length,
-            members: memberCount,
-            channels: channels.length,
-            categories,
-            roles: roles.length,
+            members: homeStats?.members ?? serverStats.reduce((sum, item) => sum + item.members, 0),
+            channels: homeStats?.channels ?? serverStats.reduce((sum, item) => sum + item.channels, 0),
+            categories: homeStats?.categories ?? serverStats.reduce((sum, item) => sum + item.categories, 0),
+            roles: homeStats?.roles ?? serverStats.reduce((sum, item) => sum + item.roles, 0),
+            servers: serverStats,
             commands: commandRoutes.size,
             coveredCommands: coveredCommandCount || commandRoutes.size,
             overflowCommands: overflowCommandCount,
