@@ -247,12 +247,21 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
             custom_id: "molly_dash_server_action",
             component_type: 3,
             values: [{ value: "bot_profile" }],
-            message: { id: "message-1" }
+            message: {
+                id: "message-1",
+                buttons: [{ id: "molly_dashboard_return:123", label: "Volver", main: true }],
+                menus: [{ id: "molly_dash_server_action", hint: "Elige una acción", choices: [{ label: "Perfil", value: "bot_profile" }] }],
+                cards: [{ title: "Bixie", text: "Panel principal", color: "#a78bfa" }]
+            }
         }
     }, {}, client);
     assert.equal(menu.isStringSelectMenu(), true);
     assert.deepEqual(menu.values, ["bot_profile"]);
     assert.equal(menu.message.id, "message-1");
+    assert.equal(menu.message.components.length, 2);
+    assert.equal(menu.message.components[0].components[0].customId, "molly_dashboard_return:123");
+    assert.equal(menu.message.components[1].components[0].type, 3);
+    assert.equal(menu.message.embeds[0].description, "Panel principal");
 
     const form = createMatadorInteractionFacade({
         id: "form-1",
@@ -267,6 +276,21 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(form.isModalSubmit(), true);
     assert.equal(form.customId, "bixie_ticket_description:123");
     assert.equal(form.fields.getTextInputValue("description"), "Necesito ayuda.");
+});
+
+test("preserves already-native Matador buttons and menus when updating a message", () => {
+    const payload = toMatadorPayload({
+        content: "Panel",
+        buttons: [{ label: "Volver", id: "panel:back", main: true }],
+        menus: [{ id: "panel:select", hint: "Elige", choices: [{ label: "A", value: "a" }] }]
+    });
+
+    assert.deepEqual(payload.buttons, [{ label: "Volver", id: "panel:back", main: true }]);
+    assert.deepEqual(payload.menus, [{
+        id: "panel:select",
+        hint: "Elige",
+        choices: [{ label: "A", value: "a" }]
+    }]);
 });
 
 test("responds to Matador suggestion interactions using the choices field", async () => {
