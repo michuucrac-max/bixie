@@ -362,7 +362,7 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
     maxAge: "1h",
     setHeaders(res, filePath) {
         const file = path.basename(filePath);
-        if (["index.html", "help.html", "babel.html", "global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.html", "music-player.js", "site-effects.js"].includes(file)) {
+        if (["index.html", "help.html", "babel.html", "matador.html", "global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.html", "music-player.js", "site-effects.js"].includes(file)) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
             res.setHeader("Pragma", "no-cache");
             res.setHeader("Expires", "0");
