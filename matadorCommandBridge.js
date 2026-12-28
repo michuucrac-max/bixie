@@ -1338,10 +1338,17 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const member = memberProxy(source);
         if (member) membersCache.set(member.id, member);
     }
+    const invokingMemberId = String(memberData.id || memberData.user_id || rawUser?.id || "");
+    const snapshotMember = invokingMemberId
+        ? valuesFromCollection(serverData.members).find(source =>
+            String(source?.id || source?.user_id || source?.user?.id || "") === invokingMemberId
+        ) || {}
+        : {};
     const invokingMember = memberProxy({
+        ...snapshotMember,
         ...memberData,
-        id: memberData.id || rawUser?.id,
-        user: rawUser || memberData.user
+        id: invokingMemberId,
+        user: rawUser || memberData.user || snapshotMember.user || snapshotMember
     });
     if (invokingMember) membersCache.set(invokingMember.id, invokingMember);
 
