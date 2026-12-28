@@ -229,9 +229,9 @@ test("reads native permission masks from Matador READY metadata", () => {
             permission_map: { manage_messages: "4", kick_members: "8" },
             servers: [{
                 id: "server-1",
-                roles: [],
+                roles: [{ id: "role-staff", name: "Staff", position: 5, permissions: "0" }],
                 channels: [],
-                members: [{ id: "member-1", permissions: "12", roles: [] }]
+                members: [{ id: "member-1", permissions: "12", roles: ["role-staff"] }]
             }]
         },
         replyInteraction: async () => ({ ok: true }),
@@ -243,7 +243,7 @@ test("reads native permission masks from Matador READY metadata", () => {
         token: "permission-token",
         type: "chat",
         user: { id: "member-1", username: "Staff" },
-        member: { id: "member-1", permissions: "12", roles: [] },
+        member: { id: "member-1" },
         server_id: "server-1",
         channel_id: "channel-1"
     }, { commandName: "security" }, client);
@@ -251,6 +251,8 @@ test("reads native permission masks from Matador READY metadata", () => {
     assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages), true);
     assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.KickMembers), true);
     assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.Administrator), false);
+    assert.equal(interaction.member.roles.cache.first().name, "Staff",
+        "partial interaction member data must not erase READY role metadata");
 });
 
 test("exposes Matador form values through the Discord modal fields facade", () => {
