@@ -447,6 +447,8 @@ test("publishes category entry points instead of one Matador command per feature
     assert.ok(catalog.routes.has("economy"));
     assert.ok(catalog.routes.has("tools"));
     assert.ok(catalog.routes.get("community").categoryRoutes.has("test"));
+    assert.equal(catalog.routes.get("community").defaultRoute, null,
+        "a category with only subcommands must require an action selection");
     assert.ok(catalog.routes.get("security").categoryRoutes.has("mod-warn"));
     assert.ok(catalog.routes.get("economy").categoryRoutes.has("balance"));
     assert.ok(catalog.routes.get("tools").categoryRoutes.has("extra-109"));
