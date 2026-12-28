@@ -1,7 +1,7 @@
 {
   "0.59.3": {
     "title": "Matador · comandos globales y estructura oficial exclusiva",
-    "description": "Los comandos de Bixie se publican globalmente para todos los servidores Matador donde se instale la aplicación. La sincronización automática de roles, colores, canales y permisos queda limitada al servidor oficial de Bixie en Matador (130869014535602177), tomando como fuente el servidor oficial de Discord. Los demás servidores Matador conservan su estructura y se administran con los comandos y paneles de Bixie; ya no reciben copias automáticas de roles o canales."
+    "description": "Los comandos de Bixie se publican globalmente para todos los servidores Matador donde se instale la aplicación. La sincronización automática de roles, colores, canales y permisos queda limitada al servidor oficial de Bixie en Matador (130869014535602177), tomando como fuente el servidor oficial de Discord. Los demás servidores Matador conservan su estructura y se administran con los comandos y paneles de Bixie; ya no reciben copias automáticas de roles o canales. La reconciliación elimina duplicados sobrantes que coinciden exactamente con roles o canales del espejo oficial, sin tocar recursos personalizados ni otros servidores."
   },
   "0.59.2": {
     "title": "Matador · comandos completos y servidor sincronizado",
