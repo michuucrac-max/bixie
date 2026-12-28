@@ -31,7 +31,7 @@ test("recognizes component custom IDs when Matador omits the interaction kind", 
 });
 
 
-test("groups Discord subcommands under one Matador category and preserves internal routes", () => {
+test("publishes Discord subcommands as native Matador commands with typed selector options", () => {
     const source = {
         name: "mod",
         description: "Herramientas de moderación.",
@@ -48,17 +48,16 @@ test("groups Discord subcommands under one Matador category and preserves intern
     };
 
     const catalog = buildMatadorCommandCatalog([[source]]);
-    const category = catalog.commands.find(item => item.name === "security");
-    const route = catalog.routes.get("security");
+    const command = catalog.commands.find(item => item.name === "mod-warn");
+    const route = catalog.routes.get("mod-warn");
 
-    assert.ok(category);
-    assert.equal(category.kind, undefined, "normal command categories must omit kind");
-    assert.deepEqual(category.options.map(option => option.name), ["action", "arguments"]);
-    assert.ok(route.categoryRouter);
-    assert.ok(route.categoryRoutes.has("mod-warn"), "security actions: " + [...route.categoryRoutes.keys()].join(", "));
-    assert.equal(route.categoryRoutes.get("mod-warn").commandName, "mod");
-    assert.equal(route.categoryRoutes.get("mod-warn").subcommand, "warn");
-    assert.deepEqual(route.categoryRoutes.get("mod-warn").options.map(option => option.kind), ["person", "text"]);
+    assert.ok(command);
+    assert.equal(command.kind, undefined, "normal commands must omit context-menu kind");
+    assert.deepEqual(command.options.map(option => option.name), ["user", "reason"]);
+    assert.equal(route.commandName, "mod");
+    assert.equal(route.subcommand, "warn");
+    assert.deepEqual(command.options.map(option => option.kind), ["person", "text"]);
+    assert.equal(command.options[0].required, true);
 });
 
 test("converts supported Discord option types and keeps Matador command names within 32 characters", () => {
@@ -75,10 +74,12 @@ test("converts supported Discord option types and keeps Matador command names wi
         }
     ]]);
 
-    const route = catalog.routes.get("tools").categoryRoutes.get("very-long-command-name-that-needs-to-be-shortened");
-    assert.ok(catalog.commands.find(item => item.name === "tools").name.length <= 32);
-    assert.deepEqual(route.options.map(option => option.kind), ["flag", "number", "text"]);
-    assert.deepEqual(route.options[2].choices, ["pink"]);
+    const command = catalog.commands.find(item => item.name !== "ping");
+    const route = catalog.routes.get(command.name);
+    assert.ok(command.name.length <= 32);
+    assert.deepEqual(command.options.map(option => option.kind), ["flag", "number", "text"]);
+    assert.deepEqual(command.options[2].choices, ["pink"]);
+    assert.equal(route.commandName, "very-long-command-name-that-needs-to-be-shortened");
 });
 
 test("adds a health-check command when Discord has no /ping", () => {
@@ -482,7 +483,7 @@ test("responds to Matador suggestion interactions using the choices field", asyn
     assert.deepEqual(calls[0].payload, { choices: [{ name: "pink", value: "pink" }] });
 });
 
-test("publishes category entry points instead of one Matador command per feature", () => {
+test("publishes up to 99 native commands and an autocomplete overflow command without duplicates", () => {
     const manyCommands = Array.from({ length: 110 }, (_, index) => ({
         name: "extra-" + String(index).padStart(3, "0"),
         description: "Comando adicional " + index,
@@ -493,12 +494,7 @@ test("publishes category entry points instead of one Matador command per feature
         { name: "hug", description: "Envía un abrazo.", type: 1, options: [{ type: 6, name: "usuario", description: "Destinatario", required: true }] },
         { name: "kiss", description: "Envía un beso.", type: 1, options: [{ type: 6, name: "usuario", description: "Destinatario", required: true }] },
         { name: "cry", description: "Expresa tristeza.", type: 1, options: [] },
-        {
-            name: "community",
-            description: "Comunidad",
-            type: 1,
-            options: [{ type: 1, name: "test", description: "Prueba la categoría", options: [] }]
-        },
+        { name: "community", description: "Comunidad", type: 1, options: [{ type: 1, name: "test", description: "Prueba la categoría", options: [] }] },
         { name: "mod", description: "Moderación", type: 1, options: [{ type: 1, name: "warn", description: "Aviso", options: [] }] },
         { name: "balance", description: "Saldo", type: 1, options: [] },
         { name: "ping", description: "Estado", type: 1, options: [] },
@@ -506,29 +502,21 @@ test("publishes category entry points instead of one Matador command per feature
     ];
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
-    assert.ok(catalog.commands.length <= 12);
-    assert.ok(catalog.commands.every(command => command.kind === undefined),
-        "normal Matador command definitions must omit the context-menu kind");
+    assert.equal(catalog.commands.length, 100);
     assert.equal(catalog.availableCount, 118);
-    assert.equal(catalog.overflowCount, 0);
-    assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
-    assert.ok(catalog.routes.has("community"));
-    assert.ok(catalog.routes.has("security"));
-    assert.ok(catalog.routes.has("economy"));
-    assert.ok(catalog.routes.has("tools"));
-    assert.ok(catalog.routes.get("community").categoryRoutes.has("test"));
-    assert.ok(catalog.routes.get("personal").categoryRoutes.has("hug"));
-    assert.ok(catalog.routes.get("personal").categoryRoutes.has("kiss"));
-    assert.ok(catalog.routes.get("personal").categoryRoutes.has("cry"));
-    assert.deepEqual(catalog.routes.get("personal").categoryRoutes.get("hug").options.map(option => option.name), ["usuario"]);
-    assert.equal(catalog.routes.get("community").defaultRoute, null,
-        "a category with only subcommands must require an action selection");
-    assert.ok(catalog.routes.get("security").categoryRoutes.has("mod-warn"));
-    assert.ok(catalog.routes.get("economy").categoryRoutes.has("balance"));
-    assert.ok(catalog.routes.get("tools").categoryRoutes.has("extra-109"));
+    assert.equal(catalog.directCount, 99);
+    assert.equal(catalog.overflowCount, 19);
+    assert.equal(catalog.commands.at(-1).name, "bixie-more");
+    assert.equal(new Set(catalog.commands.map(command => command.name)).size, catalog.commands.length);
+    assert.ok(catalog.commands.every(command => command.kind === undefined));
+    assert.ok(catalog.routes.has("community-test"));
+    assert.ok(catalog.routes.has("mod-warn"));
+    assert.ok(catalog.routes.has("balance"));
     assert.ok(catalog.routes.has("ping"));
+    assert.ok(catalog.routes.get("hug"));
+    assert.deepEqual(catalog.commands.find(command => command.name === "hug").options.map(option => option.kind), ["person"]);
+    assert.ok(catalog.routes.get("bixie-more").overflowRoutes.has("extra-109"));
 });
-
 test("never accepts a Matador command cap greater than the platform maximum", () => {
     const commands = Array.from({ length: 105 }, (_, index) => ({
         name: "item-" + index,
@@ -537,7 +525,9 @@ test("never accepts a Matador command cap greater than the platform maximum", ()
         options: []
     }));
     const catalog = buildMatadorCommandCatalog([commands], { maxCommands: 500 });
-    assert.ok(catalog.commands.length <= 12);
+    assert.ok(catalog.commands.length <= 100);
+    assert.equal(catalog.directCount, 99);
+    assert.equal(catalog.overflowCount, 6);
 });
 
 
@@ -667,8 +657,8 @@ test("deduplicates different Discord routes that collapse to the same Matador co
         { name: "help", description: "Help menu", type: 1, options: [] }
     ]]);
 
-    assert.equal(catalog.commands.filter(command => command.name === "tools").length, 1);
-    assert.equal(catalog.routes.get("tools").categoryRoutes.has("help"), true);
+    assert.equal(catalog.commands.filter(command => command.name === "help").length, 1);
+    assert.equal(catalog.routes.has("help"), true);
     assert.equal(catalog.duplicateCount, 1);
     assert.equal(catalog.commands.some(command => /\p{Extended_Pictographic}/u.test(command.name)), false);
 });
