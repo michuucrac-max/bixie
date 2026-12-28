@@ -142,7 +142,7 @@ test("converts embeds, buttons, menus and private replies to Matador payloads", 
     assert.equal(result.private, true);
     assert.equal(result.cards[0].title, "Bixie");
     assert.equal(result.cards[0].color, "#a78bfa");
-    assert.deepEqual(result.buttons, [{ label: "\u2800Aceptar", id: "bixie:ok", main: true }]);
+    assert.deepEqual(result.buttons, [{ label: "\u2060Aceptar", id: "bixie:ok", main: true }]);
     assert.deepEqual(result.menus[0].choices, [{ label: "Norte", value: "north" }]);
 });
 
@@ -297,6 +297,47 @@ test("reads native permission masks from Matador READY metadata", () => {
     assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.Administrator), false);
     assert.equal(interaction.member.roles.cache.first().name, "Staff",
         "partial interaction member data must not erase READY role metadata");
+});
+
+test("decodes Matador native permission bits without a configured map and exposes server-scoped channels", async () => {
+    const nativePermissions = ((1n << 1n) | (1n << 10n) | (1n << 11n) | (1n << 13n) | (1n << 14n)).toString();
+    const client = {
+        bot: { id: "matador-bot" },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                roles: [{ id: "role-staff", name: "Staff", position: 5, permissions: nativePermissions }],
+                channels: [{ id: "channel-1", name: "general", kind: "text" }],
+                members: [{ id: "member-1", username: "Staff", roles: ["role-staff"], permissions: nativePermissions }]
+            }]
+        },
+        request: async () => ({ id: "message-created" }),
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "native-permissions",
+        token: "native-permissions-token",
+        type: "chat",
+        user: { id: "member-1", username: "Staff" },
+        member: { id: "member-1" },
+        server_id: "server-1",
+        channel_id: "channel-1"
+    }, { commandName: "embed" }, client);
+
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ViewChannel), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.SendMessages), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.EmbedLinks), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.CreatePrivateThreads), false);
+
+    const channel = await interaction.client.channels.fetch("channel-1");
+    assert.equal(channel.id, "channel-1");
+    assert.equal(channel.guildId, "server-1");
+    assert.equal(channel.isTextBased(), true);
+    assert.equal(channel.permissionsFor(interaction.member).has(PermissionFlagsBits.EmbedLinks), true);
 });
 
 test("exposes Matador form values through the Discord modal fields facade", () => {
