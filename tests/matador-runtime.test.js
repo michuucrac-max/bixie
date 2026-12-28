@@ -555,7 +555,9 @@ test("reports aggregated Matador status for every connected server", async () =>
     });
     const discordClient = {
         application: { commands: { fetch: async () => new Map([["ping", { name: "ping", description: "Ping", type: 1, options: [] }]]) } },
-        guilds: { cache: { get: () => null } }
+        guilds: {
+            cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null }
+        }
     };
     await runtime.registerDiscordCommands(discordClient);
 
