@@ -822,3 +822,147 @@ test("creates a Matador emoji through its media upload and server emoji endpoint
     assert.ok(calls.some(call => call.path === "servers/server-1/emoji/emoji-1" && call.method === "DELETE"));
 });
 
+
+
+test("preserves numeric Matador option choices and validates their native types", () => {
+    const catalog = buildMatadorCommandCatalog([[
+        {
+            name: "measure",
+            description: "Selecciona una medida",
+            type: 1,
+            options: [{
+                type: 4,
+                name: "level",
+                description: "Nivel numérico",
+                choices: [
+                    { name: "Uno", value: 1 },
+                    { name: "Dos", value: 2 },
+                    { name: "Tres", value: 3 }
+                ]
+            }]
+        }
+    ]]);
+
+    const route = catalog.routes.get("tools").categoryRoutes.get("measure");
+    assert.deepEqual(route.options[0].choices, [1, 2, 3]);
+    assert.equal(validateMatadorRouteArguments(route, { level: 2 }), null);
+    assert.equal(validateMatadorRouteArguments(route, { level: 4 }).code, "invalid_choice");
+    assert.equal(validateMatadorRouteArguments(route, { level: "2" }).code, "invalid_type");
+});
+
+test("maps the SDK private flag to Matador's private message field", () => {
+    assert.deepEqual(
+        toMatadorPayload({ content: "Solo tú puedes ver esto.", private: true }),
+        { content: "Solo tú puedes ver esto.", private: true }
+    );
+    assert.deepEqual(
+        toMatadorPayload({ content: "Respuesta diferida privada", wait: true, private: true }),
+        { content: "Respuesta diferida privada", wait: true, private: true }
+    );
+});
+
+test("exposes Theo's native Interaction fields and response helpers", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot" },
+        async replyInteraction(id, token, payload) {
+            calls.push({ method: "POST", id, token, payload });
+            return { ok: true, id: "reply-1" };
+        },
+        async editInteraction(id, token, payload) {
+            calls.push({ method: "PATCH", id, token, payload });
+            return { ok: true, id: "reply-1" };
+        },
+        async retractInteraction(id, token) {
+            calls.push({ method: "DELETE", id, token });
+            return { ok: true };
+        },
+        async request(path, options = {}) {
+            calls.push({ method: options.method || "GET", path, body: options.body });
+            return { id: "message-followup", channel_id: "channel-1" };
+        }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-native",
+        token: "interaction-token",
+        kind: "button",
+        name: "vote:yes",
+        channel_id: "channel-1",
+        user: { id: "user-1" },
+        options: [{ name: "note", value: "hello" }]
+    }, {}, client);
+
+    assert.equal(interaction.kind, "button");
+    assert.equal(interaction.name, "vote:yes");
+    assert.equal(interaction.argument, "yes");
+    assert.equal(interaction.channel_id, "channel-1");
+    assert.equal(interaction.bot, client);
+    assert.equal(interaction.options.note, "hello");
+
+    await interaction.wait({ content: "Un momento…", private: true });
+    assert.deepEqual(calls[0].payload, { content: "Un momento…", wait: true, private: true });
+    assert.equal(interaction.deferred, true);
+
+    await interaction.edit("Listo.");
+    assert.equal(calls[1].method, "PATCH");
+    assert.deepEqual(calls[1].payload, { content: "Listo." });
+    assert.equal(interaction.deferred, false);
+
+    await interaction.show_form("feedback", "Enviar opinión", [
+        { id: "comment", label: "Comentario", long: true }
+    ]);
+    assert.deepEqual(calls[2].payload, {
+        form: {
+            id: "feedback",
+            title: "Enviar opinión",
+            fields: [{ id: "comment", label: "Comentario", long: true, required: true, placeholder: "" }]
+        }
+    });
+
+    await interaction.suggest(["Uno", "Dos"]);
+    assert.deepEqual(calls[3].payload, {
+        choices: [{ name: "Uno", value: "Uno" }, { name: "Dos", value: "Dos" }]
+    });
+
+    await interaction.delete();
+    assert.equal(calls[4].method, "DELETE");
+});
+
+test("followUp sends a separate channel message instead of editing the interaction reply", async () => {
+    const calls = [];
+    const client = {
+        replyInteraction: async (...args) => {
+            calls.push({ method: "POST", args });
+            return { ok: true };
+        },
+        editInteraction: async (...args) => {
+            calls.push({ method: "PATCH", args });
+            return { ok: true };
+        },
+        retractInteraction: async () => ({ ok: true }),
+        request: async (path, options = {}) => {
+            calls.push({ method: options.method || "GET", path, body: options.body });
+            return { id: "followup-1", channel_id: "channel-1" };
+        }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-followup",
+        token: "token",
+        kind: "chat",
+        name: "ping",
+        channel_id: "channel-1",
+        user: { id: "user-1" }
+    }, {}, client);
+
+    await interaction.reply({ content: "Primera respuesta" });
+    const followup = await interaction.followUp({ content: "Mensaje adicional" });
+
+    assert.equal(followup.id, "followup-1");
+    assert.deepEqual(calls.map(call => call.method), ["POST", "POST"]);
+    assert.equal(calls[1].path, "channels/channel-1/messages");
+    assert.deepEqual(calls[1].body, { content: "Mensaje adicional" });
+    await assert.rejects(
+        interaction.followUp({ content: "No publicar", private: true }),
+        /no documenta respuestas privadas adicionales/
+    );
+});
