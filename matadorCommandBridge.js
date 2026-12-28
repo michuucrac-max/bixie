@@ -129,7 +129,8 @@ const MATADOR_COMMAND_PRIORITY = new Map([
     ["autoreact", 160], ["register", 158], ["bump", 156], ["voice", 154],
     ["race", 152], ["avatar", 150], ["social", 148], ["tts", 146],
     ["birthday", 144], ["economy", 142], ["giveaway", 140], ["babel", 138],
-    ["emoji", 136], ["prefix", 134], ["server-info", 132], ["tools", 130]
+    ["emoji", 136], ["prefix", 134], ["server-info", 132], ["tools", 130],
+    ["hug", 129], ["kiss", 128], ["cry", 127], ["community", 126], ["balance", 125]
 ]);
 
 function commandPriority(candidate) {
