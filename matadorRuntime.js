@@ -158,7 +158,7 @@ export function createMatadorRuntime({
     const appId = String(env.MATADOR_APP_ID || "").trim();
     // MATADOR_SERVER_ID identifies Bixie home server only; it is not a server allowlist.
     const primaryMatadorServerId = String(env.MATADOR_SERVER_ID || "130869014535602177").trim();
-    if (/^https?:\\/\\//i.test(primaryMatadorServerId)) {
+    if (primaryMatadorServerId.startsWith("https://") || primaryMatadorServerId.startsWith("http://")) {
         logger.warn("[BIXIE][MATADOR] MATADOR_SERVER_ID parece contener un enlace, no un ID de servidor. Copia el ID del servidor; el enlace de invitación solo sirve para instalar la app.");
     }
     // Only use a server-scoped command list when explicitly testing. Production
