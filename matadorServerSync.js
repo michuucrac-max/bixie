@@ -8,6 +8,26 @@ function values(value) {
     return [];
 }
 
+function matadorServersFromReady(ready) {
+    const source = ready?.servers;
+    if (Array.isArray(source)) return source;
+    if (source instanceof Map || (source && typeof source.entries === "function")) {
+        return [...source.entries()].map(([key, item]) =>
+            item && typeof item === "object"
+                ? { ...item, id: String(item.id || item.server_id || item.serverId || key) }
+                : null
+        ).filter(Boolean);
+    }
+    if (source && typeof source === "object") {
+        return Object.entries(source).map(([key, item]) =>
+            item && typeof item === "object"
+                ? { ...item, id: String(item.id || item.server_id || item.serverId || key) }
+                : null
+        ).filter(Boolean);
+    }
+    return [];
+}
+
 function normalizeName(value) {
     return stripMatadorEmojis(value)
         .normalize("NFKC")
@@ -211,7 +231,7 @@ export async function syncMatadorServerStructure({
 } = {}) {
     const guild = await fetchOfficialGuild(discordClient, sourceGuildId);
     const ready = matadorClient?.readyData;
-    const server = values(ready?.servers).find(item =>
+    const server = matadorServersFromReady(ready).find(item =>
         String(item?.id || item?.server_id || item?.serverId || "") === String(matadorServerId)
     );
     if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
