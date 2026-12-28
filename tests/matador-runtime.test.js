@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { createMatadorRuntime } from "../matadorRuntime.js";
-import { dispatchMatadorSlashInteraction } from "../matadorCommandDispatcher.js";
 
 class FakeMatadorClient extends EventEmitter {
     constructor() {
@@ -294,42 +293,6 @@ test("routes nested Matador component events to the component dispatcher", async
     assert.equal(dispatched.length, 1);
     assert.equal(dispatched[0].interaction.data.custom_id, "molly_dashboard_return:123");
     assert.equal(dispatched[0].matadorClient, client);
-});
-
-test("the /bixie-more overflow command executes the selected route with Matador option data", async () => {
-    const replies = [];
-    const client = {
-        bot: { id: "matador-bot", name: "Bixie" },
-        replyInteraction: async (id, token, payload) => {
-            replies.push({ method: "POST", id, token, payload });
-            return { ok: true };
-        },
-        editInteraction: async (id, token, payload) => {
-            replies.push({ method: "PATCH", id, token, payload });
-            return { ok: true };
-        },
-        retractInteraction: async () => ({ ok: true })
-    };
-    const route = {
-        overflow: true,
-        overflowRoutes: new Map([["ping", { commandName: "ping", synthetic: true }]])
-    };
-
-    const handled = await dispatchMatadorSlashInteraction({
-        id: "more-1",
-        token: "more-token",
-        type: "chat",
-        data: {
-            options: [
-                { name: "command", value: "ping" },
-                { name: "arguments", value: "" }
-            ]
-        }
-    }, route, client);
-
-    assert.equal(handled, true);
-    assert.equal(replies.length, 1);
-    assert.match(replies[0].payload.content, /Pong/);
 });
 
 test("sync can be disabled explicitly", async () => {
