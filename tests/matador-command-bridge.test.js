@@ -6,7 +6,8 @@ import {
     createMatadorInteractionFacade,
     createMatadorPermissionView,
     loadMatadorCommandCatalog,
-    toMatadorPayload
+    toMatadorPayload,
+    stripMatadorEmojis
 } from "../matadorCommandBridge.js";
 
 test("flattens Discord subcommands to Matador chat commands and preserves their routes", () => {
@@ -293,4 +294,39 @@ test("refuses to substitute another Discord guild when the official source is un
         loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" }),
         /No se pudo consultar el servidor oficial/
     );
+});
+
+ 
+test("removes Unicode and Discord custom emoji from every Matador-visible string", () => {
+    assert.equal(stripMatadorEmojis("🌷 Hello <:bixie:123456789012345678> :sparkles:"), "Hello");
+    const payload = toMatadorPayload({
+        content: "🌷 Announcement <:bixie:123456789012345678>",
+        embeds: [{
+            title: "💜 Bixie",
+            description: "✨ Update available",
+            fields: [{ name: "🌸 Status", value: "✅ Ready" }],
+            footer: { text: "🌷 Bixie" }
+        }],
+        components: [{
+            components: [{ type: 2, custom_id: "bixie:open", label: "💜 Open" }]
+        }]
+    });
+
+    assert.equal(payload.content, "Announcement");
+    assert.equal(payload.cards[0].title, "Bixie");
+    assert.equal(payload.cards[0].text, "Update available");
+    assert.deepEqual(payload.cards[0].fields, [{ name: "Status", value: "Ready" }]);
+    assert.equal(payload.cards[0].footer, "Bixie");
+    assert.equal(payload.buttons[0].label, "Open");
+});
+
+test("deduplicates different Discord routes that collapse to the same Matador command name", () => {
+    const catalog = buildMatadorCommandCatalog([[
+        { name: "🌷help", description: "Help menu", type: 2, options: [] },
+        { name: "help", description: "Help menu", type: 3, options: [] }
+    ]]);
+
+    assert.equal(catalog.commands.filter(command => command.name === "help").length, 1);
+    assert.equal(catalog.duplicateCount, 1);
+    assert.equal(catalog.commands.some(command => /\\p{Extended_Pictographic}/u.test(command.name)), false);
 });
