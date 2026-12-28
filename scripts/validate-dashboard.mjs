@@ -41,8 +41,16 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
   }
 }
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
-assert.ok(launcher.includes("./platforms/discord/index.js"), "El lanzador principal debe delegar la entrada de Discord a su módulo aislado.");
+assert.ok(launcher.includes("./platforms/discord/index.js") && launcher.includes("./platforms/matador/index.js"), "El lanzador combinado debe cargar las dos entradas aisladas.");
 assert.ok(matadorEntry.includes("./runtime.js") && matadorEntry.includes("./command-dispatcher.js") && !matadorEntry.includes("discord.js"), "Matador debe iniciar desde su propio runtime y despachador, sin crear un cliente Discord.");
+assert.ok(index.includes('from "../matador/state.js"') && !index.includes('from "../matador/runtime.js"') &&
+  !index.includes('from "../matador/adapter.js"') && !index.includes('from "../matador/command-bridge.js"') &&
+  !index.includes('from "../matador/command-dispatcher.js"'),
+  "La entrada de Discord solo puede depender del puente de estado Matador, no de su runtime ni sus adaptadores.");
+assert.ok(pkg.scripts["start:discord"] === "node platforms/discord/index.js" &&
+  pkg.scripts["start:matador"] === "node platforms/matador/index.js",
+  "Cada plataforma debe tener un comando de inicio independiente.");
+assert.ok(fs.existsSync("PLATFORM_ARCHITECTURE.md"), "La separación de plataformas debe estar documentada.");
 assert.ok(portal.includes("WEB_PUBLIC_DIR"), "El servidor debe servir los recursos desde web/public.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
 assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
