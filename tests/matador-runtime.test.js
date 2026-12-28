@@ -612,6 +612,9 @@ test("reports aggregated Matador status for every connected server", async () =>
 
     const status = runtime.getStatus();
     assert.equal(status.guildCount, 2);
+    assert.equal(status.memberCount, 15);
+    assert.equal(status.uptimeSeconds >= 0, true);
+    assert.equal(status.latencyMs, null);
     assert.equal(status.members, 15);
     assert.equal(status.channels, 3);
     assert.equal(status.categories, 2);
