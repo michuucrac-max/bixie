@@ -192,9 +192,12 @@ export function createMatadorRuntime({
                 const existing = await client.request("apps/" + encodeURIComponent(appId) + "/commands");
                 const entries = Array.isArray(existing) ? existing : listFrom(existing?.commands || existing?.items || existing?.data);
                 for (const command of entries) {
+                    const hasScopeField = Object.prototype.hasOwnProperty.call(command || {}, "server_id") ||
+                        Object.prototype.hasOwnProperty.call(command || {}, "serverId") ||
+                        Object.prototype.hasOwnProperty.call(command || {}, "server");
                     const commandServerId = String(command?.server_id ?? command?.serverId ?? command?.server?.id ?? "").trim();
                     const id = String(command?.id ?? command?.command_id ?? command?.commandId ?? "").trim();
-                    if (commandServerId || !id) continue;
+                    if (!hasScopeField || commandServerId || !id) continue;
                     await client.request("apps/" + encodeURIComponent(appId) + "/commands/" + encodeURIComponent(id), { method: "DELETE" });
                     clearedGlobalCommands += 1;
                 }
@@ -243,6 +246,8 @@ export function createMatadorRuntime({
 
         const existingChannels = listFrom(server.channels);
         const existingRoles = listFrom(server.roles);
+        if (!Array.isArray(server.channels)) server.channels = existingChannels;
+        if (!Array.isArray(server.roles)) server.roles = existingRoles;
         const results = {
             serverId: matadorServerId,
             createdRoles: 0,
