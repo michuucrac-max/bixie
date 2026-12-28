@@ -1881,8 +1881,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const sendSuggestions = async choices => {
         const body = {
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => {
-                const rawName = choice?.name ?? choice?.label ?? choice?.value ?? "";
-                const rawValue = choice?.value ?? choice?.name ?? choice?.label ?? "";
+                const objectChoice = choice && typeof choice === "object";
+                const rawName = objectChoice
+                    ? (choice.name ?? choice.label ?? choice.value ?? "")
+                    : choice;
+                const rawValue = objectChoice
+                    ? (choice.value ?? choice.name ?? choice.label ?? "")
+                    : choice;
                 return {
                     name: stripMatadorEmojis(String(rawName)).slice(0, 100),
                     value: typeof rawValue === "string" ? stripMatadorEmojis(rawValue) : rawValue
@@ -1923,6 +1928,17 @@ export function createMatadorInteractionFacade(raw, route, client) {
             return focused ? { name: focused[0], value: focused[1].value ?? "" } : { name: "", value: "" };
         }
     };
+    // Preserve direct name-based access for SDK-style handlers without
+    // replacing the Discord-shaped getString/getNumber helpers.
+    for (const key of Object.keys(optionValues)) {
+        if (!(key in options)) {
+            Object.defineProperty(options, key, {
+                value: optionScalar(key),
+                enumerable: true,
+                configurable: false
+            });
+        }
+    }
     const fields = {
         getTextInputValue: name => optionScalar(name) == null ? "" : String(optionScalar(name)),
         getField: name => optionScalar(name) == null ? null : { value: String(optionScalar(name)) }
