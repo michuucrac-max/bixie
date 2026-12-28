@@ -205,20 +205,26 @@ function getMessageGifUrls(message){
  return [...new Set([...attachmentGifs,...embedMedia,...linkedMedia].filter(isAnimationUrl))];
 }
 async function ingestInteractionLibraryMessage(message,{confirm=false,persist=true}={}){
- if(!message||message.author?.bot||!INTERACTION_LIBRARY_CHANNEL_ID||message.channelId!==INTERACTION_LIBRARY_CHANNEL_ID)return {handled:false,added:0,changed:false};
+ if(!message||!INTERACTION_LIBRARY_CHANNEL_ID||message.channelId!==INTERACTION_LIBRARY_CHANNEL_ID)return {handled:false,added:0,changed:false};
  const channelId=message.channelId;
- const actionFromText=String(message.content||"").trim()?findAction(message.content.trim()):null;
  const candidates=getMessageGifUrls(message);
+ // This channel is an explicit media archive: accept existing media posts by
+ // helper bots too, while ignoring their status/reply text without media.
+ if(message.author?.bot&&!candidates.length)return {handled:false,added:0,changed:false};
+ const actionFromText=String(message.content||"").trim()?findLibraryAction(message.content.trim()):null;
+ const filenames=[...(message.attachments?.values?.()||[])].map(file=>String(file.name||file.filename||""));
+ const actionFromFilename=filenames.map(findLibraryAction).find(Boolean)||null;
+ const labelledAction=actionFromText||actionFromFilename;
  catalog.activeActionByChannel||={};
  let changed=false;
- if(actionFromText&&catalog.activeActionByChannel[channelId]!==actionFromText){
-  catalog.activeActionByChannel[channelId]=actionFromText;
+ if(labelledAction&&catalog.activeActionByChannel[channelId]!==labelledAction){
+  catalog.activeActionByChannel[channelId]=labelledAction;
   changed=true;
  }
  if(!candidates.length){
-  if(actionFromText){
+  if(labelledAction&&!message.author?.bot){
    if(changed&&persist)await saveCatalog();
-   if(confirm)await message.reply(getBixieSystemEmoji("media", "🎞️") + " Categoría seleccionada: **"+(catalog.actions[actionFromText]?.label||actionFromText)+"**. Envíame los GIF en los siguientes mensajes y los guardaré automáticamente.").catch(()=>{});
+   if(confirm)await message.reply(getBixieSystemEmoji("media", "🎞️") + " Categoría seleccionada: **"+(catalog.actions[labelledAction]?.label||labelledAction)+"**. Envíame los GIF en los siguientes mensajes y los guardaré automáticamente.").catch(()=>{});
    return {handled:true,added:0,changed};
   }
   if(confirm&&[...(message.attachments?.values?.()||[])].length){
@@ -227,7 +233,7 @@ async function ingestInteractionLibraryMessage(message,{confirm=false,persist=tr
   }
   return {handled:false,added:0,changed:false};
  }
- const action=actionFromText||catalog.activeActionByChannel[channelId];
+ const action=labelledAction||catalog.activeActionByChannel[channelId];
  if(!action){
   if(confirm)await message.reply("Primero escribe el nombre de una categoría, por ejemplo **hug**, **kiss** o **pat**. Después envía sus GIF.").catch(()=>{});
   return {handled:true,added:0,changed};
@@ -379,7 +385,7 @@ export async function backfillInteractionLibrary(channel){
  for(const page of pages){
   page.sort(compareIds);
   for(const message of page){
-   if(message.author?.bot)continue;
+   if(message.author?.bot&&!getMessageGifUrls(message).length)continue;
    const result=await ingestInteractionLibraryMessage(message,{confirm:false,persist:false});
    if(result.handled)scanned++;
    added+=result.added;
@@ -530,6 +536,16 @@ function findAction(raw){
  const value=normalizeActionToken(raw);
  if(!value)return null;
  return actionNames.find(key=>[key,catalog.actions[key]?.label,...(actionAliases[key]||[])].some(alias=>normalizeActionToken(alias)===value))||null;
+}
+function findLibraryAction(raw){
+ const value=normalizeActionToken(raw);
+ if(!value)return null;
+ for(const key of actionNames){
+  const aliases=[key,catalog.actions[key]?.label,...(actionAliases[key]||[])]
+   .map(normalizeActionToken).filter(Boolean);
+  if(aliases.some(alias=>value===alias||value.startsWith(alias+" ")))return key;
+ }
+ return null;
 }
 
 // Recupera los GIF desde el historial si una actualización dejó vacía la categoría.
