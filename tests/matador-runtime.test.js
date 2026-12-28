@@ -242,7 +242,10 @@ test("large Discord catalogs become category commands with working action autoco
     });
     const commands = new Map(Array.from({ length: 110 }, (_, index) => {
         const name = "extra-" + String(index).padStart(3, "0");
-        return [name, { name, type: 1, description: "Comando adicional " + index, options: [] }];
+        const options = index === 10
+            ? [{ type: 3, name: "reason", description: "Motivo", required: true }]
+            : [];
+        return [name, { name, type: 1, description: "Comando adicional " + index, options }];
     }));
     const discordClient = {
         application: { commands: { fetch: async () => commands } },
@@ -267,7 +270,9 @@ test("large Discord catalogs become category commands with working action autoco
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(client.replies.length, 1);
-    assert.ok(client.replies[0].payload.choices.some(choice => choice.value.startsWith("extra-10")));
+    const suggested = client.replies[0].payload.choices.find(choice => choice.value === "extra-010");
+    assert.ok(suggested);
+    assert.ok(suggested.name.includes("reason*"), "suggestions should show required argument names");
 });
  
 test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", async () => {
