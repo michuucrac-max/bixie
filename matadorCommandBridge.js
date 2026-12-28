@@ -635,6 +635,29 @@ function embedToCard(embed) {
     return card;
 }
 
+const MATADOR_SELECT_COMPONENT_KIND_TTL_MS = 6 * 60 * 60 * 1000;
+const matadorSelectComponentKinds = new Map();
+
+function rememberMatadorSelectComponentKind(customId, type) {
+    const id = String(customId || "").toLowerCase();
+    if (!id || ![5, 6, 7, 8].includes(Number(type))) return;
+    matadorSelectComponentKinds.set(id, { type: Number(type), expiresAt: Date.now() + MATADOR_SELECT_COMPONENT_KIND_TTL_MS });
+    while (matadorSelectComponentKinds.size > 2048) {
+        matadorSelectComponentKinds.delete(matadorSelectComponentKinds.keys().next().value);
+    }
+}
+
+function rememberedMatadorSelectComponentKind(customId) {
+    const id = String(customId || "").toLowerCase();
+    const entry = matadorSelectComponentKinds.get(id);
+    if (!entry) return 0;
+    if (entry.expiresAt <= Date.now()) {
+        matadorSelectComponentKinds.delete(id);
+        return 0;
+    }
+    return entry.type;
+}
+
 function collectionItems(value) {
     if (Array.isArray(value)) return value;
     if (value && typeof value.values === "function") return [...value.values()];
@@ -711,10 +734,12 @@ function buttonAndMenuFromRows(rows, selectorOptions = {}) {
             // represented as Matador's documented value menus. The selected IDs
             // are still passed to Bixie's original interaction handler.
             if ([5, 6, 7, 8].includes(type)) {
+                const selectorId = String(component.custom_id || component.customId || "bixie:selector").slice(0, 100);
+                rememberMatadorSelectComponentKind(selectorId, type);
                 const choices = choicesForDiscordSelector(component, selectorOptions);
                 if (choices.length) {
                     menus.push({
-                        id: String(component.custom_id || component.customId || "bixie:selector").slice(0, 100),
+                        id: selectorId,
                         hint: stripMatadorEmojis(component.placeholder || (
                             type === 8 ? "Selecciona un canal" :
                             type === 6 ? "Selecciona un rol" :
@@ -1826,10 +1851,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
         data.custom_id, data.customId, data.component_id,
         raw?.name, data.name
     ) || "").toLowerCase();
-    const componentType = Number(firstValue(
+    const rawComponentType = Number(firstValue(
         raw?.component_type, raw?.componentType, data.component_type, data.componentType,
         componentData.component_type, componentData.componentType, componentData.type, 0
     )) || 0;
+    const componentType = [5, 6, 7, 8].includes(rawComponentType)
+        ? rawComponentType
+        : rememberedMatadorSelectComponentKind(componentKey) || rawComponentType;
     const selectKind = String(firstValue(
         raw?.select_type, raw?.selectType, raw?.target_type, raw?.targetType,
         data.select_type, data.selectType, data.target_type, data.targetType,
