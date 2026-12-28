@@ -552,7 +552,7 @@ test("never accepts a Matador command cap greater than the platform maximum", ()
     const catalog = buildMatadorCommandCatalog([commands], { maxCommands: 500 });
     assert.ok(catalog.commands.length <= 100);
     assert.equal(catalog.directCount, 99);
-    assert.equal(catalog.overflowCount, 6);
+    assert.equal(catalog.overflowCount, 7);
 });
 
 
@@ -620,8 +620,9 @@ test("loads administrative commands only from the configured official Discord se
     const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" });
 
     assert.deepEqual(requested, []);
-    assert.ok(catalog.routes.get("tools").categoryRoutes.has("official-admin"));
-    assert.equal(catalog.routes.get("tools").categoryRoutes.has("wrong"), false);
+    assert.ok(catalog.routes.has("official-admin"));
+    assert.equal(catalog.routes.has("wrong"), false);
+    assert.equal(catalog.commands.some(command => command.name === "official-admin"), true);
 });
 
 test("refuses to substitute another Discord guild when the official source is unavailable", async () => {
@@ -650,7 +651,7 @@ test("does not publish unsupported user/message context-menu commands", () => {
     assert.equal(catalog.unsupportedContextCount, 2);
     assert.equal(catalog.commands.some(command => command.name === "inspect-user"), false);
     assert.equal(catalog.commands.some(command => command.name === "quote-message"), false);
-    assert.equal(catalog.routes.get("tools").categoryRoutes.has("status"), true);
+    assert.equal(catalog.routes.has("status"), true);
 });
 
 test("removes Unicode and Discord custom emoji from every Matador-visible string", () => {
@@ -862,7 +863,7 @@ test("preserves numeric Matador option choices and validates their native types"
         }
     ]]);
 
-    const route = catalog.routes.get("tools").categoryRoutes.get("measure");
+    const route = catalog.routes.get("measure");
     assert.deepEqual(route.options[0].choices, [1, 2, 3]);
     assert.equal(validateMatadorRouteArguments(route, { level: 2 }), null);
     assert.equal(validateMatadorRouteArguments(route, { level: 4 }).code, "invalid_choice");
