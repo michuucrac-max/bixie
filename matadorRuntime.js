@@ -23,8 +23,12 @@ function returnedId(value) {
     return found === undefined ? "" : String(found);
 }
 
+function matadorServerIdFrom(server) {
+    return String(server?.id || server?.server_id || server?.serverId || "").trim();
+}
+
 function serverFromReady(ready, serverId) {
-    return listFrom(ready?.servers).find(server => String(server?.id || server?.server_id || "") === String(serverId)) || null;
+    return listFrom(ready?.servers).find(server => matadorServerIdFrom(server) === String(serverId)) || null;
 }
 
 function collectMatadorServerChannels(server) {
@@ -349,7 +353,7 @@ export function createMatadorRuntime({
         const registrationErrors = [];
         commandCatalogByServer.clear();
         for (const server of listFrom(client.readyData?.servers)) {
-            const serverId = String(server?.id || server?.server_id || "").trim();
+            const serverId = matadorServerIdFrom(server);
             if (serverId) commandCatalogByServer.set(serverId, catalog.commands.length);
         }
         const clearedGlobalCommands = 0;
@@ -358,11 +362,10 @@ export function createMatadorRuntime({
         coveredCommandCount = Number(catalog.availableCount) || catalog.commands.length;
         overflowCommandCount = Number(catalog.overflowCount) || 0;
 
-        logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos nativos; " + coveredCommandCount + " comandos de Bixie cubiertos.");
-        logger.info("[BIXIE][MATADOR] Se publicaron " + (catalog.categoryCount || catalog.commands.length) +
-            " comandos de categoría para " + coveredCommandCount + " rutas internas.");
+        logger.info("[BIXIE][MATADOR] Catálogo global sincronizado: " + catalog.commands.length + "/100 comandos; " +
+            (Number(catalog.directCount) || 0) + " comandos nativos directos para " + coveredCommandCount + " rutas de Bixie.");
         if (overflowCommandCount > 0) {
-            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " rutas adicionales pendientes de agrupar mediante /" + catalog.overflowCommandName + ".");
+            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " rutas adicionales disponibles mediante /" + catalog.overflowCommandName + " con búsqueda.");
         }
         if (catalog.duplicateCount > 0) {
             logger.info("[BIXIE][MATADOR] Se consolidaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
@@ -413,20 +416,25 @@ export function createMatadorRuntime({
         // same global commands, but keep their own roles/channels and are
         // configured by their administrators with those commands.
         const targetId = primaryMatadorServerId;
-        const readyServerIds = new Set(listFrom(client.readyData?.servers).map(server =>
-            String(server?.id || server?.server_id || "").trim()
-        ).filter(Boolean));
-        if (readyServerIds.size && !readyServerIds.has(targetId)) {
+        const readyServerIds = new Set(listFrom(client.readyData?.servers).map(matadorServerIdFrom).filter(Boolean));
+        if (!readyServerIds.has(targetId)) {
             lastStructureSync = new Date().toISOString();
+            const readyIds = [...readyServerIds];
+            const noServersInReady = readyIds.length === 0;
             structureSyncSummary = {
                 serverCount: 0,
                 servers: [],
                 primary: null,
                 skipped: true,
-                reason: "Bixie's official Matador server is not present in the current READY snapshot.",
-                targetServerId: targetId
+                reason: noServersInReady
+                    ? "Matador READY did not include a server list; the target cannot be verified safely."
+                    : "The configured official Matador server is not present in the current READY snapshot.",
+                targetServerId: targetId,
+                readyServerIds: readyIds
             };
-            logger.warn("[BIXIE][MATADOR] No se sincronizó estructura: Bixie no está instalada en su servidor oficial Matador " + targetId + ".");
+            logger.warn("[BIXIE][MATADOR] No se sincronizó la estructura del servidor oficial. ID configurado: " + targetId +
+                ". IDs visibles en READY: " + (readyIds.join(", ") || "(ninguno)") +
+                ". Comprueba que la aplicación Bixie esté instalada en ese servidor y que MATADOR_SERVER_ID corresponda al ID, no al código del enlace.");
             return structureSyncSummary;
         }
 
