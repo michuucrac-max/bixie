@@ -1299,7 +1299,7 @@ test("channel facade includes nested category channels and calculates effective 
                         kind: "text",
                         overwrites: [
                             { target: "everyone", member: false, type: 0, allow: "0", deny: "1" },
-                            { target: "staff", member: false, type: 0, allow: "6", deny: "0" }
+                            { target: "staff", member: false, type: 0, allow: "7", deny: "0" }
                         ]
                     }]
                 }],
