@@ -1,4 +1,4 @@
-import { createMatadorInteractionFacade } from "./matadorCommandBridge.js";
+import { createMatadorInteractionFacade, getMatadorInteractionKind } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
 import { handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
@@ -150,11 +150,16 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
  */
 export async function dispatchMatadorComponentInteraction(raw, route, matadorClient, logger = console) {
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
-    const type = String(raw?.kind || raw?.type || "").toLowerCase();
+    const type = getMatadorInteractionKind(raw);
     const customId = String(raw?.name || raw?.custom_id || raw?.customId || "");
 
     const handlers = type === "button" || type === "menu" || type === "form"
         ? [
+            // Dashboard-generated controls are the most common Matador buttons
+            // and menus. Route them before generic handlers that may also
+            // inspect the same custom_id namespace.
+            ["dashboard", handleDashboardInteraction],
+            ["auto-reactions", handleAutoReactInteraction],
             ["tts-components", handleTtsInteraction],
             ["interaction-buttons", handleInteractionFeatureButton],
             ["moderation-components", handleModerationComponent],
