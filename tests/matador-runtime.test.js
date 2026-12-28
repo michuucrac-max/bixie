@@ -27,6 +27,11 @@ class FakeMatadorClient extends EventEmitter {
         return { ok: true };
     }
 
+    async editInteraction(id, token, payload) {
+        this.replies.push({ id, token, payload, method: "PATCH" });
+        return { ok: true };
+    }
+
     stop() {
         this.stopCalls += 1;
     }
@@ -46,7 +51,7 @@ test("Matador stays disabled when MATADOR_TOKEN is not configured", () => {
     assert.equal(createMatadorRuntime({ env: {} }), null);
 });
 
-test("normal Bixie startup starts Matador without replacing existing commands", async () => {
+test("normal Bixie startup starts Matador without replacing commands immediately", async () => {
     const client = new FakeMatadorClient();
     const logger = createLogger();
     const runtime = createMatadorRuntime({
@@ -65,7 +70,7 @@ test("normal Bixie startup starts Matador without replacing existing commands", 
     assert.equal(client.stopCalls, 1);
 });
 
-test("the Matador /ping command replies through its interaction token", async () => {
+test("the Matador /ping command replies through its interaction token before catalog sync", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
         env: { MATADOR_TOKEN: "test-token" },
@@ -74,6 +79,7 @@ test("the Matador /ping command replies through its interaction token", async ()
     });
 
     client.emit("INTERACTION", {
+        type: "chat",
         name: "ping",
         id: "interaction-123",
         token: "interaction-secret"
@@ -88,8 +94,9 @@ test("the Matador /ping command replies through its interaction token", async ()
     });
 });
 
-test("test command registration is opt-in and replaces commands only when explicitly enabled", async () => {
+test("full Discord catalog is translated and synchronized to Matador", async () => {
     const client = new FakeMatadorClient();
+    const dispatched = [];
     const runtime = createMatadorRuntime({
         env: {
             MATADOR_TOKEN: "test-token",
@@ -97,32 +104,79 @@ test("test command registration is opt-in and replaces commands only when explic
             MATADOR_REGISTER_PING: "true"
         },
         logger: createLogger(),
-        clientFactory: () => client
+        clientFactory: () => client,
+        onInteraction: async (interaction, route) => dispatched.push({ interaction, route })
     });
 
     await runtime.start();
+    assert.equal(client.registerCalls.length, 0, "startup must not replace the list with /ping only");
 
-    assert.equal(client.registerCalls.length, 1);
+    const globalCommands = new Map([
+        ["ping", { name: "ping", type: 1, description: "Comprueba Bixie.", options: [] }],
+        ["mod", {
+            name: "mod",
+            type: 1,
+            description: "Moderación.",
+            options: [{
+                type: 1,
+                name: "warn",
+                description: "Advierte.",
+                options: [{ type: 6, name: "user", description: "Miembro", required: true }]
+            }]
+        }]
+    ]);
+    const discordClient = {
+        application: { commands: { fetch: async () => globalCommands } },
+        guilds: { cache: { first: () => null } }
+    };
+
+    const result = await runtime.registerDiscordCommands(discordClient);
+    assert.equal(result.count, 2);
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
-    assert.deepEqual(client.registerCalls[0].commands, [{
-        name: "ping",
-        about: "Comprueba si Bixie está conectada a Matador.",
-        kind: "chat",
-        options: []
-    }]);
+    assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn"]);
+
+    const fakeInteraction = {
+        type: "chat",
+        name: "mod-warn",
+        id: "interaction-456",
+        token: "interaction-secret"
+    };
+    client.emit("INTERACTION", fakeInteraction);
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(dispatched.length, 1);
+    assert.equal(dispatched[0].route.commandName, "mod");
+    assert.equal(dispatched[0].route.subcommand, "warn");
 });
 
-test("missing app ID prevents test registration without stopping the Discord process", async () => {
+test("sync can be disabled explicitly", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
-        env: {
-            MATADOR_TOKEN: "test-token",
-            MATADOR_REGISTER_PING: "true"
-        },
+        env: { MATADOR_TOKEN: "test-token", MATADOR_SYNC_COMMANDS: "false" },
         logger: createLogger(),
         clientFactory: () => client
     });
 
-    await assert.rejects(runtime.start(), /requiere MATADOR_APP_ID/);
-    assert.equal(client.startCalls, 0);
+    await runtime.start();
+    const result = await runtime.registerDiscordCommands({
+        application: { commands: { fetch: async () => new Map() } }
+    });
+
+    assert.equal(result.skipped, true);
+    assert.equal(client.registerCalls.length, 0);
+});
+
+test("missing app ID blocks catalog synchronization but not Matador authentication", async () => {
+    const client = new FakeMatadorClient();
+    const runtime = createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token" },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+
+    await runtime.start();
+    assert.equal(client.startCalls, 1);
+    await assert.rejects(runtime.registerDiscordCommands({
+        application: { commands: { fetch: async () => new Map() } }
+    }), /Falta MATADOR_APP_ID/);
 });
