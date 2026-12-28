@@ -38,29 +38,36 @@ Al iniciar `npm start`:
 2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
 3. Abre el Gateway `/api/v1/gateway` por WebSocket.
 4. Obtiene el catálogo global de Discord y combina el catálogo administrativo del `BIXIE_HOME_GUILD_ID` configurado.
-5. Lee el catálogo global y los comandos administrativos del servidor oficial de Discord; agrupa las rutas bajo comandos de categoría como `/community`, `/security`, `/roles`, `/tickets`, `/economy`, `/social` y `/tools`.
-6. Cada categoría ofrece un selector `action` con sugerencias y un campo `arguments` para las opciones de la acción. Las rutas internas conservan el controlador original de Bixie, por lo que no se publican cientos de comandos separados ni se necesita `/bixie-more`.
+5. Lee el catálogo global y los comandos administrativos del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`) y aplana cada comando/subcomando a una entrada Matador individual, conservando el nombre de la ruta original para despacharla al controlador de Bixie.
+6. Las opciones tipadas se mantienen como selectores nativos: personas, canales, roles, números, booleanos y texto. El comando `/embed` vuelve a publicarse como entrada independiente. Si hay más rutas que plazas, Bixie reserva hasta 99 comandos nativos y usa `/bixie-more` con autocompletado para las rutas restantes.
 7. En producción reemplaza el catálogo global de la aplicación con un único `PUT /api/v1/apps/{app}/commands`. Ese catálogo sirve a todos los servidores donde esté instalada la app. Solo `MATADOR_TEST_SERVER_ID` añade `?server=` para pruebas aisladas.
-8. Sincroniza automáticamente roles, categorías, canales y permisos compatibles solo en el servidor oficial de Bixie en Matador (`130869014535602177`), tomando la estructura viva del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`).
+8. Sincroniza automáticamente roles, categorías, canales y permisos compatibles solo en el servidor oficial de Bixie en Matador (`MATADOR_SERVER_ID`, por defecto `130869014535602177`), tomando la estructura viva del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`).
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
 ## Importante: el registro reemplaza la lista completa
 
-Matador admite como máximo 100 comandos nativos por aplicación. Bixie publica un único comando de entrada por categoría y conserva sus acciones como rutas internas con autocompletado. En vez de registrar `/mod-warn`, `/mod-ban`, `/mod-purge` y cientos de acciones similares, se utiliza `/security` y se elige la acción correspondiente. El catálogo global reemplaza la lista de la aplicación con un único `PUT /apps/{app}/commands`; `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas.
+Matador admite como máximo 100 comandos nativos por aplicación. Bixie publica las rutas más importantes como comandos individuales, con opciones tipadas que generan selectores de personas, canales y roles. Si hay más de 100 rutas, publica 99 entradas individuales y reserva la última para `/bixie-more`, cuyo campo `command` ofrece autocompletado y cuyo campo `arguments` admite un objeto JSON para las opciones del excedente. Los nombres duplicados se consolidan antes del registro; el adaptador rechaza una lista duplicada en lugar de descartar comandos silenciosamente. El catálogo global reemplaza la lista completa de la aplicación con un único `PUT /apps/{app}/commands`; `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas.
 
 Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
+
+
+### Instalación y destino del servidor
+
+El registro global publica los comandos para todos los servidores donde la aplicación Matador esté instalada. `MATADOR_SERVER_ID` no instala el bot ni limita el catálogo: solo identifica el servidor oficial al que se aplica la sincronización automática de estructura. La instalación debe completarse desde el flujo de instalación/invitación de Matador y con una cuenta que tenga permiso para añadir la aplicación. Un enlace de invitación no sustituye el ID del servidor.
+
+Después de conectar el Gateway, Bixie compara `MATADOR_SERVER_ID` con los servidores que Matador incluye en `READY`. Si no coincide, la consola muestra el ID configurado y los IDs que sí llegaron en `READY`; revisa que la app esté instalada en el servidor de destino y que hayas copiado el ID del servidor, no el código del enlace. Bixie no inventa rutas HTTP de instalación ni crea invitaciones mediante endpoints no documentados.
 
 ## Qué está conectado
 
 - Catálogo global de la aplicación para todos los servidores Matador donde se instale Bixie.
-- Comandos agrupados por categoría: `/community`, `/security`, `/roles`, `/xp`, `/tickets`, `/server`, `/tools`, `/economy`, `/social` y `/personal`; cada uno ofrece sugerencias de acciones y mantiene las rutas originales.
+- Comandos nativos individuales hasta el límite de Matador; las rutas restantes se encuentran con `/bixie-more` y autocompletado. Los catálogos de Discord y Matador permanecen independientes.
 - Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
 - Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie. Las respuestas que tardan reciben un `wait` automático antes de cinco segundos y después se editan.
 - Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
 - La referencia Python compartida por soporte confirma que Matador admite comandos contextuales con `kind="person"` y `kind="message"`, pero no detalla el esquema del objetivo que llega en el evento; Bixie no los registra hasta validar ese payload real y disponer de un controlador compatible.
-- Las tarjetas conservan URL de imágenes y GIF; los archivos locales generados por Bixie se suben a la ruta de medios de Matador y sus referencias `attachment://` se sustituyen por la URL devuelta.
+- Las tarjetas conservan imágenes y GIF. Bixie renueva URL firmadas de adjuntos de Discord desde el historial del canal cuando el mensaje original sigue disponible; los archivos locales se suben a medios de Matador y las referencias `attachment://` se sustituyen por la URL devuelta.
 - Los eventos `MESSAGE_CREATE` de Matador se adaptan a la fachada de mensajes de Bixie y pasan por los manejadores de prefijo `b;`, `b!`, `bix` y `bixie`.
 - Sincronización de estructura únicamente en el servidor oficial de Bixie en Matador; los demás servidores administran sus propios canales y roles con los comandos globales de Bixie.
 
