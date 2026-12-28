@@ -23,7 +23,7 @@ const OPTION_KIND = new Map([
 /** Remove pictographic emoji from every user-visible Matador string. */
 export function stripMatadorEmojis(value) {
     return String(value ?? "")
-        .replace(/<a?:[a-zA-Z0-9_]+:\\d{17,20}>/g, "")
+        .replace(/<a?:[a-zA-Z0-9_]+:\d{17,20}>/g, "")
         .replace(/:[a-zA-Z0-9_]+:/g, "")
         .replace(/\p{Regional_Indicator}{2}/gu, "")
         .replace(/[#*0-9]\uFE0F?\u20E3/gu, "")
