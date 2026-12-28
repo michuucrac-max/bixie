@@ -1018,6 +1018,11 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     res.setHeader("Pragma", "no-cache");
     res.sendFile("dashboard.html", { root: WEB_PUBLIC_DIR });
   });
+  app.get("/matador", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.sendFile("matador.html", { root: WEB_PUBLIC_DIR });
+  });
   app.get("/preferences", (_req, res) => res.redirect(301, "/"));
   app.get("/help", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
   app.get("/info", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
