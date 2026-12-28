@@ -348,14 +348,29 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     assert.equal(server.channels.some(channel => channel.name === "CURRENT COMMUNITY"), true);
 
     env.MATADOR_PERMISSION_MAP = JSON.stringify({ view_channel: "4", send_messages: "8" });
+    const staffRole = server.roles.find(role => role.name === "Staff");
+    // Matador must already have a private category with the everyone-view deny.
+    // The synchronizer can then update its permissions and create child channels.
+    server.channels.push({
+        id: "private-category-existing",
+        name: "CURRENT STAFF",
+        kind: "category",
+        position: 2,
+        overwrites: [
+            { target: server.id, member: false, allow: "0", deny: "4" },
+            { target: staffRole.id, member: false, allow: "12", deny: "0" }
+        ]
+    });
     const second = await runtime.syncOfficialServerStructure(discordClient);
-    assert.ok(second.createdCategories >= 1);
+    assert.equal(second.createdCategories, 0);
     assert.ok(second.createdChannels >= 1);
     assert.ok(second.appliedRoleOverwrites >= 2);
     assert.equal(second.permissionMapConfigured, true);
-    assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"));
-    const privateCategory = server.channels.find(channel => channel.name === "CURRENT STAFF");
-    assert.ok(privateCategory.overwrites.some(overwrite => overwrite.member === false && overwrite.allow === "12" && overwrite.deny === "0"));
+    assert.ok(server.channels.some(channel => channel.name === "staff-only-now" && channel.parent_id === "private-category-existing"));
+    const privateOverwriteWrites = client.apiCalls.filter(call =>
+        call.method === "PUT" && call.path.startsWith("channels/private-category-existing/overwrites/")
+    );
+    assert.ok(privateOverwriteWrites.some(call => call.path.endsWith("/" + staffRole.id) && call.body.allow === "12"));
 
     const roleCount = server.roles.length;
     const channelCount = server.channels.length;
