@@ -442,11 +442,20 @@ function mediaExtension(rawUrl){
  try{return new URL(rawUrl).pathname.split(".").pop().toLowerCase();}catch{return "";}
 }
 async function prepareInteractionMedia(url){
- const extension=mediaExtension(url);
+ let extension=mediaExtension(url);
  if(extension==="gif")return {image:url,files:[]};
- if(!["mp4","webm"].includes(extension))throw new Error("El enlace no termina en GIF, MP4 o WebM.");
+ let response=null;
+ if(!["mp4","webm"].includes(extension)){
+  response=await fetch(url,{redirect:"follow"});
+  if(!response.ok)throw new Error("No se pudo consultar la animación (HTTP "+response.status+").");
+  const contentType=String(response.headers.get("content-type")||"").toLowerCase();
+  if(contentType.includes("image/gif"))return {image:url,files:[]};
+  if(contentType.includes("video/mp4"))extension="mp4";
+  else if(contentType.includes("video/webm"))extension="webm";
+  else throw new Error("El enlace no devuelve un GIF, MP4 ni WebM compatible.");
+ }
  if(!ffmpegPath)throw new Error("FFmpeg no está disponible.");
- const response=await fetch(url,{redirect:"follow"});
+ if(!response)response=await fetch(url,{redirect:"follow"});
  if(!response.ok)throw new Error("No se pudo descargar la animación (HTTP "+response.status+").");
  const input=Buffer.from(await response.arrayBuffer());
  if(!input.length||input.length>20*1024*1024)throw new Error("La animación está vacía o supera 20 MB.");
@@ -782,7 +791,7 @@ export async function handleInteractionFeatures(i){
   const selfAction=SELF_ACTIONS.has(action);
   const target=selfAction?i.user:i.options.getUser("usuario",true);
   if(!selfAction&&(target.bot||target.id===i.user.id)){await i.reply({content:"Menciona a otra persona; no puedes enviarte una interacción a ti mismo ni a un bot.",ephemeral: i.context !== 1});return true;}
-  const config=catalog.actions?.[action],urls=(config?.links||[]).filter(validUrl);
+  const urls=await getActionGifUrls(i.client,action);
   if(!urls.length){await i.reply({content:getBixieSystemEmoji("media", "🎞️")+" Esta acción todavía no tiene una animación disponible en la biblioteca de GIF.",ephemeral: i.context !== 1});return true;}
   // MP4/WebM conversion can take longer than Discord's initial response window.
   // Acknowledge immediately, then edit the deferred response with the finished embed.
