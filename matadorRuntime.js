@@ -1,5 +1,5 @@
 import { MatadorClient } from "./matadorAdapter.js";
-import { loadMatadorCommandCatalog, stripMatadorEmojis, toMatadorPayload } from "./matadorCommandBridge.js";
+import { getMatadorInteractionKind, loadMatadorCommandCatalog, stripMatadorEmojis, toMatadorPayload } from "./matadorCommandBridge.js";
 import { syncMatadorServerStructure } from "./matadorServerSync.js";
 
 function normalizeMatadorDisplayName(value) {
@@ -51,7 +51,11 @@ function getInteractionCommandName(interaction) {
         interaction?.name,
         interaction?.command_name,
         interaction?.command?.name,
-        interaction?.data?.name
+        interaction?.data?.name,
+        interaction?.data?.command_name,
+        interaction?.data?.command?.name,
+        interaction?.interaction?.name,
+        interaction?.interaction?.command_name
     ];
     return String(candidates.find(value => typeof value === "string" && value.trim()) || "")
         .trim()
@@ -124,7 +128,7 @@ export function createMatadorRuntime({
     });
 
     client.on("INTERACTION", async interaction => {
-        const interactionType = String(interaction?.kind || interaction?.type || "").trim().toLowerCase();
+        const interactionType = getMatadorInteractionKind(interaction);
         if (interactionType === "suggest") {
             const name = getInteractionCommandName(interaction);
             const route = commandRoutes.get(name);
