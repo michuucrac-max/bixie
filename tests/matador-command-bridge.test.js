@@ -195,7 +195,11 @@ test("keeps the Matador catalog at or below 100 commands and prioritizes essenti
 
     assert.equal(catalog.commands.length, 100);
     assert.equal(catalog.availableCount, 113);
-    assert.equal(catalog.omittedCount, 13);
+    assert.equal(catalog.omittedCount, 0);
+    assert.equal(catalog.overflowCount, 14);
+    assert.equal(catalog.commands.filter(command => command.name === "bixie-more").length, 1);
+    assert.equal(catalog.routes.get("bixie-more").overflowRoutes.size, 14);
+    assert.equal(catalog.routes.get("bixie-more").overflowRoutes.has("extra-000"), true);
     assert.ok(catalog.routes.has("ping"));
     assert.ok(catalog.routes.has("help"));
     assert.ok(catalog.routes.has("dashboard"));
