@@ -1027,9 +1027,9 @@ body:not(.babel-page){
 }
 html[data-background="seasonal"] body:not(.babel-page){
   background-color:#100b19!important;
-  background-image:linear-gradient(180deg,rgba(12,8,20,.30),rgba(10,7,19,.60)),var(--molly-season-image)!important;
+  background-image:linear-gradient(180deg,rgba(12,8,20,.30),rgba(10,7,19,.60)),var(--molly-season-image),linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
   background-position:center,center!important;
-  background-size:cover,cover!important;
+  background-size:cover,cover,cover!important;
   background-repeat:no-repeat!important;
   background-attachment:fixed!important;
 }
@@ -1043,9 +1043,10 @@ html[data-background="seasonal"] body:not(.babel-page)::before{
   background-image:
     linear-gradient(180deg,rgba(11,8,19,.28),rgba(10,7,19,.62)),
     radial-gradient(ellipse at 14% 12%,var(--molly-season-tint),transparent 45%),
-    var(--molly-season-image)!important;
-  background-position:center,center,center!important;
-  background-size:cover,cover,cover!important;
+    var(--molly-season-image),
+    linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
+  background-position:center,center,center,center!important;
+  background-size:cover,cover,cover,cover!important;
   background-repeat:no-repeat!important;
   opacity:1!important;
   filter:none!important;
