@@ -27,3 +27,7 @@ Además del prefijo configurable del servidor (por defecto `b;`; `b!` también s
 ## Selección de animaciones
 
 El selector de GIF mantiene un historial reciente por categoría: evita las dos animaciones anteriores cuando hay tres o más alternativas y alterna cuando solo hay dos. Las categorías con una sola animación necesariamente reutilizan esa animación. La selección se comparte entre interacciones por prefijo, Slash y respuestas a botones.
+
+## Integración con Matador
+
+El registro de esta carpeta corresponde al catálogo de Discord. Matador crea un catálogo traducido y separado en `matadorCommandBridge.js`; no edites ni reutilices el registro de Discord para publicar directamente en Matador. Los cambios de una plataforma no deben borrar, reemplazar ni sincronizar los comandos de la otra. La guía técnica está en [MATADOR_DEVELOPERS.md](../MATADOR_DEVELOPERS.md) y [MATADOR_SDK_REFERENCE.md](../MATADOR_SDK_REFERENCE.md).
