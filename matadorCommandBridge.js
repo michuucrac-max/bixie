@@ -1817,6 +1817,19 @@ export function resolveMatadorCategorySelection(raw = {}, categoryRoutes = new M
     };
 }
 
+function normalizeLegacyMatadorComponentId(value, userId = "") {
+    const id = String(value || "").trim().toLowerCase();
+    const ownerId = String(userId || "").trim();
+    if (id === "molly_dash_security_subtargetdefault") {
+        return "molly_dash_security_subtarget:captcha:default";
+    }
+    const oldEmbedPage = id.match(/^molly_embed_page(next|previous):(\\d+)$/);
+    if (oldEmbedPage && ownerId) {
+        return "molly_embed_page:" + ownerId + ":" + oldEmbedPage[1] + ":" + oldEmbedPage[2];
+    }
+    return id;
+}
+
 export function createMatadorInteractionFacade(raw, route, client) {
     const data = objectValue(raw?.data);
     const componentData = firstObject(raw?.component, data.component, data.component_data);
@@ -1845,12 +1858,15 @@ export function createMatadorInteractionFacade(raw, route, client) {
         data.channel_id, data.channelId
     ) || "");
     const interactionKind = getMatadorInteractionKind(raw);
-    const componentKey = String(firstValue(
+    const rawComponentKey = String(firstValue(
         raw?.custom_id, raw?.customId, raw?.component_id,
         componentData.custom_id, componentData.customId, componentData.id,
         data.custom_id, data.customId, data.component_id,
         raw?.name, data.name
     ) || "").toLowerCase();
+    // Keep old controls clickable while panels are gradually regenerated.
+    // New outbound controls retain their exact IDs after the adapter fix.
+    const componentKey = normalizeLegacyMatadorComponentId(rawComponentKey, rawUser?.id);
     const rawComponentType = Number(firstValue(
         raw?.component_type, raw?.componentType, data.component_type, data.componentType,
         componentData.component_type, componentData.componentType, componentData.type, 0
