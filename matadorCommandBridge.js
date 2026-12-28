@@ -1823,7 +1823,7 @@ function normalizeLegacyMatadorComponentId(value, userId = "") {
     if (id === "molly_dash_security_subtargetdefault") {
         return "molly_dash_security_subtarget:captcha:default";
     }
-    const oldEmbedPage = id.match(/^molly_embed_page(next|previous):(\\d+)$/);
+    const oldEmbedPage = id.match(/^molly_embed_page(next|previous):(\d+)$/);
     if (oldEmbedPage && ownerId) {
         return "molly_embed_page:" + ownerId + ":" + oldEmbedPage[1] + ":" + oldEmbedPage[2];
     }
