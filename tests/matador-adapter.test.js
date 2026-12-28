@@ -34,6 +34,30 @@ test("GET /api/v1/bot uses the Bot authorization header", async t => {
     assert.equal(seen.authorization, "Bot unit-test-token");
 });
 
+test("exposes native Matador member actions with the server ID supplied by each interaction", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), method: init.method, body: init.body });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+    const client = new MatadorClient({ token: "unit-test-token" });
+    await client.members.ban("server-7", "user-8", { reason: "rule violation" });
+    await client.members.kick("server-7", "user-9");
+    await client.members.unban("server-7", "user-10");
+    await client.members.addRole("server-7", "user-11", "role-12");
+    await client.members.removeRole("server-7", "user-13", "role-14");
+    assert.deepEqual(calls.map(call => [new URL(call.url).pathname, call.method]), [
+        ["/api/v1/servers/server-7/bans/user-8", "PUT"],
+        ["/api/v1/servers/server-7/members/user-9", "DELETE"],
+        ["/api/v1/servers/server-7/bans/user-10", "DELETE"],
+        ["/api/v1/servers/server-7/members/user-11/roles/role-12", "PUT"],
+        ["/api/v1/servers/server-7/members/user-13/roles/role-14", "DELETE"]
+    ]);
+    assert.deepEqual(JSON.parse(calls[0].body), { reason: "rule violation" });
+});
+
 test("registerCommands sends one complete list with PUT and optional server scope", async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
