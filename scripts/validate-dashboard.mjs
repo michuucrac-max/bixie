@@ -111,9 +111,11 @@ assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes
 assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
 assert.ok(sitemap.includes("https://bixie.go.altare.global/matador-docs"), "La guía pública debe aparecer en el sitemap.");
 assert.ok(!help.includes('href="/panel"'), "La documentación no debe usar la antigua ruta /panel.");
-assert.ok(seasonalCss.includes("linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)"), "El fondo base debe conservar la paleta violeta, azul y morada debajo de la imagen estacional.");
-assert.ok(seasonalCss.includes('html[data-background="seasonal"] body:not(.babel-page)::before') && seasonalCss.includes("body:not(.babel-page)::after") && seasonalCss.includes("display:none!important"), "La imagen estacional debe mostrarse sin partículas y sin alterar la Torre de Babel.");
-assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"') && seasonalJs.includes('root.dataset.background = "seasonal"') && seasonalJs.includes('root.style.setProperty("--molly-season-image", image)'), "Las páginas generales deben recuperar el fondo estacional estático y mantener apagadas las partículas y escenas animadas.");
+assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)') && seasonalCss.includes("background:#111522!important"), "Las páginas normales deben usar el nuevo fondo minimalista plano.");
+assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)::before') && seasonalCss.includes("display:none!important"), "Los fondos de imagen y capas antiguas deben ocultarse en páginas normales sin alterar la Torre de Babel.");
+assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"') && seasonalJs.includes('root.dataset.background = "solid"') && seasonalJs.includes('root.style.setProperty("--molly-season-accent", "#75dfd2")'), "Las páginas generales deben usar el canvas minimalista y mantener apagadas las partículas y escenas animadas.");
+assert.ok(nav.includes("background:#111522!important") && nav.includes("body:not(.babel-page)::before"), "La navegación global debe anular los fondos antiguos y mantener el fondo minimalista en todas las páginas.");
+assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos antiguos de escenas pueden permanecer archivados, pero no deben mostrarse en páginas normales.");
 assert.ok(seasonalCss.includes("body:not(.babel-page) .home-primary") && seasonalCss.includes("body:not(.babel-page) a.action"), "Los botones-enlace de la portada y Matador también deben recibir el acento estacional.");
 assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.contains("babel-page") === true;') && seasonalJs.includes("if (!isBabelPage)"), "La Torre de Babel debe conservar sus atributos de escena originales.");
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
@@ -137,7 +139,7 @@ assert.ok(botsPage.includes('id="bot-modal"') && botsPage.includes('id="bot-moda
 assert.ok(botsPage.includes("#bot-modal-card::-webkit-scrollbar") && botsPage.includes("scrollbar-width:thin") && botsPage.includes("overflow-y:auto") && botsPage.includes("max-height:calc(100dvh - 32px)"), "El modal de Bixie Bots debe limitar su altura y mostrar desplazamiento vertical.");
 assert.ok(botsPage.includes('modal.setAttribute("aria-hidden","false")') && botsPage.includes("botModalPreviousOverflow"), "El modal de Bixie Bots debe gestionar su estado accesible y restaurar el scroll.");
 assert.ok(botsPage.includes("const video=/\\.(mp4|webm|mov|m4v)$/i"), "El modal de bots debe reconocer las extensiones de vídeo de los banners.");
-console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal checks passed for Bixie " + pkg.version);
+console.log("Dashboard, OAuth guild discovery, minimalist site theme and diary removal checks passed for Bixie " + pkg.version);
 
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const name of publicHtmlPages) {
