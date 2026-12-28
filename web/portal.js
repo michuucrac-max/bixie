@@ -234,7 +234,7 @@ export async function recordWebsiteVisit(pathname = "/") {
   scheduleDeveloperMetricsSave();
   return true;
 }
-async function getDeveloperMetrics(client) {
+async function getDeveloperMetrics(client, matadorRuntime = null) {
   const website = await loadDeveloperMetrics();
   const today = utcDay();
   let websiteViews = Math.max(0, Number(website.totalViews) || 0), websiteViewsToday = 0;
@@ -267,6 +267,7 @@ async function getDeveloperMetrics(client) {
     bot: { guilds: guildCount, members: memberCount, uptimeSeconds: Math.floor(process.uptime()), latencyMs: client.isReady() && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null, memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024), ...botTotals },
     automod: { actions: automodActions, enabledGuilds: enabledAutoModGuilds },
     commands: getCommandUsageSummary(),
+    matador: matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled" },
     collectedAt: new Date().toISOString()
   };
 }
@@ -459,7 +460,7 @@ function webApiRateLimit(req, res, next) {
   }
   return next();
 }
-export function mountWebPortal(app, client) {
+export function mountWebPortal(app, client, matadorRuntime = null) {
   portalClient = client;
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
@@ -478,6 +479,16 @@ export function mountWebPortal(app, client) {
     return next();
   });
   app.use("/api", webApiRateLimit);
+
+  app.get("/api/matador/status", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
+    try {
+      const status = matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled", serverId: null, serverName: "Matador no configurado", members: 0, channels: 0, categories: 0, roles: 0, commands: 0, mirroredMessages: 0 };
+      return res.json({ ok: true, matador: status });
+    } catch (error) {
+      return res.status(503).json({ ok: false, error: "No se pudo consultar el estado de Matador." });
+    }
+  });
 
   app.get("/api/donate/messages", async (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
@@ -587,7 +598,7 @@ export function mountWebPortal(app, client) {
     const developerId = String(req.mollySession.user.id);
     if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Acceso reservado al equipo de desarrollo." });
     try {
-      const metrics = await getDeveloperMetrics(client);
+      const metrics = await getDeveloperMetrics(client, matadorRuntime);
       const config = JSON.parse(readFileSync(new URL("../developers.json", import.meta.url), "utf8"));
       const developer = (config.developers || []).find(item => String(item.id) === developerId && item.verified === true);
       metrics.automodBadgeTarget = Number(developer?.automodBadgeTarget) > 0 ? Number(developer.automodBadgeTarget) : null;
