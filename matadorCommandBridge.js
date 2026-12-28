@@ -682,8 +682,32 @@ export function toMatadorPayload(payload = {}, options = {}) {
         };
     }
     const converted = buttonAndMenuFromRows(source.components);
-    if (converted.buttons.length) result.buttons = converted.buttons;
-    if (converted.menus.length) result.menus = converted.menus;
+    const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
+        const entry = {
+            label: stripMatadorEmojis(button?.label || "Abrir").slice(0, 80)
+        };
+        const url = button?.url;
+        const id = firstValue(button?.id, button?.custom_id, button?.customId);
+        if (url) entry.url = String(url);
+        else if (id) entry.id = String(id).slice(0, 100);
+        if (button?.main === true) entry.main = true;
+        return entry;
+    }).filter(button => button.url || button.id) : [];
+    const nativeMenus = Array.isArray(source.menus) ? source.menus.map(menu => ({
+        id: String(firstValue(menu?.id, menu?.custom_id, menu?.customId, "bixie:menu")).slice(0, 100),
+        hint: stripMatadorEmojis(menu?.hint || menu?.placeholder || "Selecciona una opción").slice(0, 100),
+        choices: (Array.isArray(menu?.choices) ? menu.choices : Array.isArray(menu?.options) ? menu.options : [])
+            .slice(0, 25)
+            .map(choice => ({
+                value: String(firstValue(choice?.value, choice?.id, "")),
+                label: stripMatadorEmojis(firstValue(choice?.label, choice?.name, choice?.value, "Opción")).slice(0, 100)
+            }))
+            .filter(choice => choice.value)
+    })) : [];
+    const buttons = converted.buttons.length ? converted.buttons : nativeButtons;
+    const menus = converted.menus.length ? converted.menus : nativeMenus;
+    if (buttons.length) result.buttons = buttons.slice(0, 25);
+    if (menus.length) result.menus = menus.slice(0, 5);
     if (source.ephemeral === true || (Number(source.flags) & 64) === 64) result.private = true;
     if (source.wait === true) result.wait = true;
     if (source.update === true) result.update = true;
@@ -829,6 +853,54 @@ function createMatadorMessage(channelId, data, client) {
             return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id) + "/reactions/" + emoji, { method: "DELETE" });
         }
     };
+
+    // Feature handlers are written against Discord.js message.components and
+    // message.embeds. Matador returns buttons/menus and cards instead, so expose
+    // a lossless-enough facade rather than passing incompatible raw objects.
+    if (!Array.isArray(message.components)) {
+        const rows = [];
+        const buttons = valuesFromCollection(data?.buttons);
+        for (let index = 0; index < buttons.length; index += 5) {
+            rows.push({
+                components: buttons.slice(index, index + 5).map(button => ({
+                    type: 2,
+                    customId: String(firstValue(button?.id, button?.custom_id, button?.customId, "")),
+                    label: stripMatadorEmojis(button?.label || "Abrir"),
+                    style: button?.url ? 5 : button?.main === true ? 1 : 2,
+                    ...(button?.url ? { url: String(button.url) } : {})
+                }))
+            });
+        }
+        for (const menu of valuesFromCollection(data?.menus)) {
+            rows.push({
+                components: [{
+                    type: 3,
+                    customId: String(firstValue(menu?.id, menu?.custom_id, menu?.customId, "bixie:menu")),
+                    placeholder: stripMatadorEmojis(menu?.hint || menu?.placeholder || "Selecciona una opción"),
+                    options: (Array.isArray(menu?.choices) ? menu.choices : Array.isArray(menu?.options) ? menu.options : []).map(choice => ({
+                        label: stripMatadorEmojis(choice?.label || choice?.name || choice?.value || "Opción"),
+                        value: String(firstValue(choice?.value, choice?.id, ""))
+                    }))
+                }]
+            });
+        }
+        message.components = rows;
+    }
+    if (!Array.isArray(message.embeds) && Array.isArray(data?.cards)) {
+        message.embeds = data.cards.map(card => ({
+            title: card?.title,
+            description: card?.text || card?.description,
+            color: typeof card?.color === "string" && /^#?[0-9a-f]{6}$/i.test(card.color)
+                ? Number.parseInt(card.color.replace(/^#/, ""), 16)
+                : undefined,
+            fields: Array.isArray(card?.fields) ? card.fields : [],
+            author: card?.author ? { name: card.author } : undefined,
+            footer: card?.footer ? { text: card.footer } : undefined,
+            image: card?.image ? { url: card.image } : undefined,
+            thumbnail: card?.thumbnail ? { url: card.thumbnail } : undefined,
+            url: card?.url
+        }));
+    }
     return message;
 }
 
