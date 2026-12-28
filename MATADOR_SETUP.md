@@ -4,6 +4,24 @@ Bixie puede conectarse a Discord y Matador desde el mismo proceso Node.js. Disco
 
 Para desarrollar un bot Matador desde cero o portar uno de Discord, consulta [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md). Incluye los modelos de eventos e interacciones, límites de la API, arquitectura multiservidor y ejemplos en [JavaScript](examples/matador/node-bot.mjs) y [Python](examples/matador/python-bot.py).
 
+## Arquitectura separada de Discord y Matador
+
+El proceso combinado de Altare conserva `npm start`, pero las plataformas ya tienen entradas y adaptadores distintos. Consulta [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md) para el mapa de módulos, comandos de arranque y la migración pendiente del catálogo.
+
+Para probar solo una plataforma:
+
+- `npm run start:discord`: inicia Discord sin iniciar el Gateway de Matador.
+- `npm run start:matador`: inicia Matador sin crear un cliente Discord.
+- `npm start`: inicia ambas plataformas en el proceso combinado de Altare.
+
+Los controladores compartidos no deben importar directamente clientes, adaptadores o despachadores de la otra plataforma. Usa la capa de adaptación correspondiente. Los archivos Matador que siguen en la raíz son reexportaciones de compatibilidad; el código nuevo debe usar `platforms/matador/`.
+
+**Catálogo de comandos:** las rutas de despacho y las escrituras del catálogo son independientes, pero la fuente de compatibilidad aún importa temporalmente definiciones de Discord para conservar las 100 entradas publicadas. No reemplaces el catálogo completo con una lista parcial; la migración a un manifiesto Matador nativo sigue pendiente.
+
+**Entrada de texto:** los editores compartidos usan formularios nativos Matador. No requieren que Matador imite los recolectores de mensajes de Discord.
+
+**Permisos:** Bixie conserva las comprobaciones de permisos del usuario. Para el propio bot, Matador valida la operación mediante su endpoint nativo cuando su snapshot no es completo; no se usa una lectura parcial como denegación definitiva ni se inventan permisos.
+
 ## Variables de Altare
 
 En Altare → Bixie → Inicio / Variables configura:
