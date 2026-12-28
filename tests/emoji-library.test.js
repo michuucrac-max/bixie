@@ -229,7 +229,7 @@ test("manual emoji distribution runs ten independent server queues and verifies 
  assert.match(seed,/No se borró ningún emoji/);
  assert.match(source,/EMOJI_LIBRARY_SLOW_REQUEST_THRESHOLD_MS = 12000/);
  assert.match(source,/Never abandon or retry an unresolved create request/);
- const index=fs.readFileSync(new URL("../index.js",import.meta.url),"utf8");
+ const index=fs.readFileSync(new URL("../platforms/discord/index.js",import.meta.url),"utf8");
  assert.match(index,/handleEmojiLibraryPrefix\(client, message, commandName, args\)/);
  const handler=source.slice(source.indexOf("export async function handleEmojiLibraryPrefix"),source.indexOf("export async function seedDefaultEmojiLibrary"));
  assert.match(handler,/isEmojiLibraryDeveloper\(message\?\.author\?\.id\)/);
@@ -382,7 +382,7 @@ test("automatic emoji catalog automation is permanently disabled",()=>{
 
 test("Discord startup removes catalog imports and no longer exposes catalog controls",async()=>{
  const fs=await import("node:fs");
- const index=fs.readFileSync(new URL("../index.js",import.meta.url),"utf8");
+ const index=fs.readFileSync(new URL("../platforms/discord/index.js",import.meta.url),"utf8");
  const community=fs.readFileSync(new URL("../communityFeatures.js",import.meta.url),"utf8");
  const manualCreator=fs.readFileSync(new URL("../serverToolsFeatures.js",import.meta.url),"utf8");
  const toolsSection=JSON.parse(fs.readFileSync(new URL("../commands/sections/tools.json",import.meta.url),"utf8"));
