@@ -293,10 +293,16 @@ export async function syncMatadorServerStructure({
             return null;
         }
         const sourceOverwrites = overwritesOf(sourceChannel);
-        const needsRestrictedView = sourceOverwrites.some(overwrite => overwriteKind(overwrite) && overwriteDeniesViewChannel(overwrite));
-        if (needsRestrictedView && translatedPermissionMap.size === 0) {
+        const roleOverwrites = sourceOverwrites.filter(overwriteKind);
+        const needsRestrictedView = roleOverwrites.some(overwriteDeniesViewChannel);
+        const untranslatedPrivateBits = roleOverwrites.some(overwrite => {
+            const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
+            const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
+            return allow.unmapped.length > 0 || deny.unmapped.length > 0;
+        });
+        if (needsRestrictedView && (translatedPermissionMap.size === 0 || untranslatedPrivateBits)) {
             results.restrictedChannelsSkipped += 1;
-            results.warnings.push("Se omitió el canal privado " + name + " porque falta MATADOR_PERMISSION_MAP con los bits equivalentes de Matador.");
+            results.warnings.push("Se omitió el canal privado " + name + " porque MATADOR_PERMISSION_MAP no traduce todas las reglas de acceso de sus roles.");
             return null;
         }
         const body = {
@@ -323,7 +329,8 @@ export async function syncMatadorServerStructure({
                     body
                 });
                 Object.assign(targetChannel, body);
-                results.updatedChannels += 1;
+                if (kind === "category") results.updatedCategories += 1;
+                else results.updatedChannels += 1;
             } catch (error) {
                 const fallback = { name, kind, position: body.position };
                 try {
