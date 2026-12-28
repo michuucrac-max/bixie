@@ -157,10 +157,20 @@ export function createMatadorRuntime({
                     return true;
                 })
                 .slice(0, 25)
-                .map(([value, actionRoute]) => ({
-                    name: stripMatadorEmojis(String(actionRoute.actionName || value) + " — " + String(actionRoute.about || "Acción de Bixie.")).slice(0, 100),
-                    value: value
-                }));
+                .map(([value, actionRoute]) => {
+                    const optionNames = (actionRoute.options || [])
+                        .map(option => String(option.name || "") + (option.required ? "*" : ""))
+                        .filter(Boolean)
+                        .join(", ");
+                    const details = optionNames ? " · " + optionNames : "";
+                    return {
+                        name: stripMatadorEmojis(
+                            String(actionRoute.actionName || value) + " — " +
+                            String(actionRoute.about || "Acción de Bixie.") + details
+                        ).slice(0, 100),
+                        value
+                    };
+                });
             try {
                 await client.replyInteraction(credentials.id, credentials.token, { choices });
             } catch (error) {
