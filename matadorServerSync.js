@@ -99,15 +99,19 @@ function overwriteDeniesViewChannel(overwrite) {
 function roleStyle(role, permissionMap) {
     const color = Number(role?.color || 0);
     const translated = translateDiscordBitfield(role?.permissions?.bitfield ?? role?.permissions ?? 0, permissionMap);
-    return {
+    const style = {
         name: normalizeName(role?.name),
-        permissions: translated.unmapped.length ? "0" : translated.value,
         color: color > 0 ? "#" + color.toString(16).padStart(6, "0").slice(-6) : "#000000",
         position: Math.max(0, Number(role?.position) || 0),
         hoist: Boolean(role?.hoist),
         mentionable: Boolean(role?.mentionable),
         unmappedPermissions: translated.unmapped
     };
+    // Never replace a Matador role's current permission bitfield with "0"
+    // merely because no Discord-to-Matador mapping is configured. New roles
+    // are created with a safe zero-permission default below.
+    if (translated.unmapped.length === 0) style.permissions = translated.value;
+    return style;
 }
 
 function channelKind(channel) {
@@ -370,7 +374,7 @@ export async function syncMatadorServerStructure({
                 } catch (styleError) {
                     created = await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/roles", {
                         method: "POST",
-                        body: { name: style.name, permissions: style.permissions }
+                        body: { name: style.name, permissions: style.permissions ?? "0" }
                     });
                     results.warnings.push("Matador creó el rol " + style.name + " sin todos los campos de decoración: " + (styleError?.message || styleError));
                 }
