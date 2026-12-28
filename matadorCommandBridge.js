@@ -1867,7 +1867,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 ? createMatadorMessage(channelId, messageData, client)
                 : null;
         })(),
-        client: { user: client.bot || null },
+        client: {
+            user: client.bot || null,
+            matadorNative: true,
+            discordClient: client.discordClient || null
+        },
         options,
         fields,
         memberPermissions,
@@ -2023,6 +2027,8 @@ export function createMatadorMessageFacade(raw = {}, client) {
 
     const clientFacade = {
         user: client.bot || null,
+        matadorNative: true,
+        discordClient: client.discordClient || null,
         users: {
             fetch: async id => {
                 const userId = safeId(id);
