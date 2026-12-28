@@ -314,6 +314,10 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
             about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
         };
+        const subcommandAlias = cleanName(candidate.route.subcommand || "");
+        if (subcommandAlias && !target.routeMap.has(subcommandAlias)) {
+            target.routeMap.set(subcommandAlias, mappedRoute);
+        }
         target.routeMap.set(compactKey, mappedRoute);
         if (routeAlias && !target.routeMap.has(routeAlias)) {
             target.routeMap.set(routeAlias, mappedRoute);
