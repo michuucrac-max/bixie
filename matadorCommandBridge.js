@@ -196,7 +196,6 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                 add(source, {
                     name: commandName,
                     about: stripMatadorEmojis(source.description || "Comando de Bixie."),
-                    kind: "chat",
                     options: commandOptions.map(mapOption)
                 }, { commandName: source.name }, sourceIndex);
                 continue;
@@ -207,8 +206,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                     add(source, {
                         name: commandName + "-" + option.name,
                         about: stripMatadorEmojis(option.description || source.description || "Comando de Bixie."),
-                        kind: "chat",
-                        options: (option.options || []).map(mapOption)
+                            options: (option.options || []).map(mapOption)
                     }, {
                         commandName: source.name,
                         subcommand: option.name
@@ -221,8 +219,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                         add(source, {
                             name: commandName + "-" + option.name + "-" + child.name,
                             about: stripMatadorEmojis(child.description || source.description || "Comando de Bixie."),
-                            kind: "chat",
-                            options: (child.options || []).map(mapOption)
+                                    options: (child.options || []).map(mapOption)
                         }, {
                             commandName: source.name,
                             subcommandGroup: option.name,
@@ -239,7 +236,6 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             descriptor: {
                 name: "ping",
                 about: "Comprueba si Bixie está conectada a Matador.",
-                kind: "chat",
                 options: []
             },
             route: { commandName: "ping", synthetic: true },
@@ -370,7 +366,6 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         commands.push({
             name: commandName,
             about: stripMatadorEmojis(section.description || ("Comandos de " + (section.title || categoryId) + ".")).slice(0, 100),
-            kind: "chat",
             options: optionsForCategory
         });
         routes.set(commandName, {
@@ -390,7 +385,6 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         commands.push({
             name: pingName,
             about: "Comprueba si Bixie está conectada a Matador.",
-            kind: "chat",
             options: []
         });
         routes.set(pingName, { commandName: "ping", matadorName: pingName, synthetic: true });
@@ -1855,7 +1849,15 @@ export function createMatadorInteractionFacade(raw, route, client) {
 
     let replied = false;
     let deferred = false;
+    let responsePending = false;
     let firstResponse = null;
+    let autoWaitTimer = null;
+    const clearAutoWait = () => {
+        if (autoWaitTimer) {
+            clearTimeout(autoWaitTimer);
+            autoWaitTimer = null;
+        }
+    };
     const normalizeInteractionPayload = (content = null, fields = {}) => {
         if (content && typeof content === "object" && !Array.isArray(content)) {
             return { ...content, ...(fields && typeof fields === "object" ? fields : {}) };
@@ -1866,17 +1868,20 @@ export function createMatadorInteractionFacade(raw, route, client) {
     };
     const send = async (payload, method = "POST") => {
         const body = toMatadorPayload(payload);
-        let response;
-        if (method === "PATCH" || replied || deferred) {
-            response = await client.editInteraction(interactionId, interactionToken, body);
+        const firstAcknowledgement = method !== "PATCH" && !replied && !deferred;
+        if (firstAcknowledgement) responsePending = true;
+        try {
+            const response = method === "PATCH" || replied || deferred
+                ? await client.editInteraction(interactionId, interactionToken, body)
+                : await client.replyInteraction(interactionId, interactionToken, body);
             replied = true;
             deferred = false;
-        } else {
-            response = await client.replyInteraction(interactionId, interactionToken, body);
-            replied = true;
+            firstResponse = response;
+            clearAutoWait();
+            return response;
+        } finally {
+            if (firstAcknowledgement) responsePending = false;
         }
-        firstResponse = response;
-        return response;
     };
     const sendSuggestions = async choices => {
         const body = {
@@ -1894,10 +1899,16 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 };
             })
         };
-        const response = await client.replyInteraction(interactionId, interactionToken, body);
-        replied = true;
-        firstResponse = response;
-        return response;
+        responsePending = true;
+        try {
+            const response = await client.replyInteraction(interactionId, interactionToken, body);
+            replied = true;
+            firstResponse = response;
+            clearAutoWait();
+            return response;
+        } finally {
+            responsePending = false;
+        }
     };
 
     const optionScalar = name => {
@@ -2022,13 +2033,20 @@ export function createMatadorInteractionFacade(raw, route, client) {
         answer: async fields => send(normalizeInteractionPayload(fields), "POST"),
         reply: async (content = null, fields = {}) => send(normalizeInteractionPayload(content, fields), "POST"),
         wait: async fields => {
-            const body = toMatadorPayload({ ...(fields || {}), wait: true });
-            const response = await client.replyInteraction(interactionId, interactionToken, body);
-            replied = true;
-            deferred = true;
-            firstResponse = response;
-            interaction.deferred = true;
-            return response;
+            if (replied || deferred || responsePending) return firstResponse;
+            responsePending = true;
+            try {
+                const body = toMatadorPayload({ ...(fields || {}), wait: true });
+                const response = await client.replyInteraction(interactionId, interactionToken, body);
+                replied = true;
+                deferred = true;
+                firstResponse = response;
+                interaction.deferred = true;
+                clearAutoWait();
+                return response;
+            } finally {
+                responsePending = false;
+            }
         },
         deferReply: async options => {
             const fields = { ...(options && typeof options === "object" ? options : {}) };
@@ -2084,8 +2102,23 @@ export function createMatadorInteractionFacade(raw, route, client) {
     Object.defineProperties(interaction, {
         replied: { get: () => replied, set: value => { replied = Boolean(value); } },
         deferred: { get: () => deferred, set: value => { deferred = Boolean(value); } },
+        acknowledging: { get: () => responsePending },
         response: { get: () => firstResponse }
     });
+
+    // The SDK requires the first acknowledgement within five seconds. Start a
+    // small watchdog for slow feature handlers so they can finish by editing
+    // the deferred response instead of losing the interaction.
+    const configuredTimeout = Number(client?.interactionAckTimeoutMs);
+    const autoWaitDelay = Number.isFinite(configuredTimeout) && configuredTimeout > 0
+        ? Math.min(configuredTimeout, 4500)
+        : 3500;
+    autoWaitTimer = setTimeout(() => {
+        if (replied || deferred || responsePending) return;
+        void interaction.wait({ content: "Bixie está procesando tu solicitud…" }).catch(() => {});
+    }, autoWaitDelay);
+    autoWaitTimer.unref?.();
+
     return interaction;
 }
 
