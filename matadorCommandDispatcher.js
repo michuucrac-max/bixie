@@ -1,0 +1,150 @@
+import { createMatadorInteractionFacade } from "./matadorCommandBridge.js";
+import { recordCommandExecution } from "./commandStats.js";
+
+import { handleCommand, handleSlashCommand, handleButton } from "./logic.js";
+import { handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction } from "./economyFeatures.js";
+import { handleBirthdaySlash, handleBirthdayInteraction } from "./birthdayFeatures.js";
+import { handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
+import { handleTemporaryVoiceSlash, handleTemporaryVoiceInteraction } from "./temporaryVoiceFeatures.js";
+import { handleBabelTowerSlash, handleBabelTowerInteraction } from "./babelTowerFeatures.js";
+import { handleScheduledRoleSlash } from "./scheduledRoleFeatures.js";
+import { handleRaceSlash, handleRaceInteraction } from "./raceFeatures.js";
+import { communityAutomationSlashCommands, handleCommunityAutomationSlash } from "./communityAutomationFeatures.js";
+import {
+    handleDashboardInteraction,
+    handleVerificationInteraction,
+    handleAutoReactInteraction
+} from "./communityFeatures.js";
+import { handleTicketsInteraction } from "./ticketFeatures.js";
+import { handleEngagementInteraction, handleEngagementDashboardInteraction } from "./engagementFeatures.js";
+import { handleModerationSlash, handleModerationComponent } from "./moderationFeatures.js";
+import { handleInteractionFeatures, handleInteractionFeatureButton } from "./interactionFeatures.js";
+import { handleServerToolsSlash, handleServerToolsDashboardInteraction } from "./serverToolsFeatures.js";
+import { handleMultiServerInteraction } from "./multiServerFeatures.js";
+import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfileFeatures.js";
+import { handleSocialInteraction } from "./socialFeatures.js";
+import { handleAvatarCommand } from "./avatarFeatures.js";
+import { handlePrefixSlash } from "./prefixConfig.js";
+
+/**
+ * Reuses Bixie's existing slash-command controllers through a limited
+ * Discord-shaped facade. This adapter supports command options and response
+ * payloads; it does not pretend Matador has Discord's guild/member/role APIs.
+ */
+export async function dispatchMatadorSlashInteraction(raw, route, matadorClient, logger = console) {
+    const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
+    const commandName = String(route?.commandName || "").toLowerCase();
+    const guildId = interaction.guildId;
+
+    if (commandName === "ping") {
+        await interaction.reply({ content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador." });
+        return true;
+    }
+
+    try {
+        recordCommandExecution(guildId, commandName, "matador");
+    } catch (error) {
+        logger.warn("[BIXIE][MATADOR] No se pudo registrar la estadística del comando:", error?.message || error);
+    }
+
+    const handlers = [
+        ["dashboard", handleDashboardInteraction],
+        ["bot-profile", handleBotProfileSlash],
+        ["multiserver", handleMultiServerInteraction],
+        ["engagement", handleEngagementInteraction],
+        ["moderation", handleModerationSlash],
+        ["server-tools", handleServerToolsSlash],
+        ["tickets", handleTicketsInteraction],
+        ["prefix", handlePrefixSlash],
+        ["social", handleSocialInteraction],
+        ["avatar", handleAvatarCommand],
+        ["race", handleRaceSlash],
+        ["verification", handleVerificationInteraction],
+        ["autorreactions", handleAutoReactInteraction],
+        ["community-automation", handleCommunityAutomationSlash],
+        ["tts", handleTtsSlash],
+        ["temporary-voice", handleTemporaryVoiceSlash],
+        ["babel-tower", handleBabelTowerSlash],
+        ["scheduled-roles", handleScheduledRoleSlash],
+        ["birthday", handleBirthdaySlash],
+        ["interactions", handleInteractionFeatures],
+        ["community-dashboard", handleDashboardInteraction],
+        ["economy", handleEconomySlash],
+        ["core", handleSlashCommand]
+    ];
+
+    const failures = [];
+    for (const [label, handler] of handlers) {
+        try {
+            const handled = await handler(interaction);
+            if (handled || interaction.replied || interaction.deferred) return true;
+        } catch (error) {
+            failures.push({ label, error });
+            logger.error("[BIXIE][MATADOR][" + label + "] Error en /" + commandName + ":", error?.stack || error?.message || error);
+            if (interaction.replied || interaction.deferred) return true;
+        }
+    }
+
+    const message = failures.length
+        ? "Este comando llegó a Bixie, pero una función interna necesita adaptarse a las capacidades de Matador. El error quedó registrado."
+        : "El comando está registrado, pero todavía no tiene un controlador compatible con Matador.";
+
+    try {
+        if (interaction.deferred) await interaction.editReply({ content: message });
+        else if (interaction.replied) await interaction.editReply({ content: message });
+        else await interaction.reply({ content: message });
+    } catch (error) {
+        logger.error("[BIXIE][MATADOR] No se pudo responder a /" + commandName + ":", error?.message || error);
+    }
+    return false;
+}
+
+/**
+ * Reserved for later component migration. The current Matador documentation
+ * supplies button/menu/form events, but each Discord component handler still
+ * needs a feature-specific mapping before it can be called safely.
+ */
+export async function dispatchMatadorComponentInteraction(raw, route, matadorClient, logger = console) {
+    const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
+    const type = String(raw?.type || "").toLowerCase();
+    const customId = String(raw?.name || raw?.custom_id || raw?.customId || "");
+
+    const handlers = type === "button" || type === "menu" || type === "form"
+        ? [
+            ["tts-components", handleTtsInteraction],
+            ["interaction-buttons", handleInteractionFeatureButton],
+            ["moderation-components", handleModerationComponent],
+            ["server-tools", handleServerToolsDashboardInteraction],
+            ["temporary-voice", handleTemporaryVoiceInteraction],
+            ["babel-tower", handleBabelTowerInteraction],
+            ["bot-profile", handleBotProfileInteraction],
+            ["multiserver", handleMultiServerInteraction],
+            ["engagement-dashboard", handleEngagementDashboardInteraction],
+            ["economy-dashboard", handleEconomyDashboardInteraction],
+            ["social", handleSocialInteraction],
+            ["verification", handleVerificationInteraction],
+            ["tickets", handleTicketsInteraction],
+            ["race", handleRaceInteraction],
+            ["economy", handleEconomyComponent],
+            ["birthday", handleBirthdayInteraction],
+            ["core-buttons", handleButton]
+        ]
+        : [];
+
+    for (const [label, handler] of handlers) {
+        try {
+            const handled = await handler(interaction);
+            if (handled || interaction.replied || interaction.deferred) return true;
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR][" + label + "] Error procesando el componente " + customId + ":", error?.stack || error?.message || error);
+            if (interaction.replied || interaction.deferred) return true;
+        }
+    }
+
+    try {
+        await interaction.reply({ content: "Esta acción todavía necesita una adaptación específica para los componentes de Matador." });
+    } catch (error) {
+        logger.error("[BIXIE][MATADOR] No se pudo responder al componente:", error?.message || error);
+    }
+    return false;
+}
