@@ -363,7 +363,7 @@ test("preserves already-native Matador buttons and menus when updating a message
         menus: [{ id: "panel:select", hint: "Elige", choices: [{ label: "A", value: "a" }] }]
     });
 
-    assert.deepEqual(payload.buttons, [{ label: "Volver", id: "panel:back", main: true }]);
+    assert.deepEqual(payload.buttons, [{ label: "\u2800Volver", id: "panel:back", main: true }]);
     assert.deepEqual(payload.menus, [{
         id: "panel:select",
         hint: "Elige",
@@ -558,7 +558,7 @@ test("removes Unicode and Discord custom emoji from every Matador-visible string
     assert.equal(payload.cards[0].text, "Update available");
     assert.deepEqual(payload.cards[0].fields, [{ name: "Status", value: "Ready" }]);
     assert.equal(payload.cards[0].footer, "Bixie");
-    assert.equal(payload.buttons[0].label.trimStart(), "Open");
+    assert.equal(payload.buttons[0].label.replace(/^\u2800/, ""), "Open");
 });
 
 test("deduplicates different Discord routes that collapse to the same Matador command name", () => {
