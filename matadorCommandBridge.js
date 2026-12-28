@@ -576,10 +576,14 @@ function embedToCard(embed) {
             value: stripMatadorEmojis(field.value || " ").slice(0, 1024)
         }));
     }
+    if (data.author?.name) card.author = stripMatadorEmojis(data.author.name).slice(0, 256);
     if (data.footer?.text) card.footer = stripMatadorEmojis(data.footer.text).slice(0, 2048);
     if (data.url) card.url = String(data.url);
+    // Keep original HTTPS media URLs, including .gif: Matador cards must not
+    // downgrade animated Bixie banners to a static thumbnail.
     if (data.thumbnail?.url) card.thumbnail = String(data.thumbnail.url);
     if (data.image?.url) card.image = String(data.image.url);
+    if (data.video?.url) card.video = String(data.video.url);
     return card;
 }
 
@@ -685,6 +689,67 @@ function safeId(value) {
     return String(value || "");
 }
 
+function matadorPermissionMap(client) {
+    const raw = client?.permissionMap ?? process.env.MATADOR_PERMISSION_MAP ?? "";
+    if (!raw) return new Map();
+    try {
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const entries = new Map();
+        for (const [name, value] of Object.entries(parsed || {})) {
+            try {
+                const bit = BigInt(String(value));
+                if (bit >= 0n) entries.set(normalizePermissionKey(name), bit);
+            } catch {}
+        }
+        return entries;
+    } catch {
+        return new Map();
+    }
+}
+
+function discordPermissionBitsToMatador(value, client) {
+    const map = matadorPermissionMap(client);
+    let source;
+    try { source = BigInt(String(value?.bitfield ?? value ?? 0)); }
+    catch { return { ok: false, value: "0", missing: ["invalid"] }; }
+    let target = 0n;
+    const missing = [];
+    for (const [name, bit] of Object.entries(PermissionFlagsBits)) {
+        if (typeof bit !== "bigint" || (source & bit) !== bit) continue;
+        const mapped = map.get(normalizePermissionKey(name));
+        if (mapped === undefined) missing.push(name);
+        else target |= mapped;
+    }
+    return { ok: missing.length === 0, value: target.toString(), missing };
+}
+
+function matadorOverwriteBody(permissions = {}, client) {
+    if (permissions?.allow !== undefined || permissions?.deny !== undefined) {
+        const allow = discordPermissionBitsToMatador(permissions.allow, client);
+        const deny = discordPermissionBitsToMatador(permissions.deny, client);
+        if (!allow.ok || !deny.ok) {
+            throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + [...new Set([...allow.missing, ...deny.missing])].join(", "));
+        }
+        return { allow: allow.value, deny: deny.value };
+    }
+    let allow = 0n;
+    let deny = 0n;
+    const missing = [];
+    for (const [name, enabled] of Object.entries(permissions || {})) {
+        if (typeof enabled !== "boolean") continue;
+        const discordBit = DISCORD_PERMISSION_BY_NAME.get(normalizePermissionKey(name));
+        const mapped = matadorPermissionMap(client).get(normalizePermissionKey(name));
+        if (discordBit === undefined || mapped === undefined) {
+            missing.push(name);
+            continue;
+        }
+        if (enabled) allow |= mapped;
+        else deny |= mapped;
+    }
+    if (missing.length) throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + missing.join(", "));
+    return { allow: allow.toString(), deny: deny.toString() };
+}
+
 function createMatadorMessage(channelId, data, client) {
     const message = {
         ...data,
@@ -698,6 +763,11 @@ function createMatadorMessage(channelId, data, client) {
             return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id), {
                 method: "PATCH",
                 body: toMatadorPayload(payload)
+            });
+        },
+        async react(reaction) {
+            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id) + "/reactions", {
+                method: "POST", body: { emoji: String(reaction?.name || reaction?.id || reaction || "") }
             });
         }
     };
@@ -733,7 +803,22 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 if (changes.position !== undefined) body.position = changes.position;
                 if (changes.hoist !== undefined) body.hoist = Boolean(changes.hoist);
                 if (changes.mentionable !== undefined) body.mentionable = Boolean(changes.mentionable);
-                if (changes.permissions !== undefined) body.permissions = String(changes.permissions?.bitfield ?? changes.permissions ?? "0");
+                if (changes.permissions !== undefined) {
+                    if (typeof changes.permissions?.toArray === "function") {
+                        const names = changes.permissions.toArray();
+                        let permissions = 0n;
+                        for (const name of names) {
+                            const mapped = matadorPermissionMap(client).get(normalizePermissionKey(name));
+                            if (mapped === undefined) throw new Error("Falta MATADOR_PERMISSION_MAP para el permiso " + name + ".");
+                            permissions |= mapped;
+                        }
+                        body.permissions = permissions.toString();
+                    } else {
+                        const translated = discordPermissionBitsToMatador(changes.permissions?.bitfield ?? changes.permissions, client);
+                        if (!translated.ok) throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + translated.missing.join(", "));
+                        body.permissions = translated.value;
+                    }
+                }
                 await client.request("servers/" + encodeURIComponent(guildId) + "/roles/" + encodeURIComponent(id), { method: "PATCH", body });
                 Object.assign(role, body);
                 return role;
@@ -767,7 +852,19 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             permissionOverwrites: {
                 cache: overwriteCache,
                 edit: async (target, permissions = {}) => {
-                    throw new Error("Los cambios de permisos desde comandos requieren un mapa de permisos Matador validado. Usa la sincronización de estructura para permisos por rol.");
+                    const targetId = safeId(target);
+                    if (!targetId) throw new Error("No se indicó un rol o miembro válido.");
+                    const translated = matadorOverwriteBody(permissions, client);
+                    const member = Boolean(target?.user || target?.member === true || target?.type === 1 || target?.type === "member");
+                    const body = { target: targetId, member, ...translated };
+                    await client.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(targetId), {
+                        method: "PUT", body
+                    });
+                    overwriteCache.set(targetId, { ...body, id: targetId, type: member ? 1 : 0 });
+                    return channel;
+                },
+                create: async (target, permissions = {}) => {
+                    return channel.permissionOverwrites.edit(target, permissions);
                 },
                 delete: async target => {
                     const targetId = safeId(target);
@@ -847,7 +944,23 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 }
             },
             kick: async () => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), { method: "DELETE" }),
-            ban: async options => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } })
+            ban: async options => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } }),
+            setNickname: async nickname => {
+                await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), {
+                    method: "PATCH", body: { nickname: nickname == null ? null : stripMatadorEmojis(nickname).slice(0, 32) }
+                });
+                member.nickname = nickname == null ? null : String(nickname);
+                member.displayName = member.nickname || user?.globalName || user?.username || "Usuario";
+                return member;
+            },
+            timeout: async (duration, reason = "") => {
+                const milliseconds = Math.max(0, Number(duration) || 0);
+                const timeoutUntil = milliseconds ? new Date(Date.now() + milliseconds).toISOString() : null;
+                await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), {
+                    method: "PATCH", body: { timeout_until: timeoutUntil, reason: stripMatadorEmojis(reason) }
+                });
+                return member;
+            }
         };
         return member;
     }
@@ -865,7 +978,15 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
 
     const roleManager = {
         cache: rolesCache,
-        fetch: async () => rolesCache,
+        fetch: async roleId => {
+            if (!roleId) return rolesCache;
+            const id = safeId(roleId);
+            if (rolesCache.has(id)) return rolesCache.get(id);
+            const result = await client.request("servers/" + encodeURIComponent(guildId) + "/roles/" + encodeURIComponent(id));
+            const role = roleProxy(result);
+            if (role) rolesCache.set(role.id, role);
+            return role;
+        },
         create: async options => {
             const body = {
                 name: stripMatadorEmojis(options?.name || "nuevo-rol").slice(0, 90),
@@ -885,13 +1006,18 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
     };
     const channelManager = {
         cache: channelsCache,
-        fetch: async () => channelsCache,
+        fetch: async channelId => {
+            if (!channelId) return channelsCache;
+            const id = safeId(channelId);
+            if (channelsCache.has(id)) return channelsCache.get(id);
+            const result = await client.request("channels/" + encodeURIComponent(id));
+            const channel = channelProxy(result);
+            if (channel) channelsCache.set(channel.id, channel);
+            return channel;
+        },
         create: async options => {
             const kind = matadorChannelKind(options?.type ?? ChannelType.GuildText);
             const overwrites = valuesFromCollection(options?.permissionOverwrites);
-            if (overwrites.length) {
-                throw new Error("Matador no permite garantizar permisos privados atómicos en esta operación. La sincronización general debe preparar primero la categoría y las reglas del rol.");
-            }
             const body = {
                 name: stripMatadorEmojis(options?.name || "nuevo-canal").slice(0, 90),
                 kind,
@@ -899,6 +1025,18 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 ...(options?.parent ? { parent_id: safeId(options.parent) } : {}),
                 ...(options?.position !== undefined ? { position: Number(options.position) } : {})
             };
+            if (overwrites.length) {
+                body.overwrites = overwrites.map(overwrite => {
+                    const target = safeId(overwrite);
+                    if (!target) throw new Error("Un permiso de canal no incluye un rol o miembro válido.");
+                    const translated = matadorOverwriteBody(overwrite, client);
+                    const member = Boolean(overwrite?.member === true || overwrite?.type === 1 || overwrite?.type === "member");
+                    return { target, member, ...translated };
+                });
+                body.private = body.overwrites.some(overwrite => overwrite.member !== true && overwrite.target === String(guildId) && overwrite.deny !== "0");
+            }
+            // Do not retry without overwrites: a private channel must never be
+            // created as public while permissions are being applied.
             const result = await client.request("servers/" + encodeURIComponent(guildId) + "/channels", { method: "POST", body });
             const channel = channelProxy({ ...result, ...body });
             if (!channel) throw new Error("Matador no devolvió el ID del nuevo canal.");
@@ -913,12 +1051,25 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         fetch: async userOrOptions => {
             if (!userOrOptions) return membersCache;
             const id = safeId(userOrOptions.user || userOrOptions);
-            const member = membersCache.get(id);
-            if (member) return member;
-            throw new Error("Matador no incluyó a ese miembro en los datos disponibles del servidor.");
-        }
+            const cached = membersCache.get(id);
+            if (cached) return cached;
+            const data = await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id));
+            const member = memberProxy(data);
+            if (!member) throw new Error("Matador no devolvió el miembro solicitado.");
+            membersCache.set(member.id, member);
+            return member;
+        },
+        kick: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(safeId(userId)), { method: "DELETE" }),
+        ban: async (userId, options = {}) => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), {
+            method: "PUT", body: { reason: stripMatadorEmojis(options.reason || "") }
+        })
     };
 
+    const bans = {
+        create: async (user, options = {}) => memberManager.ban(user, options),
+        remove: async user => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(user)), { method: "DELETE" }),
+        fetch: async () => client.request("servers/" + encodeURIComponent(guildId) + "/bans")
+    };
     return {
         ...serverData,
         id: String(guildId),
@@ -928,12 +1079,13 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         roles: roleManager,
         channels: channelManager,
         members: memberManager,
+        bans,
         client: { user: client.bot || null }
     };
 }
 
 export function createMatadorInteractionFacade(raw, route, client) {
-    const rawOptions = raw?.options ?? raw?.data?.options ?? {};
+    const rawOptions = raw?.options ?? raw?.data?.options ?? raw?.fields ?? raw?.data?.fields ?? {};
     const optionValues = collectOptionValues(rawOptions);
     const rawUser = userFrom(raw?.user || raw?.author || raw?.member?.user || raw?.member || raw?.actor);
     const guildId = String(raw?.server_id || raw?.serverId || raw?.guild_id || raw?.guildId || raw?.server?.id || raw?.guild?.id || "");
@@ -1012,8 +1164,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
         token: String(raw?.token || ""),
         type: raw?.type || "chat",
         commandName: route?.commandName || raw?.name || raw?.command_name || "",
-        customId: String(raw?.name || raw?.custom_id || raw?.customId || ""),
-        values: Array.isArray(raw?.values) ? raw.values.map(String) : [],
+        customId: String(raw?.custom_id || raw?.customId || raw?.component_id || raw?.name || ""),
+        values: Array.isArray(raw?.values) ? raw.values.map(String) : Array.isArray(raw?.selected_values) ? raw.selected_values.map(String) : [],
         user: rawUser,
         member: invokingMember || {
             ...memberData,
@@ -1035,6 +1187,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 return createMatadorMessage(channelId, result || {}, client);
             }
         }) : null,
+        message: raw?.message ? createMatadorMessage(channelId, raw.message, client) : null,
         client: { user: client.bot || null },
         options,
         fields,
@@ -1043,9 +1196,9 @@ export function createMatadorInteractionFacade(raw, route, client) {
         deferred: false,
         __matador: true,
         isChatInputCommand: () => route?.contextKind ? false : true,
-        isButton: () => String(raw?.type || "").toLowerCase() === "button",
-        isStringSelectMenu: () => String(raw?.type || "").toLowerCase() === "menu",
-        isModalSubmit: () => String(raw?.type || "").toLowerCase() === "form",
+        isButton: () => ["button", "component_button"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
+        isStringSelectMenu: () => ["menu", "select", "string_select"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
+        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
         isAutocomplete: () => ["suggest", "autocomplete"].includes(String(raw?.type || "").toLowerCase()),
         isRepliable: () => true,
         respond: async choices => client.replyInteraction(raw.id, raw.token, {
