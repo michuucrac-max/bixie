@@ -211,6 +211,11 @@
   @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:10px}.showcase{min-height:210px}.bot-art{height:210px;width:220px}.features{grid-template-columns:repeat(2,minmax(0,1fr))}.section-head{text-align:left}.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:560px){.wrap{width:calc(100% - 30px)}.hero{padding:52px 0 42px}h1{font-size:3.25rem}.showcase{min-height:170px}.bot-art{height:170px;width:180px}section{padding:44px 0}.features,.team{grid-template-columns:1fr}.status-panel{align-items:flex-start;flex-direction:column}.status-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.actions .btn{flex:1 1 auto}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+  .home-matador-status{margin-top:34px;padding-top:28px;border-top:1px solid #ffffff14}
+  .home-matador-status .home-section-intro{margin-bottom:18px}
+  .home-matador-layout{margin-top:0}
+  .home-matador-footnote{margin:12px 0 0;color:#938b9b;font-size:.82rem}
+  .home-matador-metrics strong{font-variant-numeric:tabular-nums}
   /* La imagen principal de Bixie se presenta como una foto de perfil circular. */
   .bot-art{width:min(250px,100%);height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:50%!important}
   .brand img,.status-identity>img{border-radius:50%!important}
@@ -284,6 +289,27 @@
         </div>
       </div>
       <div class="home-status-foot"><img id="bot-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Foto de perfil de Bixie"><span>Estado consultado directamente desde el servicio de Bixie.</span><small>*El total de usuarios es aproximado y puede contar una misma persona en distintos servidores.</small></div>
+      <div class="home-matador-status">
+        <div class="home-section-intro">
+          <p class="home-kicker">SEGUNDA PLATAFORMA</p>
+          <h2>Matador</h2>
+          <p>El mismo proyecto de Bixie, conectado también a la comunidad de Matador.</p>
+        </div>
+        <div class="home-status-layout home-matador-layout">
+          <div class="home-live-card">
+            <div class="home-live-top"><span class="dot" id="matador-status-dot"></span><span id="matador-status-title">Comprobando Matador…</span></div>
+            <p id="matador-status-detail">Consultando la conexión de Bixie con Matador.</p>
+            <small id="matador-server-name"></small>
+          </div>
+          <div class="home-metrics home-matador-metrics">
+            <div><small>Miembros</small><strong id="matador-member-count">—</strong></div>
+            <div><small>Canales</small><strong id="matador-channel-count">—</strong></div>
+            <div><small>Categorías</small><strong id="matador-category-count">—</strong></div>
+            <div><small>Roles</small><strong id="matador-role-count">—</strong></div>
+          </div>
+        </div>
+        <p class="home-matador-footnote">Contadores de Matador consultados desde la conexión activa de Bixie.</p>
+      </div>
     </div>
   </section>
 
@@ -362,6 +388,31 @@
     }
   }
 
+
+  async function refreshMatadorStatus(){
+    const dot=document.getElementById("matador-status-dot");
+    const title=document.getElementById("matador-status-title");
+    const detail=document.getElementById("matador-status-detail");
+    try{
+      const response=await fetch("/api/matador/status",{cache:"no-store"});
+      const data=await response.json();
+      const status=data.matador||{};
+      const online=Boolean(response.ok&&status.connected);
+      dot.classList.toggle("online",online);
+      title.textContent=online?"Bixie está conectada a Matador":"Matador no está conectado";
+      detail.textContent=online?"La conexión con el servidor de Matador está activa.":"La conexión de Matador todavía no está disponible.";
+      document.getElementById("matador-server-name").textContent=status.serverName||"";
+      document.getElementById("matador-member-count").textContent=Number(status.members||0).toLocaleString("es");
+      document.getElementById("matador-channel-count").textContent=Number(status.channels||0).toLocaleString("es");
+      document.getElementById("matador-category-count").textContent=Number(status.categories||0).toLocaleString("es");
+      document.getElementById("matador-role-count").textContent=Number(status.roles||0).toLocaleString("es");
+    }catch{
+      dot.classList.remove("online");
+      title.textContent="Estado de Matador no disponible";
+      detail.textContent="No se pudo consultar la conexión.";
+    }
+  }
+
   async function loadDevelopers(){
     const root=document.getElementById("developers");
     try{
@@ -393,9 +444,10 @@
   }
 
   document.getElementById("refresh").addEventListener("click",refreshStatus);
-  refreshStatus();loadDevelopers();observeReveals();
+  refreshStatus();refreshMatadorStatus();loadDevelopers();observeReveals();
 
   setInterval(refreshStatus,30000);
+  setInterval(refreshMatadorStatus,30000);
 </script>
 <div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">Aviso de cookies y almacenamiento</h2><p>Bixie utiliza cookies técnicas para mantener tu sesión e iniciar sesión con Discord. También guarda preferencias de apariencia y avisos en el almacenamiento local del navegador. </p><p style="margin-top:12px">Este aviso es informativo: «Entendido» solo lo cierra. Para conocer qué datos se utilizan, consulta los documentos oficiales.</p><p style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap"><a href="/terms">Términos de servicio</a><a href="/privacy#cookies">Política de cookies</a><a href="/privacy">Política de privacidad</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Entendido</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v2";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script>
