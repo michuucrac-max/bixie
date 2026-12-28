@@ -274,7 +274,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
     for (const candidate of overflowCandidates) {
         const displayName = cleanName(matadorName(candidate.descriptor.name));
-        overflowRoutes.set(displayName, { ...candidate.route, matadorName: displayName });
+        overflowRoutes.set(displayName, { ...candidate.route, matadorName: displayName, about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.") });
     }
 
     let overflowCommandName = null;
