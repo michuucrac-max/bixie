@@ -89,7 +89,6 @@ export function createMatadorRuntime({
     });
     const commandRoutes = new Map();
     const commandCatalogByServer = new Map();
-    const serverSyncById = new Map();
     const discordChannelToMatador = new Map();
     const mirroredMessageIds = new Set();
     let mirroredMessageCount = 0;
@@ -334,8 +333,6 @@ export function createMatadorRuntime({
             discordChannelToMatador.set(String(sourceId), String(targetChannelId));
         }
 
-        serverSyncById.clear();
-        serverSyncById.set(targetId, { ...result, channelMappings: undefined });
         lastStructureSync = result.syncedAt || new Date().toISOString();
         structureSyncSummary = {
             serverCount: 1,
