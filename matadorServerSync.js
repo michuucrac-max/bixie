@@ -245,6 +245,7 @@ export async function syncMatadorServerStructure({
         restrictedChannelsSkipped: 0,
         privateChannelCount: 0,
         duplicatesRemoved: 0,
+        duplicatesFound: 0,
         permissionMapConfigured: translatedPermissionMap.size > 0,
         unsupportedChannels: 0,
         warnings: []
@@ -261,44 +262,31 @@ export async function syncMatadorServerStructure({
         const parsed = Number.parseInt(raw || "0", 16);
         return Number.isFinite(parsed) ? Math.max(0, parsed).toString(16).padStart(6, "0").slice(-6).toLowerCase() : "000000";
     };
-    const roleMatchKey = role => nameKey(role?.name) + ":" + colorKey(role?.color);
+    const roleNameKey = role => nameKey(role?.name);
     const sourceRoleCounts = new Map();
     for (const role of sourceRoles) {
-        const key = roleMatchKey(role);
+        const key = roleNameKey(role);
         sourceRoleCounts.set(key, (sourceRoleCounts.get(key) || 0) + 1);
     }
-    if (deduplicate) {
-        const targetRoleGroups = new Map();
-        for (const role of existingRoles) {
-            const key = roleMatchKey(role);
-            if (!targetRoleGroups.has(key)) targetRoleGroups.set(key, []);
-            targetRoleGroups.get(key).push(role);
-        }
-        for (const [key, group] of targetRoleGroups) {
-            const wanted = sourceRoleCounts.get(key) || 0;
-            if (!wanted || group.length <= wanted) continue;
-            group.sort((a, b) => String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) || idOf(a).localeCompare(idOf(b)));
-            for (const duplicate of group.slice(wanted)) {
-                const duplicateId = idOf(duplicate);
-                if (!duplicateId) continue;
-                try {
-                    await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/roles/" + encodeURIComponent(duplicateId), { method: "DELETE" });
-                    const index = existingRoles.findIndex(item => idOf(item) === duplicateId);
-                    if (index >= 0) existingRoles.splice(index, 1);
-                    results.duplicatesRemoved += 1;
-                } catch (error) {
-                    results.warnings.push("No se pudo retirar el rol duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
-                }
-            }
-        }
-    }
-    const targetRoleByName = new Map();
+    const targetRolesByName = new Map();
     for (const role of existingRoles) {
-        const key = roleMatchKey(role);
-        if (!targetRoleByName.has(key)) targetRoleByName.set(key, []);
-        targetRoleByName.get(key).push(role);
+        const key = roleNameKey(role);
+        if (!targetRolesByName.has(key)) targetRolesByName.set(key, []);
+        targetRolesByName.get(key).push(role);
+    }
+    for (const [name, candidates] of targetRolesByName) {
+        candidates.sort((a, b) =>
+            String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) ||
+            idOf(a).localeCompare(idOf(b))
+        );
+        const wanted = sourceRoleCounts.get(name) || 0;
+        if (wanted > 0 && candidates.length > wanted) {
+            results.duplicatesFound += candidates.length - wanted;
+            results.warnings.push("Se detectaron " + (candidates.length - wanted) + " roles posiblemente duplicados con el nombre " + String(candidates[0]?.name || name) + ". Bixie reutilizará los necesarios, pero no borrará roles sin saber quién los creó.");
+        }
     }
 
+    const claimedRoleIds = new Set();
     const roleIdMap = new Map();
     roleIdMap.set(String(guild.id), getDefaultMatadorRole(server, matadorServerId));
 
@@ -309,19 +297,21 @@ export async function syncMatadorServerStructure({
         }
         const style = roleStyle(sourceRole, translatedPermissionMap);
         if (style.unmappedPermissions.length) {
-            results.warnings.push("Permisos base no replicados para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Configura MATADOR_PERMISSION_MAP con los bits equivalentes de Matador.");
+            results.warnings.push("Permisos base no replicados para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Configura MATADOR_PERMISSION_MAP con bits equivalentes de Matador.");
         }
         delete style.unmappedPermissions;
-        const key = roleMatchKey({ name: style.name, color: style.color });
+        const key = roleNameKey({ name: style.name });
         if (!style.name || !key) continue;
-        const candidates = targetRoleByName.get(key) || [];
-        let targetRole = candidates.shift();
+        const candidates = (targetRolesByName.get(key) || []).filter(role => !claimedRoleIds.has(idOf(role)));
+        const targetRole = candidates.find(role => colorKey(role?.color) === colorKey(style.color)) || candidates[0] || null;
+        let resolvedRole = targetRole;
         if (targetRole) {
             const id = idOf(targetRole);
             if (!id) {
                 results.warnings.push("El rol existente " + style.name + " no incluye un ID.");
                 continue;
             }
+            claimedRoleIds.add(id);
             try {
                 await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/roles/" + encodeURIComponent(id), {
                     method: "PATCH",
@@ -345,23 +335,25 @@ export async function syncMatadorServerStructure({
                         method: "POST",
                         body: { name: style.name, permissions: style.permissions }
                     });
-                    results.warnings.push("Matador aceptó el rol " + style.name + " pero no toda su decoración: " + (styleError?.message || styleError));
+                    results.warnings.push("Matador creó el rol " + style.name + " sin todos los campos de decoración: " + (styleError?.message || styleError));
                 }
                 const id = idOf(created);
                 if (!id) {
                     results.warnings.push("Matador creó el rol " + style.name + " pero no devolvió su ID.");
                     continue;
                 }
-                targetRole = { ...created, ...style, id };
-                existingRoles.push(targetRole);
-                if (!targetRoleByName.has(key)) targetRoleByName.set(key, []);
+                resolvedRole = { ...created, ...style, id };
+                existingRoles.push(resolvedRole);
+                if (!targetRolesByName.has(key)) targetRolesByName.set(key, []);
+                targetRolesByName.get(key).push(resolvedRole);
+                claimedRoleIds.add(id);
                 results.createdRoles += 1;
             } catch (error) {
                 results.warnings.push("No se pudo crear el rol " + style.name + ": " + (error?.message || error));
                 continue;
             }
         }
-        const targetId = idOf(targetRole);
+        const targetId = idOf(resolvedRole);
         if (targetId) roleIdMap.set(String(sourceRole.id), targetId);
     }
 
