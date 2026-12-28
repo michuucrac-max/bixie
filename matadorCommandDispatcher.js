@@ -1,4 +1,4 @@
-import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorOverflowSelection } from "./matadorCommandBridge.js";
+import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
 import { handleCommand, handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
@@ -32,20 +32,17 @@ import { handlePrefixSlash } from "./prefixConfig.js";
 import { DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
 
 /**
- * Matador MESSAGE_CREATE uses the same prefix command implementations as
- * Discord. Only the transport/message object is adapted; permissions and
- * administrative writes are still enforced by the Matador API.
+ * Converts a Matador MESSAGE_CREATE payload into the message surface expected
+ * by Bixie's existing text-command handlers.
  */
 function resolveMatadorPrefix(message) {
     const raw = String(message?.content || "");
-    const botId = message?.client?.user?.id;
-    if (botId) {
-        const mention = raw.match(new RegExp("^<@!?" + String(botId).replace(/[.*+?^${}()|[\]\\]/g, "\\/**
- * Reuses Bixie's existing slash-command controllers through a limited
-") + ">\\s*", "i"));
-        if (mention) return { prefix: mention[0], content: raw.slice(mention[0].length) };
+    const botId = String(message?.client?.user?.id || "");
+    const mention = raw.match(/^<@!?(\d+)>\s*/);
+    if (mention && botId && mention[1] === botId) {
+        return { prefix: mention[0], content: raw.slice(mention[0].length) };
     }
-    const literal = raw.match(/^(?:bixie|bix)(?:\\s+|$)/i);
+    const literal = raw.match(/^(?:bixie|bix)(?:\s+|$)/i);
     if (literal) return { prefix: literal[0], content: raw.slice(literal[0].length) };
     const alias = ["b;", "b!"].find(value => raw.startsWith(value));
     if (alias) return { prefix: alias, content: raw.slice(alias.length) };
@@ -62,7 +59,7 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
     const prefixInput = resolveMatadorPrefix(message);
     if (!prefixInput) return false;
 
-    const parts = prefixInput.content.trim().split(/\\s+/).filter(Boolean);
+    const parts = prefixInput.content.trim().split(/\s+/).filter(Boolean);
     const commandName = normalizePrefixCommandName(parts.shift()?.toLowerCase() || "");
     if (!commandName) return false;
     const args = normalizePrefixArguments(commandName, parts);
@@ -89,17 +86,17 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
             if (await handler()) return true;
         } catch (error) {
             logger.error("[BIXIE][MATADOR][PREFIX][" + label + "] Error en b;" + commandName + ":", error?.stack || error?.message || error);
-            await message.reply("No pude completar ese comando. Matador rechazó una de las operaciones o faltan datos del servidor.").catch(() => {});
+            await message.reply("No pude completar ese comando en Matador. Revisa los permisos del bot y vuelve a intentarlo.").catch(() => {});
             return true;
         }
     }
 
     if (["prefix", "prefijo"].includes(commandName)) {
-        await message.reply("Para cambiar el prefijo del servidor ejecuta **/prefijo**.");
+        await message.reply("Para cambiar el prefijo del servidor ejecuta /tools.");
         return true;
     }
     if (["tickets", "ticket"].includes(commandName)) {
-        await message.reply("Para administrar tickets ejecuta **/ajustes-tickets**.");
+        await message.reply("Para administrar tickets ejecuta /tickets.");
         return true;
     }
 
@@ -119,11 +116,15 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
  * payloads; it does not pretend Matador has Discord's guild/member/role APIs.
  */
 export async function dispatchMatadorSlashInteraction(raw, route, matadorClient, logger = console) {
-    if (route?.overflow === true) {
+    if (route?.categoryRouter === true) {
         const selector = createMatadorInteractionFacade(raw, route, matadorClient);
-        const selection = resolveMatadorOverflowSelection(raw, route.overflowRoutes);
+        const selection = resolveMatadorCategorySelection(raw, route.categoryRoutes, route.defaultRoute);
         if (!selection.targetRoute) {
-            await selector.reply({ content: "No encontré ese comando. Escribe parte de su nombre y selecciona uno de los resultados sugeridos." });
+            const available = [...(route.categoryRoutes?.keys?.() || [])].slice(0, 20).join(", ");
+            await selector.reply({
+                content: "Selecciona una acción de " + route.categoryId + " en el campo action." +
+                    (available ? "\nAcciones disponibles: " + available : "")
+            });
             return false;
         }
         if (selection.error === "invalid_json") {
@@ -135,6 +136,30 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
             return false;
         }
         return dispatchMatadorSlashInteraction({ ...raw, options: selection.argumentValues }, selection.targetRoute, matadorClient, logger);
+    }
+    if (route?.overflow === true) {
+        const selector = createMatadorInteractionFacade(raw, route, matadorClient);
+        const selectedName = String(selector.options.getString("command") || "").trim().toLowerCase();
+        const targetRoute = route.overflowRoutes?.get?.(selectedName);
+        if (!targetRoute) {
+            await selector.reply({ content: "No encontré ese comando. Escribe parte de su nombre y selecciona uno de los resultados sugeridos." });
+            return false;
+        }
+        const rawArguments = String(selector.options.getString("arguments") || "").trim();
+        let argumentValues = {};
+        if (rawArguments) {
+            try {
+                argumentValues = JSON.parse(rawArguments);
+            } catch {
+                await selector.reply({ content: "Las opciones deben ser JSON válido, por ejemplo: {\"user\":\"ID\",\"reason\":\"Motivo\"}." });
+                return false;
+            }
+            if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
+                await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
+                return false;
+            }
+        }
+        return dispatchMatadorSlashInteraction({ ...raw, options: argumentValues }, targetRoute, matadorClient, logger);
     }
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const commandName = String(route?.commandName || "").toLowerCase();
