@@ -190,24 +190,15 @@ Por eso recomiendo:
 4. hacer el registro global solo cuando la lista esté completa;
 5. no ejecutar una sincronización de pruebas desde el proceso de producción.
 
-Matador admite hasta 100 comandos nativos por aplicación según la integración actual. Cuando el bot de Discord tiene muchos comandos, no intentes publicarlos todos como entradas separadas.
+Matador admite hasta 100 comandos nativos por aplicación según la integración actual. Publica primero las rutas importantes como comandos individuales y conserva los tipos de opción nativos: una opción Discord de persona se convierte en selector Matador de persona, una opción de canal en selector de canal y una opción de rol en selector de rol. Eso permite que las acciones administrativas reciban referencias reales en lugar de nombres escritos a mano.
 
-### Usa un comando por categoría y un selector de acción
+### Comandos individuales y ruta de desbordamiento
 
-En Bixie agrupo las acciones relacionadas bajo entradas como:
+En Bixie, el catálogo conserva cada ruta a su controlador original y registra sus nombres nativos siempre que haya espacio. Si hay más rutas que el máximo de 100, Bixie publica hasta 99 comandos individuales y utiliza la última plaza para `/bixie-more`. Este comando ofrece autocompletado para buscar una ruta restante y un campo `arguments` JSON para sus parámetros. Las rutas más importantes (como `/embed`, moderación, roles y tickets) reciben prioridad para permanecer como comandos individuales.
 
-- `/community`
-- `/security`
-- `/roles`
-- `/tickets`
-- `/server`
-- `/tools`
-- `/economy`
-- `/social`
+Antes del registro se consolidan nombres duplicados del origen. El adaptador rechaza cualquier catálogo duplicado en lugar de omitir entradas silenciosamente, porque Matador sustituye la lista completa en cada `PUT`.
 
-Dentro de la categoría, el usuario selecciona una acción mediante `action` y rellena `arguments`. El adaptador resuelve esa selección hacia la ruta y el controlador original.
-
-Esto evita saturar el catálogo y no obliga a duplicar toda la lógica de cada módulo. El patrón general es:
+Esto evita saturar el catálogo y no obliga a duplicar toda la lógica de cada módulo. El patrón general de despacho sigue siendo:
 
 ~~~js
 const handlers = {
