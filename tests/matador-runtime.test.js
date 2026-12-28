@@ -424,38 +424,43 @@ test("registers a single global command catalogue for every Matador server", asy
     assert.equal(runtime.getStatus().guildCount, 2);
 });
 
-test("syncs multiple Matador servers from independent Discord guild mappings", async () => {
+test("keeps automatic structure sync exclusive to Bixie's official Matador server", async () => {
     const client = new FakeMatadorClient();
     client.readyData = { servers: [
-        { id: "matador-a", name: "Matador A", roles: [], channels: [], member_count: 5 },
-        { id: "matador-b", name: "Matador B", roles: [], channels: [], member_count: 7 }
+        { id: "130869014535602177", name: "Bixie official Matador", roles: [], channels: [], member_count: 5 },
+        { id: "matador-community-2", name: "Community server", roles: [], channels: [], member_count: 7 }
     ] };
-    const mkGuild = (id, channelName) => {
-        const role = { id: id + "-role", name: "Members", color: 0x445566, position: 1, managed: false, permissions: { bitfield: 0n } };
-        const channels = new Map([[id + "-channel", {
-            id: id + "-channel", name: channelName, type: ChannelType.GuildText, position: 0,
-            permissionOverwrites: { cache: new Map() }
-        }]]);
-        return { id, name: id, roles: { cache: new Map([[role.id, role]]), fetch: async () => {} }, channels: { cache: channels, fetch: async () => {} } };
+    const sourceRole = { id: "discord-member-role", name: "Members", color: 0x445566, position: 1, managed: false, permissions: { bitfield: 0n } };
+    const sourceChannel = {
+        id: "discord-welcome-channel", name: "welcome", type: ChannelType.GuildText, position: 0,
+        permissionOverwrites: { cache: new Map() }
     };
-    const discordGuilds = new Map([
-        ["discord-a", mkGuild("discord-a", "only-a")],
-        ["discord-b", mkGuild("discord-b", "only-b")]
-    ]);
-    const discordClient = { guilds: { cache: { get: id => discordGuilds.get(id) || null }, fetch: async id => discordGuilds.get(id) || null } };
+    const officialDiscordGuild = {
+        id: "1578155596480249927",
+        name: "Bixie official Discord",
+        roles: { cache: new Map([[sourceRole.id, sourceRole]]), fetch: async () => {} },
+        channels: { cache: new Map([[sourceChannel.id, sourceChannel]]), fetch: async () => {} }
+    };
+    const discordClient = {
+        guilds: {
+            cache: { get: id => id === officialDiscordGuild.id ? officialDiscordGuild : null },
+            fetch: async id => id === officialDiscordGuild.id ? officialDiscordGuild : null
+        }
+    };
     const runtime = createMatadorRuntime({
         env: {
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app",
-            MATADOR_SERVER_ID: "matador-a",
-            MATADOR_SERVER_MAP: JSON.stringify({ "matador-a": "discord-a", "matador-b": "discord-b" })
+            MATADOR_SERVER_ID: "130869014535602177",
+            BIXIE_HOME_GUILD_ID: "1578155596480249927"
         },
         logger: createLogger(), clientFactory: () => client
     });
-    const result = await runtime.syncOfficialServerStructure(discordClient);
-    assert.equal(result.serverCount, 2);
-    assert.ok(client.readyData.servers.find(server => server.id === "matador-a").channels.some(channel => channel.name === "only-a"));
-    assert.ok(client.readyData.servers.find(server => server.id === "matador-b").channels.some(channel => channel.name === "only-b"));
-    assert.equal(client.readyData.servers.find(server => server.id === "matador-a").channels.some(channel => channel.name === "only-b"), false);
-});
 
+    const result = await runtime.syncOfficialServerStructure(discordClient);
+    assert.equal(result.serverCount, 1);
+    assert.equal(result.targetServerId, "130869014535602177");
+    assert.ok(client.readyData.servers.find(server => server.id === "130869014535602177").channels.some(channel => channel.name === "welcome"));
+    assert.equal(client.readyData.servers.find(server => server.id === "matador-community-2").channels.length, 0,
+        "other Matador communities keep their own structure and are not copied from Bixie's Discord");
+});
