@@ -1127,7 +1127,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const overwriteCache = makeMatadorCollection(overwriteData.map(item => ({
             ...item,
             id: String(item.target || item.id || ""),
-            type: item.member === true ? 1 : 0
+            type: item.member === true || item.type === 1 || item.type === "member" ? 1 : 0
         })));
         const channel = {
             ...source,
@@ -1158,6 +1158,51 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                     await client.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(targetId), { method: "DELETE" });
                     overwriteCache.delete(targetId);
                 }
+            },
+            permissionsFor: target => {
+                const member = target && typeof target === "object"
+                    ? target
+                    : membersCache.get(safeId(target));
+                const permissionContext = matadorPermissionContext(client);
+                const effective = new Set(member?.permissions?.toArray?.() || []);
+                if (effective.has("administrator")) {
+                    return member.permissions;
+                }
+
+                const rules = [...overwriteCache.values()];
+                const defaultRoleId = String(serverData.default_role_id || serverData.defaultRoleId || guildId);
+                const applyRules = matching => {
+                    const selected = matching.filter(Boolean);
+                    const denied = new Set();
+                    const allowed = new Set();
+                    for (const rule of selected) {
+                        for (const name of createMatadorPermissionView(rule.deny, permissionContext).toArray()) denied.add(name);
+                        for (const name of createMatadorPermissionView(rule.allow, permissionContext).toArray()) allowed.add(name);
+                    }
+                    for (const name of denied) effective.delete(name);
+                    for (const name of allowed) effective.add(name);
+                };
+
+                // Apply @everyone first, then the union of matching role rules,
+                // and finally the member-specific overwrite.
+                applyRules(rules.filter(rule =>
+                    Number(rule.type) === 0 && String(rule.id) === defaultRoleId
+                ));
+                const roleIds = new Set(
+                    valuesFromCollection(member?.roles?.cache || member?.roles).map(role =>
+                        String(role?.id || role)
+                    )
+                );
+                applyRules(rules.filter(rule =>
+                    Number(rule.type) === 0 &&
+                    String(rule.id) !== defaultRoleId &&
+                    roleIds.has(String(rule.id))
+                ));
+                applyRules(rules.filter(rule =>
+                    Number(rule.type) === 1 &&
+                    String(rule.id) === String(member?.id || "")
+                ));
+                return createMatadorPermissionView([...effective], permissionContext);
             },
             isThread: () => false,
             isTextBased: () => ["text", "announcement", "forum"].includes(kind),
@@ -1249,12 +1294,20 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const role = roleProxy(source);
         if (role) rolesCache.set(role.id, role);
     }
+    const categoryRows = valuesFromCollection(serverData.categories).map(category => ({
+        ...category,
+        kind: category.kind || "category"
+    }));
+    const nestedCategoryChannels = categoryRows.flatMap(category =>
+        valuesFromCollection(category.channels).map(channel => ({
+            ...channel,
+            parent_id: channel?.parent_id || channel?.parentId || category.id
+        }))
+    );
     const readyChannels = [
-        ...valuesFromCollection(serverData.categories).map(category => ({
-            ...category,
-            kind: category.kind || "category"
-        })),
-        ...valuesFromCollection(serverData.channels)
+        ...categoryRows,
+        ...valuesFromCollection(serverData.channels),
+        ...nestedCategoryChannels
     ];
     for (const source of readyChannels) {
         const channel = channelProxy(source);
@@ -1917,6 +1970,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
 
     let replied = false;
     let deferred = false;
+    let deferredUpdateRequested = false;
     let responsePending = false;
     let firstResponse = null;
     let autoWaitTimer = null;
@@ -1934,20 +1988,32 @@ export function createMatadorInteractionFacade(raw, route, client) {
         if (content !== null && content !== undefined) payload.content = content;
         return payload;
     };
-    const send = async (payload, method = "POST") => {
+    const send = async (payload, method = "POST", mode = "normal") => {
         const body = toMatadorPayload(payload, {
             channels: guildFacade?.channels?.cache,
             roles: guildFacade?.roles?.cache,
             members: guildFacade?.members?.cache
         });
-        const firstAcknowledgement = method !== "PATCH" && !replied && !deferred;
+        const updateOriginal = !replied && !deferred && (
+            mode === "update" || (mode === "edit" && deferredUpdateRequested)
+        );
+        const firstAcknowledgement = !replied && !deferred && (method !== "PATCH" || updateOriginal);
         if (firstAcknowledgement) responsePending = true;
         try {
-            const response = method === "PATCH" || replied || deferred
-                ? await client.editInteraction(interactionId, interactionToken, body)
-                : await client.replyInteraction(interactionId, interactionToken, body);
+            let response;
+            if (updateOriginal) {
+                response = await client.replyInteraction(interactionId, interactionToken, {
+                    ...body,
+                    update: true
+                });
+            } else if (method === "PATCH" || replied || deferred) {
+                response = await client.editInteraction(interactionId, interactionToken, body);
+            } else {
+                response = await client.replyInteraction(interactionId, interactionToken, body);
+            }
             replied = true;
             deferred = false;
+            deferredUpdateRequested = false;
             firstResponse = response;
             clearAutoWait();
             return response;
@@ -2097,7 +2163,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
         isChatInputCommand: () => !["button", "menu", "form", "suggest"].includes(interactionKind) &&
             ![2, 3, 5, 6, 7, 8].includes(componentType) && !route?.contextKind,
         isButton: () => interactionKind === "button" || componentType === 2,
-        isStringSelectMenu: () => isMenuInteraction && componentType !== 5 && componentType !== 6 && componentType !== 7 && componentType !== 8 && !["channel", "channels", "role", "roles", "user", "users", "member", "members", "mentionable"].includes(selectKind),
+        isStringSelectMenu: () => isMenuInteraction && (
+            componentKey.startsWith("molly_dash_captcha_actions:") ||
+            (componentType !== 5 && componentType !== 6 && componentType !== 7 && componentType !== 8 &&
+                !["channel", "channels", "role", "roles", "user", "users", "member", "members", "mentionable"].includes(selectKind))
+        ),
         isChannelSelectMenu: () => isMenuInteraction && (componentType === 8 || ["channel", "channels"].includes(selectKind) || /(?:channel|counting:channel|counter:unlink)/.test(componentKey)),
         isRoleSelectMenu: () => isMenuInteraction && (componentType === 6 || ["role", "roles"].includes(selectKind) || /(?:role|roles)/.test(componentKey)),
         isUserSelectMenu: () => isMenuInteraction && (componentType === 5 || ["user", "users", "member", "members"].includes(selectKind)),
@@ -2137,7 +2207,14 @@ export function createMatadorInteractionFacade(raw, route, client) {
         followUp: async payload => {
             const body = toMatadorPayload(normalizeInteractionPayload(payload));
             if (body.private === true) {
-                throw new Error("Matador no documenta respuestas privadas adicionales; usa edit() para actualizar la respuesta privada original.");
+                if (!replied && !deferred) {
+                    deferredUpdateRequested = false;
+                    return send(body, "POST");
+                }
+                throw new Error("Matador no documenta respuestas privadas adicionales; responde de forma privada en la primera respuesta o edita la respuesta privada original.");
+            }
+            if (deferredUpdateRequested && !replied && !deferred) {
+                await interaction.update({});
             }
             if (!channelId) {
                 throw new Error("No se puede enviar un mensaje adicional sin channel_id en la interacción Matador.");
@@ -2149,8 +2226,15 @@ export function createMatadorInteractionFacade(raw, route, client) {
             return createMatadorMessage(channelId, response || {}, client);
         },
         update: async (content = null, fields = {}) =>
-            send({ ...normalizeInteractionPayload(content, fields), update: true }, "POST"),
-        deferUpdate: async () => interaction.wait({ update: true }),
+            send({ ...normalizeInteractionPayload(content, fields), update: true }, "POST", "update"),
+        // Matador documents update() for component messages, but has no
+        // deferUpdate() method. Delay the update acknowledgement until the
+        // handler has its final payload; the watchdog sends an empty update
+        // only if the handler exceeds the five-second interaction window.
+        deferUpdate: async () => {
+            deferredUpdateRequested = true;
+            return null;
+        },
         delete: async () => client.retractInteraction(interactionId, interactionToken),
         deleteReply: async () => client.retractInteraction(interactionId, interactionToken),
         show_form: async (id, title, fields) => send({
@@ -2193,7 +2277,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
         : 3500;
     autoWaitTimer = setTimeout(() => {
         if (replied || deferred || responsePending) return;
-        void interaction.wait({ content: "Bixie está procesando tu solicitud…" }).catch(() => {});
+        if (deferredUpdateRequested) {
+            void interaction.update({}).catch(() => {});
+        } else {
+            void interaction.wait({ content: "Bixie está procesando tu solicitud…" }).catch(() => {});
+        }
     }, autoWaitDelay);
     autoWaitTimer.unref?.();
 
