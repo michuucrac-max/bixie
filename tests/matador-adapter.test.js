@@ -158,7 +158,7 @@ test("emoji sanitization preserves component IDs and option values containing co
     assert.equal(body.menus[0].hint, "Selecciona una opción");
     assert.equal(body.menus[0].choices[0].label, "Roles de verificación");
     assert.equal(body.buttons[0].id, "molly_embed_page:123456789012345678:next:0");
-    assert.equal(body.buttons[0].label.replace(/^\\u2800/, ""), "Siguiente");
+    assert.equal(body.buttons[0].label, "\u2060Siguiente");
 });
 
 test("interaction replies POST the response to the interaction token endpoint", async t => {
