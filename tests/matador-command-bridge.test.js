@@ -148,6 +148,7 @@ test("adapts live Matador server snapshots to role, channel and member command o
     const calls = [];
     const client = {
         bot: { id: "matador-bot", name: "Bixie" },
+        permissionMap: { manage_messages: "4", kick_members: "8" },
         readyData: {
             servers: [{
                 id: "server-1",
@@ -161,6 +162,9 @@ test("adapts live Matador server snapshots to role, channel and member command o
         async request(path, options = {}) {
             calls.push({ path, method: options.method || "GET", body: options.body });
             if (path.endsWith("/messages")) return { id: "message-1", content: "Hello" };
+            if (path === "servers/server-1/roles" && options.method === "POST") {
+                return { id: "role-new", ...options.body };
+            }
             return { ok: true };
         },
         async replyInteraction() { return { ok: true }; },
@@ -191,6 +195,12 @@ test("adapts live Matador server snapshots to role, channel and member command o
     assert.equal(sent.id, "message-1");
     await interaction.member.roles.remove("role-1");
     await interaction.guild.roles.cache.get("role-1").edit({ name: "Support", color: 0x123456 });
+    const createdRole = await interaction.guild.roles.create({
+        name: "Moderator",
+        permissions: { toArray: () => ["ManageMessages", "KickMembers"] }
+    });
+    assert.equal(createdRole.id, "role-new");
+    assert.equal(calls.find(call => call.path === "servers/server-1/roles" && call.method === "POST").body.permissions, "12");
 
     assert.ok(calls.some(call => call.path === "channels/channel-1/messages" && call.method === "POST"));
     assert.ok(calls.some(call => call.path === "servers/server-1/members/member-1/roles/role-1" && call.method === "DELETE"));
