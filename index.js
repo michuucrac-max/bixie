@@ -123,7 +123,7 @@ import { runTasksWithDeadline, closeHttpServerWithin } from "./shutdownUtils.js"
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-matador-live-sync-0.59.2-2026-12-28";
+const BUILD_MARKER = "bixie-matador-native-adapter-0.59.4-2026-12-28";
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -764,11 +764,8 @@ client.once(
             } catch (error) {
                 console.error("[BIXIE][MATADOR] No se pudo sincronizar el catálogo de comandos:", error?.message || error);
             }
-            try {
-                await matadorRuntime.syncOfficialServerStructure(readyClient);
-            } catch (error) {
-                console.error("[BIXIE][MATADOR] No se pudo sincronizar la estructura del servidor:", error?.message || error);
-            }
+            // Deliberately do not reconcile Matador roles/channels/overwrites at startup.
+            // Only the application command catalogue is synchronized automatically.
         }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
