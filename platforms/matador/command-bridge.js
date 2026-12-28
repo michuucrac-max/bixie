@@ -1420,7 +1420,11 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 add: async (role, reason = "") => {
                     const roleId = safeId(role);
                     if (!roleId) throw new Error("No se indicó un rol válido.");
-                    await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "PUT" });
+                    if (typeof client.members?.addRole === "function") {
+                        await client.members.addRole(guildId, id, roleId);
+                    } else {
+                        await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "PUT" });
+                    }
                     const resolved = rolesCache.get(roleId) || roleProxy({ id: roleId, name: roleId });
                     memberRoleCache.set(roleId, resolved);
                     return member;
@@ -1428,13 +1432,21 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 remove: async role => {
                     const roleId = safeId(role);
                     if (!roleId) throw new Error("No se indicó un rol válido.");
-                    await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "DELETE" });
+                    if (typeof client.members?.removeRole === "function") {
+                        await client.members.removeRole(guildId, id, roleId);
+                    } else {
+                        await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "DELETE" });
+                    }
                     memberRoleCache.delete(roleId);
                     return member;
                 }
             },
-            kick: async () => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), { method: "DELETE" }),
-            ban: async options => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } }),
+            kick: async () => typeof client.members?.kick === "function"
+                ? client.members.kick(guildId, id)
+                : client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), { method: "DELETE" }),
+            ban: async options => typeof client.members?.ban === "function"
+                ? client.members.ban(guildId, id, { reason: stripMatadorEmojis(options?.reason || "") })
+                : client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } }),
             permissionsIn: channel => {
                 const channelId = safeId(channel);
                 const channelData = channelsCache.get(channelId);
@@ -1617,6 +1629,11 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             role_metadata_complete: botFromSnapshot.role_metadata_complete,
             permissions: [
                 botFromSnapshot.permissions,
+                botFromSnapshot.permission_names,
+                botFromSnapshot.effective_permissions,
+                client.bot?.permissions,
+                client.bot?.permission_names,
+                client.bot?.effective_permissions,
                 serverData.bot_permissions,
                 serverData.botPermissions
             ].filter(value => value !== undefined && value !== null)
@@ -1656,7 +1673,9 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         ban: async (userId, options = {}) => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), {
             method: "PUT", body: { reason: stripMatadorEmojis(options.reason || "") }
         }),
-        unban: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), { method: "DELETE" })
+        unban: async userId => typeof client.members?.unban === "function"
+            ? client.members.unban(guildId, safeId(userId))
+            : client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), { method: "DELETE" })
     };
 
     const bans = {
@@ -2187,7 +2206,15 @@ export function createMatadorInteractionFacade(raw, route, client) {
         formId,
         argument: componentArgument,
         channel_id: channelId || null,
-        data: raw?.data ?? raw ?? {},
+        // Expose the native Matador context shape used by command handlers.
+        // server_id/channel_id are canonical even when the Gateway wraps the
+        // Interaction in data.interaction and leaves those IDs on the envelope.
+        data: {
+            ...data,
+            ...(guildId ? { server_id: guildId } : {}),
+            ...(channelId ? { channel_id: channelId } : {}),
+            ...(data.options === undefined && rawOptions ? { options: rawOptions } : {})
+        },
         bot: client,
         type: interactionKind || "chat",
         commandName: route?.commandName || raw?.name || raw?.command_name || data?.name || data?.command_name || data?.command?.name || "",
