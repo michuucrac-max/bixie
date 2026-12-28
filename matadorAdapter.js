@@ -266,7 +266,7 @@ export class MatadorClient extends EventEmitter {
 
         return this.request(collectionPath, {
             method: "PUT",
-            body: uniqueCommands
+            body: commands
         });
     }
 
