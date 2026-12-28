@@ -99,6 +99,7 @@ export class MatadorClient extends EventEmitter {
         this.reconnectTimer = null;
         this.reconnectAttempt = 0;
         this.stopping = false;
+        this.lastLatencyMs = null;
     }
 
     assertToken() {
@@ -136,6 +137,7 @@ export class MatadorClient extends EventEmitter {
         // Limitamos los reintentos para no mantener una interacción bloqueada.
         const maxAttempts = options.retryRateLimit === false ? 1 : 3;
         for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            const requestStartedAt = Date.now();
             const response = await fetch(url, init);
             const raw = await response.text();
             const data = parseResponseBody(raw);
@@ -153,6 +155,7 @@ export class MatadorClient extends EventEmitter {
                 throw error;
             }
 
+            this.lastLatencyMs = Math.max(0, Date.now() - requestStartedAt);
             return data;
         }
 
