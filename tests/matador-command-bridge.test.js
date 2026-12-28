@@ -341,6 +341,42 @@ test("decodes Matador native permission bits without a configured map and expose
 });
 
 
+test("preserves effective caller and bot permissions when Matador splits them across READY and interaction data", () => {
+    const manageRolesBit = (1n << 2n).toString();
+    const client = {
+        bot: { id: "matador-bot", username: "Bixie" },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                roles: [],
+                channels: [],
+                // Matador can put the bot's permission bitfield on the server
+                // even when its member row exists but has no permission field.
+                bot_permissions: manageRolesBit,
+                members: [
+                    { id: "member-1", username: "Staff", roles: [] },
+                    { id: "matador-bot", username: "Bixie", roles: [] }
+                ]
+            }]
+        }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "split-permissions",
+        token: "split-permissions-token",
+        type: "chat",
+        user: { id: "member-1", username: "Staff" },
+        member: { id: "member-1", roles: [] },
+        // Effective caller permissions arrive on the interaction envelope,
+        // not on READY's cached member object.
+        member_permissions: manageRolesBit,
+        server_id: "server-1"
+    }, { commandName: "roles" }, client);
+
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageRoles), true);
+    assert.equal(interaction.member.permissions.has(PermissionFlagsBits.ManageRoles), true);
+    assert.equal(interaction.guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles), true);
+});
+
 test("supplements partial native Matador permission maps without creating bit collisions", () => {
     const client = {
         bot: { id: "matador-bot" },
