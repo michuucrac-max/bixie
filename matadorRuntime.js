@@ -248,18 +248,20 @@ export function createMatadorRuntime({
         }
         commandRoutes.clear();
         for (const [name, route] of catalog.routes) commandRoutes.set(name, route);
+        coveredCommandCount = Number(catalog.availableCount) || catalog.commands.length;
+        overflowCommandCount = Number(catalog.overflowCount) || 0;
 
-        logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos en el servidor " + matadorServerId + ".");
+        logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos nativos; " + coveredCommandCount + " comandos de Bixie cubiertos.");
+        if (overflowCommandCount > 0) {
+            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " comandos adicionales disponibles mediante /" + catalog.overflowCommandName + " con búsqueda y opciones JSON.");
+        }
         if (catalog.duplicateCount > 0) {
-            logger.info("[BIXIE][MATADOR] Se evitaron " + catalog.duplicateCount + " comandos duplicados del catálogo de Discord.");
+            logger.info("[BIXIE][MATADOR] Se evitaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
         }
         if (clearedGlobalCommands > 0) {
             logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
         }
-        if (catalog.omittedCount > 0) {
-            logger.warn("[BIXIE][MATADOR] Se omitieron " + catalog.omittedCount + " comandos secundarios por el límite de 100 de Matador.");
-        }
-        return { count: catalog.commands.length, routes: commandRoutes.size, serverId: matadorServerId, clearedGlobalCommands };
+        return { count: catalog.commands.length, routes: commandRoutes.size, covered: coveredCommandCount, overflow: overflowCommandCount, serverId: matadorServerId, clearedGlobalCommands };
     }
 
 
@@ -280,212 +282,31 @@ export function createMatadorRuntime({
         });
     }
 
-    async function syncOfficialServerStructure(options = {}) {
-        const ready = await waitForGatewayReady(Number(options.timeoutMs) || 20000);
-        const server = serverFromReady(ready, matadorServerId);
-        if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
-
-        const existingChannels = listFrom(server.channels);
-        const existingRoles = listFrom(server.roles);
-        if (!Array.isArray(server.channels)) server.channels = existingChannels;
-        if (!Array.isArray(server.roles)) server.roles = existingRoles;
-        const results = {
-            serverId: matadorServerId,
-            createdRoles: 0,
-            reusedRoles: 0,
-            createdCategories: 0,
-            reusedCategories: 0,
-            createdChannels: 0,
-            reusedChannels: 0,
-            skippedRestrictedChannels: 0,
-            warnings: []
-        };
-
-        const roleByName = new Map();
-        for (const role of existingRoles) {
-            const key = matadorNameKey(role?.name);
-            if (key && !roleByName.has(key)) roleByName.set(key, role);
+    async function syncOfficialServerStructure(discordClient, options = {}) {
+        await waitForGatewayReady(Number(options.timeoutMs) || 20000);
+        const result = await syncMatadorServerStructure({
+            discordClient,
+            matadorClient: client,
+            sourceGuildId,
+            matadorServerId,
+            logger,
+            permissionMap: env.MATADOR_PERMISSION_MAP || null
+        });
+        discordChannelToMatador.clear();
+        for (const [sourceId, targetId] of result.channelMappings || []) {
+            discordChannelToMatador.set(String(sourceId), String(targetId));
         }
-        for (const definition of BIXIE_SERVER_SETUP_PLAN.roles || []) {
-            const name = normalizeMatadorDisplayName(definition.name);
-            const key = matadorNameKey(name);
-            if (!name || !key) continue;
-            let role = roleByName.get(key);
-            if (role) {
-                results.reusedRoles += 1;
-                const id = returnedId(role);
-                if (id && String(role.name || "") !== name) {
-                    try {
-                        await client.request("servers/" + matadorServerId + "/roles/" + encodeURIComponent(id), {
-                            method: "PATCH",
-                            body: { name }
-                        });
-                        role.name = name;
-                    } catch (error) {
-                        results.warnings.push("No se pudo limpiar el nombre del rol " + name + ": " + (error?.message || error));
-                    }
-                }
-                continue;
-            }
-            try {
-                const created = await client.request("servers/" + matadorServerId + "/roles", {
-                    method: "POST",
-                    body: { name, permissions: "0" }
-                });
-                const id = returnedId(created);
-                if (!id) {
-                    results.warnings.push("Matador creó el rol " + name + " pero no devolvió su ID.");
-                    continue;
-                }
-                role = { ...created, id, name, permissions: "0" };
-                existingRoles.push(role);
-                roleByName.set(key, role);
-                results.createdRoles += 1;
-            } catch (error) {
-                results.warnings.push("No se pudo crear el rol " + name + ": " + (error?.message || error));
-            }
+        lastStructureSync = result.syncedAt || new Date().toISOString();
+        structureSyncSummary = { ...result, channelMappings: undefined };
+        logger.info("[BIXIE][MATADOR] Estructura actual sincronizada desde Discord: " +
+            result.sourceRoles + " roles, " + result.createdCategories + " categorías nuevas y " +
+            result.createdChannels + " canales nuevos; " + result.appliedRoleOverwrites + " reglas de rol aplicadas; " +
+            result.restrictedChannelsSkipped + " canales privados pendientes de mapa de permisos.");
+        if (result.warnings?.length) {
+            logger.warn("[BIXIE][MATADOR] La sincronización actual terminó con " + result.warnings.length + " avisos.");
         }
-
-        const categoryByName = new Map();
-        for (const channel of existingChannels) {
-            const kind = String(channel?.kind || channel?.type || "").toLowerCase();
-            if (kind !== "category") continue;
-            const key = matadorNameKey(channel?.name);
-            if (key && !categoryByName.has(key)) categoryByName.set(key, channel);
-        }
-        const categoriesByKey = new Map();
-        for (const definition of BIXIE_SERVER_SETUP_PLAN.categories || []) {
-            const name = normalizeMatadorDisplayName(definition.name);
-            const key = matadorNameKey(name);
-            if (!name || !key) continue;
-            let category = categoryByName.get(key);
-            if (category) {
-                results.reusedCategories += 1;
-                const id = returnedId(category);
-                if (id && String(category.name || "") !== name) {
-                    try {
-                        await client.request("channels/" + encodeURIComponent(id), {
-                            method: "PATCH",
-                            body: { name }
-                        });
-                        category.name = name;
-                    } catch (error) {
-                        results.warnings.push("No se pudo limpiar el nombre de la categoría " + name + ": " + (error?.message || error));
-                    }
-                }
-            } else {
-                try {
-                    const created = await client.request("servers/" + matadorServerId + "/channels", {
-                        method: "POST",
-                        body: { name, kind: "category" }
-                    });
-                    const id = returnedId(created);
-                    if (!id) {
-                        results.warnings.push("Matador creó la categoría " + name + " pero no devolvió su ID.");
-                        continue;
-                    }
-                    category = { ...created, id, name, kind: "category" };
-                    existingChannels.push(category);
-                    categoryByName.set(key, category);
-                    results.createdCategories += 1;
-                } catch (error) {
-                    results.warnings.push("No se pudo crear la categoría " + name + ": " + (error?.message || error));
-                    continue;
-                }
-            }
-            categoriesByKey.set(definition.key, category);
-        }
-
-        // Do not expose verified or staff-only areas without a verified Matador
-        // permission mapping. Public category channels can be created safely.
-        for (const categoryDefinition of BIXIE_SERVER_SETUP_PLAN.categories || []) {
-            const category = categoriesByKey.get(categoryDefinition.key);
-            if (!category) continue;
-            if (categoryDefinition.access !== "public") {
-                results.skippedRestrictedChannels += listFrom(categoryDefinition.channels).length;
-                continue;
-            }
-            const categoryId = returnedId(category);
-            for (const definition of categoryDefinition.channels || []) {
-                if (!["public", "read-only"].includes(String(definition.access || ""))) {
-                    results.skippedRestrictedChannels += 1;
-                    continue;
-                }
-                const name = normalizeMatadorDisplayName(definition.name);
-                const key = matadorNameKey(name);
-                if (!name || !key) continue;
-                let channel = existingChannels.find(item =>
-                    String(item?.kind || item?.type || "").toLowerCase() !== "category" &&
-                    matadorNameKey(item?.name) === key
-                );
-                if (channel) {
-                    results.reusedChannels += 1;
-                    const id = returnedId(channel);
-                    if (id && String(channel.name || "") !== name) {
-                        try {
-                            await client.request("channels/" + encodeURIComponent(id), {
-                                method: "PATCH",
-                                body: { name }
-                            });
-                            channel.name = name;
-                        } catch (error) {
-                            results.warnings.push("No se pudo limpiar el nombre del canal " + name + ": " + (error?.message || error));
-                        }
-                    }
-                } else {
-                    const kind = definition.access === "read-only" ? "announcement" : "text";
-                    let created;
-                    try {
-                        created = await client.request("servers/" + matadorServerId + "/channels", {
-                            method: "POST",
-                            body: { name, kind, ...(categoryId ? { parent_id: categoryId } : {}) }
-                        });
-                    } catch (parentError) {
-                        try {
-                            created = await client.request("servers/" + matadorServerId + "/channels", {
-                                method: "POST",
-                                body: { name, kind }
-                            });
-                            results.warnings.push("Matador no confirmó la asociación de " + name + " con su categoría; se creó sin parent_id.");
-                        } catch (error) {
-                            results.warnings.push("No se pudo crear el canal " + name + ": " + (error?.message || error));
-                            continue;
-                        }
-                    }
-                    const id = returnedId(created);
-                    if (!id) {
-                        results.warnings.push("Matador creó el canal " + name + " pero no devolvió su ID.");
-                        continue;
-                    }
-                    channel = { ...created, id, name, kind, ...(categoryId ? { parent_id: categoryId } : {}) };
-                    existingChannels.push(channel);
-                    results.createdChannels += 1;
-                }
-
-                const id = returnedId(channel);
-                if (id) {
-                    for (const sourceName of [definition.name, ...(definition.legacyNames || [])]) {
-                        discordChannelToMatador.set(matadorNameKey(sourceName), id);
-                    }
-                }
-                if (definition.access === "read-only") {
-                    results.warnings.push("El canal " + name + " se publica como announcement; el bloqueo de escritura no está verificado en Matador.");
-                }
-            }
-        }
-
-        lastStructureSync = new Date().toISOString();
-        structureSyncSummary = results;
-        logger.info("[BIXIE][MATADOR] Estructura sincronizada: " +
-            results.createdRoles + " roles, " + results.createdCategories + " categorías y " +
-            results.createdChannels + " canales nuevos; " + results.skippedRestrictedChannels +
-            " canales privados o verificados pendientes.");
-        if (results.warnings.length) {
-            logger.warn("[BIXIE][MATADOR] Avisos de estructura: " + results.warnings.length + ".");
-        }
-        return results;
+        return result;
     }
-
 
     async function mirrorDiscordMessage(message) {
         if (!message || !message.guild || String(message.guild.id) !== sourceGuildId) return false;
@@ -493,7 +314,7 @@ export function createMatadorRuntime({
         const botId = String(message.client?.user?.id || "");
         if (!authorId || authorId !== botId || !message.channel?.name) return false;
 
-        const targetChannelId = discordChannelToMatador.get(matadorNameKey(message.channel.name));
+        const targetChannelId = discordChannelToMatador.get(String(message.channelId || message.channel.id || ""));
         if (!targetChannelId) return false;
         const messageId = String(message.id || "");
         if (messageId && mirroredMessageIds.has(messageId)) return false;
@@ -547,6 +368,8 @@ export function createMatadorRuntime({
             categories,
             roles: roles.length,
             commands: commandRoutes.size,
+            coveredCommands: coveredCommandCount || commandRoutes.size,
+            overflowCommands: overflowCommandCount,
             mirroredMessages: mirroredMessageCount,
             lastStructureSync,
             structureSync: structureSyncSummary
