@@ -362,6 +362,39 @@ test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", asyn
     assert.deepEqual(components, [component]);
 });
 
+test("dispatches slash commands wrapped in data.interaction", async () => {
+    const client = new FakeMatadorClient();
+    const logger = createLogger();
+    createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token" },
+        logger,
+        clientFactory: () => client
+    });
+
+    const raw = {
+        data: {
+            interaction: {
+                id: "nested-command-1",
+                token: "nested-command-token",
+                kind: "chat",
+                name: "ping",
+                server_id: "server-1",
+                channel_id: "channel-1"
+            }
+        }
+    };
+    client.emit("INTERACTION_CREATE", raw);
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(client.replies.length, 1);
+    assert.equal(client.replies[0].id, "nested-command-1");
+    assert.equal(client.replies[0].token, "nested-command-token");
+    assert.match(client.replies[0].payload.content, /Pong/);
+    assert.equal(logger.entries.some(entry =>
+        entry.level === "warn" && String(entry.args?.[0] || "").includes("sin nombre de comando")
+    ), false);
+});
+
 test("routes documented Matador button and menu Interaction objects to component dispatch", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
