@@ -1,0 +1,35 @@
+import "dotenv/config";
+import { createMatadorRuntime } from "./runtime.js";
+import {
+    dispatchMatadorSlashInteraction,
+    dispatchMatadorComponentInteraction,
+    dispatchMatadorPrefixMessage
+} from "./command-dispatcher.js";
+
+// Matador owns its Gateway, interaction dispatch and process lifecycle.
+// This module deliberately does not import the Discord Client or its entrypoint.
+export const matadorRuntime = createMatadorRuntime({
+    onInteraction: dispatchMatadorSlashInteraction,
+    onComponentInteraction: dispatchMatadorComponentInteraction,
+    onMessageCreate: dispatchMatadorPrefixMessage
+});
+
+if (matadorRuntime) {
+    let stopping = false;
+    const stop = signal => {
+        if (stopping) return;
+        stopping = true;
+        console.log("[BIXIE][MATADOR] Cerrando por " + signal + "...");
+        matadorRuntime.stop();
+    };
+    process.once("SIGTERM", () => stop("SIGTERM"));
+    process.once("SIGINT", () => stop("SIGINT"));
+
+    matadorRuntime.start().catch(error => {
+        console.error("[BIXIE][MATADOR] La conexión no pudo iniciarse:", error?.stack || error?.message || error);
+        matadorRuntime.stop();
+        process.exitCode = 1;
+    });
+}
+
+export default matadorRuntime;
