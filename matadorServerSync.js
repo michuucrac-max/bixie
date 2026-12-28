@@ -59,6 +59,26 @@ function normalizePermissionName(value) {
     return String(value || "").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function normalizeMatadorPermissionMapKey(value) {
+    const key = normalizePermissionName(value);
+    const aliases = {
+        manageserver: "manageguild",
+        manageservers: "manageguild",
+        manageserverconfig: "manageguild",
+        manageguildsettings: "manageguild",
+        viewchannels: "viewchannel",
+        readmessages: "viewchannel",
+        readhistory: "readmessagehistory",
+        createinvites: "createinstantinvite",
+        timeoutusers: "moderatemembers",
+        timeoutmembers: "moderatemembers",
+        moderateusers: "moderatemembers",
+        useappcommands: "useapplicationcommands",
+        sharescreenandcamera: "stream"
+    };
+    return aliases[key] || key;
+}
+
 function parsePermissionMap(raw) {
     if (!raw) return new Map();
     try {
@@ -67,7 +87,7 @@ function parsePermissionMap(raw) {
         for (const [key, value] of Object.entries(data || {})) {
             try {
                 const bit = BigInt(String(value));
-                if (bit >= 0n) map.set(normalizePermissionName(key), bit);
+                if (bit >= 0n) map.set(normalizeMatadorPermissionMapKey(key), bit);
             } catch {}
         }
         return map;
@@ -110,7 +130,7 @@ function roleStyle(role, permissionMap) {
     // Never replace a Matador role's current permission bitfield with "0"
     // merely because no Discord-to-Matador mapping is configured. New roles
     // are created with a safe zero-permission default below.
-    if (translated.unmapped.length === 0) style.permissions = translated.value;
+    if (permissionMap.size > 0) style.permissions = translated.value;
     return style;
 }
 
