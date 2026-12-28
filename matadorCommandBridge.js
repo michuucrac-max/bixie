@@ -1243,6 +1243,69 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         remove: async user => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(user)), { method: "DELETE" }),
         fetch: async () => client.request("servers/" + encodeURIComponent(guildId) + "/bans")
     };
+
+    function emojiProxy(source = {}) {
+        const id = safeId(source);
+        if (!id) return null;
+        return {
+            ...source,
+            id,
+            name: String(source.name || "emoji"),
+            animated: Boolean(source.animated),
+            url: source.url || source.image_url || source.picture || "",
+            async delete() {
+                await client.request("servers/" + encodeURIComponent(guildId) + "/emoji/" + encodeURIComponent(id), { method: "DELETE" });
+                emojiCache.delete(id);
+            }
+        };
+    }
+    const emojiCache = makeMatadorCollection(valuesFromCollection(serverData.emojis || serverData.emoji).map(emojiProxy).filter(Boolean));
+    const emojis = {
+        cache: emojiCache,
+        fetch: async () => emojiCache,
+        delete: async (emojiId, reason = "") => {
+            const id = safeId(emojiId);
+            await client.request("servers/" + encodeURIComponent(guildId) + "/emoji/" + encodeURIComponent(id), { method: "DELETE" });
+            emojiCache.delete(id);
+        },
+        create: async (source, name) => {
+            const requestedName = stripMatadorEmojis(name || source?.name || "bixie_emoji").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 32);
+            if (!requestedName) throw new Error("El emoji necesita un nombre válido.");
+            let bytes;
+            let contentType = String(source?.contentType || source?.content_type || "image/png").split(";")[0];
+            if (Buffer.isBuffer(source) || source instanceof Uint8Array) {
+                bytes = source;
+            } else {
+                const rawUrl = typeof source === "string" ? source : source?.url || source?.attachment || source?.imageURL;
+                if (!rawUrl) throw new Error("Matador necesita la imagen o GIF del emoji.");
+                const url = new URL(String(rawUrl));
+                if (url.protocol !== "https:") throw new Error("La imagen del emoji debe usar HTTPS.");
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("No se pudo descargar la imagen para Matador (HTTP " + response.status + ").");
+                contentType = String(response.headers.get("content-type") || contentType).split(";")[0];
+                if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador solo admite imágenes PNG, JPEG, WebP o GIF.");
+                const length = Number(response.headers.get("content-length") || 0);
+                if (length > 8 * 1024 * 1024) throw new Error("La imagen supera el límite de 8 MB del puente.");
+                bytes = Buffer.from(await response.arrayBuffer());
+                if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("La imagen supera el límite de 8 MB del puente.");
+            }
+            if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador solo admite imágenes PNG, JPEG, WebP o GIF.");
+            const media = typeof client.uploadMedia === "function"
+                ? await client.uploadMedia(bytes, contentType)
+                : await client.request("media", { method: "POST", raw: bytes, contentType });
+            const picture = typeof media === "string"
+                ? media
+                : String(media?.name || media?.picture || media?.media || media?.id || "");
+            if (!picture) throw new Error("Matador no devolvió la referencia de la imagen subida.");
+            const created = await client.request("servers/" + encodeURIComponent(guildId) + "/emoji", {
+                method: "POST", body: { name: requestedName, picture }
+            });
+            const emoji = emojiProxy({ ...created, name: requestedName, picture });
+            if (!emoji) throw new Error("Matador no devolvió el emoji creado.");
+            emojiCache.set(emoji.id, emoji);
+            return emoji;
+        }
+    };
     return {
         ...serverData,
         id: String(guildId),
@@ -1254,6 +1317,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         channels: channelManager,
         members: memberManager,
         bans,
+        emojis,
         client: { user: client.bot || null }
     };
 }
