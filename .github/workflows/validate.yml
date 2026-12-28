@@ -45,6 +45,8 @@ jobs:
         run: npm run test:babel-tower
       - name: Test scheduled role dates and recurrence
         run: npm run test:scheduled-roles
+      - name: Test Matador HTTP and Gateway adapter
+        run: npm run test:matador
       - name: Test Discord emoji CDN and proxy imports
         run: npm run test:emoji-import
       - name: Test refreshable Discord image assets
