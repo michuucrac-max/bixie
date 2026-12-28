@@ -703,6 +703,233 @@ function createMatadorMessage(channelId, data, client) {
     return message;
 }
 
+function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, client }) {
+    const serverData = valuesFromCollection(client?.readyData?.servers).find(server =>
+        String(server?.id || server?.server_id || "") === String(guildId)
+    ) || guildData || {};
+    const rolesCache = makeMatadorCollection();
+    const channelsCache = makeMatadorCollection();
+    const membersCache = makeMatadorCollection();
+
+    function roleProxy(source = {}) {
+        const id = safeId(source);
+        if (!id) return null;
+        const role = {
+            ...source,
+            id,
+            name: stripMatadorEmojis(source.name || "Rol"),
+            color: Number(source.color || 0),
+            position: Number(source.position || 0),
+            hoist: Boolean(source.hoist),
+            mentionable: Boolean(source.mentionable),
+            managed: Boolean(source.managed),
+            permissions: createMatadorPermissionView(source.permissions, source.permission_names),
+            async edit(changes = {}) {
+                const body = {};
+                if (changes.name !== undefined) body.name = stripMatadorEmojis(changes.name).slice(0, 90);
+                if (changes.color !== undefined) body.color = changes.color;
+                if (changes.position !== undefined) body.position = changes.position;
+                if (changes.hoist !== undefined) body.hoist = Boolean(changes.hoist);
+                if (changes.mentionable !== undefined) body.mentionable = Boolean(changes.mentionable);
+                if (changes.permissions !== undefined) body.permissions = String(changes.permissions?.bitfield ?? changes.permissions ?? "0");
+                await client.request("servers/" + encodeURIComponent(guildId) + "/roles/" + encodeURIComponent(id), { method: "PATCH", body });
+                Object.assign(role, body);
+                return role;
+            },
+            async delete() {
+                await client.request("servers/" + encodeURIComponent(guildId) + "/roles/" + encodeURIComponent(id), { method: "DELETE" });
+                rolesCache.delete(id);
+                return role;
+            }
+        };
+        return role;
+    }
+
+    function channelProxy(source = {}) {
+        const id = safeId(source);
+        if (!id) return null;
+        const kind = String(source.kind || source.channel_type || "text").toLowerCase();
+        const overwriteData = valuesFromCollection(source.overwrites || source.permission_overwrites);
+        const overwriteCache = makeMatadorCollection(overwriteData.map(item => ({
+            ...item,
+            id: String(item.target || item.id || ""),
+            type: item.member === true ? 1 : 0
+        })));
+        const channel = {
+            ...source,
+            id,
+            name: stripMatadorEmojis(source.name || "canal"),
+            topic: stripMatadorEmojis(source.topic || ""),
+            parentId: String(source.parent_id || source.parentId || source.parent?.id || ""),
+            type: matadorChannelType(kind),
+            permissionOverwrites: {
+                cache: overwriteCache,
+                edit: async (target, permissions = {}) => {
+                    throw new Error("Los cambios de permisos desde comandos requieren un mapa de permisos Matador validado. Usa la sincronización de estructura para permisos por rol.");
+                },
+                delete: async target => {
+                    const targetId = safeId(target);
+                    await client.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(targetId), { method: "DELETE" });
+                    overwriteCache.delete(targetId);
+                }
+            },
+            isThread: () => false,
+            isTextBased: () => ["text", "announcement", "forum"].includes(kind),
+            async send(payload) {
+                const result = await client.request("channels/" + encodeURIComponent(id) + "/messages", {
+                    method: "POST",
+                    body: toMatadorPayload(payload)
+                });
+                return createMatadorMessage(id, result || {}, client);
+            },
+            async edit(changes = {}) {
+                const body = {};
+                if (changes.name !== undefined) body.name = stripMatadorEmojis(changes.name).slice(0, 90);
+                if (changes.topic !== undefined) body.topic = stripMatadorEmojis(changes.topic).slice(0, 900);
+                if (changes.position !== undefined) body.position = Number(changes.position);
+                if (changes.parent !== undefined || changes.parentId !== undefined) {
+                    const parent = changes.parent?.id ?? changes.parentId ?? changes.parent;
+                    body.parent_id = parent ? String(parent) : null;
+                }
+                if (changes.type !== undefined) body.kind = matadorChannelKind(changes.type);
+                await client.request("channels/" + encodeURIComponent(id), { method: "PATCH", body });
+                Object.assign(channel, changes, body);
+                return channel;
+            },
+            async delete() {
+                await client.request("channels/" + encodeURIComponent(id), { method: "DELETE" });
+                channelsCache.delete(id);
+                return channel;
+            }
+        };
+        return channel;
+    }
+
+    for (const source of valuesFromCollection(serverData.roles)) {
+        const role = roleProxy(source);
+        if (role) rolesCache.set(role.id, role);
+    }
+    for (const source of valuesFromCollection(serverData.channels)) {
+        const channel = channelProxy(source);
+        if (channel) channelsCache.set(channel.id, channel);
+    }
+
+    function memberProxy(source = {}) {
+        const id = String(source.id || source.user_id || source.user?.id || "");
+        if (!id) return null;
+        const user = userFrom(source.user || source);
+        const roleIds = valuesFromCollection(source.roles || source.role_ids).map(safeId).filter(Boolean);
+        const memberRoleCache = makeMatadorCollection(roleIds.map(roleId => rolesCache.get(roleId)).filter(Boolean));
+        const member = {
+            ...source,
+            id,
+            user,
+            displayName: String(source.nickname || source.display_name || user?.globalName || user?.username || "Usuario"),
+            permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions),
+            roles: {
+                cache: memberRoleCache,
+                add: async role => {
+                    const roleId = safeId(role);
+                    if (!roleId) throw new Error("No se indicó un rol válido.");
+                    await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "PUT" });
+                    const resolved = rolesCache.get(roleId) || roleProxy({ id: roleId, name: roleId });
+                    memberRoleCache.set(roleId, resolved);
+                    return member;
+                },
+                remove: async role => {
+                    const roleId = safeId(role);
+                    if (!roleId) throw new Error("No se indicó un rol válido.");
+                    await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "DELETE" });
+                    memberRoleCache.delete(roleId);
+                    return member;
+                }
+            },
+            kick: async () => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), { method: "DELETE" }),
+            ban: async options => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } })
+        };
+        return member;
+    }
+
+    for (const source of valuesFromCollection(serverData.members)) {
+        const member = memberProxy(source);
+        if (member) membersCache.set(member.id, member);
+    }
+    const invokingMember = memberProxy({
+        ...memberData,
+        id: memberData.id || rawUser?.id,
+        user: rawUser || memberData.user
+    });
+    if (invokingMember) membersCache.set(invokingMember.id, invokingMember);
+
+    const roleManager = {
+        cache: rolesCache,
+        fetch: async () => rolesCache,
+        create: async options => {
+            const body = {
+                name: stripMatadorEmojis(options?.name || "nuevo-rol").slice(0, 90),
+                permissions: "0",
+                ...(options?.color !== undefined ? { color: options.color } : {}),
+                ...(options?.hoist !== undefined ? { hoist: Boolean(options.hoist) } : {}),
+                ...(options?.mentionable !== undefined ? { mentionable: Boolean(options.mentionable) } : {}),
+                ...(options?.position !== undefined ? { position: Number(options.position) } : {})
+            };
+            const result = await client.request("servers/" + encodeURIComponent(guildId) + "/roles", { method: "POST", body });
+            const role = roleProxy({ ...result, ...body });
+            if (!role) throw new Error("Matador no devolvió el ID del nuevo rol.");
+            rolesCache.set(role.id, role);
+            return role;
+        },
+        resolve: id => rolesCache.get(String(id)) || null
+    };
+    const channelManager = {
+        cache: channelsCache,
+        fetch: async () => channelsCache,
+        create: async options => {
+            const kind = matadorChannelKind(options?.type ?? ChannelType.GuildText);
+            const overwrites = valuesFromCollection(options?.permissionOverwrites);
+            if (overwrites.length) {
+                throw new Error("Matador no permite garantizar permisos privados atómicos en esta operación. La sincronización general debe preparar primero la categoría y las reglas del rol.");
+            }
+            const body = {
+                name: stripMatadorEmojis(options?.name || "nuevo-canal").slice(0, 90),
+                kind,
+                ...(options?.topic ? { topic: stripMatadorEmojis(options.topic).slice(0, 900) } : {}),
+                ...(options?.parent ? { parent_id: safeId(options.parent) } : {}),
+                ...(options?.position !== undefined ? { position: Number(options.position) } : {})
+            };
+            const result = await client.request("servers/" + encodeURIComponent(guildId) + "/channels", { method: "POST", body });
+            const channel = channelProxy({ ...result, ...body });
+            if (!channel) throw new Error("Matador no devolvió el ID del nuevo canal.");
+            channelsCache.set(channel.id, channel);
+            return channel;
+        },
+        resolve: id => channelsCache.get(String(id)) || null
+    };
+    const memberManager = {
+        cache: membersCache,
+        me: membersCache.get(String(client.bot?.id || "")) || null,
+        fetch: async userOrOptions => {
+            if (!userOrOptions) return membersCache;
+            const id = safeId(userOrOptions.user || userOrOptions);
+            const member = membersCache.get(id);
+            if (member) return member;
+            throw new Error("Matador no incluyó a ese miembro en los datos disponibles del servidor.");
+        }
+    };
+
+    return {
+        ...serverData,
+        id: String(guildId),
+        name: stripMatadorEmojis(guildData.name || serverData.name || "Servidor Matador"),
+        ownerId: String(guildData.owner_id || guildData.ownerId || serverData.owner_id || ""),
+        memberCount: Number(guildData.member_count || guildData.memberCount || serverData.member_count || serverData.memberCount || membersCache.size || 0),
+        roles: roleManager,
+        channels: channelManager,
+        members: memberManager,
+        client: { user: client.bot || null }
+    };
+}
+
 export function createMatadorInteractionFacade(raw, route, client) {
     const rawOptions = raw?.options ?? raw?.data?.options ?? {};
     const optionValues = collectOptionValues(rawOptions);
