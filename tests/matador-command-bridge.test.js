@@ -1249,3 +1249,125 @@ test("followUp sends a separate channel message instead of editing the interacti
         /no documenta respuestas privadas adicionales/
     );
 });
+
+
+test("classifies Matador dashboard CAPTCHA action menus as string selectors", () => {
+    const interaction = createMatadorInteractionFacade({
+        id: "captcha-actions-1",
+        token: "token",
+        kind: "menu",
+        name: "molly_dash_captcha_actions:default",
+        values: ["toggle"],
+        user: { id: "admin-1" },
+        server_id: "server-1"
+    }, {}, {
+        readyData: { servers: [{ id: "server-1", roles: [], channels: [] }] },
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true })
+    });
+
+    assert.equal(interaction.isAnySelectMenu(), true);
+    assert.equal(interaction.isStringSelectMenu(), true);
+    assert.deepEqual(interaction.values, ["toggle"]);
+});
+
+test("channel facade includes nested category channels and calculates effective permissions", async () => {
+    const permissionMap = {
+        view_channel: "1",
+        send_messages: "2",
+        embed_links: "4",
+        manage_roles: "8"
+    };
+    const client = {
+        bot: { id: "bot-1", name: "Bixie" },
+        permissionMap: JSON.stringify(permissionMap),
+        readyData: {
+            servers: [{
+                id: "server-1",
+                default_role_id: "everyone",
+                roles: [
+                    { id: "everyone", name: "@everyone", permissions: "0" },
+                    { id: "staff", name: "Staff", permissions: "8", position: 5 }
+                ],
+                categories: [{
+                    id: "staff-category",
+                    name: "STAFF",
+                    kind: "category",
+                    channels: [{
+                        id: "private-channel",
+                        name: "staff-chat",
+                        kind: "text",
+                        overwrites: [
+                            { target: "everyone", member: false, type: 0, allow: "0", deny: "1" },
+                            { target: "staff", member: false, type: 0, allow: "6", deny: "0" }
+                        ]
+                    }]
+                }],
+                channels: [],
+                members: [{
+                    id: "bot-1",
+                    user: { id: "bot-1", username: "Bixie", bot: true },
+                    roles: ["staff"],
+                    permissions: []
+                }]
+            }]
+        },
+        request: async () => ({ ok: true }),
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "channel-permissions-1",
+        token: "token",
+        kind: "button",
+        name: "test:open",
+        user: { id: "bot-1", bot: true },
+        member: { id: "bot-1", roles: ["staff"] },
+        server_id: "server-1",
+        channel_id: "private-channel"
+    }, {}, client);
+
+    const channel = await interaction.guild.channels.fetch("private-channel");
+    assert.equal(channel.guildId, "server-1");
+    assert.equal(channel.parentId, "staff-category");
+    assert.equal(channel.permissionsFor(interaction.guild.members.me).has([
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.EmbedLinks,
+        PermissionFlagsBits.ManageRoles
+    ]), true);
+    assert.equal(channel.permissionsFor(interaction.guild.members.me).has(PermissionFlagsBits.Administrator), false);
+});
+
+test("deferUpdate waits locally and editReply updates the original Matador component message", async () => {
+    const calls = [];
+    const client = {
+        async replyInteraction(id, token, payload) {
+            calls.push({ method: "POST", id, token, payload });
+            return { ok: true };
+        },
+        async editInteraction(id, token, payload) {
+            calls.push({ method: "PATCH", id, token, payload });
+            return { ok: true };
+        },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "component-update-1",
+        token: "component-token",
+        kind: "menu",
+        name: "molly_dash_channel:verification_channel:default",
+        values: ["channel-1"],
+        user: { id: "admin-1" }
+    }, {}, client);
+
+    await interaction.deferUpdate();
+    assert.equal(calls.length, 0, "deferUpdate must not send the undocumented wait(update=true) shape");
+    await interaction.editReply({ content: "Canal guardado" });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "POST");
+    assert.deepEqual(calls[0].payload, {
+        content: "Canal guardado",
+        update: true
+    });
+});
