@@ -31,21 +31,22 @@ Al iniciar `npm start`:
 2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
 3. Abre el Gateway `/api/v1/gateway` por WebSocket.
 4. Después de que Discord complete su inicio y publique el catálogo de comandos, Bixie obtiene los comandos globales y el catálogo administrativo de un servidor.
-5. Convierte las opciones y subcomandos de Discord al formato plano de Matador y reemplaza la lista de comandos de la aplicación con un único `PUT /api/v1/apps/{app}/commands`.
-6. Conserva un mapa interno de rutas para despachar cada comando Matador al controlador original de Bixie.
+5. Convierte las opciones y subcomandos de Discord al formato plano de Matador, prioriza las funciones principales y aplica el máximo de 100 comandos que permite una aplicación.
+6. Reemplaza la lista de comandos de la aplicación con un único `PUT /api/v1/apps/{app}/commands` y conserva un mapa interno de rutas para despachar los comandos seleccionados a los controladores de Bixie.
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
 ## Importante: el registro reemplaza la lista completa
 
-Matador documenta que `PUT /api/v1/apps/{app}/commands` reemplaza toda la lista. Utiliza una aplicación dedicada a Bixie. Cuando `MATADOR_SYNC_COMMANDS=true`, las definiciones registradas manualmente en el portal se sustituyen por el catálogo que Bixie obtiene de Discord.
+Matador documenta que `PUT /api/v1/apps/{app}/commands` reemplaza toda la lista y que una aplicación admite como máximo 100 comandos. Utiliza una aplicación dedicada a Bixie. Cuando `MATADOR_SYNC_COMMANDS=true`, las definiciones registradas manualmente en el portal se sustituyen por hasta 100 comandos seleccionados del catálogo de Discord. Se priorizan ayuda, ping, perfiles, economía y herramientas principales; los comandos secundarios que superen el límite se omiten y se indica la cantidad en una única línea de consola.
 
 Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
 
 ## Qué está conectado
 
-- Catálogo de comandos Slash de Discord convertido a comandos Matador.
+- Catálogo de comandos Slash de Discord convertido a comandos Matador, con un máximo de 100 por aplicación.
 - Subcomandos convertidos a comandos planos (por ejemplo, `/mod warn` pasa a `/mod-warn`).
+- Selección determinista y priorizada cuando el catálogo de Bixie supera el límite de Matador.
 - Traducción de opciones string, integer/number, boolean, user, channel y role.
 - Despacho hacia los controladores slash existentes de Bixie cuando son compatibles con la fachada de interacción.
 - Conversión de respuestas de Discord a texto, tarjetas, botones, menús y formularios de Matador.
@@ -77,6 +78,6 @@ Ejecuta:
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión y límites, sincronización del catálogo, conversión de subcomandos, respuestas, tarjetas, botones y menús.
+Las pruebas cubren autenticación, Gateway, reconexión y límites, sincronización del catálogo, el máximo de 100 comandos, conversión de subcomandos, respuestas, tarjetas, botones, menús y reducción de logs de rate limit.
 
 Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
