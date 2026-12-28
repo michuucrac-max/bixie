@@ -139,6 +139,59 @@ test("builds a Discord-shaped interaction facade and sends replies through Matad
     assert.deepEqual(calls[1].payload, { content: "Respuesta actualizada" });
 });
 
+test("adapts live Matador server snapshots to role, channel and member command operations", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot", name: "Bixie" },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                name: "Bixie on Matador",
+                member_count: 8,
+                roles: [{ id: "role-1", name: "Staff", color: "#aa55cc", permissions: "0", position: 2 }],
+                channels: [{ id: "channel-1", name: "general", kind: "text", position: 1 }],
+                members: [{ id: "member-1", username: "Tester", roles: ["role-1"] }]
+            }]
+        },
+        async request(path, options = {}) {
+            calls.push({ path, method: options.method || "GET", body: options.body });
+            if (path.endsWith("/messages")) return { id: "message-1", content: "Hello" };
+            return { ok: true };
+        },
+        async replyInteraction() { return { ok: true }; },
+        async editInteraction() { return { ok: true }; },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-1",
+        token: "interaction-token",
+        type: "chat",
+        user: { id: "member-1", username: "Tester" },
+        member: { id: "member-1", roles: ["role-1"] },
+        server_id: "server-1",
+        channel_id: "channel-1",
+        server: { name: "Bixie on Matador" },
+        options: [
+            { name: "role", value: "role-1" },
+            { name: "channel", value: "channel-1" }
+        ]
+    }, { commandName: "role-test" }, client);
+
+    assert.equal(interaction.guild.roles.cache.find(role => role.name === "Staff").id, "role-1");
+    assert.equal(interaction.options.getRole("role").name, "Staff");
+    assert.equal(interaction.options.getChannel("channel").name, "general");
+    assert.equal(interaction.guild.members.cache.get("member-1").roles.cache.first().name, "Staff");
+
+    const sent = await interaction.channel.send("Hello Matador");
+    assert.equal(sent.id, "message-1");
+    await interaction.member.roles.remove("role-1");
+    await interaction.guild.roles.cache.get("role-1").edit({ name: "Support", color: 0x123456 });
+
+    assert.ok(calls.some(call => call.path === "channels/channel-1/messages" && call.method === "POST"));
+    assert.ok(calls.some(call => call.path === "servers/server-1/members/member-1/roles/role-1" && call.method === "DELETE"));
+    assert.ok(calls.some(call => call.path === "servers/server-1/roles/role-1" && call.method === "PATCH"));
+});
+
 test("exposes Matador form values through the Discord modal fields facade", () => {
     const client = {
         replyInteraction: async () => ({ ok: true }),
