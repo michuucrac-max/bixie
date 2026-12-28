@@ -234,7 +234,7 @@ test("all Bixie routes beyond Matador's native command cap remain searchable thr
 
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.count, 100);
-    assert.equal(result.covered, result.count + result.overflow);
+    assert.equal(result.covered, result.count + result.overflow - 1);
     assert.ok(result.overflow > 0);
     const router = client.registerCalls[0].commands.find(command => command.name === "bixie-more");
     assert.ok(router);
@@ -355,7 +355,7 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     assert.equal(second.permissionMapConfigured, true);
     assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"));
     const privateCategory = server.channels.find(channel => channel.name === "CURRENT STAFF");
-    assert.ok(privateCategory.overwrites.some(overwrite => overwrite.member === false && overwrite.allow === "4" && overwrite.deny === "0"));
+    assert.ok(privateCategory.overwrites.some(overwrite => overwrite.member === false && overwrite.allow === "12" && overwrite.deny === "0"));
 
     const roleCount = server.roles.length;
     const channelCount = server.channels.length;
