@@ -63,7 +63,7 @@ assert.ok(portal.includes('scope: "identify guilds guilds.join"'), "OAuth debe p
 assert.ok(portal.includes("guilds: guilds.map(g =>"), "La sesión debe conservar todos los servidores del usuario.");
 assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir permisos para invitar bots.");
 assert.ok(portal.includes("canManage,") && portal.includes("canInvite,"), "La API debe exponer ambos estados de permiso.");
-assert.ok(portal.includes('["servers","bots","dashboard"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate"].includes(savedNext)'), "OAuth debe permitir solo páginas existentes y conservar el retorno de donaciones.");
+assert.ok(portal.includes('["servers","bots","dashboard","matador"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate","/matador"].includes(savedNext)'), "OAuth debe permitir solo páginas existentes y conservar el retorno del portal Matador.");
 for (const id of ["guilds-installed","guilds-missing","guild-search","guild-filter","guild-sort"]) assert.ok(dashboard.includes(id), "Falta control del selector: "+id);
 assert.ok(dashboard.includes("Actualizar lista desde Discord"), "El usuario debe poder renovar los permisos de Discord.");
 assert.ok(dashboard.includes("dashboard-tool-search") && dashboard.includes("recent-dashboard-tools"), "Falta el buscador global o accesos recientes.");
