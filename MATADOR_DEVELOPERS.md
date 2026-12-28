@@ -7,7 +7,7 @@
 Matador es la plataforma de chat. La integración de un bot se construye alrededor de una API HTTP y un Gateway WebSocket. No hay que confundir eso con las librerías que envuelven esos protocolos.
 
 - **JavaScript / Node.js:** no he verificado un SDK oficial de JavaScript de Matador. En Bixie uso un cliente propio, `MatadorClient`, dentro de `matadorAdapter.js`. Para proyectos independientes, el ejemplo de esta guía usa `fetch` y `ws`, sin depender del código de Discord.
-- **Python:** Theo me compartió la referencia del paquete que importa el módulo `matador`. Ahí se documentan `Bot`, `Interaction`, `ApiError` y las capacidades heredadas de `Core`. El ejemplo de este repositorio instala `matador-chat` y después importa `matador`; el nombre de instalación y el nombre de importación no son iguales.
+- **Python:** una persona del equipo de soporte de Matador me compartió la referencia del paquete que importa el módulo `matador`. Ahí se documentan `Bot`, `Interaction`, `ApiError` y las capacidades heredadas de `Core`. El ejemplo de este repositorio instala `matador-chat` y después importa `matador`; el nombre de instalación y el nombre de importación no son iguales.
 - **JavaScript / Node.js:** esta referencia no muestra un SDK JavaScript equivalente. El ejemplo de Node utiliza `fetch` y `ws` directamente; no lo presento como un SDK oficial.
 - **Otros lenguajes:** cualquier lenguaje con HTTPS y WebSocket puede implementar un cliente, pero antes hay que conocer los contratos HTTP y los eventos admitidos. El ejemplo cURL sirve para probar únicamente la autenticación que ya usa Bixie.
 
@@ -130,7 +130,7 @@ Dentro de este repositorio, la clase `MatadorClient` está exportada desde `mata
 
 Este cliente pertenece a Bixie. No es un paquete independiente ni un SDK oficial. Depende de las librerías y adaptadores del proyecto; para copiarlo a otro bot hay que revisar también sus importaciones y dependencias.
 
-## 5. Python usando el SDK documentado por Theo
+## 5. Python usando el SDK de la referencia compartida por soporte
 
 La librería que encontré se instala así:
 
@@ -160,7 +160,7 @@ bot.run()
 
 **Importante:** el argumento `test_server` es deliberado. Al iniciar un bot que registra comandos, la librería reemplaza la lista completa de comandos de la aplicación. No pruebes con una lista parcial sobre el catálogo global de una aplicación que ya tiene comandos en producción.
 
-La referencia de Theo muestra que `Bot` hereda de `matador.core.Core`. Entre sus recursos aparecen `messages`, `channels`, `threads`, `dms`, `voice`, `files`, `servers`, `members`, `roles`, `events`, `invites` y `hooks`. La página enumera esos grupos, pero no expone ahí las firmas de todas sus operaciones. Consulta [la referencia ampliada](MATADOR_SDK_REFERENCE.md) antes de llamar un método concreto; no inventes parámetros por analogía con discord.py o discord.js.
+La referencia compartida por soporte muestra que `Bot` hereda de `matador.core.Core`. Entre sus recursos aparecen `messages`, `channels`, `threads`, `dms`, `voice`, `files`, `servers`, `members`, `roles`, `events`, `invites` y `hooks`. La página enumera esos grupos, pero no expone ahí las firmas de todas sus operaciones. Consulta [la referencia ampliada](MATADOR_SDK_REFERENCE.md) antes de llamar un método concreto; no inventes parámetros por analogía con discord.py o discord.js.
 
 ## 6. Copiar comandos de Discord sin romper la aplicación
 
@@ -326,7 +326,7 @@ El ejemplo Python incluido enseña la forma de abrir un formulario y recibirlo c
 
 La librería Python documenta `private=True` para respuestas visibles solo para la persona que inició la interacción. En Bixie traduzco el concepto de respuesta efímera a la propiedad que acepta la API de Matador, en lugar de copiar sin cambios los flags de Discord.
 
-Las interacciones deben recibir una primera respuesta dentro de cinco segundos según la documentación de la SDK Python documentado por Theo. Para trabajo largo, usa la respuesta de espera (`wait`) y después edita la respuesta. La librería describe una ventana de hasta quince minutos para enviar el resultado tras esa espera. Verifica estos tiempos en la referencia vigente antes de diseñar tareas críticas.
+Las interacciones deben recibir una primera respuesta dentro de cinco segundos según la referencia del SDK Python compartida por soporte. Para trabajo largo, usa la respuesta de espera (`wait`) y después edita la respuesta. La librería describe una ventana de hasta quince minutos para enviar el resultado tras esa espera. Verifica estos tiempos en la referencia vigente antes de diseñar tareas críticas.
 
 ## 8. Eventos y Gateway
 
@@ -485,6 +485,6 @@ Estas pruebas automatizan el contrato local y los escenarios simulados. No reemp
 - `matadorServerSync.js`: sincronización estructural limitada al servidor oficial.
 - `MATADOR_SETUP.md`: configuración de Bixie en Altare y límites conocidos.
 - `examples/matador/node-bot.mjs`: ejemplo autónomo para Node.js.
-- `examples/matador/python-bot.py`: ejemplo Python con la SDK Python documentado por Theo.
+- `examples/matador/python-bot.py`: ejemplo Python con el SDK Python documentado en la referencia compartida por soporte.
 
-Esta guía combina tres niveles que deben mantenerse diferenciados: (1) la interfaz Python que aparece en la referencia de Theo; (2) las rutas HTTP y los eventos que usa actualmente el adaptador propio de Bixie; y (3) las decisiones de arquitectura de Bixie. La referencia Python no es una especificación OpenAPI y no enumera por sí sola todas las rutas HTTP. Cuando una ruta, permiso, campo o firma no está documentada, la recomendación es inspeccionarla o confirmarla y probarla en un servidor de laboratorio, nunca habilitarla en producción por intuición.
+Esta guía combina tres niveles que deben mantenerse diferenciados: (1) la interfaz Python que aparece en la referencia compartida por soporte; (2) las rutas HTTP y los eventos que usa actualmente el adaptador propio de Bixie; y (3) las decisiones de arquitectura de Bixie. La referencia Python no es una especificación OpenAPI y no enumera por sí sola todas las rutas HTTP. Cuando una ruta, permiso, campo o firma no está documentada, la recomendación es inspeccionarla o confirmarla y probarla en un servidor de laboratorio, nunca habilitarla en producción por intuición.
