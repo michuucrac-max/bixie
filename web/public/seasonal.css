@@ -1028,7 +1028,7 @@ body:not(.babel-page){
 html[data-background="seasonal"] body:not(.babel-page){
   background-color:#100b19!important;
   background-image:linear-gradient(180deg,rgba(12,8,20,.30),rgba(10,7,19,.60)),var(--molly-season-image),linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
-  background-position:center,center!important;
+  background-position:center,center,center!important;
   background-size:cover,cover,cover!important;
   background-repeat:no-repeat!important;
   background-attachment:fixed!important;
@@ -1070,9 +1070,13 @@ html[data-background="seasonal"] body:not(.babel-page) .molly-ocean-event{
 html[data-background="seasonal"] body:not(.babel-page) button,
 html[data-background="seasonal"] body:not(.babel-page) .btn,
 html[data-background="seasonal"] body:not(.babel-page) .button,
+html[data-background="seasonal"] body:not(.babel-page) .nav-cta,
+html[data-background="seasonal"] body:not(.babel-page) .home-primary,
+html[data-background="seasonal"] body:not(.babel-page) .home-secondary,
+html[data-background="seasonal"] body:not(.babel-page) .home-refresh,
+html[data-background="seasonal"] body:not(.babel-page) a.action,
 html[data-background="seasonal"] body:not(.babel-page) input[type=button],
-html[data-background="seasonal"] body:not(.babel-page) input[type=submit],
-html[data-background="seasonal"] body:not(.babel-page) .nav-cta{
+html[data-background="seasonal"] body:not(.babel-page) input[type=submit]{
   border-color:color-mix(in srgb,var(--molly-season-accent) 48%,#ffffff28)!important;
   background:linear-gradient(125deg,color-mix(in srgb,var(--molly-season-accent) 24%,#251b38),rgba(25,18,39,.94))!important;
   color:#fffaff!important;
@@ -1080,9 +1084,13 @@ html[data-background="seasonal"] body:not(.babel-page) .nav-cta{
 html[data-background="seasonal"] body:not(.babel-page) button:not(:disabled):hover,
 html[data-background="seasonal"] body:not(.babel-page) .btn:not(:disabled):hover,
 html[data-background="seasonal"] body:not(.babel-page) .button:not([aria-disabled=true]):hover,
+html[data-background="seasonal"] body:not(.babel-page) .nav-cta:hover,
+html[data-background="seasonal"] body:not(.babel-page) .home-primary:hover,
+html[data-background="seasonal"] body:not(.babel-page) .home-secondary:hover,
+html[data-background="seasonal"] body:not(.babel-page) .home-refresh:hover,
+html[data-background="seasonal"] body:not(.babel-page) a.action:hover,
 html[data-background="seasonal"] body:not(.babel-page) input[type=button]:hover,
-html[data-background="seasonal"] body:not(.babel-page) input[type=submit]:hover,
-html[data-background="seasonal"] body:not(.babel-page) .nav-cta:hover{
+html[data-background="seasonal"] body:not(.babel-page) input[type=submit]:hover{
   border-color:var(--molly-season-accent)!important;
   background:linear-gradient(125deg,color-mix(in srgb,var(--molly-season-accent) 36%,#30213f),rgba(42,29,59,.98))!important;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--molly-season-accent) 15%,transparent)!important;
