@@ -86,7 +86,7 @@ for (const section of COMMAND_SECTIONS) {
 assert.ok(fs.existsSync("web/portal.js") && fs.existsSync("web/public/index.html"), "El portal debe estar aislado dentro de web/.");
 assert.ok(!fs.existsSync("webPortal.js") && !fs.existsSync("public"), "No deben quedar las ubicaciones antiguas del portal.");
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/, "La versión actual debe seguir el formato semántico de tres partes.");
-const router = fs.readFileSync("index.js", "utf8");
+const router = fs.readFileSync("platforms/discord/index.js", "utf8");
 const prefixConfig = fs.readFileSync("prefixConfig.js", "utf8");
 assert.ok(router.includes("function resolveBixiePrefix(message)"), "Debe existir el resolver de prefijos de Bixie.");
 assert.ok(router.includes('raw.match(/^(?:bixie|bix)(?:\\s+|$)/i)'), "Debe aceptar «bix» y «bixie» con límite de palabra.");
