@@ -463,6 +463,7 @@ export function createMatadorPermissionView(...sources) {
 function valuesFromCollection(value) {
     if (Array.isArray(value)) return value;
     if (value && typeof value.values === "function") return [...value.values()];
+    if (value && typeof value === "object") return Object.values(value);
     return [];
 }
 
@@ -728,6 +729,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 const body = {};
                 if (changes.name !== undefined) body.name = stripMatadorEmojis(changes.name).slice(0, 90);
                 if (changes.color !== undefined) body.color = changes.color;
+                else if (changes.colors?.primaryColor !== undefined) body.color = changes.colors.primaryColor;
                 if (changes.position !== undefined) body.position = changes.position;
                 if (changes.hoist !== undefined) body.hoist = Boolean(changes.hoist);
                 if (changes.mentionable !== undefined) body.mentionable = Boolean(changes.mentionable);
@@ -868,7 +870,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const body = {
                 name: stripMatadorEmojis(options?.name || "nuevo-rol").slice(0, 90),
                 permissions: "0",
-                ...(options?.color !== undefined ? { color: options.color } : {}),
+                ...(options?.color !== undefined ? { color: options.color } : options?.colors?.primaryColor !== undefined ? { color: options.colors.primaryColor } : {}),
                 ...(options?.hoist !== undefined ? { hoist: Boolean(options.hoist) } : {}),
                 ...(options?.mentionable !== undefined ? { mentionable: Boolean(options.mentionable) } : {}),
                 ...(options?.position !== undefined ? { position: Number(options.position) } : {})
