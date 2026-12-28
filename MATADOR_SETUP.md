@@ -11,7 +11,6 @@ En Altare → Bixie → Inicio / Variables configura:
 - `MATADOR_TOKEN`: token del bot de Matador.
 - `MATADOR_URL`: `https://matador.chat`.
 - `MATADOR_APP_ID`: ID de la aplicación Matador.
-- `MATADOR_SERVER_ID`: `130869014535602177`, servidor principal de Bixie en Matador. No limita dónde puede instalarse o usarse el bot.
 - `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, servidor principal de Discord que aporta el catálogo base y la estructura que se sincroniza.
 - `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo de la aplicación.
 - `MATADOR_TEST_SERVER_ID`: vacío en producción; solo restringe el registro durante pruebas.
@@ -58,9 +57,9 @@ Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_C
 - Comandos agrupados por categoría: `/community`, `/security`, `/roles`, `/xp`, `/tickets`, `/server`, `/tools`, `/economy`, `/social` y `/personal`; cada uno ofrece sugerencias de acciones y mantiene las rutas originales.
 - Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
-- Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie.
+- Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie. Las respuestas que tardan reciben un `wait` automático antes de cinco segundos y después se editan.
 - Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
-- Los comandos de menú contextual de usuario/mensaje se omiten del catálogo hasta que Matador exponga un objetivo verificable para esas interacciones; no se publican acciones que solo mostrarían un error.
+- La referencia Python compartida por soporte confirma que Matador admite comandos contextuales con `kind="person"` y `kind="message"`, pero no detalla el esquema del objetivo que llega en el evento; Bixie no los registra hasta validar ese payload real y disponer de un controlador compatible.
 - Las tarjetas conservan URL de imágenes y GIF; los archivos locales generados por Bixie se suben a la ruta de medios de Matador y sus referencias `attachment://` se sustituyen por la URL devuelta.
 - Los eventos `MESSAGE_CREATE` de Matador se adaptan a la fachada de mensajes de Bixie y pasan por los manejadores de prefijo `b;`, `b!`, `bix` y `bixie`.
 - Sincronización de estructura únicamente en el servidor oficial de Bixie en Matador; los demás servidores administran sus propios canales y roles con los comandos globales de Bixie.
