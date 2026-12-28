@@ -621,14 +621,15 @@ test("publishes up to 99 native commands and an autocomplete overflow command wi
         { name: "mod", description: "Moderación", type: 1, options: [{ type: 1, name: "warn", description: "Aviso", options: [] }] },
         { name: "balance", description: "Saldo", type: 1, options: [] },
         { name: "ping", description: "Estado", type: 1, options: [] },
-        { name: "help", description: "Ayuda", type: 1, options: [] }
+        { name: "help", description: "Ayuda", type: 1, options: [] },
+        { name: "embed", description: "Creador de embeds", type: 1, options: [] }
     ];
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
     assert.equal(catalog.commands.length, 100);
-    assert.equal(catalog.availableCount, 118);
+    assert.equal(catalog.availableCount, 119);
     assert.equal(catalog.directCount, 99);
-    assert.equal(catalog.overflowCount, 19);
+    assert.equal(catalog.overflowCount, 20);
     assert.equal(catalog.commands.at(-1).name, "bixie-more");
     assert.equal(new Set(catalog.commands.map(command => command.name)).size, catalog.commands.length);
     assert.ok(catalog.commands.every(command => command.kind === undefined));
@@ -636,6 +637,8 @@ test("publishes up to 99 native commands and an autocomplete overflow command wi
     assert.ok(catalog.routes.has("mod-warn"));
     assert.ok(catalog.routes.has("balance"));
     assert.ok(catalog.routes.has("ping"));
+    assert.ok(catalog.routes.has("embed"), "the embed editor must keep a direct native command slot");
+    assert.ok(catalog.commands.some(command => command.name === "embed"));
     assert.ok(catalog.routes.get("hug"));
     assert.deepEqual(catalog.commands.find(command => command.name === "hug").options.map(option => option.kind), ["person"]);
     assert.ok(catalog.routes.get("bixie-more").overflowRoutes.has("extra-109"));
