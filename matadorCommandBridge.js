@@ -141,10 +141,20 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     const maxCommands = Math.max(1, Math.min(MATADOR_COMMAND_LIMIT, Number(options.maxCommands) || MATADOR_COMMAND_LIMIT));
     const candidates = [];
     const seenSourceRoutes = new Set();
+    let duplicateSourceRouteCount = 0;
+    let unsupportedContextCount = 0;
 
     const add = (source, descriptor, route, sourceIndex) => {
-        const routeKey = [route.commandName, route.subcommandGroup || "", route.subcommand || "", route.contextKind || ""].join(":");
-        if (seenSourceRoutes.has(routeKey)) return;
+        const routeKey = [
+            cleanName(matadorName(route.commandName)),
+            cleanName(matadorName(route.subcommandGroup || "")),
+            cleanName(matadorName(route.subcommand || "")),
+            route.contextKind || ""
+        ].join(":");
+        if (seenSourceRoutes.has(routeKey)) {
+            duplicateSourceRouteCount += 1;
+            return;
+        }
         seenSourceRoutes.add(routeKey);
         candidates.push({ descriptor, route, sourceIndex });
     };
@@ -162,15 +172,10 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
             const commandType = Number(source.type || 1);
             if (commandType === 2 || commandType === 3) {
-                add(source, {
-                    name: commandName,
-                    about: stripMatadorEmojis(source.description || (commandType === 2 ? "Acción sobre una persona." : "Acción sobre un mensaje.")),
-                    kind: "message",
-                    options: []
-                }, {
-                    commandName: source.name,
-                    contextKind: commandType === 2 ? "user" : "message"
-                }, sourceIndex);
+                // Matador's current bot interaction events do not expose a
+                // confirmed user/message context-menu target shape. Do not
+                // publish commands that the dispatcher cannot execute.
+                unsupportedContextCount += 1;
                 continue;
             }
 
@@ -240,7 +245,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
     const uniqueCandidates = [];
     const seenMatadorNames = new Set();
-    let duplicateCount = 0;
+    let duplicateCount = duplicateSourceRouteCount;
     for (const candidate of candidates) {
         const key = cleanName(matadorName(candidate.descriptor.name));
         if (!key || seenMatadorNames.has(key)) {
@@ -302,6 +307,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         routes,
         availableCount: uniqueCandidates.length,
         duplicateCount,
+        unsupportedContextCount,
         overflowCount: overflowCandidates.length,
         overflowCommandName,
         omittedCount: 0
