@@ -251,9 +251,13 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         uniqueCandidates.push(candidate);
     }
 
-    const selected = uniqueCandidates.slice(0, maxCommands);
+    const hasOverflow = uniqueCandidates.length > maxCommands;
+    const directLimit = hasOverflow ? maxCommands - 1 : maxCommands;
+    const selected = uniqueCandidates.slice(0, directLimit);
+    const overflowCandidates = uniqueCandidates.slice(directLimit);
     const commands = [];
     const routes = new Map();
+    const overflowRoutes = new Map();
     const usedNames = new Set();
 
     for (const candidate of selected) {
@@ -268,12 +272,39 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         routes.set(name, { ...candidate.route, matadorName: name });
     }
 
+    for (const candidate of overflowCandidates) {
+        const displayName = cleanName(matadorName(candidate.descriptor.name));
+        overflowRoutes.set(displayName, { ...candidate.route, matadorName: displayName });
+    }
+
+    let overflowCommandName = null;
+    if (overflowCandidates.length) {
+        overflowCommandName = shortUniqueName("bixie-more", usedNames);
+        commands.push({
+            name: overflowCommandName,
+            about: "Accede al resto del catálogo de Bixie. Busca un comando y pasa sus opciones como un objeto JSON.",
+            kind: "chat",
+            options: [
+                { name: "command", about: "Nombre del comando de Bixie", kind: "text", required: true, suggest: true },
+                { name: "arguments", about: "Opciones del comando en formato JSON", kind: "text", required: false }
+            ]
+        });
+        routes.set(overflowCommandName, {
+            commandName: overflowCommandName,
+            matadorName: overflowCommandName,
+            overflow: true,
+            overflowRoutes
+        });
+    }
+
     return {
         commands,
         routes,
         availableCount: uniqueCandidates.length,
         duplicateCount,
-        omittedCount: Math.max(0, uniqueCandidates.length - commands.length)
+        overflowCount: overflowCandidates.length,
+        overflowCommandName,
+        omittedCount: 0
     };
 }
 
