@@ -295,59 +295,77 @@ export function createMatadorRuntime({
 
     async function syncOfficialServerStructure(discordClient, options = {}) {
         await waitForGatewayReady(Number(options.timeoutMs) || 20000);
-        // Optional map: Matador server ID -> source Discord guild ID.
-        // The bot home server gets the default source; other Matador servers
-        // remain independent unless explicitly linked to a Discord guild.
-        let serverMap = {};
-        try {
-            const parsed = JSON.parse(String(env.MATADOR_SERVER_MAP || "{}"));
-            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) serverMap = parsed;
-        } catch {
-            throw new Error("MATADOR_SERVER_MAP debe ser JSON con IDs Matador como claves e IDs Discord como valores.");
+
+        // The source of truth is Bixie's official Discord server and the only
+        // Matador server whose structure Bixie provisions automatically is
+        // Bixie's own official Matador server. Other Matador servers use the
+        // same global commands, but keep their own roles/channels and are
+        // configured by their administrators with those commands.
+        const targetId = primaryMatadorServerId;
+        const readyServerIds = new Set(listFrom(client.readyData?.servers).map(server =>
+            String(server?.id || server?.server_id || "").trim()
+        ).filter(Boolean));
+        if (readyServerIds.size && !readyServerIds.has(targetId)) {
+            lastStructureSync = new Date().toISOString();
+            structureSyncSummary = {
+                serverCount: 0,
+                servers: [],
+                primary: null,
+                skipped: true,
+                reason: "Bixie's official Matador server is not present in the current READY snapshot.",
+                targetServerId: targetId
+            };
+            logger.warn("[BIXIE][MATADOR] No se sincronizó estructura: Bixie no está instalada en su servidor oficial Matador " + targetId + ".");
+            return structureSyncSummary;
         }
-        if (!serverMap[primaryMatadorServerId]) serverMap[primaryMatadorServerId] = sourceGuildId;
-        const readyIds = new Set(listFrom(client.readyData?.servers).map(server => String(server?.id || server?.server_id || "")).filter(Boolean));
-        const mappedEntries = Object.entries(serverMap).filter(([targetId, discordId]) =>
-            String(targetId).trim() && String(discordId).trim() && (readyIds.size === 0 || readyIds.has(String(targetId)))
-        );
-        const syncResults = [];
-        for (const [targetId, discordId] of mappedEntries) {
-            const result = await syncMatadorServerStructure({
-                discordClient,
-                matadorClient: client,
-                sourceGuildId: String(discordId),
-                matadorServerId: String(targetId),
-                logger,
-                permissionMap: env.MATADOR_PERMISSION_MAP || null,
-                deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
-            });
-            syncResults.push({ targetId: String(targetId), sourceGuildId: String(discordId), ...result });
-            serverSyncById.set(String(targetId), { ...result, channelMappings: undefined });
-            if (String(targetId) === primaryMatadorServerId) {
-                discordChannelToMatador.clear();
-                for (const [sourceId, targetChannelId] of result.publicChannelMappings || []) {
-                    discordChannelToMatador.set(String(sourceId), String(targetChannelId));
-                }
-            }
-            logger.info("[BIXIE][MATADOR] Estructura sincronizada para " + targetId + ": " +
-                result.sourceRoles + " roles, " + result.createdChannels + " canales creados, " +
-                result.appliedRoleOverwrites + " permisos de canal aplicados, " +
-                result.restrictedChannelsSkipped + " canales privados pendientes.");
-            if (result.warnings?.length) logger.warn("[BIXIE][MATADOR] " + targetId + ": " + result.warnings.length + " avisos.");
+
+        const result = await syncMatadorServerStructure({
+            discordClient,
+            matadorClient: client,
+            sourceGuildId,
+            matadorServerId: targetId,
+            logger,
+            permissionMap: env.MATADOR_PERMISSION_MAP || null,
+            deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true"
+        });
+
+        discordChannelToMatador.clear();
+        for (const [sourceId, targetChannelId] of result.publicChannelMappings || []) {
+            discordChannelToMatador.set(String(sourceId), String(targetChannelId));
         }
-        const primary = syncResults.find(item => item.targetId === primaryMatadorServerId) || syncResults[0] || null;
-        lastStructureSync = new Date().toISOString();
+
+        serverSyncById.clear();
+        serverSyncById.set(targetId, { ...result, channelMappings: undefined });
+        lastStructureSync = result.syncedAt || new Date().toISOString();
         structureSyncSummary = {
-            serverCount: syncResults.length,
-            servers: syncResults.map(item => ({
-                serverId: item.targetId, sourceGuildId: item.sourceGuildId,
-                sourceRoles: item.sourceRoles, createdRoles: item.createdRoles,
-                createdChannels: item.createdChannels, appliedRoleOverwrites: item.appliedRoleOverwrites,
-                restrictedChannelsSkipped: item.restrictedChannelsSkipped, warnings: item.warnings
-            })),
-            primary: primary ? { ...primary, channelMappings: undefined, publicChannelMappings: undefined } : null
+            serverCount: 1,
+            targetServerId: targetId,
+            sourceGuildId,
+            servers: [{
+                serverId: targetId,
+                sourceGuildId,
+                sourceRoles: result.sourceRoles,
+                createdRoles: result.createdRoles,
+                updatedRoles: result.updatedRoles,
+                createdChannels: result.createdChannels,
+                updatedChannels: result.updatedChannels,
+                appliedRoleOverwrites: result.appliedRoleOverwrites,
+                privateChannelCount: result.privateChannelCount,
+                restrictedChannelsSkipped: result.restrictedChannelsSkipped,
+                duplicatesFound: result.duplicatesFound,
+                warnings: result.warnings
+            }],
+            primary: { ...result, channelMappings: undefined, publicChannelMappings: undefined }
         };
-        if (!syncResults.length) logger.warn("[BIXIE][MATADOR] No hay servidores vinculados en MATADOR_SERVER_MAP; el catálogo de comandos sí funciona en todos.");
+
+        logger.info("[BIXIE][MATADOR] Estructura del servidor oficial sincronizada: " +
+            result.sourceRoles + " roles, " + result.createdChannels + " canales creados, " +
+            result.appliedRoleOverwrites + " permisos de canal aplicados, " +
+            result.restrictedChannelsSkipped + " canales privados pendientes.");
+        if (result.warnings?.length) {
+            logger.warn("[BIXIE][MATADOR] La sincronización del servidor oficial terminó con " + result.warnings.length + " avisos.");
+        }
+        logger.info("[BIXIE][MATADOR] Los demás servidores Matador conservan su estructura propia y se administran mediante los comandos globales de Bixie.");
         return structureSyncSummary;
     }
 
