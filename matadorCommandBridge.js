@@ -1132,6 +1132,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const channel = {
             ...source,
             id,
+            guildId: String(guildId),
             name: stripMatadorEmojis(source.name || "canal"),
             topic: stripMatadorEmojis(source.topic || ""),
             parentId: String(source.parent_id || source.parentId || source.parent?.id || ""),
@@ -1995,7 +1996,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
             members: guildFacade?.members?.cache
         });
         const updateOriginal = !replied && !deferred && (
-            mode === "update" || (mode === "edit" && deferredUpdateRequested)
+            mode === "update" || (method === "PATCH" && deferredUpdateRequested)
         );
         const firstAcknowledgement = !replied && !deferred && (method !== "PATCH" || updateOriginal);
         if (firstAcknowledgement) responsePending = true;
