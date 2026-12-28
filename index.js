@@ -589,7 +589,6 @@ async function ensureBixieGuildRole(guild) {
             return false;
         }
     }
-    console.info("[BIXIE][GUILD-ROLE] Rol Bixie comprobado en " + guild.name + " (" + guild.id + ").");
     return true;
 }
 
@@ -661,16 +660,12 @@ client.once(
                 }
             }
         }
-        const brandingResult = await applyGlobalBixieBranding(readyClient).catch(error => ({
-            skipped: true,
-            reason: String(error?.message || error).slice(0, 500)
-        }));
-        console.info("[BIXIE][BRANDING] Diagnóstico de avatar y banner:", brandingResult);
-        const discordImport = await importLegacyJsonFilesToDiscord().catch(error => {
+        await applyGlobalBixieBranding(readyClient).catch(error =>
+            console.warn("[BIXIE][BRANDING] No se pudo aplicar la identidad visual:", error?.message || error)
+        );
+        await importLegacyJsonFilesToDiscord().catch(error => {
             console.error("[BIXIE][DISCORD-DB] No se pudo completar la migración inicial de documentos:", error.message);
-            return { failed: 1 };
         });
-        console.info("[BIXIE][DISCORD-DB] Estado de la base principal:", discordImport);
         const deferredRecovery = await recoverDeferredDiscordStoredJson();
         if (deferredRecovery.queued) {
             console.info("[BIXIE][DISCORD-DB][RECOVERY] Resultado de la recuperación diferida:", deferredRecovery);
@@ -684,7 +679,6 @@ client.once(
         await initializeCommunityAutomationStorage().catch(error => console.error("[BIXIE][COMMUNITY] No se pudo inicializar la automatización:", error.message));
         // Los comandos Slash se sincronizan una sola vez desde registerDashboard como comandos globales.
         await initializeInteractionLibrary().catch(error => console.warn("[BIXIE][GIF] No se pudo cargar la biblioteca desde la base de datos:", error.message));
-        console.info("[BIXIE][GIF] Canal de biblioteca configurado:", BIXIE_IMAGE_CHANNEL_ID);
         try {
             const gifLibraryChannel = await readyClient.channels.fetch(BIXIE_IMAGE_CHANNEL_ID);
             const permissions = gifLibraryChannel?.permissionsFor?.(readyClient.user);
@@ -692,11 +686,11 @@ client.once(
             const missingPermissions = requiredPermissions.filter(permission => !permissions?.has(permission));
             if (missingPermissions.length) {
                 console.warn("[BIXIE][GIF] Faltan permieres en el canal de biblioteca:", missingPermissions.join(", "));
-            } else {
-                console.info("[BIXIE][GIF] Permieres del canal verificados.");
             }
             const result = await backfillInteractionLibrary(gifLibraryChannel);
-            console.info("[BIXIE][GIF] Historial revisado:", result.scanned, "mensajes;", result.added, "GIF nuevos.");
+            if (result.added > 0) {
+                console.info("[BIXIE][GIF] Se incorporaron " + result.added + " GIF nuevos a la biblioteca.");
+            }
         } catch (error) {
             console.warn("[BIXIE][GIF] No se pudo revisar el historial de la biblioteca:", error.message);
         }
@@ -759,10 +753,7 @@ client.once(
         await registerDashboard(readyClient);
         if (matadorRuntime) {
             try {
-                const matadorSync = await matadorRuntime.registerDiscordCommands(readyClient);
-                if (matadorSync?.count) {
-                    console.info("[BIXIE][MATADOR] Comandos publicados:", matadorSync.count);
-                }
+                await matadorRuntime.registerDiscordCommands(readyClient);
             } catch (error) {
                 console.error("[BIXIE][MATADOR] No se pudo sincronizar el catálogo de comandos:", error?.message || error);
             }
