@@ -85,7 +85,6 @@
         '<a href="/servers" data-section="servers" title="Directorio de servidores">Servidores</a>',
         '<a href="/bots" data-section="bots" title="Directorio de bots">Bots</a>',
         '<a href="/babel" data-section="babel" title="Torre de Babel">Torre</a>',
-        '<a href="/adventure" data-section="adventure" title="Juega El Valle de las Campanas">Aventura</a>',
         '<a href="/dashboard" data-section="dashboard" title="Configura Bixie">Dashboard</a>',
         '<a href="/help" data-section="help" title="Manual y comandos">Documentación</a>',
       '</div>',
