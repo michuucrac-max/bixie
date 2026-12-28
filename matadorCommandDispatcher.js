@@ -1,14 +1,14 @@
-import { createMatadorInteractionFacade, getMatadorInteractionKind, resolveMatadorOverflowSelection } from "./matadorCommandBridge.js";
+import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorOverflowSelection } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
-import { handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
+import { handleCommand, handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
 import { handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction } from "./economyFeatures.js";
 import { handleBirthdaySlash, handleBirthdayInteraction } from "./birthdayFeatures.js";
-import { handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
+import { handleTtsPrefix, handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
 import { handleTemporaryVoiceSlash, handleTemporaryVoiceInteraction } from "./temporaryVoiceFeatures.js";
 import { handleBabelTowerSlash, handleBabelTowerInteraction } from "./babelTowerFeatures.js";
 import { handleScheduledRoleSlash } from "./scheduledRoleFeatures.js";
-import { handleRaceSlash, handleRaceInteraction } from "./raceFeatures.js";
+import { handleRacePrefix, handleRaceSlash, handleRaceInteraction } from "./raceFeatures.js";
 import { handleCommunityAutomationSlash } from "./communityAutomationFeatures.js";
 import {
     handleDashboardInteraction,
@@ -18,14 +18,100 @@ import {
 import { handleTicketsInteraction } from "./ticketFeatures.js";
 import { handleEngagementInteraction, handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { handleModerationSlash, handleModerationComponent } from "./moderationFeatures.js";
-import { handleInteractionFeatures, handleInteractionFeatureButton } from "./interactionFeatures.js";
-import { handleServerToolsSlash, handleServerToolsDashboardInteraction } from "./serverToolsFeatures.js";
-import { handleMultiServerInteraction } from "./multiServerFeatures.js";
+import { handleInteractionFeatures, handleInteractionFeatureButton, handleInteractionPrefix } from "./interactionFeatures.js";
+import { handleServerToolsPrefix, handleServerToolsSlash, handleServerToolsDashboardInteraction } from "./serverToolsFeatures.js";
+import { handleMultiServerInteraction, handleMultiServerPrefix } from "./multiServerFeatures.js";
 import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfileFeatures.js";
+import { handleAvatarPrefix } from "./avatarFeatures.js";
+import { handleEconomyPrefix } from "./economyFeatures.js";
+import { normalizePrefixArguments, normalizePrefixCommandName } from "./spanishCommands.js";
+import { getGuildPrefix } from "./prefixConfig.js";
 import { handleSocialInteraction } from "./socialFeatures.js";
 import { handleAvatarCommand } from "./avatarFeatures.js";
 import { handlePrefixSlash } from "./prefixConfig.js";
 import { DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
+
+/**
+ * Matador MESSAGE_CREATE uses the same prefix command implementations as
+ * Discord. Only the transport/message object is adapted; permissions and
+ * administrative writes are still enforced by the Matador API.
+ */
+function resolveMatadorPrefix(message) {
+    const raw = String(message?.content || "");
+    const botId = message?.client?.user?.id;
+    if (botId) {
+        const mention = raw.match(new RegExp("^<@!?" + String(botId).replace(/[.*+?^${}()|[\]\\]/g, "\\/**
+ * Reuses Bixie's existing slash-command controllers through a limited
+") + ">\\s*", "i"));
+        if (mention) return { prefix: mention[0], content: raw.slice(mention[0].length) };
+    }
+    const literal = raw.match(/^(?:bixie|bix)(?:\\s+|$)/i);
+    if (literal) return { prefix: literal[0], content: raw.slice(literal[0].length) };
+    const alias = ["b;", "b!"].find(value => raw.startsWith(value));
+    if (alias) return { prefix: alias, content: raw.slice(alias.length) };
+    const configured = message?.guild?.id ? getGuildPrefix(message.guild.id) : "b;";
+    if (configured && raw.startsWith(configured)) {
+        return { prefix: configured, content: raw.slice(configured.length) };
+    }
+    return null;
+}
+
+export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, logger = console) {
+    const message = createMatadorMessageFacade(raw, matadorClient);
+    if (!message || message.author?.bot || message.webhookId) return false;
+    const prefixInput = resolveMatadorPrefix(message);
+    if (!prefixInput) return false;
+
+    const parts = prefixInput.content.trim().split(/\\s+/).filter(Boolean);
+    const commandName = normalizePrefixCommandName(parts.shift()?.toLowerCase() || "");
+    if (!commandName) return false;
+    const args = normalizePrefixArguments(commandName, parts);
+    const guildId = message.guild?.id || null;
+
+    try {
+        recordCommandExecution(guildId, commandName, "prefix");
+    } catch (error) {
+        logger.warn("[BIXIE][MATADOR] No se pudo registrar el comando con prefijo:", error?.message || error);
+    }
+
+    const handlers = [
+        ["tts", () => handleTtsPrefix(message, commandName, args)],
+        ["avatar", () => handleAvatarPrefix(message, commandName, args)],
+        ["multiserver", () => handleMultiServerPrefix(message, commandName, args)],
+        ["server-tools", () => handleServerToolsPrefix(message, commandName, args)],
+        ["interactions", () => handleInteractionPrefix(message, commandName, args)],
+        ["race", () => handleRacePrefix(message, commandName, args)],
+        ["economy", () => handleEconomyPrefix(message, commandName, args)]
+    ];
+
+    for (const [label, handler] of handlers) {
+        try {
+            if (await handler()) return true;
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR][PREFIX][" + label + "] Error en b;" + commandName + ":", error?.stack || error?.message || error);
+            await message.reply("No pude completar ese comando. Matador rechazó una de las operaciones o faltan datos del servidor.").catch(() => {});
+            return true;
+        }
+    }
+
+    if (["prefix", "prefijo"].includes(commandName)) {
+        await message.reply("Para cambiar el prefijo del servidor ejecuta **/prefijo**.");
+        return true;
+    }
+    if (["tickets", "ticket"].includes(commandName)) {
+        await message.reply("Para administrar tickets ejecuta **/ajustes-tickets**.");
+        return true;
+    }
+
+    try {
+        await handleCommand(message, commandName, args);
+        return true;
+    } catch (error) {
+        logger.error("[BIXIE][MATADOR][PREFIX] Error ejecutando b;" + commandName + ":", error?.stack || error?.message || error);
+        await message.reply("No pude ejecutar ese comando en Matador. Revisa los permisos de la aplicación y vuelve a intentarlo.").catch(() => {});
+        return true;
+    }
+}
 
 /**
  * Reuses Bixie's existing slash-command controllers through a limited
