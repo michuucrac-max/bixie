@@ -1651,10 +1651,15 @@ function firstValue(...values) {
  */
 export function getMatadorInteractionKind(raw = {}) {
     const data = objectValue(raw.data);
-    const component = firstObject(raw.component, data.component, data.component_data);
+    const nested = firstObject(raw.interaction, data.interaction, raw.payload?.interaction);
+    const component = firstObject(
+        raw.component, data.component, data.component_data,
+        nested.component, nested.component_data
+    );
     const candidates = [
         raw.kind, raw.interaction_kind, raw.interactionKind, raw.type,
         data.kind, data.interaction_kind, data.interactionKind, data.type,
+        nested.kind, nested.interaction_kind, nested.interactionKind, nested.type,
         component.kind, component.component_kind, component.type
     ].filter(value => typeof value === "string").map(value => value.trim().toLowerCase());
 
@@ -1672,6 +1677,7 @@ export function getMatadorInteractionKind(raw = {}) {
     const componentType = Number(firstValue(
         raw.component_type, raw.componentType,
         data.component_type, data.componentType,
+        nested.component_type, nested.componentType,
         component.component_type, component.componentType, component.type
     ));
     if (componentType === 2) return "button";
@@ -1685,10 +1691,11 @@ export function getMatadorInteractionKind(raw = {}) {
     const customId = firstValue(
         raw.custom_id, raw.customId, raw.component_id, raw.componentId,
         data.custom_id, data.customId, data.component_id, data.componentId,
+        nested.custom_id, nested.customId, nested.component_id, nested.componentId,
         component.custom_id, component.customId, component.id
     );
     const hasComponentEnvelope = candidates.includes("component") ||
-        Boolean(raw.component || data.component || data.component_data);
+        Boolean(raw.component || data.component || data.component_data || nested.component || nested.component_data);
     if (customId && (hasComponentEnvelope || !candidates.some(value => ["chat", "suggest"].includes(value)))) {
         return "button";
     }
@@ -1831,6 +1838,15 @@ function normalizeLegacyMatadorComponentId(value, userId = "") {
 }
 
 export function createMatadorInteractionFacade(raw, route, client) {
+    const outerData = objectValue(raw?.data);
+    const nestedInteraction = firstObject(raw?.interaction, outerData.interaction, raw?.payload?.interaction);
+    if (Object.keys(nestedInteraction).length) {
+        raw = {
+            ...raw,
+            ...nestedInteraction,
+            data: nestedInteraction.data ?? raw?.data
+        };
+    }
     const data = objectValue(raw?.data);
     const componentData = firstObject(raw?.component, data.component, data.component_data);
     const formData = firstObject(raw?.form, data.form);
@@ -2015,7 +2031,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
         raw?.name, data?.name, raw?.command_name, data?.command_name,
         data?.command?.name, route?.matadorName, route?.commandName
     ) || "");
-    const componentArgument = componentKey.includes(":") ? componentKey.slice(componentKey.indexOf(":") + 1) : "";
+    const derivedComponentArgument = componentKey.includes(":")
+        ? componentKey.slice(componentKey.indexOf(":") + 1)
+        : "";
+    const componentArgument = String(firstValue(
+        raw?.argument, data.argument, componentData.argument,
+        derivedComponentArgument
+    ) ?? "");
     const interaction = {
         id: interactionId,
         token: interactionToken,
