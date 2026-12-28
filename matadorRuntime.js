@@ -27,8 +27,35 @@ function matadorServerIdFrom(server) {
     return String(server?.id || server?.server_id || server?.serverId || "").trim();
 }
 
+function matadorServersFromReady(ready) {
+    const source = ready?.servers;
+    if (Array.isArray(source)) return source.filter(item => item && typeof item === "object");
+    if (source instanceof Map) {
+        return [...source.entries()].map(([key, item]) =>
+            item && typeof item === "object"
+                ? { ...item, id: matadorServerIdFrom(item) || String(key) }
+                : null
+        ).filter(Boolean);
+    }
+    if (source && typeof source.values === "function" && typeof source.entries === "function") {
+        return [...source.entries()].map(([key, item]) =>
+            item && typeof item === "object"
+                ? { ...item, id: matadorServerIdFrom(item) || String(key) }
+                : null
+        ).filter(Boolean);
+    }
+    if (source && typeof source === "object") {
+        return Object.entries(source).map(([key, item]) =>
+            item && typeof item === "object"
+                ? { ...item, id: matadorServerIdFrom(item) || String(key) }
+                : null
+        ).filter(Boolean);
+    }
+    return listFrom(source).filter(item => item && typeof item === "object");
+}
+
 function serverFromReady(ready, serverId) {
-    return listFrom(ready?.servers).find(server => matadorServerIdFrom(server) === String(serverId)) || null;
+    return matadorServersFromReady(ready).find(server => matadorServerIdFrom(server) === String(serverId)) || null;
 }
 
 function collectMatadorServerChannels(server) {
@@ -352,7 +379,7 @@ export function createMatadorRuntime({
         const registrationResults = testServerId ? [testServerId] : ["global"];
         const registrationErrors = [];
         commandCatalogByServer.clear();
-        for (const server of listFrom(client.readyData?.servers)) {
+        for (const server of matadorServersFromReady(client.readyData)) {
             const serverId = matadorServerIdFrom(server);
             if (serverId) commandCatalogByServer.set(serverId, catalog.commands.length);
         }
@@ -417,7 +444,7 @@ export function createMatadorRuntime({
         // same global commands, but keep their own roles/channels and are
         // configured by their administrators with those commands.
         const targetId = primaryMatadorServerId;
-        const readyServerIds = new Set(listFrom(client.readyData?.servers).map(matadorServerIdFrom).filter(Boolean));
+        const readyServerIds = new Set(matadorServersFromReady(client.readyData).map(matadorServerIdFrom).filter(Boolean));
         if (!readyServerIds.has(targetId)) {
             lastStructureSync = new Date().toISOString();
             const readyIds = [...readyServerIds];
@@ -551,7 +578,7 @@ export function createMatadorRuntime({
 
     function getStatus() {
         const ready = client.readyData;
-        const servers = listFrom(ready?.servers);
+        const servers = matadorServersFromReady(ready);
         const serverStats = servers.map(item => {
             const id = String(item?.id || item?.server_id || "").trim();
             const channels = collectMatadorServerChannels(item);
