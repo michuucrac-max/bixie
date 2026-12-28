@@ -82,6 +82,31 @@ test("converts supported Discord option types and keeps Matador command names wi
     assert.equal(route.commandName, "very-long-command-name-that-needs-to-be-shortened");
 });
 
+test("maps channel, person and role arguments to native Matador selectors", () => {
+    const catalog = buildMatadorCommandCatalog([[
+        {
+            name: "admin",
+            description: "Administración",
+            type: 1,
+            options: [{
+                type: 1,
+                name: "configure",
+                description: "Configura una acción administrativa.",
+                options: [
+                    { type: 7, name: "channel", description: "Canal destino", required: true },
+                    { type: 6, name: "member", description: "Miembro objetivo", required: true },
+                    { type: 8, name: "role", description: "Rol que se asignará", required: true }
+                ]
+            }]
+        }
+    ]]);
+
+    const command = catalog.commands.find(item => item.name === "admin-configure");
+    assert.ok(command);
+    assert.deepEqual(command.options.map(option => option.kind), ["channel", "person", "role"]);
+    assert.ok(command.options.every(option => option.required === true));
+});
+
 test("adds a health-check command when Discord has no /ping", () => {
     const catalog = buildMatadorCommandCatalog([[]]);
     assert.ok(catalog.commands.some(command => command.name === "ping"));
