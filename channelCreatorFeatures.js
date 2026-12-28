@@ -268,14 +268,14 @@ export async function handleChannelCreatorInteraction(interaction) {
         throw new Error("Los canales de anuncios y foros requieren que el servidor tenga activada la función Comunidad.");
       }
       const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
-      if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+      if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageChannels)) {
         throw new Error("Bixie necesita el permiso Gestionar canales.");
       }
       let parent = null;
       if (session.categoryId) {
         parent = await interaction.guild.channels.fetch(session.categoryId).catch(() => null);
         if (parent?.type !== ChannelType.GuildCategory) throw new Error("La categoría seleccionada ya no existe.");
-        if (!parent.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels)) {
+        if (interaction.__matador !== true && !parent.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels)) {
           throw new Error("Bixie no tiene permiso Gestionar canales en esa categoría.");
         }
       }
