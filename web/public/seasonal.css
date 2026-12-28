@@ -89,7 +89,7 @@ input,textarea,select{accent-color:var(--molly-season-accent)}
 }
 body{
   color:#edf7fb!important;
-  background:#111522!important;
+  background:#101629!important;
 }
 body::before{
   background-image:
@@ -223,7 +223,7 @@ button.bixie-action-button,.btn.bixie-action-button{font-size:inherit!important;
 :root{--molly-season-tint:transparent}
 html,html[data-background]{
   min-height:100%;
-  background-color:#111522!important;
+  background-color:#101629!important;
   background-image:none!important;
   background-attachment:scroll!important;
   animation:none!important;
