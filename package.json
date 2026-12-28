@@ -35,7 +35,7 @@
     "test:bixie-visual-migration": "node --test tests/bixie-message-visual-migration.test.js",
     "test:temporary-voice": "node --test tests/temporary-voice.test.js",
     "test:babel-tower": "node --test tests/babel-tower.test.js",
-    "test:scheduled-roles": "node --test tests/scheduled-role.test.js",
+    "test:scheduled-roles": "node --test tests/scheduled-roles.test.js",
     "test:channel-creator": "node --test tests/channel-creator.test.js",
     "test:multi-server-community": "node --test tests/multi-server-community.test.js",
     "test:ticket-professional": "node --test tests/ticket-professional.test.js",
@@ -43,7 +43,6 @@
     "test:bixie-server-setup": "node --test tests/bixie-server-setup.test.js",
     "test:archived-page-data": "node --test tests/page-builder.test.js",
     "test:interactive-buttons": "node --test tests/interactive-buttons.test.js",
-    "test:adventure-web": "node --test tests/adventure-web.test.js"
   },
   "author": "nachi",
   "license": "MIT",
