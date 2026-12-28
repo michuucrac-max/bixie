@@ -1,4 +1,4 @@
-import { PermissionFlagsBits } from "discord.js";
+import { PermissionFlagsBits, ChannelType } from "discord.js";
 
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
@@ -644,6 +644,65 @@ export function toMatadorPayload(payload = {}) {
  * not simulated: Matador endpoints for those operations have to be documented
  * before administrative actions can be safely enabled.
  */
+function makeMatadorCollection(items = []) {
+    const entries = Array.isArray(items) ? items : valuesFromCollection(items);
+    const collection = new Map(entries.filter(item => item && item.id != null).map(item => [String(item.id), item]));
+    collection.find = predicate => [...collection.values()].find(predicate);
+    collection.filter = predicate => makeMatadorCollection([...collection.values()].filter(predicate));
+    collection.map = callback => [...collection.values()].map(callback);
+    collection.some = predicate => [...collection.values()].some(predicate);
+    collection.first = () => collection.values().next().value;
+    collection.reduce = (callback, initial) => [...collection.values()].reduce(callback, initial);
+    return collection;
+}
+
+function matadorChannelType(kind) {
+    switch (String(kind || "").toLowerCase()) {
+        case "category": return ChannelType.GuildCategory;
+        case "voice": return ChannelType.GuildVoice;
+        case "announcement": return ChannelType.GuildAnnouncement;
+        case "stage": return ChannelType.GuildStageVoice;
+        case "forum": return ChannelType.GuildForum;
+        case "text":
+        default: return ChannelType.GuildText;
+    }
+}
+
+function matadorChannelKind(type) {
+    switch (Number(type)) {
+        case ChannelType.GuildCategory: return "category";
+        case ChannelType.GuildVoice: return "voice";
+        case ChannelType.GuildAnnouncement: return "announcement";
+        case ChannelType.GuildStageVoice: return "stage";
+        case ChannelType.GuildForum: return "forum";
+        default: return "text";
+    }
+}
+
+function safeId(value) {
+    if (value && typeof value === "object") return String(value.id || value.value || "");
+    return String(value || "");
+}
+
+function createMatadorMessage(channelId, data, client) {
+    const message = {
+        ...data,
+        id: String(data?.id || ""),
+        channelId: String(channelId),
+        channel_id: String(channelId),
+        async delete() {
+            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id), { method: "DELETE" });
+        },
+        async edit(payload) {
+            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id), {
+                method: "PATCH",
+                body: toMatadorPayload(payload)
+            });
+        }
+    };
+    return message;
+}
+
 export function createMatadorInteractionFacade(raw, route, client) {
     const rawOptions = raw?.options ?? raw?.data?.options ?? {};
     const optionValues = collectOptionValues(rawOptions);
