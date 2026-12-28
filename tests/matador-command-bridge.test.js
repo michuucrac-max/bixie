@@ -7,6 +7,7 @@ import {
     createMatadorPermissionView,
     loadMatadorCommandCatalog,
     getMatadorInteractionKind,
+    resolveMatadorOverflowSelection,
     toMatadorPayload,
     stripMatadorEmojis
 } from "../matadorCommandBridge.js";
@@ -276,6 +277,36 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(form.isModalSubmit(), true);
     assert.equal(form.customId, "bixie_ticket_description:123");
     assert.equal(form.fields.getTextInputValue("description"), "Necesito ayuda.");
+});
+
+test("resolves /bixie-more selections and validates JSON arguments from nested Matador options", () => {
+    const routes = new Map([
+        ["mod-warn", { commandName: "mod", subcommand: "warn" }]
+    ]);
+    const selected = resolveMatadorOverflowSelection({
+        type: "chat",
+        data: {
+            options: [
+                { name: "command", value: "mod-warn" },
+                { name: "arguments", value: "{\"user\":\"123\",\"reason\":\"Test\"}" }
+            ]
+        }
+    }, routes);
+
+    assert.equal(selected.selectedName, "mod-warn");
+    assert.deepEqual(selected.targetRoute, { commandName: "mod", subcommand: "warn" });
+    assert.deepEqual(selected.argumentValues, { user: "123", reason: "Test" });
+    assert.equal(selected.error, null);
+
+    const invalidJson = resolveMatadorOverflowSelection({
+        options: { command: "mod-warn", arguments: "{" }
+    }, routes);
+    assert.equal(invalidJson.error, "invalid_json");
+
+    const invalidShape = resolveMatadorOverflowSelection({
+        options: { command: "mod-warn", arguments: "[]" }
+    }, routes);
+    assert.equal(invalidShape.error, "invalid_shape");
 });
 
 test("preserves already-native Matador buttons and menus when updating a message", () => {
