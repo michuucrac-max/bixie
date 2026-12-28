@@ -1,18 +1,18 @@
 /* Bixie website · minimal visual system */
 :root{
   color-scheme:dark;
-  --bixie-site-bg:#111522;
-  --bixie-site-panel:#1b2032;
-  --bixie-site-panel-soft:#22243c;
-  --bixie-site-line:rgba(173,190,226,.19);
+  --bixie-site-bg:#101629;
+  --bixie-site-panel:#1a2038;
+  --bixie-site-panel-soft:#222a46;
+  --bixie-site-line:rgba(165,175,255,.18);
   --bixie-site-text:#edf7fb;
   --bixie-site-muted:#b8c4d7;
-  --bixie-site-accent:#75dfd2;
+  --bixie-site-accent:#a5afff;
 }
 html{min-height:100%;scroll-behavior:smooth}
 body:not(.babel-page):not(.builder-page){
   min-height:100vh;
-  background:#111522!important;background-image:none!important;
+  background:#101629!important;background-image:none!important;
   background-attachment:fixed!important;
   color:var(--bixie-site-text);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
@@ -114,7 +114,7 @@ body:not(.babel-page):not(.builder-page) :where(.tiles,.grid,.feature-grid){
 /* Final override: regular pages stay on the flat Bixie canvas, not old
    seasonal/space/ocean pseudo backgrounds. The Babel Tower is exempt. */
 html[data-background="solid"] body:not(.babel-page){
-  background:#111522!important;
+  background:#101629!important;
   background-image:none!important;
   background-attachment:initial!important;
 }
