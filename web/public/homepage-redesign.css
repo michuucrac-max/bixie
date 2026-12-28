@@ -161,36 +161,8 @@ body:before,body:after{display:none!important}
   font-size:1.05rem;
   font-weight:950;
 }
-.matador-server-list{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-  gap:9px;
-  margin-top:10px;
-}
-.matador-server-card{
-  min-width:0;
-  padding:11px 13px;
-  border:1px solid var(--home-line);
-  border-radius:10px;
-  background:rgba(24,20,35,.72);
-}
-.matador-server-heading{display:flex;align-items:center;gap:8px;min-width:0}
-.matador-server-heading strong{min-width:0;overflow-wrap:anywhere;font-size:.76rem}
-.matador-home-tag{
-  padding:2px 6px;
-  border:1px solid #c7a7ff3d;
-  border-radius:99px;
-  color:#ddccff;
-  font-size:.57rem;
-  font-weight:850;
-  letter-spacing:.04em;
-}
-.matador-server-card p{margin:5px 0 0;color:var(--home-muted);font-size:.67rem;line-height:1.5}
-.matador-server-empty{grid-column:1/-1;margin:0;padding:12px 14px;border:1px dashed var(--home-line);border-radius:10px;color:var(--home-muted);font-size:.73rem}
-.home-matador-footnote{margin:10px 0 0;color:var(--home-soft);font-size:.67rem;line-height:1.6}
 @media(max-width:620px){
   .home-status-panel{align-items:flex-start;flex-direction:column;gap:15px}
   .home-status-panel .status-identity,.home-status-panel .status-metrics{width:100%;flex:none}
   .home-status-panel .home-refresh,.home-status-panel .home-primary{width:100%}
-  .matador-server-list{grid-template-columns:1fr}
 }
