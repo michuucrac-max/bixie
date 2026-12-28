@@ -2,7 +2,7 @@ import "./buttonStyle.js";
 import { installBixieDeferredReplyFeedback, buildBixieEmbed, BIXIE_COLORS } from "./bixiePresentation.js";
 import "dotenv/config";
 import { createMatadorRuntime } from "./matadorRuntime.js";
-import { dispatchMatadorSlashInteraction, dispatchMatadorComponentInteraction } from "./matadorCommandDispatcher.js";
+import { dispatchMatadorSlashInteraction, dispatchMatadorComponentInteraction, dispatchMatadorPrefixMessage } from "./matadorCommandDispatcher.js";
 
 // =========================================================
 // BIXIE · MAIN ENTRY POINT
@@ -306,7 +306,8 @@ let matadorRuntime = null;
 try {
     matadorRuntime = createMatadorRuntime({
         onInteraction: dispatchMatadorSlashInteraction,
-        onComponentInteraction: dispatchMatadorComponentInteraction
+        onComponentInteraction: dispatchMatadorComponentInteraction,
+        onMessageCreate: dispatchMatadorPrefixMessage
     });
 } catch (error) {
     console.error("[BIXIE][MATADOR] No se pudo preparar la integración:", error.message);
