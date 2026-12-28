@@ -942,9 +942,9 @@ function matadorPermissionMap(client) {
         process.env.MATADOR_PERMISSION_MAP,
         client?.permissionMap
     ];
-    // An external map is authoritative for this connection. Never combine
-    // partial external values with fallback bits: collisions could decode one
-    // Matador permission as Administrator or another unrelated Discord flag.
+    // Explicit Matador maps override built-in names. Fill only missing names
+    // whose native bit is not already claimed by another external permission.
+    // This supports partial READY maps without decoding a reused bit as Administrator.
     const entries = new Map();
     for (const raw of sources) {
         if (!raw) continue;
@@ -957,6 +957,11 @@ function matadorPermissionMap(client) {
                 } catch {}
             }
         } catch {}
+    }
+    const externallyUsedBits = new Set([...entries.values()].map(bit => bit.toString()));
+    for (const [name, bit] of MATADOR_PERMISSION_BITS) {
+        if (entries.has(name) || externallyUsedBits.has(bit.toString())) continue;
+        entries.set(name, bit);
     }
     return entries.size ? entries : new Map(MATADOR_PERMISSION_BITS);
 }
