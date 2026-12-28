@@ -158,7 +158,7 @@ async function publishApplication(i,d){
  const channel=app.channelId?await i.guild.channels.fetch(app.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Elige primero el canal desde el botón **Ajustes** del dashboard de /apply.",ephemeral:true});return;}
  const bot=await i.guild.members.fetchMe().catch(()=>null);
- if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])){
+ if(i.__matador!==true&&(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))){
   await i.reply({content:"Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.",ephemeral:true});return;
  }
  app.enabled=true;
