@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { WebSocketServer } from "ws";
 import { MatadorClient } from "../matadorAdapter.js";
+import { MATADOR_ATTACHMENT_FILES, toMatadorPayload } from "../matadorCommandBridge.js";
 
 test("requires a Matador bot token before making requests", async () => {
     const client = new MatadorClient({ token: "" });
@@ -82,6 +83,40 @@ test("registerCommands removes duplicate names and enforces the application limi
         client.registerCommands(Array.from({ length: 101 }, (_, index) => ({ name: "cmd-" + index }))),
         /como máximo 100 comandos/
     );
+});
+
+test("uploads generated GIF attachments and replaces attachment URLs before sending", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        const route = new URL(String(url)).pathname;
+        calls.push({ route, method: init.method, contentType: init.headers["Content-Type"], body: init.body });
+        if (route === "/api/v1/media") {
+            assert.equal(init.method, "POST");
+            assert.equal(init.headers["Content-Type"], "image/gif");
+            return new Response(JSON.stringify({ url: "https://cdn.matador.test/interaction.gif" }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ id: "message-1" }), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    const payload = toMatadorPayload({
+        embeds: [{ title: "Hug", image: { url: "attachment://molly-interaction.gif" } }],
+        files: [{
+            name: "molly-interaction.gif",
+            contentType: "image/gif",
+            attachment: Buffer.from("GIF89a")
+        }]
+    });
+    assert.ok(payload[MATADOR_ATTACHMENT_FILES]);
+
+    await client.request("channels/channel-1/messages", { method: "POST", body: payload });
+
+    assert.deepEqual(calls.map(call => call.route), ["/api/v1/media", "/api/v1/channels/channel-1/messages"]);
+    const sent = JSON.parse(calls[1].body);
+    assert.equal(sent.cards[0].image, "https://cdn.matador.test/interaction.gif");
 });
 
 test("interaction replies POST the response to the interaction token endpoint", async t => {
