@@ -254,8 +254,6 @@ export class MatadorClient extends EventEmitter {
             : "";
         const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
 
-        const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
-
         return this.request(collectionPath, {
             method: "PUT",
             body: uniqueCommands
