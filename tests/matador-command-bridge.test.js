@@ -328,5 +328,5 @@ test("deduplicates different Discord routes that collapse to the same Matador co
 
     assert.equal(catalog.commands.filter(command => command.name === "help").length, 1);
     assert.equal(catalog.duplicateCount, 1);
-    assert.equal(catalog.commands.some(command => /\\p{Extended_Pictographic}/u.test(command.name)), false);
+    assert.equal(catalog.commands.some(command => /\p{Extended_Pictographic}/u.test(command.name)), false);
 });
