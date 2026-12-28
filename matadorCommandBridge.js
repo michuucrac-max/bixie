@@ -325,7 +325,13 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         if (root === cleanName(target.section.id) ||
             (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root)) {
             if (!target.defaultRoute || candidate.sourceIndex < target.defaultRoute.sourceIndex) {
-                target.defaultRoute = { ...candidate.route, sourceIndex: candidate.sourceIndex };
+                target.defaultRoute = {
+                    ...candidate.route,
+                    actionName: key,
+                    options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
+                    about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie."),
+                    sourceIndex: candidate.sourceIndex
+                };
             }
         }
         target.candidates.push(candidate);
@@ -1625,6 +1631,47 @@ export function resolveMatadorOverflowSelection(raw = {}, overflowRoutes = new M
     return { selectedName, targetRoute, argumentValues, error: null };
 }
 
+export function validateMatadorRouteArguments(route = {}, values = {}) {
+    const options = Array.isArray(route?.options) ? route.options : [];
+    const supplied = Object.keys(values || {});
+    const known = new Map(options.map(option => [cleanName(option?.name), option]).filter(([name]) => name));
+    const unknown = supplied.filter(name => !known.has(cleanName(name)));
+    if (unknown.length) return { code: "unknown_options", fields: unknown };
+
+    for (const option of options) {
+        const name = cleanName(option?.name);
+        if (!name) continue;
+        const key = supplied.find(candidate => cleanName(candidate) === name);
+        if (key === undefined) {
+            if (option.required === true) return { code: "missing_required", field: name };
+            continue;
+        }
+        const rawValue = values[key];
+        const value = rawValue && typeof rawValue === "object"
+            ? firstValue(rawValue.value, rawValue.id, rawValue.user_id, rawValue.channel_id, rawValue.role_id)
+            : rawValue;
+        const kind = String(option.kind || "text").toLowerCase();
+        let valid;
+        if (kind === "number" || kind === "integer") {
+            valid = typeof value === "number" && Number.isFinite(value) &&
+                (kind !== "integer" || Number.isInteger(value));
+        } else if (kind === "flag" || kind === "boolean") {
+            valid = typeof value === "boolean";
+        } else if (kind === "person" || kind === "user" || kind === "channel" || kind === "role") {
+            valid = (typeof value === "string" && value.trim().length > 0) ||
+                (typeof value === "number" && Number.isFinite(value));
+        } else {
+            valid = typeof value === "string";
+        }
+        if (!valid) return { code: "invalid_type", field: name, expected: kind };
+        if (Array.isArray(option.choices) && option.choices.length &&
+            !option.choices.includes(String(value))) {
+            return { code: "invalid_choice", field: name, choices: option.choices };
+        }
+    }
+    return null;
+}
+
 export function resolveMatadorCategorySelection(raw = {}, categoryRoutes = new Map(), defaultRoute = null) {
     const data = objectValue(raw?.data);
     const rawOptions = firstValue(raw?.options, data.options, raw?.fields, data.fields) ?? {};
@@ -1640,16 +1687,30 @@ export function resolveMatadorCategorySelection(raw = {}, categoryRoutes = new M
     const targetRoute = selectedName
         ? (categoryRoutes?.get?.(cleanName(selectedName)) || null)
         : defaultRoute || null;
-    const rawArguments = String(scalar("arguments") ?? "").trim();
-    if (!targetRoute) return { selectedName, targetRoute: null, argumentValues: {}, error: null };
-    if (!rawArguments) return { selectedName, targetRoute, argumentValues: {}, error: null };
-    let argumentValues;
-    try { argumentValues = JSON.parse(rawArguments); }
-    catch { return { selectedName, targetRoute, argumentValues: {}, error: "invalid_json" }; }
-    if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
-        return { selectedName, targetRoute, argumentValues: {}, error: "invalid_shape" };
+    if (!targetRoute) {
+        return { selectedName, targetRoute: null, argumentValues: {}, error: null, validationError: null };
     }
-    return { selectedName, targetRoute, argumentValues, error: null };
+
+    const rawArguments = String(scalar("arguments") ?? "").trim();
+    let argumentValues = {};
+    if (rawArguments) {
+        try { argumentValues = JSON.parse(rawArguments); }
+        catch {
+            return { selectedName, targetRoute, argumentValues, error: "invalid_json", validationError: null };
+        }
+        if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
+            return { selectedName, targetRoute, argumentValues: {}, error: "invalid_shape", validationError: null };
+        }
+    }
+
+    const validationError = validateMatadorRouteArguments(targetRoute, argumentValues);
+    return {
+        selectedName,
+        targetRoute,
+        argumentValues,
+        error: validationError?.code || null,
+        validationError
+    };
 }
 
 export function createMatadorInteractionFacade(raw, route, client) {
