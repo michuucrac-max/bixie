@@ -25,19 +25,19 @@ export function stripMatadorEmojis(value) {
     return String(value ?? "")
         .replace(/<a?:[a-zA-Z0-9_]+:\\d{17,20}>/g, "")
         .replace(/:[a-zA-Z0-9_]+:/g, "")
-        .replace(/\\p{Regional_Indicator}{2}/gu, "")
-        .replace(/[#*0-9]\\uFE0F?\\u20E3/gu, "")
-        .replace(/[\\p{Extended_Pictographic}\\p{Emoji_Presentation}]/gu, "")
-        .replace(/[\\uFE0E\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]/gu, "")
-        .replace(/[ \\t]{2,}/g, " ")
-        .replace(/[ \\t]+([,.;:!?])/g, "$1")
+        .replace(/\p{Regional_Indicator}{2}/gu, "")
+        .replace(/[#*0-9]\uFE0F?\u20E3/gu, "")
+        .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, "")
+        .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/[ \t]+([,.;:!?])/g, "$1")
         .trim();
 }
 
 function matadorName(value) {
     return stripMatadorEmojis(value)
         .replace(/[|¦│]/g, " ")
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
 }
 
