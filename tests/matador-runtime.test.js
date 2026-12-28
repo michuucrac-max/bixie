@@ -265,7 +265,7 @@ test("large Discord catalogs become category commands with working action autoco
         name: "tools",
         id: "suggestion-1",
         token: "suggestion-token",
-        options: [{ name: "action", value: "extra-10", focused: true }]
+        options: [{ name: "action", value: "extra-010", focused: true }]
     });
     await new Promise(resolve => setImmediate(resolve));
 
