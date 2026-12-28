@@ -584,6 +584,88 @@ test("Matador interaction replies populate Discord entity selectors from its own
     assert.deepEqual(sentPayload.menus[0].choices, [{ value: "matador-channel", label: "# anuncios" }]);
 });
 
+test("accepts the documented Matador button Interaction shape (kind, name and argument)", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "sdk-button-1",
+        token: "sdk-button-token",
+        kind: "button",
+        name: "molly_dash_open_section:security",
+        argument: "security",
+        user: { id: "member-1", username: "moderator" },
+        server_id: "server-1",
+        channel_id: "channel-1"
+    }, {}, client);
+
+    assert.equal(getMatadorInteractionKind({
+        id: "sdk-button-1", token: "sdk-button-token", kind: "button",
+        name: "molly_dash_open_section:security", argument: "security"
+    }), "button");
+    assert.equal(interaction.isButton(), true);
+    assert.equal(interaction.customId, "molly_dash_open_section:security");
+    assert.equal(interaction.argument, "security");
+    assert.equal(interaction.id, "sdk-button-1");
+    assert.equal(interaction.token, "sdk-button-token");
+});
+
+test("accepts the documented Matador menu Interaction shape and reads values", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "sdk-menu-1",
+        token: "sdk-menu-token",
+        kind: "menu",
+        name: "molly_embed_field:member-1",
+        argument: "member-1",
+        values: ["description"],
+        user: { id: "member-1", username: "moderator" },
+        server_id: "server-1",
+        channel_id: "channel-1"
+    }, {}, client);
+
+    assert.equal(getMatadorInteractionKind({
+        id: "sdk-menu-1", token: "sdk-menu-token", kind: "menu",
+        name: "molly_embed_field:member-1", values: ["description"]
+    }), "menu");
+    assert.equal(interaction.isStringSelectMenu(), true);
+    assert.equal(interaction.customId, "molly_embed_field:member-1");
+    assert.deepEqual(interaction.values, ["description"]);
+    assert.equal(interaction.argument, "member-1");
+});
+
+test("unwraps Matador events containing a nested Interaction object", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const raw = {
+        event_id: "gateway-event-1",
+        interaction: {
+            id: "nested-menu-1",
+            token: "nested-menu-token",
+            kind: "menu",
+            name: "molly_dash_security_subtarget:captcha:default",
+            argument: "captcha:default",
+            values: ["verification_roles"],
+            user: { id: "member-1", username: "moderator" }
+        }
+    };
+    const interaction = createMatadorInteractionFacade(raw, {}, client);
+    assert.equal(getMatadorInteractionKind(raw), "menu");
+    assert.equal(interaction.id, "nested-menu-1");
+    assert.equal(interaction.token, "nested-menu-token");
+    assert.equal(interaction.customId, "molly_dash_security_subtarget:captcha:default");
+    assert.deepEqual(interaction.values, ["verification_roles"]);
+});
+
 test("restores legacy Matador CAPTCHA and embed pagination component IDs", () => {
     const client = {
         replyInteraction: async () => ({ ok: true }),
