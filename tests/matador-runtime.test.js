@@ -211,6 +211,48 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(dispatched[0].route.subcommand, "warn");
 });
 
+test("all Bixie routes beyond Matador's native command cap remain searchable through /bixie-more", async () => {
+    const client = new FakeMatadorClient();
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "matador-app-1",
+            MATADOR_SERVER_ID: "130868429702823936",
+            BIXIE_HOME_GUILD_ID: "official-guild"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+    const commands = new Map(Array.from({ length: 110 }, (_, index) => {
+        const name = "extra-" + String(index).padStart(3, "0");
+        return [name, { name, type: 1, description: "Comando adicional " + index, options: [] }];
+    }));
+    const discordClient = {
+        application: { commands: { fetch: async () => commands } },
+        guilds: { cache: { get: () => ({ commands: { fetch: async () => new Map() } }) } }
+    };
+
+    const result = await runtime.registerDiscordCommands(discordClient);
+    assert.equal(result.count, 100);
+    assert.equal(result.covered, result.count + result.overflow);
+    assert.ok(result.overflow > 0);
+    const router = client.registerCalls[0].commands.find(command => command.name === "bixie-more");
+    assert.ok(router);
+    assert.equal(router.options.find(option => option.name === "command").suggest, true);
+
+    client.emit("INTERACTION", {
+        kind: "suggest",
+        name: "bixie-more",
+        id: "suggestion-1",
+        token: "suggestion-token",
+        options: [{ name: "command", value: "extra-10", focused: true }]
+    });
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(client.replies.length, 1);
+    assert.ok(client.replies[0].payload.choices.some(choice => choice.value.startsWith("extra-10")));
+});
+ 
 test("sync can be disabled explicitly", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
