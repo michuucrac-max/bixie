@@ -35,24 +35,22 @@ jobs:
             fi
           done
 
-      - name: Deploy to Altare
-        id: deploy
-        uses: altare-gg/deploy-action@v1
-        with:
-          token: ${{ secrets.ALTARE_API_TOKEN }}
-          app: ${{ secrets.ALTARE_BIXIE_APP_ID }}
-          team: ${{ secrets.ALTARE_TENANT_ID }}
-          wait: true
-          timeout-minutes: 20
+      - name: Install official Altare CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://altare.gg/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          command -v altr
+          altr --version
 
-      - name: Report deployment result
-        if: success()
+      - name: Deploy Bixie from the triggering commit
         shell: bash
         env:
-          DEPLOY_STATUS: ${{ steps.deploy.outputs.status }}
-          DEPLOYMENT_ID: ${{ steps.deploy.outputs.deployment-id }}
-          DEPLOYED_COMMIT: ${{ steps.deploy.outputs.commit }}
+          ALTARE_TOKEN: ${{ secrets.ALTARE_API_TOKEN }}
+          ALTARE_TEAM: ${{ secrets.ALTARE_TENANT_ID }}
+          ALTARE_BIXIE_APP_ID: ${{ secrets.ALTARE_BIXIE_APP_ID }}
         run: |
-          echo "Altare deployment status: ${DEPLOY_STATUS:-completed}"
-          echo "Deployment ID: ${DEPLOYMENT_ID:-not provided}"
-          echo "Commit: ${DEPLOYED_COMMIT:-not provided}"
+          set -euo pipefail
+          altr deploy "$ALTARE_BIXIE_APP_ID" --ref "$GITHUB_SHA"
