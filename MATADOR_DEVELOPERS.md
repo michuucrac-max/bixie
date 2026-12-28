@@ -7,10 +7,11 @@
 Matador es la plataforma de chat. La integración de un bot se construye alrededor de una API HTTP y un Gateway WebSocket. No hay que confundir eso con las librerías que envuelven esos protocolos.
 
 - **JavaScript / Node.js:** no he verificado un SDK oficial de JavaScript de Matador. En Bixie uso un cliente propio, `MatadorClient`, dentro de `matadorAdapter.js`. Para proyectos independientes, el ejemplo de esta guía usa `fetch` y `ws`, sin depender del código de Discord.
-- **Python:** existe `matador-chat`, una librería comunitaria asíncrona. Su propio autor aclara que no está hecha por Matador ni está afiliada con Matador. La versión publicada que revisé es 0.1.1, requiere Python 3.11 o superior y puede cambiar rápidamente. La incluyo como alternativa, no como SDK oficial.
-- **Otros lenguajes:** cualquier lenguaje que pueda realizar solicitudes HTTPS y mantener un WebSocket puede trabajar directamente con la API. El ejemplo cURL de abajo sirve para probar la autenticación sin instalar un SDK.
+- **Python:** Theo me compartió la referencia del paquete que importa el módulo `matador`. Ahí se documentan `Bot`, `Interaction`, `ApiError` y las capacidades heredadas de `Core`. El ejemplo de este repositorio instala `matador-chat` y después importa `matador`; el nombre de instalación y el nombre de importación no son iguales.
+- **JavaScript / Node.js:** esta referencia no muestra un SDK JavaScript equivalente. El ejemplo de Node utiliza `fetch` y `ws` directamente; no lo presento como un SDK oficial.
+- **Otros lenguajes:** cualquier lenguaje con HTTPS y WebSocket puede implementar un cliente, pero antes hay que conocer los contratos HTTP y los eventos admitidos. El ejemplo cURL sirve para probar únicamente la autenticación que ya usa Bixie.
 
-Fuentes externas: [matador-chat en PyPI](https://pypi.org/project/matador-chat/), [su repositorio](https://github.com/Bjarnos/matador-chat) y [su documentación](https://bjarnos.github.io/matador-chat/).
+La referencia ampliada del SDK Python, con ejemplos de comandos, interacciones, formularios, sugerencias, errores y ciclo de vida, está en [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md). La documentación de instalación del paquete se encuentra en [PyPI](https://pypi.org/project/matador-chat/).
 
 ## 1. Crear la aplicación y preparar las credenciales
 
@@ -129,7 +130,7 @@ Dentro de este repositorio, la clase `MatadorClient` está exportada desde `mata
 
 Este cliente pertenece a Bixie. No es un paquete independiente ni un SDK oficial. Depende de las librerías y adaptadores del proyecto; para copiarlo a otro bot hay que revisar también sus importaciones y dependencias.
 
-## 5. Python usando la librería comunitaria matador-chat
+## 5. Python usando el SDK documentado por Theo
 
 La librería que encontré se instala así:
 
@@ -157,7 +158,7 @@ bot.run()
 
 **Importante:** el argumento `test_server` es deliberado. Al iniciar un bot que registra comandos, la librería reemplaza la lista completa de comandos de la aplicación. No pruebes con una lista parcial sobre el catálogo global de una aplicación que ya tiene comandos en producción.
 
-La documentación de `matador-chat` también incluye grupos como `bot.messages`, `bot.channels`, `bot.threads`, `bot.members`, `bot.roles`, `bot.servers` y `bot.files`. Antes de depender de una operación concreta, revisa la referencia de esa versión: la librería es comunitaria y algunas rutas o campos pueden cambiar.
+La referencia de Theo muestra que `Bot` hereda de `matador.core.Core`. Entre sus recursos aparecen `messages`, `channels`, `threads`, `dms`, `voice`, `files`, `servers`, `members`, `roles`, `events`, `invites` y `hooks`. La página enumera esos grupos, pero no expone ahí las firmas de todas sus operaciones. Consulta [la referencia ampliada](MATADOR_SDK_REFERENCE.md) antes de llamar un método concreto; no inventes parámetros por analogía con discord.py o discord.js.
 
 ## 6. Copiar comandos de Discord sin romper la aplicación
 
@@ -484,4 +485,4 @@ Estas pruebas automatizan el contrato local y los escenarios simulados. No reemp
 - `examples/matador/node-bot.mjs`: ejemplo autónomo para Node.js.
 - `examples/matador/python-bot.py`: ejemplo Python con la librería comunitaria.
 
-Esta guía describe el contrato que utiliza actualmente Bixie y las capacidades que documenta la librería comunitaria enlazada. La API puede cambiar. Cuando una ruta, permiso o campo no está verificado, la recomendación es probarlo en un servidor de laboratorio y no habilitarlo en producción por intuición.
+Esta guía combina tres niveles que deben mantenerse diferenciados: (1) la interfaz Python que aparece en la referencia de Theo; (2) las rutas HTTP y los eventos que usa actualmente el adaptador propio de Bixie; y (3) las decisiones de arquitectura de Bixie. La referencia Python no es una especificación OpenAPI y no enumera por sí sola todas las rutas HTTP. Cuando una ruta, permiso, campo o firma no está documentada, la recomendación es inspeccionarla o confirmarla y probarla en un servidor de laboratorio, nunca habilitarla en producción por intuición.
