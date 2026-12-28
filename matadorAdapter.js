@@ -150,13 +150,27 @@ export class MatadorClient extends EventEmitter {
             throw new TypeError("commands debe ser una lista.");
         }
 
+        // Matador stores one application-wide catalogue. Normalize duplicate
+        // names here as a final guard even if a caller bypasses the bridge.
+        const seenNames = new Set();
+        const uniqueCommands = [];
+        for (const command of commands) {
+            const name = String(command?.name || "").trim().toLowerCase();
+            if (!name || seenNames.has(name)) continue;
+            seenNames.add(name);
+            uniqueCommands.push(command);
+        }
+        if (uniqueCommands.length > 100) {
+            throw new RangeError("Matador admite como máximo 100 comandos por aplicación.");
+        }
+
         const query = options.serverId
             ? `?server=${encodeURIComponent(String(options.serverId))}`
             : "";
 
         return this.request(`apps/${encodeURIComponent(appId)}/commands${query}`, {
             method: "PUT",
-            body: commands
+            body: uniqueCommands
         });
     }
 
