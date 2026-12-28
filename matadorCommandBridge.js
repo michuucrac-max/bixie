@@ -1452,6 +1452,45 @@ export function getMatadorInteractionKind(raw = {}) {
     return candidates[0] || "";
 }
 
+/**
+ * Resolves the selection made through the native /bixie-more command.
+ * Kept in the bridge so it can be tested without importing every feature
+ * controller that the runtime dispatcher wires together.
+ */
+export function resolveMatadorOverflowSelection(raw = {}, overflowRoutes = new Map()) {
+    const data = objectValue(raw?.data);
+    const rawOptions = firstValue(raw?.options, data.options, raw?.fields, data.fields) ?? {};
+    const optionValues = collectOptionValues(rawOptions);
+    const scalar = name => {
+        const value = optionValues[name];
+        if (value && typeof value === "object") {
+            return firstValue(value.value, value.id, value.user_id, value.channel_id, value.role_id) ?? null;
+        }
+        return value ?? null;
+    };
+    const selectedName = String(scalar("command") ?? "").trim().toLowerCase();
+    const rawArguments = String(scalar("arguments") ?? "").trim();
+    const targetRoute = overflowRoutes?.get?.(selectedName) || null;
+
+    if (!targetRoute) {
+        return { selectedName, targetRoute: null, argumentValues: {}, error: null };
+    }
+    if (!rawArguments) {
+        return { selectedName, targetRoute, argumentValues: {}, error: null };
+    }
+
+    let argumentValues;
+    try {
+        argumentValues = JSON.parse(rawArguments);
+    } catch {
+        return { selectedName, targetRoute, argumentValues: {}, error: "invalid_json" };
+    }
+    if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
+        return { selectedName, targetRoute, argumentValues: {}, error: "invalid_shape" };
+    }
+    return { selectedName, targetRoute, argumentValues, error: null };
+}
+
 export function createMatadorInteractionFacade(raw, route, client) {
     const data = objectValue(raw?.data);
     const componentData = firstObject(raw?.component, data.component, data.component_data);
