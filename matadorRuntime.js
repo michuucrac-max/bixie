@@ -260,7 +260,10 @@ export function createMatadorRuntime({
             logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " comandos adicionales disponibles mediante /" + catalog.overflowCommandName + " con búsqueda y opciones JSON.");
         }
         if (catalog.duplicateCount > 0) {
-            logger.info("[BIXIE][MATADOR] Se evitaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
+            logger.info("[BIXIE][MATADOR] Se consolidaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
+        }
+        if (catalog.unsupportedContextCount > 0) {
+            logger.warn("[BIXIE][MATADOR] Se omitieron " + catalog.unsupportedContextCount + " comandos de menú contextual: Matador aún no entrega un objetivo compatible para esas acciones.");
         }
         if (clearedGlobalCommands > 0) {
             logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
@@ -360,9 +363,13 @@ export function createMatadorRuntime({
             primary: { ...result, channelMappings: undefined, publicChannelMappings: undefined }
         };
 
-        logger.info("[BIXIE][MATADOR] Estructura del servidor oficial sincronizada: " +
-            result.sourceRoles + " roles, " + result.createdChannels + " canales creados, " +
-            result.appliedRoleOverwrites + " permisos de canal aplicados, " +
+        logger.info("[BIXIE][MATADOR] Estructura del servidor oficial reconciliada: " +
+            result.sourceRoles + " roles (" + result.createdRoles + " creados, " + result.updatedRoles + " actualizados), " +
+            (result.sourceCategories + result.sourceChannels) + " canales/categorías (" +
+            (result.createdCategories + result.createdChannels) + " creados, " +
+            (result.updatedCategories + result.updatedChannels) + " actualizados), " +
+            result.appliedRoleOverwrites + " permisos aplicados, " +
+            result.duplicatesRemoved + " duplicados retirados, " +
             result.restrictedChannelsSkipped + " canales privados pendientes.");
         if (result.warnings?.length) {
             logger.warn("[BIXIE][MATADOR] La sincronización del servidor oficial terminó con " + result.warnings.length + " avisos.");
