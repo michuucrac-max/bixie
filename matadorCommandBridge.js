@@ -1,5 +1,21 @@
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 
+/** Matador native permission masks, based on the current public matador-chat enum.
+ * That project is unofficial. Bit 12 is deliberately unmapped: its source says
+ * the web client has no name for it. READY/env metadata may override known masks.
+ */
+export const MATADOR_PERMISSION_BITS = new Map([
+    ["administrator", 1n << 0n], ["manageguild", 1n << 1n], ["manageroles", 1n << 2n],
+    ["managechannels", 1n << 3n], ["createinstantinvite", 1n << 4n], ["kickmembers", 1n << 5n],
+    ["banmembers", 1n << 6n], ["moderatemembers", 1n << 7n], ["viewauditlog", 1n << 8n],
+    ["managewebhooks", 1n << 9n], ["viewchannel", 1n << 10n], ["sendmessages", 1n << 11n],
+    ["managemessages", 1n << 13n], ["embedlinks", 1n << 14n], ["attachfiles", 1n << 15n],
+    ["readmessagehistory", 1n << 16n], ["mentioneveryone", 1n << 17n], ["addreactions", 1n << 18n],
+    ["useapplicationcommands", 1n << 19n], ["connect", 1n << 20n], ["speak", 1n << 21n],
+    ["stream", 1n << 22n], ["mutemembers", 1n << 23n], ["movemembers", 1n << 24n],
+    ["manageevents", 1n << 25n], ["managenicknames", 1n << 26n]
+]);
+
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
  *
@@ -34,6 +50,16 @@ export function stripMatadorEmojis(value) {
         .replace(/[ \t]{2,}/g, " ")
         .replace(/[ \t]+([,.;:!?])/g, "$1")
         .trim();
+}
+
+// Matador has been consuming the first visible character in button labels.
+// U+2060 is invisible but is not ordinary whitespace, so it is less likely to be trimmed.
+function matadorButtonLabel(value, fallback = "Abrir") {
+    const label = stripMatadorEmojis(value || fallback)
+        .replace(/^\\u2060+/u, "")
+        .trimStart()
+        .slice(0, 79) || fallback;
+    return "\\u2060" + label;
 }
 
 function matadorName(value) {
@@ -765,7 +791,7 @@ function buttonAndMenuFromRows(rows, selectorOptions = {}) {
 
             if (type === 2 || component?.custom_id || component?.customId || component?.url) {
                 const entry = {
-                    label: "\u2800" + (stripMatadorEmojis(component.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
+                    label: matadorButtonLabel(component.label || "Abrir")
                 };
                 if (component.url) entry.url = String(component.url);
                 else {
@@ -829,7 +855,7 @@ export function toMatadorPayload(payload = {}, options = {}) {
     const converted = buttonAndMenuFromRows(source.components, options);
     const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
         const entry = {
-            label: "\u2800" + (stripMatadorEmojis(button?.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
+            label: matadorButtonLabel(button?.label || "Abrir")
         };
         const url = button?.url;
         const id = firstValue(button?.id, button?.custom_id, button?.customId);
@@ -916,7 +942,9 @@ function matadorPermissionMap(client) {
         process.env.MATADOR_PERMISSION_MAP,
         client?.permissionMap
     ];
-    const entries = new Map();
+    // Use Matador-native masks when READY does not include a permission map.
+    // Explicit READY and MATADOR_PERMISSION_MAP entries take precedence.
+    const entries = new Map(MATADOR_PERMISSION_BITS);
     for (const raw of sources) {
         if (!raw) continue;
         try {
@@ -2164,6 +2192,14 @@ export function createMatadorInteractionFacade(raw, route, client) {
         })(),
         client: {
             user: client.bot || null,
+            // Preserve the client.channels.fetch() surface used by Bixie features,
+            // but scope it to channels in the current Matador server snapshot.
+            channels: guildFacade?.channels || {
+                cache: makeMatadorCollection(),
+                fetch: async () => {
+                    throw new Error("Esta interacción Matador no contiene un servidor ni un snapshot de canales.");
+                }
+            },
             matadorNative: true,
             discordClient: client.discordClient || null
         },
