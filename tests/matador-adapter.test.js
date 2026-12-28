@@ -141,18 +141,19 @@ test("connects to the Gateway with authorization and emits READY and MESSAGE_CRE
     });
 
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    let client = null;
     t.after(async () => {
+        client?.stop();
         await new Promise(resolve => {
             gateway.close(() => server.close(resolve));
         });
     });
 
     const address = server.address();
-    const client = new MatadorClient({
+    client = new MatadorClient({
         token: "local-test-token",
         baseUrl: `http://127.0.0.1:${address.port}`
     });
-    t.after(() => client.stop());
 
     const readyPromise = once(client, "ready");
     const messagePromise = once(client, "MESSAGE_CREATE");
