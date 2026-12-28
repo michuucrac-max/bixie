@@ -999,7 +999,8 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const user = userFrom(source.user || source);
         const roleIds = valuesFromCollection(source.roles || source.role_ids).map(safeId).filter(Boolean);
         const memberRoleCache = makeMatadorCollection(roleIds.map(roleId => rolesCache.get(roleId)).filter(Boolean));
-        const roleMetadataComplete = Array.isArray(source.roles) || Array.isArray(source.role_ids) || source.roles instanceof Map;
+        const roleMetadataComplete = source.role_metadata_complete !== false &&
+            (Array.isArray(source.roles) || Array.isArray(source.role_ids) || source.roles instanceof Map);
         const member = {
             ...source,
             id,
@@ -1021,7 +1022,20 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             roles: {
                 cache: memberRoleCache,
                 get highest() {
-                    return [...memberRoleCache.values()].sort((a, b) => Number(b?.position || 0) - Number(a?.position || 0))[0] || roleManager.everyone;
+                    const known = [...memberRoleCache.values()].sort((a, b) => Number(b?.position || 0) - Number(a?.position || 0))[0];
+                    if (known) return known;
+                    const canManageRoles = member.permissions.has(PermissionFlagsBits.Administrator) ||
+                        member.permissions.has(PermissionFlagsBits.ManageRoles) ||
+                        member.permissions.has(PermissionFlagsBits.KickMembers) ||
+                        member.permissions.has(PermissionFlagsBits.BanMembers);
+                    // When Matador omits membership role IDs, the server remains
+                    // the authority for hierarchy checks. These sentinel ranks
+                    // only prevent the Discord-shaped wrapper from rejecting a
+                    // native operation before Matador can validate it.
+                    if (!roleMetadataComplete && (id === String(client.bot?.id || "") || canManageRoles)) {
+                        return { ...(roleManager.everyone || {}), id: "matador-unresolved-highest:" + id, position: Number.MAX_SAFE_INTEGER };
+                    }
+                    return roleManager.everyone;
                 },
                 add: async (role, reason = "") => {
                     const roleId = safeId(role);
@@ -1183,7 +1197,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const botMember = memberProxy(botFromSnapshot || {
             id: botMemberId,
             user: client.bot,
-            roles: [],
+            role_metadata_complete: false,
             permissions: serverData.bot_permissions || serverData.botPermissions || []
         });
         if (botMember) membersCache.set(botMemberId, botMember);
@@ -1213,7 +1227,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const existing = membersCache.get(botMemberId);
             if (existing) return existing;
             if (!botMemberId) return null;
-            const member = memberProxy({ id: botMemberId, user: client.bot || { id: botMemberId }, roles: [] });
+            const member = memberProxy({ id: botMemberId, user: client.bot || { id: botMemberId }, role_metadata_complete: false });
             if (member) membersCache.set(botMemberId, member);
             return member;
         },
