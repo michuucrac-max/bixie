@@ -251,8 +251,34 @@ export class MatadorClient extends EventEmitter {
         const query = options.serverId
             ? `?server=${encodeURIComponent(String(options.serverId))}`
             : "";
+        const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
 
-        return this.request(`apps/${encodeURIComponent(appId)}/commands${query}`, {
+        // Remove stale entries by ID before replacing the catalogue. This
+        // prevents old server-scoped or pre-migration definitions from
+        // surviving on API implementations that merge PUT requests.
+        let clearedCommands = 0;
+        try {
+            const existingResponse = await this.request(collectionPath);
+            const existingCommands = Array.isArray(existingResponse)
+                ? existingResponse
+                : Array.isArray(existingResponse?.commands) ? existingResponse.commands
+                : Array.isArray(existingResponse?.data) ? existingResponse.data
+                : Array.isArray(existingResponse?.items) ? existingResponse.items
+                : [];
+            for (const existing of existingCommands) {
+                const id = String(existing?.id || existing?.command_id || existing?.commandId || "").trim();
+                if (!id) continue;
+                await this.request(collectionPath + "/" + encodeURIComponent(id), { method: "DELETE" });
+                clearedCommands += 1;
+            }
+        } catch (error) {
+            // Some Matador deployments expose PUT but not command listing.
+            // The authoritative replacement still runs; only cleanup is skipped.
+            this.emit("gatewayWarning", "No se pudo consultar la lista antigua de comandos de Matador; se continuará con el reemplazo completo: " + (error?.message || error));
+        }
+
+        this.lastCommandCleanupCount = clearedCommands;
+        return this.request(collectionPath, {
             method: "PUT",
             body: uniqueCommands
         });
