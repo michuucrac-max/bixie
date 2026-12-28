@@ -22,7 +22,8 @@ export function createMatadorRuntime({
     env = process.env,
     logger = console,
     clientFactory = options => new MatadorClient(options),
-    onInteraction = null
+    onInteraction = null,
+    onComponentInteraction = null
 } = {}) {
     const token = String(env.MATADOR_TOKEN || "").trim();
     if (!token) return null;
@@ -63,6 +64,22 @@ export function createMatadorRuntime({
     });
 
     client.on("INTERACTION", async interaction => {
+        const interactionType = String(interaction?.type || "").trim().toLowerCase();
+        if (["button", "menu", "form"].includes(interactionType)) {
+            if (typeof onComponentInteraction !== "function") return;
+            try {
+                await onComponentInteraction(interaction, null, client);
+            } catch (error) {
+                logger.error("[BIXIE][MATADOR] Error despachando componente:", error?.stack || error?.message || error);
+                try {
+                    await client.replyInteraction(interaction?.id, interaction?.token, {
+                        content: "No pude completar esta acción. El error quedó registrado para revisión."
+                    });
+                } catch {}
+            }
+            return;
+        }
+
         const name = getInteractionCommandName(interaction);
         if (!name) return;
 
