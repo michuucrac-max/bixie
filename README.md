@@ -4,11 +4,11 @@ Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, role
 
 ## Integración con Matador
 
-Bixie incorpora un adaptador independiente para Matador, utilizando su API HTTP y su Gateway WebSocket. La conexión se ejecuta con `npm run start:matador` y necesita la variable de entorno `MATADOR_TOKEN`; opcionalmente acepta `MATADOR_URL` y `MATADOR_APP_ID`.
+Bixie incorpora una integración opcional con Matador mediante su API HTTP y Gateway WebSocket. En la instancia actual, conserva `npm start` y añade `MATADOR_TOKEN` a las variables de entorno: el proceso principal conectará Discord y Matador simultáneamente. Si no se configura el token, el arranque de Discord permanece igual.
 
-La entrada de Matador está en `matador.js` y el cliente HTTP/WebSocket en `matadorAdapter.js`. La implementación base valida el token con `GET /api/v1/bot`, escucha eventos del Gateway, aplica reconexión progresiva y responde a interacciones. El comando de prueba `/ping` solo se registra cuando se habilita explícitamente `MATADOR_REGISTER_PING=true`.
+La conexión compartida usa `matadorRuntime.js`; la API y el Gateway están en `matadorAdapter.js`. La consulta `GET /api/v1/bot`, los eventos del Gateway, la reconexión y las respuestas a interacciones tienen pruebas automatizadas. El proceso alternativo `npm run start:matador` queda disponible para alojar Matador en una instancia separada.
 
-**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. No actives el registro de prueba en una aplicación que ya tenga comandos que deban conservarse. La integración Matador permanece separada del arranque de Discord (`npm start`) mientras se adaptan los módulos funcionales a su modelo de eventos, permisos, tarjetas, botones, menús y formularios.
+**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. El registro de prueba `MATADOR_REGISTER_PING=true` solo debe activarse en una aplicación nueva o dedicada, porque registra únicamente `/ping`.
 
 Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
