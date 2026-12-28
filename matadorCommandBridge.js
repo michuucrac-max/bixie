@@ -7,6 +7,8 @@ import { PermissionFlagsBits, ChannelType } from "discord.js";
  * por lo que cada subcomando se publica como un comando plano (por ejemplo,
  * /mod-warn) y conserva su ruta original para el despachador.
  */
+export const MATADOR_ATTACHMENT_FILES = Symbol.for("bixie.matador.attachmentFiles");
+
 const OPTION_KIND = new Map([
     [3, "text"],       // STRING
     [4, "number"],     // INTEGER
@@ -667,6 +669,11 @@ export function toMatadorPayload(payload = {}, options = {}) {
     const embeds = Array.isArray(source.embeds) ? source.embeds : source.embed ? [source.embed] : [];
     const attachments = Array.isArray(options.attachments) ? options.attachments : [];
     if (embeds.length) result.cards = embeds.slice(0, 10).map(embed => embedToMatadorCard(embed, attachments));
+    if (Array.isArray(source.files) && source.files.length) {
+        // Transport-only metadata. MatadorAdapter uploads these bytes and
+        // replaces attachment:// references before JSON serialization.
+        result[MATADOR_ATTACHMENT_FILES] = source.files;
+    }
     if (source.form && typeof source.form === "object") {
         const form = source.form;
         result.form = {
