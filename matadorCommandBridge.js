@@ -1720,3 +1720,167 @@ export function createMatadorInteractionFacade(raw, route, client) {
     });
     return interaction;
 }
+
+
+/**
+ * Convert a Matador MESSAGE_CREATE payload into the Discord.js-like message
+ * surface used by Bixie's existing prefix command handlers.
+ */
+export function createMatadorMessageFacade(raw = {}, client) {
+    const source = firstObject(raw?.payload, raw?.message, raw?.data, raw);
+    const authorData = firstObject(source.author, source.user, source.member?.user, raw.author, raw.user);
+    const author = userFrom(authorData);
+    const guildId = String(firstValue(
+        source.server_id, source.serverId, source.guild_id, source.guildId,
+        raw.server_id, raw.serverId, raw.guild_id, raw.guildId
+    ) || "");
+    const channelData = firstObject(source.channel, raw.channel);
+    const channelId = String(firstValue(
+        source.channel_id, source.channelId, channelData.id,
+        raw.channel_id, raw.channelId
+    ) || "");
+    const messageId = String(firstValue(source.id, source.message_id, source.messageId, raw.id, "") || "");
+    if (!author?.id || !channelId) return null;
+
+    const memberData = firstObject(source.member, raw.member, source.author?.member);
+    const guildData = firstObject(source.server, source.guild, raw.server, raw.guild);
+    const guild = guildId ? createMatadorGuildFacade({
+        guildId, guildData, memberData, rawUser: author, client
+    }) : null;
+    const channel = guild?.channels?.cache?.get?.(channelId) || {
+        id: channelId,
+        name: String(channelData.name || ""),
+        isTextBased: () => true,
+        messages: {
+            fetch: async options => {
+                const query = new URLSearchParams();
+                if (options?.before) query.set("before", safeId(options.before));
+                if (options?.after) query.set("after", safeId(options.after));
+                if (options?.around) query.set("around", safeId(options.around));
+                const suffix = query.size ? "?" + query.toString() : "";
+                const response = await client.request("channels/" + encodeURIComponent(channelId) + "/messages" + suffix);
+                const rows = Array.isArray(response)
+                    ? response
+                    : valuesFromCollection(response?.messages || response?.items || response?.data || []);
+                return makeMatadorCollection(rows.map(item => createMatadorMessage(channelId, item, client)));
+            }
+        },
+        send: async payload => {
+            const response = await client.request("channels/" + encodeURIComponent(channelId) + "/messages", {
+                method: "POST",
+                body: toMatadorPayload(payload)
+            });
+            return createMatadorMessage(channelId, response || {}, client);
+        }
+    };
+
+    const baseMessage = createMatadorMessage(channelId, { ...source, id: messageId }, client);
+    const attachmentRows = valuesFromCollection(source.attachments || raw.attachments).map((file, index) => {
+        const id = String(file?.id || file?.attachment_id || "attachment-" + index);
+        return {
+            ...file,
+            id,
+            name: String(file?.name || file?.filename || "archivo-" + index),
+            url: String(file?.url || file?.proxy_url || file?.proxyURL || ""),
+            contentType: String(file?.content_type || file?.contentType || "")
+        };
+    });
+    if (source.attachment_url || raw.attachment_url) {
+        attachmentRows.push({
+            id: "attachment-primary",
+            name: String(source.attachment_name || raw.attachment_name || "attachment"),
+            url: String(source.attachment_url || raw.attachment_url),
+            contentType: String(source.attachment_type || raw.attachment_type || "")
+        });
+    }
+    const attachments = new Map(attachmentRows.map(file => [file.id, file]));
+
+    const mentionRows = valuesFromCollection(source.mentions || raw.mentions);
+    const mentionIds = new Set(mentionRows.map(item => safeId(item?.user || item)).filter(Boolean));
+    for (const match of String(source.content || "").matchAll(/<@!?([^>]+)>/g)) mentionIds.add(String(match[1]));
+    const mentionUsers = makeMatadorCollection([...mentionIds].map(id => {
+        const explicit = mentionRows.find(item => safeId(item?.user || item) === id);
+        return userFrom(explicit?.user || explicit || { id, username: "Usuario Matador" });
+    }).filter(Boolean));
+    const mentionMembers = makeMatadorCollection([...mentionUsers.values()].map(user =>
+        guild?.members?.cache?.get?.(user.id)
+    ).filter(Boolean));
+
+    const clientFacade = {
+        user: client.bot || null,
+        users: {
+            fetch: async id => {
+                const userId = safeId(id);
+                const member = guild?.members?.cache?.get?.(userId);
+                if (member?.user) return member.user;
+                const mentioned = mentionUsers.get(userId);
+                if (mentioned) return mentioned;
+                if (author.id === userId) return author;
+                return userFrom({ id: userId, username: "Usuario Matador" });
+            }
+        },
+        channels: {
+            fetch: async id => {
+                const targetId = safeId(id);
+                const found = guild?.channels?.cache?.get?.(targetId);
+                if (found) return found;
+                throw new Error("Matador no incluyó el canal solicitado en el snapshot de este servidor.");
+            }
+        },
+        guilds: client.guilds || null
+    };
+
+    const message = {
+        ...baseMessage,
+        id: messageId,
+        content: String(source.content ?? raw.content ?? ""),
+        author,
+        member: guild?.members?.cache?.get?.(author.id) || {
+            ...memberData,
+            id: author.id,
+            user: author,
+            permissions: createMatadorPermissionView(
+                memberData.permissions,
+                memberData.permission_names,
+                source.member_permissions,
+                source.permissions,
+                matadorPermissionContext(client)
+            )
+        },
+        guild,
+        guildId: guildId || null,
+        channel,
+        channelId,
+        client: clientFacade,
+        attachments,
+        embeds: Array.isArray(baseMessage.embeds) ? baseMessage.embeds : [],
+        components: Array.isArray(baseMessage.components) ? baseMessage.components : [],
+        mentions: {
+            users: mentionUsers,
+            members: mentionMembers,
+            roles: makeMatadorCollection(),
+            channels: makeMatadorCollection()
+        },
+        reference: (() => {
+            const referenceId = String(firstValue(
+                source.reply_to_id, source.replyToId, source.reference?.message_id,
+                source.reference?.messageId, raw.reply_to_id, raw.replyToId
+            ) || "");
+            return referenceId ? { messageId: referenceId } : null;
+        })(),
+        webhookId: source.webhook_id || source.webhookId || null,
+        webhook: null,
+        partial: false,
+        system: false,
+        createdTimestamp: source.created_at ? Date.parse(source.created_at) : Date.now(),
+        get createdAt() { return new Date(this.createdTimestamp); },
+        async reply(payload) {
+            if (typeof channel?.send !== "function") throw new Error("Matador no permite enviar mensajes a este canal.");
+            return channel.send(payload);
+        },
+        async delete() { return baseMessage.delete(); },
+        async edit(payload) { return baseMessage.edit(payload); },
+        async react(emoji) { return baseMessage.react(emoji); }
+    };
+    return message;
+}
