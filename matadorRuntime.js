@@ -46,6 +46,14 @@ function focusedSuggestionValue(source, depth = 0) {
     return "";
 }
 
+function getInteractionCredentials(interaction) {
+    const data = interaction?.data && typeof interaction.data === "object" ? interaction.data : {};
+    return {
+        id: String(interaction?.id || data.id || interaction?.interaction_id || data.interaction_id || ""),
+        token: String(interaction?.token || data.token || interaction?.interaction_token || data.interaction_token || "")
+    };
+}
+
 function getInteractionCommandName(interaction) {
     const candidates = [
         interaction?.name,
@@ -132,7 +140,8 @@ export function createMatadorRuntime({
         if (interactionType === "suggest") {
             const name = getInteractionCommandName(interaction);
             const route = commandRoutes.get(name);
-            if (!route?.overflowRoutes || !interaction?.id || !interaction?.token) return;
+            const credentials = getInteractionCredentials(interaction);
+            if (!route?.overflowRoutes || !credentials.id || !credentials.token) return;
             const rawOptions = interaction?.options ?? interaction?.data?.options ?? {};
             const query = focusedSuggestionValue(rawOptions).trim().toLowerCase();
             const choices = [...route.overflowRoutes.entries()]
@@ -143,7 +152,7 @@ export function createMatadorRuntime({
                     value
                 }));
             try {
-                await client.replyInteraction(interaction.id, interaction.token, { choices });
+                await client.replyInteraction(credentials.id, credentials.token, { choices });
             } catch (error) {
                 logger.error("[BIXIE][MATADOR] No se pudieron sugerir comandos:", error?.message || error);
             }
@@ -156,7 +165,8 @@ export function createMatadorRuntime({
             } catch (error) {
                 logger.error("[BIXIE][MATADOR] Error despachando componente:", error?.stack || error?.message || error);
                 try {
-                    await client.replyInteraction(interaction?.id, interaction?.token, {
+                    const credentials = getInteractionCredentials(interaction);
+                await client.replyInteraction(credentials.id, credentials.token, {
                         content: "No pude completar esta acción. El error quedó registrado para revisión."
                     });
                 } catch {}
@@ -169,7 +179,8 @@ export function createMatadorRuntime({
 
         if (name === "ping" && !commandRoutes.has(name)) {
             try {
-                await client.replyInteraction(interaction?.id, interaction?.token, {
+                const credentials = getInteractionCredentials(interaction);
+                await client.replyInteraction(credentials.id, credentials.token, {
                     content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador."
                 });
             } catch (error) {
@@ -182,7 +193,8 @@ export function createMatadorRuntime({
         if (!route) {
             logger.warn("[BIXIE][MATADOR] Se recibió un comando sin ruta registrada:", name);
             try {
-                await client.replyInteraction(interaction?.id, interaction?.token, {
+                const credentials = getInteractionCredentials(interaction);
+                await client.replyInteraction(credentials.id, credentials.token, {
                     content: "Este comando todavía no está sincronizado. Reinicia Bixie para actualizar el catálogo."
                 });
             } catch (error) {
@@ -201,7 +213,8 @@ export function createMatadorRuntime({
         } catch (error) {
             logger.error("[BIXIE][MATADOR] Error despachando /" + name + ":", error?.stack || error?.message || error);
             try {
-                await client.replyInteraction(interaction?.id, interaction?.token, {
+                const credentials = getInteractionCredentials(interaction);
+                await client.replyInteraction(credentials.id, credentials.token, {
                     content: "No pude completar este comando. El error quedó registrado para revisión."
                 });
             } catch {}
