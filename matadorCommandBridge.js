@@ -19,6 +19,26 @@ const OPTION_KIND = new Map([
     [11, "text"]       // ATTACHMENT (fallback; URL/ID accepted as text)
 ]);
 
+
+/** Remove pictographic emoji from every user-visible Matador string. */
+export function stripMatadorEmojis(value) {
+    return String(value ?? "")
+        .replace(/\\p{Regional_Indicator}{2}/gu, "")
+        .replace(/[#*0-9]\\uFE0F?\\u20E3/gu, "")
+        .replace(/[\\p{Extended_Pictographic}\\p{Emoji_Presentation}]/gu, "")
+        .replace(/[\\uFE0E\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]/gu, "")
+        .replace(/[ \\t]{2,}/g, " ")
+        .replace(/[ \\t]+([,.;:!?])/g, "$1")
+        .trim();
+}
+
+function matadorName(value) {
+    return stripMatadorEmojis(value)
+        .replace(/[|¦│]/g, " ")
+        .replace(/\\s+/g, " ")
+        .trim();
+}
+
 function commandJson(command) {
     if (command && typeof command.toJSON === "function") return command.toJSON();
     return command && typeof command === "object" ? command : {};
@@ -58,8 +78,8 @@ function hashName(value) {
 function mapOption(option) {
     const kind = OPTION_KIND.get(Number(option?.type)) || "text";
     const mapped = {
-        name: cleanName(option?.name).slice(0, 32),
-        about: String(option?.description || option?.name || "Opción").slice(0, 100),
+        name: cleanName(matadorName(option?.name)).slice(0, 32),
+        about: stripMatadorEmojis(option?.description || option?.name || "Opción").slice(0, 100),
         kind
     };
     if (option?.required === true) mapped.required = true;
@@ -68,7 +88,7 @@ function mapOption(option) {
     // The documented Matador choice shape is a string array.
     if (kind === "text" && Array.isArray(option?.choices)) {
         const choices = option.choices
-            .map(choice => String(choice?.value ?? choice?.name ?? ""))
+            .map(choice => stripMatadorEmojis(choice?.value ?? choice?.name ?? ""))
             .filter(Boolean)
             .slice(0, 25);
         if (choices.length) mapped.choices = choices;
@@ -135,14 +155,14 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
         for (const item of values) {
             const source = commandJson(item);
-            const commandName = cleanName(source.name);
+            const commandName = cleanName(matadorName(source.name));
             if (!commandName) continue;
 
             const commandType = Number(source.type || 1);
             if (commandType === 2 || commandType === 3) {
                 add(source, {
                     name: commandName,
-                    about: source.description || (commandType === 2 ? "Acción sobre una persona." : "Acción sobre un mensaje."),
+                    about: stripMatadorEmojis(source.description || (commandType === 2 ? "Acción sobre una persona." : "Acción sobre un mensaje.")),
                     kind: "message",
                     options: []
                 }, {
@@ -158,7 +178,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             if (!nested) {
                 add(source, {
                     name: commandName,
-                    about: source.description || "Comando de Bixie.",
+                    about: stripMatadorEmojis(source.description || "Comando de Bixie."),
                     kind: "chat",
                     options: commandOptions.map(mapOption)
                 }, { commandName: source.name }, sourceIndex);
@@ -169,7 +189,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                 if (isSubcommand(option)) {
                     add(source, {
                         name: commandName + "-" + option.name,
-                        about: option.description || source.description || "Comando de Bixie.",
+                        about: stripMatadorEmojis(option.description || source.description || "Comando de Bixie."),
                         kind: "chat",
                         options: (option.options || []).map(mapOption)
                     }, {
@@ -183,7 +203,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                         if (!isSubcommand(child)) continue;
                         add(source, {
                             name: commandName + "-" + option.name + "-" + child.name,
-                            about: child.description || source.description || "Comando de Bixie.",
+                            about: stripMatadorEmojis(child.description || source.description || "Comando de Bixie."),
                             kind: "chat",
                             options: (child.options || []).map(mapOption)
                         }, {
@@ -216,7 +236,20 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         String(a.descriptor.name).localeCompare(String(b.descriptor.name), "en")
     );
 
-    const selected = candidates.slice(0, maxCommands);
+    const uniqueCandidates = [];
+    const seenMatadorNames = new Set();
+    let duplicateCount = 0;
+    for (const candidate of candidates) {
+        const key = cleanName(matadorName(candidate.descriptor.name));
+        if (!key || seenMatadorNames.has(key)) {
+            duplicateCount += 1;
+            continue;
+        }
+        seenMatadorNames.add(key);
+        uniqueCandidates.push(candidate);
+    }
+
+    const selected = uniqueCandidates.slice(0, maxCommands);
     const commands = [];
     const routes = new Map();
     const usedNames = new Set();
@@ -226,7 +259,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         const name = shortUniqueName(descriptor.name, usedNames);
         commands.push({
             name,
-            about: String(descriptor.about || "Comando de Bixie.").slice(0, 100),
+            about: stripMatadorEmojis(descriptor.about || "Comando de Bixie.").slice(0, 100),
             kind: descriptor.kind || "chat",
             options: Array.isArray(descriptor.options) ? descriptor.options.slice(0, 25) : []
         });
@@ -236,8 +269,9 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     return {
         commands,
         routes,
-        availableCount: candidates.length,
-        omittedCount: Math.max(0, candidates.length - commands.length)
+        availableCount: uniqueCandidates.length,
+        duplicateCount,
+        omittedCount: Math.max(0, uniqueCandidates.length - commands.length)
     };
 }
 
@@ -499,16 +533,16 @@ function userFrom(value) {
 function embedToCard(embed) {
     const data = typeof embed?.toJSON === "function" ? embed.toJSON() : (embed || {});
     const card = {};
-    if (data.title) card.title = String(data.title).slice(0, 256);
-    if (data.description) card.text = String(data.description).slice(0, 4000);
+    if (data.title) card.title = stripMatadorEmojis(data.title).slice(0, 256);
+    if (data.description) card.text = stripMatadorEmojis(data.description).slice(0, 4000);
     if (Number.isFinite(data.color)) card.color = "#" + data.color.toString(16).padStart(6, "0").slice(-6);
     if (Array.isArray(data.fields)) {
         card.fields = data.fields.slice(0, 25).map(field => ({
-            name: String(field.name || " "),
-            value: String(field.value || " ").slice(0, 1024)
+            name: stripMatadorEmojis(field.name || " ") || " ",
+            value: stripMatadorEmojis(field.value || " ").slice(0, 1024)
         }));
     }
-    if (data.footer?.text) card.footer = String(data.footer.text).slice(0, 2048);
+    if (data.footer?.text) card.footer = stripMatadorEmojis(data.footer.text).slice(0, 2048);
     if (data.url) card.url = String(data.url);
     if (data.thumbnail?.url) card.thumbnail = String(data.thumbnail.url);
     if (data.image?.url) card.image = String(data.image.url);
@@ -529,10 +563,10 @@ function buttonAndMenuFromRows(rows) {
             if (type === 3) {
                 menus.push({
                     id: String(component.custom_id || component.customId || "bixie:menu").slice(0, 100),
-                    hint: String(component.placeholder || "Selecciona una opción").slice(0, 100),
+                    hint: stripMatadorEmojis(component.placeholder || "Selecciona una opción").slice(0, 100),
                     choices: (component.options || []).slice(0, 25).map(choice => ({
                         value: String(choice.value),
-                        label: String(choice.label || choice.value).slice(0, 100)
+                        label: stripMatadorEmojis(choice.label || choice.value).slice(0, 100)
                     }))
                 });
                 continue;
@@ -540,7 +574,7 @@ function buttonAndMenuFromRows(rows) {
 
             if (type === 2 || component?.custom_id || component?.customId || component?.url) {
                 const entry = {
-                    label: String(component.label || "Abrir").slice(0, 80)
+                    label: stripMatadorEmojis(component.label || "Abrir").slice(0, 80)
                 };
                 if (component.url) entry.url = String(component.url);
                 else {
@@ -555,11 +589,11 @@ function buttonAndMenuFromRows(rows) {
 }
 
 export function toMatadorPayload(payload = {}) {
-    if (typeof payload === "string") return { content: payload };
+    if (typeof payload === "string") return { content: stripMatadorEmojis(payload) };
     if (Array.isArray(payload)) return { content: payload.map(String).join("\n") };
     const source = payload && typeof payload === "object" ? payload : { content: String(payload ?? "") };
     const result = {};
-    if (source.content !== undefined && source.content !== null) result.content = String(source.content).slice(0, 1900);
+    if (source.content !== undefined && source.content !== null) result.content = stripMatadorEmojis(source.content).slice(0, 1900);
     const embeds = Array.isArray(source.embeds) ? source.embeds : source.embed ? [source.embed] : [];
     if (embeds.length) result.cards = embeds.slice(0, 10).map(embedToCard);
     const converted = buttonAndMenuFromRows(source.components);
@@ -686,8 +720,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
         isRepliable: () => true,
         respond: async choices => client.replyInteraction(raw.id, raw.token, {
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
-                name: String(choice.name ?? choice.label ?? choice.value ?? "").slice(0, 100),
-                value: choice.value ?? choice.name ?? choice.label
+                name: stripMatadorEmojis(choice.name ?? choice.label ?? choice.value ?? "").slice(0, 100),
+                value: stripMatadorEmojis(choice.value ?? choice.name ?? choice.label)
             }))
         }),
         reply: async payload => send(payload, "POST"),
