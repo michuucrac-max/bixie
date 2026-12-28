@@ -1650,7 +1650,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
         replied: false,
         deferred: false,
         __matador: true,
-        isChatInputCommand: () => !["button", "menu", "form", "suggest"].includes(interactionKind) && !route?.contextKind,
+        isChatInputCommand: () => !["button", "menu", "form", "suggest"].includes(interactionKind) &&
+            ![2, 3, 5, 6, 7, 8].includes(componentType) && !route?.contextKind,
         isButton: () => interactionKind === "button" || componentType === 2,
         isStringSelectMenu: () => isMenuInteraction && componentType !== 5 && componentType !== 6 && componentType !== 7 && componentType !== 8 && !["channel", "channels", "role", "roles", "user", "users", "member", "members", "mentionable"].includes(selectKind),
         isChannelSelectMenu: () => isMenuInteraction && (componentType === 8 || ["channel", "channels"].includes(selectKind) || /(?:channel|counting:channel|counter:unlink)/.test(componentKey)),
@@ -1661,7 +1662,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         isModalSubmit: () => interactionKind === "form",
         isAutocomplete: () => ["suggest", "autocomplete"].includes(interactionKind),
         isRepliable: () => true,
-        respond: async choices => client.replyInteraction(raw.id, raw.token, {
+        respond: async choices => client.replyInteraction(interactionId, interactionToken, {
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
                 name: stripMatadorEmojis(choice.name ?? choice.label ?? choice.value ?? "").slice(0, 100),
                 value: stripMatadorEmojis(choice.value ?? choice.name ?? choice.label)
@@ -1671,7 +1672,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         deferReply: async options => {
             const body = { wait: true };
             if (options?.ephemeral) body.private = true;
-            const result = await client.replyInteraction(raw.id, raw.token, body);
+            const result = await client.replyInteraction(interactionId, interactionToken, body);
             deferred = true;
             interaction.deferred = true;
             return result;
@@ -1680,12 +1681,12 @@ export function createMatadorInteractionFacade(raw, route, client) {
         followUp: async payload => send(payload, "PATCH"),
         update: async payload => send({ ...payload, update: true }, "POST"),
         deferUpdate: async () => {
-            const result = await client.replyInteraction(raw.id, raw.token, { wait: true, update: true });
+            const result = await client.replyInteraction(interactionId, interactionToken, { wait: true, update: true });
             deferred = true;
             interaction.deferred = true;
             return result;
         },
-        deleteReply: async () => client.retractInteraction(raw.id, raw.token),
+        deleteReply: async () => client.retractInteraction(interactionId, interactionToken),
         showModal: async modal => {
             const data = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
             const fields = (data?.components || []).flatMap(row => row.components || []).map(component => ({
