@@ -362,6 +362,43 @@ test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", asyn
     assert.deepEqual(components, [component]);
 });
 
+test("routes documented Matador button and menu Interaction objects to component dispatch", async () => {
+    const client = new FakeMatadorClient();
+    const dispatched = [];
+    const runtime = createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token", MATADOR_APP_ID: "app-1" },
+        logger: createLogger(),
+        clientFactory: () => client,
+        onComponentInteraction: async raw => dispatched.push(raw)
+    });
+
+    await runtime.start();
+    const button = {
+        id: "sdk-button-1",
+        token: "sdk-button-token",
+        kind: "button",
+        name: "molly_dash_open_section:security",
+        argument: "security"
+    };
+    const menu = {
+        id: "sdk-menu-1",
+        token: "sdk-menu-token",
+        kind: "menu",
+        name: "molly_dash_security_subtarget:captcha:default",
+        argument: "captcha:default",
+        values: ["verification_roles"]
+    };
+
+    client.emit("INTERACTION", button);
+    client.emit("INTERACTION_CREATE", { interaction: menu });
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(dispatched.length, 2);
+    assert.equal(dispatched[0].name, "molly_dash_open_section:security");
+    assert.equal(dispatched[1].interaction.name, menu.name);
+    runtime.stop();
+});
+
 test("routes nested Matador component events to the component dispatcher", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
