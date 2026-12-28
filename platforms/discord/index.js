@@ -2,7 +2,7 @@ import "../../buttonStyle.js";
 import { installBixieDeferredReplyFeedback, buildBixieEmbed, BIXIE_COLORS } from "../../bixiePresentation.js";
 import "dotenv/config";
 
-import { matadorRuntime } from "../matador/index.js";
+import { getMatadorRuntime } from "../matador/state.js";
 
 // =========================================================
 // BIXIE · DISCORD PLATFORM ENTRY POINT
@@ -361,7 +361,7 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
         }
     }
 }));
-mountWebPortal(app, client, matadorRuntime);
+mountWebPortal(app, client, { getStatus: () => getMatadorRuntime()?.getStatus?.() || { enabled: false, connected: false, status: "disabled" } });
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
 let publicCommandsCache = [];
@@ -748,14 +748,15 @@ client.once(
         console.info("[BIXIE][GUILD-ROLE] Revisión completada en " + guildRoleResults.length + " servidores.");
         await initializeEconomyVisualAssets(readyClient).catch(error => console.warn("[BIXIE][ECONOMY] No se pudieron preparar los banners:", error.message));
         await registerDashboard(readyClient);
+        const matadorRuntime = getMatadorRuntime();
         if (matadorRuntime) {
             try {
                 await matadorRuntime.registerDiscordCommands(readyClient);
             } catch (error) {
-                console.error("[BIXIE][MATADOR][COMPAT] No se pudo importar el catálogo de comandos para Matador:", error?.message || error);
+                console.error("[BIXIE][MATADOR][COMPAT] No se pudo importar el catálogo de compatibilidad:", error?.message || error);
             }
-            // Transitional catalogue importer only: Matador stores and dispatches
-            // its own routes; no Discord roles/channels/overwrites are synchronized.
+            // Transitional catalogue importer only. Matador still owns its own
+            // runtime and route map; Discord structure and permissions are untouched.
         }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
@@ -819,6 +820,7 @@ function resolveBixiePrefix(message) {
 
 // Mirror only Bixie's own public announcements from the official Discord server.
 client.on(Events.MessageCreate, message => {
+    const matadorRuntime = getMatadorRuntime();
     if (!matadorRuntime) return;
     matadorRuntime.mirrorDiscordMessage(message).catch(error => {
         console.warn("[BIXIE][MATADOR] No se pudo replicar una publicación oficial:", error?.message || error);
