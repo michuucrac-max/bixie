@@ -835,16 +835,23 @@ client.on(
     Events.MessageCreate,
     async message => {
 
-        if (!message.author.bot && message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
-            try { if (await handleInteractionCatalogText(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error mostrando el catálogo:", error); }
+        if (message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
+            if (!message.author.bot) {
+                try { if (await handleInteractionCatalogText(message)) return; }
+                catch (error) { console.error("[BIXIE][GIF] Error mostrando el catálogo:", error); }
+            }
             console.info("[BIXIE][GIF] Mensaje recibido en biblioteca:", {
+                authorIsBot: Boolean(message.author?.bot),
                 channelId: message.channelId,
                 contentLength: String(message.content || "").length,
                 attachments: message.attachments?.size || 0
             });
             try { if (await handleInteractionLibraryMessage(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar eeres GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
+            catch (error) {
+                console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error);
+                await message.reply("No pude guardar ese GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {});
+                return;
+            }
         }
 
         // Active bulk-edit sessions take priority over AutoMod and other message
