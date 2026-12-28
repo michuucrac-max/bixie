@@ -12,6 +12,7 @@ function matadorNameKey(value) {
 
 function listFrom(value) {
     if (Array.isArray(value)) return value;
+    if (value && typeof value.values === "function") return [...value.values()];
     if (value && typeof value === "object") return Object.values(value);
     return [];
 }
@@ -491,9 +492,9 @@ export function createMatadorRuntime({
             enabled: true,
             connected: Boolean(ready),
             status: ready ? "online" : "offline",
-            botName: client.bot?.name || client.bot?.username || "Bixie",
+            botName: stripMatadorEmojis(client.bot?.name || client.bot?.username || "Bixie"),
             serverId: matadorServerId,
-            serverName: server?.name || "Servidor Matador",
+            serverName: stripMatadorEmojis(server?.name || "Servidor Matador"),
             guildCount: servers.length,
             members: memberCount,
             channels: channels.length,
