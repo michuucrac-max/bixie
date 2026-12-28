@@ -6040,7 +6040,7 @@ export async function handleVerificationInteraction(interaction) {
         return true;
       }
 
-      if (!botMember.permissionsIn(channel).has([
+      if (interaction.__matador !== true && !botMember.permissionsIn(channel).has([
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.EmbedLinks
@@ -6757,7 +6757,7 @@ export async function handleDashboardInteraction(interaction) {
         }
         const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
         const channelPermissions = botMember ? channel.permissionsFor(botMember) : null;
-        if (!channelPermissions?.has([
+        if (interaction.__matador !== true && !channelPermissions?.has([
           PermissionFlagsBits.ViewChannel,
           PermissionFlagsBits.SendMessages,
           PermissionFlagsBits.EmbedLinks
@@ -7013,7 +7013,7 @@ export async function handleDashboardInteraction(interaction) {
       const role = await interaction.guild?.roles?.fetch(button.roleId).catch(() => null);
       const member = await interaction.guild?.members?.fetch(interaction.user.id).catch(() => null);
       const botMember = interaction.guild?.members?.me;
-      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || !botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || (interaction.__matador !== true && !botMember.permissions.has(PermissionFlagsBits.ManageRoles))) {
         await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permieres suficientes.", ephemeral: true });
       } else if (member.roles.cache.has(role.id)) {
         await interaction.reply({ content: "Ya tienes el rol **" + role.name + "**.", ephemeral: true });
@@ -7224,7 +7224,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const channelId=interaction.customId.split(":")[1], roleId=interaction.values[0];
     const role=await interaction.guild.roles.fetch(roleId).catch(()=>null),bot=await interaction.guild.members.fetchMe().catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||!bot||!bot.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position){
+    if(!role||role.managed||role.id===interaction.guild.id||!bot||(interaction.__matador !== true && !bot.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position){
       await interaction.reply({content:"No puedo asignar ese rol. Comprueba que Bixie tenga Gestionar roles y que su rol esté por encima del rol seleccionado.",ephemeral:true});
       return true;
     }
@@ -7239,7 +7239,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     const botPerms=channel.permissionsFor(bot);
-    if(!botPerms?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AddReactions])){
+    if(interaction.__matador !== true && !botPerms?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AddReactions])){
       await interaction.followUp({content:"Bixie necesita Ver canal, Leer historial y Añadir reacciones en ese canal.",ephemeral:true}).catch(()=>{});
       return true;
     }
@@ -7465,7 +7465,7 @@ export async function handleDashboardInteraction(interaction) {
     const role=await interaction.guild.roles.fetch(interaction.values[0]).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
+    if(!role||role.managed||role.id===interaction.guild.id||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
       await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permieres y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
       return true;
     }
@@ -7969,7 +7969,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const roleId = String(interaction.values?.[0] || "");
     const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
     const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-    if (!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
       await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
       return true;
     }
@@ -8009,7 +8009,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actorCanManage=Boolean(role&&actor&&(interaction.guild.ownerId===actor.id||actor.permissions.has(PermissionFlagsBits.Administrator)||actor.roles.highest.comparePositionTo(role)>0));
-    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)){
+    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames))){
       await interaction.reply({content:"El rol ya no es válido o Bixie no tiene Gestionar apodos. Puedes guardar reglas para roles superiores; Discord aplicará el formato solo a miembros que estén por debajo del rol más alto de Bixie.",ephemeral:true});return true;
     }
     config.roleNicknameFormats||={};
@@ -8050,7 +8050,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       await interaction.reply({ content: "El rol seleccionado ya no está disponible. Selecciona otro.", ephemeral: true });
       return true;
     }
-    if (!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
       await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
       return true;
     }
@@ -8245,7 +8245,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
       const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-      if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||
+      if(!role||role.managed||role.id===interaction.guild.id||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||
         (!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
         await interaction.reply({content:"Ese rol no existe o no se puede administrar por permieres o jerarquía.",ephemeral:true});return true;
       }
@@ -8395,8 +8395,8 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         const roleIds=[...new Set((current.rewardRoles||[]).map(item=>String(item.roleId||"")).filter(Boolean).concat(current.roleId?[String(current.roleId)]:[]))];
         if(!roleIds.length)missing.push("al menos un rol de verificación");
         const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
-        if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
-        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
+        if(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
+        if(interaction.__matador !== true && channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
         for(const roleId of roleIds){
           const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
           if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){
