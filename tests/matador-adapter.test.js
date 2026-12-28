@@ -166,3 +166,28 @@ test("connects to the Gateway with authorization and emits READY and MESSAGE_CRE
     assert.equal(message.channel_id, "channel-1");
     assert.equal(message.content, "hola Bixie");
 });
+
+ 
+test("removes emoji from nested Matador API write payloads", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+
+    let seen;
+    globalThis.fetch = async (url, init) => {
+        seen = JSON.parse(init.body);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    await client.request("channels/channel-1/messages", {
+        method: "POST",
+        body: {
+            content: "🌷 Hello <:bixie:123456789012345678> :sparkles:",
+            cards: [{ title: "💜 Bixie", fields: [{ name: "✅ Status", value: "Ready" }] }]
+        }
+    });
+
+    assert.equal(seen.content, "Hello");
+    assert.equal(seen.cards[0].title, "Bixie");
+    assert.equal(seen.cards[0].fields[0].name, "Status");
+});
