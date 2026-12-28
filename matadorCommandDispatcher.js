@@ -144,14 +144,13 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
 }
 
 /**
- * Reserved for later component migration. The current Matador documentation
- * supplies button/menu/form events, but each Discord component handler still
- * needs a feature-specific mapping before it can be called safely.
+ * Adapts Matador's button/menu/form event envelopes to the Discord-shaped
+ * interaction facade used by Bixie's existing feature controllers.
  */
 export async function dispatchMatadorComponentInteraction(raw, route, matadorClient, logger = console) {
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const type = getMatadorInteractionKind(raw);
-    const customId = String(raw?.name || raw?.custom_id || raw?.customId || "");
+    const customId = String(interaction.customId || "");
 
     const handlers = type === "button" || type === "menu" || type === "form"
         ? [
