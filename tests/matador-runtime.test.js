@@ -422,7 +422,7 @@ test("syncs live roles and channels, including private channel overwrites, witho
     assert.ok(server.roles.some(role => role.name === "Staff" && role.color === "#aa55cc" && role.hoist === true));
     assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"), "category is kept as a normal container");
 
-    env.MATADOR_PERMISSION_MAP = JSON.stringify({ view_channel: "4", send_messages: "8" });
+    client.readyData.permission_map = { view_channel: "4", send_messages: "8" };
     const second = await runtime.syncOfficialServerStructure(discordClient);
     assert.equal(second.primary.createdCategories, 0);
     assert.equal(second.primary.createdChannels, 1, "one private child channel is created");
