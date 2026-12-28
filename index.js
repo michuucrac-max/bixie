@@ -369,7 +369,7 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
         }
     }
 }));
-mountWebPortal(app, client);
+mountWebPortal(app, client, matadorRuntime);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
 let publicCommandsCache = [];
@@ -757,6 +757,11 @@ client.once(
             } catch (error) {
                 console.error("[BIXIE][MATADOR] No se pudo sincronizar el catálogo de comandos:", error?.message || error);
             }
+            try {
+                await matadorRuntime.syncOfficialServerStructure();
+            } catch (error) {
+                console.error("[BIXIE][MATADOR] No se pudo sincronizar la estructura del servidor:", error?.message || error);
+            }
         }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
@@ -818,6 +823,13 @@ function resolveBixiePrefix(message) {
 // 💬 MENSAJES CON PREFIJO
 // =========================================================
 
+// Mirror only Bixie's own public announcements from the official Discord server.
+client.on(Events.MessageCreate, message => {
+    if (!matadorRuntime) return;
+    matadorRuntime.mirrorDiscordMessage(message).catch(error => {
+        console.warn("[BIXIE][MATADOR] No se pudo replicar una publicación oficial:", error?.message || error);
+    });
+});
 client.on(
     Events.MessageCreate,
     async message => {
