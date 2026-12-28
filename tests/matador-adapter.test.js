@@ -59,6 +59,31 @@ test("registerCommands sends one complete list with PUT and optional server scop
     assert.deepEqual(seen.body, commands);
 });
 
+test("registerCommands removes duplicate names and enforces the application limit", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+
+    let body;
+    globalThis.fetch = async (_url, init) => {
+        body = JSON.parse(init.body);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token", appId: "app-1" });
+    const result = await client.registerCommands([
+        { name: "ping", kind: "chat", options: [] },
+        { name: "ping", kind: "chat", options: [{ name: "duplicate" }] },
+        { name: "help", kind: "chat", options: [] }
+    ]);
+
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(body.map(command => command.name), ["ping", "help"]);
+    await assert.rejects(
+        client.registerCommands(Array.from({ length: 101 }, (_, index) => ({ name: "cmd-" + index }))),
+        /como máximo 100 comandos/
+    );
+});
+
 test("interaction replies POST the response to the interaction token endpoint", async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
