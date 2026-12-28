@@ -265,6 +265,8 @@ export function createMatadorRuntime({
     }
 
     async function registerDiscordCommands(discordClient) {
+        // Discord remains the source of shared Bixie media, including interaction GIFs.
+        if (discordClient) client.discordClient = discordClient;
         if (!syncCommands) {
             logger.info("[BIXIE][MATADOR] Sincronización automática de comandos desactivada por MATADOR_SYNC_COMMANDS=false.");
             return { skipped: true, count: commandRoutes.size };
