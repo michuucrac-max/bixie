@@ -37,29 +37,30 @@ Al iniciar `npm start`:
 2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
 3. Abre el Gateway `/api/v1/gateway` por WebSocket.
 4. Obtiene el catálogo global de Discord y combina el catálogo administrativo del `BIXIE_HOME_GUILD_ID` configurado.
-5. Convierte las opciones y subcomandos al formato de Matador y conserva el mapa de rutas para cada ejecución.
-6. Si el catálogo supera 100 rutas, registra hasta 99 comandos directos y reserva `/bixie-more` para las restantes, con búsqueda y argumentos JSON.
-7. En producción reemplaza una sola vez el catálogo global de la aplicación con `PUT /api/v1/apps/{app}/commands`. Ese catálogo sirve a todos los servidores donde esté instalada la app. Solo `MATADOR_TEST_SERVER_ID` añade `?server=` para pruebas aisladas.
-8. Sincroniza automáticamente la estructura solo en el servidor oficial de Bixie en Matador (`130869014535602177`), tomando roles y canales del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`).
+5. Lee el catálogo global y los comandos administrativos del servidor oficial de Discord; agrupa las rutas bajo comandos de categoría como `/community`, `/security`, `/roles`, `/tickets`, `/economy`, `/social` y `/tools`.
+6. Cada categoría ofrece un selector `action` con sugerencias y un campo `arguments` para las opciones de la acción. Las rutas internas conservan el controlador original de Bixie, por lo que no se publican cientos de comandos separados ni se necesita `/bixie-more`.
+7. En producción reemplaza el catálogo global de la aplicación con un único `PUT /api/v1/apps/{app}/commands`. Ese catálogo sirve a todos los servidores donde esté instalada la app. Solo `MATADOR_TEST_SERVER_ID` añade `?server=` para pruebas aisladas.
+8. Sincroniza automáticamente roles, categorías, canales y permisos compatibles solo en el servidor oficial de Bixie en Matador (`130869014535602177`), tomando la estructura viva del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`).
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
 ## Importante: el registro reemplaza la lista completa
 
-Matador admite como máximo 100 comandos nativos por aplicación. En producción Bixie publica el catálogo global con un único `PUT /apps/{app}/commands`, por lo que los comandos aparecen en todos los servidores donde esté instalada la app. `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas. Si hay más de 100 rutas, se registran 99 comandos directos y `/bixie-more` para las demás.
+Matador admite como máximo 100 comandos nativos por aplicación. Bixie publica un único comando de entrada por categoría y conserva sus acciones como rutas internas con autocompletado. En vez de registrar `/mod-warn`, `/mod-ban`, `/mod-purge` y cientos de acciones similares, se utiliza `/security` y se elige la acción correspondiente. El catálogo global reemplaza la lista de la aplicación con un único `PUT /apps/{app}/commands`; `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas.
 
 Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
 
 ## Qué está conectado
 
 - Catálogo global de la aplicación para todos los servidores Matador donde se instale Bixie.
-- Subcomandos convertidos a nombres compatibles, por ejemplo `/mod warn` a `/mod-warn`.
+- Comandos agrupados por categoría: `/community`, `/security`, `/roles`, `/xp`, `/tickets`, `/server`, `/tools`, `/economy`, `/social` y `/personal`; cada uno ofrece sugerencias de acciones y mantiene las rutas originales.
 - Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
 - Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie.
 - Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
 - Los comandos de menú contextual de usuario/mensaje se omiten del catálogo hasta que Matador exponga un objetivo verificable para esas interacciones; no se publican acciones que solo mostrarían un error.
-- Tarjetas conservan las URL de imágenes y GIF; los adjuntos de imagen se añaden como imágenes de tarjeta cuando Matador acepta esos campos.
+- Las tarjetas conservan URL de imágenes y GIF; los archivos locales generados por Bixie se suben a la ruta de medios de Matador y sus referencias `attachment://` se sustituyen por la URL devuelta.
+- Los eventos `MESSAGE_CREATE` de Matador se adaptan a la fachada de mensajes de Bixie y pasan por los manejadores de prefijo `b;`, `b!`, `bix` y `bixie`.
 - Sincronización de estructura únicamente en el servidor oficial de Bixie en Matador; los demás servidores administran sus propios canales y roles con los comandos globales de Bixie.
 
 La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY` y los eventos; si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
@@ -120,7 +121,7 @@ Ejecuta:
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión, catálogo global, cobertura mediante `/bixie-more`, autocompletado, estructura viva solo en el servidor oficial, aislamiento de los demás servidores, limpieza de duplicados del espejo oficial, decoración de roles, idempotencia y permisos por canal.
+Las pruebas cubren autenticación, Gateway, reconexión, comandos de categoría, autocompletado, mensajes con prefijo, carga de adjuntos de medios, estructura viva solo en el servidor oficial, snapshots con categorías separadas, aislamiento de otros servidores, limpieza de duplicados, decoración de roles, idempotencia y permisos por canal.
 
 Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
 
