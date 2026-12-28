@@ -1,36 +1,32 @@
 # Despliegue y reinicio de Bixie en Altare desde GitHub Actions
 
-El workflow `.github/workflows/restart-bixie-altare.yml` instala y utiliza el CLI oficial de Altare (`altr`). Inicia un nuevo despliegue desde el commit que activó GitHub Actions, transmite los registros de compilación y falla si Altare no completa el despliegue. Un despliegue correcto reemplaza la versión en ejecución de Bixie.
+El workflow `.github/workflows/restart-bixie-altare.yml` llama a un Deploy Hook de Altare. El hook inicia el despliegue del último commit de la rama que se seleccionó al crearlo. Cuando el despliegue termina correctamente, Altare sustituye el proceso de Bixie por la nueva versión.
 
 ## Qué lo activa
 
-- Cada push a `main`: GitHub Actions despliega exactamente el commit que activó el workflow.
+- Cada push a `main`: GitHub Actions envía un `POST` al Deploy Hook.
 - Manualmente: GitHub → Actions → Deploy Bixie to Altare → Run workflow.
 
-No se programa un reinicio horario. Publicar un despliegue exitoso reemplaza el proceso que estaba en ejecución.
+No se programa un reinicio horario. El objetivo es desplegar la última versión de `main` cuando se publique o cuando se solicite manualmente.
 
-## Token de Altare requerido
+## Crear el Deploy Hook en Altare
 
-El token creado previamente con solo `servers:power` no es el token recomendado por la guía oficial de CI.
+1. Abre la aplicación Bixie en la consola de Altare.
+2. Entra en **Deployments → Deploy hooks**.
+3. Crea un hook y selecciona la rama `main`.
+4. Copia la URL completa que genera Altare. Esa URL contiene un secreto; no la publiques ni la envíes por chat.
 
-En Altare:
+Altare documenta los Deploy Hooks como URLs secretas que inician un despliegue al recibir una solicitud `POST`.
 
-1. Team → Settings → API tokens → Create token.
-2. Selecciona el preset **Deploy from CI**.
-3. Limítalo a la aplicación de Bixie (Only some apps), si la consola lo permite.
-4. Copia el token una sola vez.
+## Guardar el hook en GitHub
 
-El preset oficial incluye `servers:view`, `servers:power` y `servers:console`.
+Abre GitHub → Settings → Secrets and variables → Actions → New repository secret.
 
-En GitHub, abre Settings → Secrets and variables → Actions. Conserva estos nombres:
+Crea este secreto:
 
-- `ALTARE_API_TOKEN`: reemplaza su valor por el nuevo token creado con el preset Deploy from CI.
-- `ALTARE_TENANT_ID`: ID del equipo (tenant) en Altare.
-- `ALTARE_BIXIE_APP_ID`: ID de la aplicación Bixie en Altare.
+- `ALTARE_DEPLOY_HOOK_URL`: pega la URL completa del Deploy Hook que generó Altare.
 
-El workflow pasa `ALTARE_API_TOKEN` al CLI como `ALTARE_TOKEN`, y el ID de equipo como `ALTARE_TEAM`. No es necesario cambiar los nombres de los secretos.
-
-Nunca guardes el token en archivos del repositorio, variables de texto plano o capturas públicas.
+El workflow actual solo necesita este secreto. Los secretos anteriores `ALTARE_API_TOKEN`, `ALTARE_TENANT_ID` y `ALTARE_BIXIE_APP_ID` ya no se utilizan en este método; puedes dejarlos guardados mientras verificas que el hook funciona y eliminarlos después desde GitHub si ya no los necesitas.
 
 ## Evitar dos despliegues simultáneos
 
@@ -40,14 +36,10 @@ Las apps de Altare conectadas a GitHub despliegan cada push automáticamente por
 
 Así GitHub Actions será el único responsable de iniciar los despliegues. Si dejas el despliegue automático de Altare activado, un push puede iniciar dos despliegues del mismo commit.
 
-Si no puedes cambiar ese ajuste todavía, evita hacer varios pushes de prueba hasta coordinar ambos mecanismos.
+## Qué confirma GitHub
 
-## Qué hace y qué no hace
+El workflow comprueba que el hook devuelve una respuesta HTTP 2xx y que no sea una página de desafío de Cloudflare. Esto confirma que la solicitud al hook fue aceptada, pero no sustituye la comprobación de que el nuevo proceso de Bixie haya quedado activo.
 
-El workflow instala el CLI oficial mediante el instalador de Altare, que comprueba el checksum del ejecutable, y ejecuta:
+Después de una ejecución correcta, revisa **Deployments → History** y la consola de Bixie en Altare para confirmar que el commit de `main` está activo y que el proceso arrancó correctamente.
 
-`altr deploy "$ALTARE_BIXIE_APP_ID" --ref "$GITHUB_SHA"`
-
-El CLI usa el token del equipo; no necesita iniciar una sesión OAuth interactiva. La app debe estar desplegada desde GitHub para usar el mecanismo de despliegue Git.
-
-El workflow no usa ni modifica OAuth de Matador. Tampoco llama al endpoint de energía que recibió el desafío de Cloudflare. Cuando termina, revisa los registros de la ejecución y de la app para confirmar que el proceso de Bixie inició correctamente.
+El Deploy Hook no utiliza OAuth de Matador ni una sesión interactiva de Altare. Su URL debe tratarse como una contraseña: cualquier persona que la obtenga podría solicitar despliegues de la rama configurada.
