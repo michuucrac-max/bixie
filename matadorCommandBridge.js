@@ -1600,15 +1600,24 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         resolve: id => channelsCache.get(String(id)) || null
     };
     const botMemberId = String(client.bot?.id || "");
-    if (botMemberId && !membersCache.has(botMemberId)) {
+    if (botMemberId) {
         const botFromSnapshot = valuesFromCollection(serverData.members).find(item =>
             String(item?.id || item?.user_id || item?.user?.id || "") === botMemberId
-        );
-        const botMember = memberProxy(botFromSnapshot || {
+        ) || {};
+        // Some READY snapshots list the bot member and its role IDs but place
+        // the bot's effective permissions on the server object instead.
+        // Merge both documented snapshot locations rather than ignoring
+        // bot_permissions merely because a partial member row exists.
+        const botMember = memberProxy({
+            ...botFromSnapshot,
             id: botMemberId,
-            user: client.bot,
-            role_metadata_complete: false,
-            permissions: serverData.bot_permissions || serverData.botPermissions || []
+            user: botFromSnapshot.user || client.bot,
+            role_metadata_complete: botFromSnapshot.role_metadata_complete,
+            permissions: [
+                botFromSnapshot.permissions,
+                serverData.bot_permissions,
+                serverData.botPermissions
+            ].filter(value => value !== undefined && value !== null)
         });
         if (botMember) membersCache.set(botMemberId, botMember);
     }
@@ -2013,7 +2022,16 @@ export function createMatadorInteractionFacade(raw, route, client) {
         client
     }) : null;
     const invokingMember = guildFacade?.members?.cache?.get?.(String(rawUser?.id || "")) || null;
-    const memberPermissions = invokingMember?.permissions || rawMemberPermissions;
+    // Matador may put effective caller permissions on the interaction envelope,
+    // not inside READY's cached member row. Preserve both trusted sources.
+    const memberPermissions = invokingMember
+        ? createMatadorPermissionView(
+            invokingMember.permissions?.toArray?.() || [],
+            rawMemberPermissions.toArray(),
+            matadorPermissionContext(client)
+        )
+        : rawMemberPermissions;
+    if (invokingMember) invokingMember.permissions = memberPermissions;
 
     let replied = false;
     let deferred = false;
