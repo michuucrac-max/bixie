@@ -9,6 +9,7 @@ import {
     getMatadorInteractionKind,
     resolveMatadorOverflowSelection,
     resolveMatadorCategorySelection,
+    validateMatadorRouteArguments,
     createMatadorMessageFacade,
     toMatadorPayload,
     stripMatadorEmojis
@@ -342,28 +343,41 @@ test("creates a Bixie-compatible message facade from Matador MESSAGE_CREATE", as
     assert.equal(calls[0].options.body.content, "Hola desde Matador");
 });
 
-test("resolves category actions from the action and arguments options", () => {
-    const routes = new Map([
-        ["mod-warn", { commandName: "mod", subcommand: "warn" }]
-    ]);
+test("resolves category actions and validates required fields, types and choices", () => {
+    const warnRoute = {
+        commandName: "mod",
+        subcommand: "warn",
+        options: [
+            { name: "user", kind: "person", required: true },
+            { name: "reason", kind: "text", required: true },
+            { name: "severity", kind: "text", required: false, choices: ["low", "high"] }
+        ]
+    };
+    const routes = new Map([["mod-warn", warnRoute]]);
     const selected = resolveMatadorCategorySelection({
         type: "chat",
         data: {
             options: [
                 { name: "action", value: "mod-warn" },
-                { name: "arguments", value: "{\"user\":\"123\",\"reason\":\"Test\"}" }
+                { name: "arguments", value: "{\"user\":\"123\",\"reason\":\"Test\",\"severity\":\"high\"}" }
             ]
         }
     }, routes);
 
     assert.equal(selected.selectedName, "mod-warn");
-    assert.deepEqual(selected.targetRoute, { commandName: "mod", subcommand: "warn" });
-    assert.deepEqual(selected.argumentValues, { user: "123", reason: "Test" });
+    assert.equal(selected.targetRoute, warnRoute);
+    assert.deepEqual(selected.argumentValues, { user: "123", reason: "Test", severity: "high" });
     assert.equal(selected.error, null);
 
     assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{" } }, routes).error, "invalid_json");
     assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "[]" } }, routes).error, "invalid_shape");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{}" } }, routes).error, "missing_required");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{\"user\":\"123\",\"reason\":true}" } }, routes).error, "invalid_type");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{\"user\":\"123\",\"reason\":\"Test\",\"severity\":\"medium\"}" } }, routes).error, "invalid_choice");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{\"user\":\"123\",\"reason\":\"Test\",\"extra\":1}" } }, routes).error, "unknown_options");
     assert.deepEqual(resolveMatadorCategorySelection({ options: {} }, routes, { commandName: "security" }).targetRoute, { commandName: "security" });
+
+    assert.deepEqual(validateMatadorRouteArguments({ options: [] }, {}), null);
 });
 
 test("preserves already-native Matador buttons and menus when updating a message", () => {
