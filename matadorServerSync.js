@@ -1,5 +1,5 @@
 import { ChannelType, PermissionFlagsBits } from "discord.js";
-import { stripMatadorEmojis } from "./matadorCommandBridge.js";
+import { stripMatadorEmojis, MATADOR_PERMISSION_BITS } from "./matadorCommandBridge.js";
 
 function values(value) {
     if (Array.isArray(value)) return value;
@@ -80,20 +80,18 @@ function normalizeMatadorPermissionMapKey(value) {
 }
 
 function parsePermissionMap(raw) {
-    if (!raw) return new Map();
+    const map = new Map(MATADOR_PERMISSION_BITS);
+    if (!raw) return map;
     try {
         const data = typeof raw === "string" ? JSON.parse(raw) : raw;
-        const map = new Map();
         for (const [key, value] of Object.entries(data || {})) {
             try {
                 const bit = BigInt(String(value));
                 if (bit >= 0n) map.set(normalizeMatadorPermissionMapKey(key), bit);
             } catch {}
         }
-        return map;
-    } catch {
-        return new Map();
-    }
+    } catch {}
+    return map;
 }
 
 function translateDiscordBitfield(value, permissionMap) {
@@ -127,10 +125,11 @@ function roleStyle(role, permissionMap) {
         mentionable: Boolean(role?.mentionable),
         unmappedPermissions: translated.unmapped
     };
-    // Never replace a Matador role's current permission bitfield with "0"
-    // merely because no Discord-to-Matador mapping is configured. New roles
-    // are created with a safe zero-permission default below.
-    if (permissionMap.size > 0) style.permissions = translated.value;
+    // Never write a partial translation: unknown Discord-only flags must not
+    // silently erase Matador permissions already assigned to an existing role.
+    if (permissionMap.size > 0 && translated.unmapped.length === 0) {
+        style.permissions = translated.value;
+    }
     return style;
 }
 
