@@ -434,6 +434,9 @@ test("publishes category entry points instead of one Matador command per feature
         options: []
     }));
     const coreCommands = [
+        { name: "hug", description: "Envía un abrazo.", type: 1, options: [{ type: 6, name: "usuario", description: "Destinatario", required: true }] },
+        { name: "kiss", description: "Envía un beso.", type: 1, options: [{ type: 6, name: "usuario", description: "Destinatario", required: true }] },
+        { name: "cry", description: "Expresa tristeza.", type: 1, options: [] },
         {
             name: "community",
             description: "Comunidad",
@@ -448,7 +451,7 @@ test("publishes category entry points instead of one Matador command per feature
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
     assert.ok(catalog.commands.length <= 12);
-    assert.equal(catalog.availableCount, 115);
+    assert.equal(catalog.availableCount, 118);
     assert.equal(catalog.overflowCount, 0);
     assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
     assert.ok(catalog.routes.has("community"));
@@ -456,6 +459,10 @@ test("publishes category entry points instead of one Matador command per feature
     assert.ok(catalog.routes.has("economy"));
     assert.ok(catalog.routes.has("tools"));
     assert.ok(catalog.routes.get("community").categoryRoutes.has("test"));
+    assert.ok(catalog.routes.get("personal").categoryRoutes.has("hug"));
+    assert.ok(catalog.routes.get("personal").categoryRoutes.has("kiss"));
+    assert.ok(catalog.routes.get("personal").categoryRoutes.has("cry"));
+    assert.deepEqual(catalog.routes.get("personal").categoryRoutes.get("hug").options.map(option => option.name), ["usuario"]);
     assert.equal(catalog.routes.get("community").defaultRoute, null,
         "a category with only subcommands must require an action selection");
     assert.ok(catalog.routes.get("security").categoryRoutes.has("mod-warn"));
