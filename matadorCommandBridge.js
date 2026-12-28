@@ -284,12 +284,12 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         defaultRoute: null
     }]));
 
-    const actionKeyFor = route => {
+    const actionKeyFor = (route, categoryId) => {
         const root = cleanName(matadorName(route.commandName));
         const group = cleanName(matadorName(route.subcommandGroup || ""));
         const sub = cleanName(matadorName(route.subcommand || ""));
         if (group && sub) return group + " " + sub;
-        if (sub) return sub;
+        if (sub) return root === cleanName(categoryId) ? sub : root + " " + sub;
         return root;
     };
 
@@ -299,12 +299,13 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         const target = categoryData.get(categoryId) || categoryData.get("tools");
         if (!target) continue;
 
-        const key = actionKeyFor(candidate.route);
+        const key = actionKeyFor(candidate.route, categoryId);
         const compactKey = cleanName(key);
         if (!compactKey) continue;
         if (!target.routeMap.has(compactKey)) {
             target.routeMap.set(compactKey, {
                 ...candidate.route,
+                actionName: key,
                 about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
             });
         }
