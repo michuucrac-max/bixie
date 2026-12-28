@@ -319,7 +319,7 @@ export function createMatadorRuntime({
                 matadorServerId: String(targetId),
                 logger,
                 permissionMap: env.MATADOR_PERMISSION_MAP || null,
-                deduplicate: String(env.MATADOR_DEDUPLICATE || "true").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
+                deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
             });
             syncResults.push({ targetId: String(targetId), sourceGuildId: String(discordId), ...result });
             serverSyncById.set(String(targetId), { ...result, channelMappings: undefined });
@@ -362,12 +362,25 @@ export function createMatadorRuntime({
         const messageId = String(message.id || "");
         if (messageId && mirroredMessageIds.has(messageId)) return false;
 
+        const attachments = listFrom(message.attachments);
+        const attachmentUrls = attachments.map(item => item?.url).filter(Boolean);
+        const imageAttachments = attachments.filter(item =>
+            String(item?.contentType || item?.content_type || "").startsWith("image/") ||
+            /\.(?:gif|png|jpe?g|webp)(?:$|\?)/i.test(String(item?.name || item?.filename || ""))
+        );
         const payload = toMatadorPayload({
             content: message.content || "",
             embeds: Array.isArray(message.embeds) ? message.embeds : [],
             components: Array.isArray(message.components) ? message.components : []
-        });
-        const attachmentUrls = listFrom(message.attachments).map(item => item?.url).filter(Boolean);
+        }, { attachments });
+        // Keep image/GIF attachments as real Matador cards as well as resolving
+        // attachment:// references embedded in Discord cards.
+        for (const attachment of imageAttachments.slice(0, 10)) {
+            if (attachment?.url && !payload.cards?.some(card => card.image === attachment.url)) {
+                payload.cards ||= [];
+                if (payload.cards.length < 10) payload.cards.push({ image: attachment.url });
+            }
+        }
         if (attachmentUrls.length) {
             payload.content = [payload.content || "", ...attachmentUrls].filter(Boolean).join("\n").slice(0, 1900);
         }
