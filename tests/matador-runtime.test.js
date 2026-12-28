@@ -581,6 +581,69 @@ test("syncs live roles and channels, including private channel overwrites, witho
     assert.ok(runtime.getStatus().coveredCommands >= 0);
 });
 
+test("preserves existing Matador role permissions when no permission map is available", async () => {
+    const client = new FakeMatadorClient();
+    const existingRole = {
+        id: "matador-staff",
+        name: "Staff",
+        permissions: "12345",
+        color: "#aa55cc",
+        position: 3,
+        hoist: true,
+        mentionable: false
+    };
+    client.readyData = {
+        servers: [{
+            id: "official-matador",
+            roles: [existingRole],
+            channels: []
+        }]
+    };
+    const sourceRole = {
+        id: "discord-staff",
+        name: "Staff",
+        color: 0xaa55cc,
+        position: 3,
+        hoist: true,
+        mentionable: false,
+        managed: false,
+        permissions: { bitfield: PermissionFlagsBits.ManageRoles }
+    };
+    const sourceGuild = {
+        id: "official-discord",
+        name: "Bixie Official",
+        roles: { cache: new Map([[sourceRole.id, sourceRole]]), fetch: async () => new Map([[sourceRole.id, sourceRole]]) },
+        channels: { cache: new Map(), fetch: async () => new Map() }
+    };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-1",
+            MATADOR_SERVER_ID: "official-matador",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+    const discordClient = {
+        guilds: {
+            cache: { get: id => id === "official-discord" ? sourceGuild : null },
+            fetch: async id => id === "official-discord" ? sourceGuild : null
+        }
+    };
+
+    const result = await runtime.syncOfficialServerStructure(discordClient);
+    const rolePatch = client.apiCalls.find(call =>
+        call.method === "PATCH" && call.path === "servers/official-matador/roles/matador-staff"
+    );
+
+    assert.equal(result.primary.permissionMapConfigured, false);
+    assert.ok(rolePatch);
+    assert.equal(Object.hasOwn(rolePatch.body, "permissions"), false,
+        "missing Matador bit mappings must not replace a role's permissions with zero");
+    assert.equal(existingRole.permissions, "12345");
+});
+
 test("registers a single global command catalogue for every Matador server", async () => {
     const client = new FakeMatadorClient();
     client.readyData = { servers: [
@@ -603,6 +666,13 @@ test("registers a single global command catalogue for every Matador server", asy
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.scope, "global");
     assert.deepEqual(client.registerCalls[0].options, { appId: "app-global" });
+    assert.deepEqual(client.registerCalls.slice(1).map(call => call.options), [
+        { appId: "app-global", serverId: "server-a" },
+        { appId: "app-global", serverId: "server-b" }
+    ]);
+    assert.ok(client.registerCalls.slice(1).every(call => call.commands.length === 0),
+        "legacy server-scoped overrides are emptied so the global catalogue is the only active catalogue");
+    assert.equal(result.clearedLegacyServerScopes, 2);
     assert.equal(runtime.getStatus().guildCount, 2);
 });
 
@@ -630,6 +700,7 @@ test("warns when production Matador commands are scoped to a test server", async
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.scope, "server");
     assert.deepEqual(client.registerCalls[0].options, { appId: "app-global", serverId: "test-server" });
+    assert.equal(client.registerCalls.length, 1, "explicit test scope must not clean server overrides");
     assert.ok(logger.entries.some(entry => entry.join(" ").includes("MATADOR_TEST_SERVER_ID está definido")));
 });
 
