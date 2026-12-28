@@ -108,6 +108,50 @@ function overwritesOf(channel) {
     return values(source);
 }
 
+function effectiveOverwritesForChannel(channel, guild) {
+    if (Number(channel?.type) === ChannelType.GuildCategory) return [];
+    const own = overwritesOf(channel);
+    const parentId = String(channel?.parentId || channel?.parent?.id || "");
+    const parent = parentId
+        ? values(guild?.channels?.cache || guild?.channels).find(item => String(item?.id) === parentId)
+        : null;
+    const inherited = parent && Number(parent.type) === ChannelType.GuildCategory ? overwritesOf(parent) : [];
+    const merged = new Map();
+    for (const overwrite of inherited) {
+        if (!overwriteKind(overwrite)) continue;
+        merged.set(String(overwrite.id), {
+            ...overwrite,
+            allow: overwrite.allow,
+            deny: overwrite.deny
+        });
+    }
+    for (const overwrite of own) {
+        if (!overwriteKind(overwrite)) continue;
+        const key = String(overwrite.id);
+        const previous = merged.get(key);
+        if (!previous) {
+            merged.set(key, overwrite);
+            continue;
+        }
+        let parentAllow = 0n, parentDeny = 0n, ownAllow = 0n, ownDeny = 0n;
+        try {
+            parentAllow = BigInt(String(previous.allow?.bitfield ?? previous.allow ?? 0));
+            parentDeny = BigInt(String(previous.deny?.bitfield ?? previous.deny ?? 0));
+            ownAllow = BigInt(String(overwrite.allow?.bitfield ?? overwrite.allow ?? 0));
+            ownDeny = BigInt(String(overwrite.deny?.bitfield ?? overwrite.deny ?? 0));
+        } catch {
+            merged.set(key, overwrite);
+            continue;
+        }
+        merged.set(key, {
+            ...overwrite,
+            allow: (parentAllow & ~ownDeny) | ownAllow,
+            deny: (parentDeny & ~ownAllow) | ownDeny
+        });
+    }
+    return [...merged.values()];
+}
+
 function overwriteKind(overwrite) {
     const type = overwrite?.type;
     return type === 0 || type === "role" || type === "Role" || overwrite?.role === true;
@@ -294,7 +338,8 @@ export async function syncMatadorServerStructure({
     const targetChannelByKindAndName = new Map();
     for (const channel of existingChannels) {
         const kind = String(channel?.kind || channel?.type || "").toLowerCase();
-        const key = kind + ":" + nameKey(channel?.name);
+        const parent = String(channel?.parent_id || channel?.parentId || "");
+        const key = kind + ":" + nameKey(channel?.name) + ":" + parent;
         if (nameKey(channel?.name) && !targetChannelByKindAndName.has(key)) targetChannelByKindAndName.set(key, channel);
     }
     const channelIdMap = new Map();
@@ -305,15 +350,17 @@ export async function syncMatadorServerStructure({
     async function ensureChannel(sourceChannel, parentId = null) {
         const kind = channelKind(sourceChannel);
         const name = normalizeName(sourceChannel.name);
-        const key = kind + ":" + nameKey(name);
+        const key = kind + ":" + nameKey(name) + ":" + String(parentId || "");
         if (!kind || !name || !key) {
             results.unsupportedChannels += 1;
             return null;
         }
-        const sourceOverwrites = overwritesOf(sourceChannel);
+        // Matador has private channels, not private categories. Apply inherited
+        // Discord category rules directly to each child channel.
+        const sourceOverwrites = effectiveOverwritesForChannel(sourceChannel, guild);
         const roleOverwrites = sourceOverwrites.filter(overwriteKind);
-        const inheritedPrivate = kind !== "category" && restrictedCategoryIds.has(String(sourceChannel.parentId || sourceChannel.parent?.id || ""));
-        const needsRestrictedView = roleOverwrites.some(overwriteDeniesViewChannel) || inheritedPrivate;
+        const inheritedPrivate = false;
+        const needsRestrictedView = kind !== "category" && roleOverwrites.some(overwriteDeniesViewChannel);
         const untranslatedPrivateBits = roleOverwrites.some(overwrite => {
             const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
             const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
@@ -321,26 +368,37 @@ export async function syncMatadorServerStructure({
         });
         if (needsRestrictedView && (translatedPermissionMap.size === 0 || untranslatedPrivateBits)) {
             results.restrictedChannelsSkipped += 1;
-            results.warnings.push("Se omitió el canal privado " + name + " porque MATADOR_PERMISSION_MAP no traduce todas las reglas de acceso de sus roles.");
-            return null;
-        }
-        if (needsRestrictedView && kind !== "category" && !inheritedPrivate) {
-            results.restrictedChannelsSkipped += 1;
-            results.warnings.push("Se omitió el canal privado independiente " + name + " porque Matador no documenta creación atómica con sus permisos; no se expondrá temporalmente.");
+            results.warnings.push("Se omitió el canal privado " + name + " porque faltan equivalencias de permisos Matador para sus reglas de canal.");
             return null;
         }
         const sourceParentId = String(sourceChannel.parentId || sourceChannel.parent?.id || "");
-        if (inheritedPrivate && !securedPrivateCategories.has(sourceParentId)) {
-            results.restrictedChannelsSkipped += 1;
-            results.warnings.push("Se omitió " + name + " porque no se pudo confirmar que su categoría privada ya tenga todos los permisos.");
-            return null;
-        }
         const body = {
             name,
             kind,
             position: Math.max(0, Number(sourceChannel.position) || 0),
             ...(parentId ? { parent_id: parentId } : {})
         };
+        if (needsRestrictedView) {
+            const rules = [];
+            for (const overwrite of roleOverwrites) {
+                const target = roleIdMap.get(String(overwrite.id));
+                if (!target) {
+                    results.skippedOverwrites += 1;
+                    results.warnings.push("No se pudo resolver el rol de acceso de " + name + "; el canal privado no se creará.");
+                    return null;
+                }
+                const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
+                const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
+                if (allow.unmapped.length || deny.unmapped.length) {
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("Faltan permisos Matador para crear el canal privado " + name + ".");
+                    return null;
+                }
+                rules.push({ target, member: false, allow: allow.value, deny: deny.value });
+            }
+            body.overwrites = rules;
+            body.private = true;
+        }
         if (kind === "text" || kind === "announcement" || kind === "forum") {
             const topic = stripMatadorEmojis(sourceChannel.topic || "").slice(0, 900);
             if (topic) body.topic = topic;
@@ -349,25 +407,6 @@ export async function syncMatadorServerStructure({
         let targetChannel = targetChannelByKindAndName.get(key);
         const defaultRoleId = roleIdMap.get(String(guild.id));
         const viewChannelBit = translatedPermissionMap.get(normalizePermissionName("ViewChannel"));
-        if (needsRestrictedView && kind === "category" && !targetChannel) {
-            results.restrictedChannelsSkipped += 1;
-            results.warnings.push("No se creó la categoría privada " + name + " porque Matador no confirma la creación atómica con sus permisos. Créala primero como privada en Matador para que Bixie pueda sincronizar sus canales.");
-            return null;
-        }
-        if (needsRestrictedView && kind === "category" && !matadorChannelAlreadyPrivate(targetChannel, defaultRoleId, viewChannelBit)) {
-            results.restrictedChannelsSkipped += 1;
-            results.warnings.push("La categoría existente " + name + " no tiene un bloqueo visible para el rol predeterminado de Matador; se conserva sin tocar y no se añaden canales.");
-            return null;
-        }
-        if (needsRestrictedView && inheritedPrivate && String(targetChannel?.parent_id || targetChannel?.parentId || "") !== String(parentId || "")) {
-            // For private child channels, never downgrade the parent association
-            // or create the channel as public when Matador rejects parent_id.
-            if (targetChannel) {
-                results.restrictedChannelsSkipped += 1;
-                results.warnings.push("El canal privado existente " + name + " no está bajo su categoría privada confirmada; se conserva sin moverlo.");
-                return null;
-            }
-        }
         if (targetChannel) {
             const id = idOf(targetChannel);
             if (!id) {
@@ -407,7 +446,7 @@ export async function syncMatadorServerStructure({
             } catch (error) {
                 if (needsRestrictedView) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se creó el canal privado " + name + " porque Matador no aceptó su parent_id; se evita crearlo como público.");
+                    results.warnings.push("No se creó el canal privado " + name + " porque Matador no confirmó la creación con permisos atómicos; no se publicará temporalmente.");
                     return null;
                 }
                 const fallback = { name, kind, position: body.position };
@@ -436,8 +475,7 @@ export async function syncMatadorServerStructure({
         const id = idOf(targetChannel);
         if (id) {
             channelIdMap.set(String(sourceChannel.id), id);
-            if (needsRestrictedView) restrictedCategoryIds.add(String(sourceChannel.id));
-            else publicChannelIdMap.set(String(sourceChannel.id), id);
+            if (!needsRestrictedView && kind !== "category") publicChannelIdMap.set(String(sourceChannel.id), id);
             let overwriteFailures = 0;
             for (const overwrite of sourceOverwrites) {
                 if (!overwriteKind(overwrite)) {
@@ -472,8 +510,9 @@ export async function syncMatadorServerStructure({
                     results.warnings.push("No se pudo aplicar el acceso del rol " + roleId + " en " + name + ": " + (error?.message || error));
                 }
             }
-            if (kind === "category" && needsRestrictedView && overwriteFailures === 0) {
-                securedPrivateCategories.add(String(sourceChannel.id));
+            if (needsRestrictedView && overwriteFailures > 0) {
+                results.restrictedChannelsSkipped += 1;
+                results.warnings.push("El canal " + name + " quedó pendiente porque no se pudieron aplicar todas sus reglas de acceso.");
             }
         }
         return targetChannel;
@@ -495,7 +534,7 @@ export async function syncMatadorServerStructure({
 
     results.channelMappings = [...channelIdMap.entries()];
     results.publicChannelMappings = [...publicChannelIdMap.entries()];
-    results.privateChannelCount = restrictedCategoryIds.size;
+    results.privateChannelCount = results.restrictedChannelsSkipped;
     results.syncedAt = new Date().toISOString();
     results.currentStructure = true;
     return results;
