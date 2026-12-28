@@ -326,7 +326,7 @@ export function createMatadorRuntime({
             matadorServerId: targetId,
             logger,
             permissionMap: env.MATADOR_PERMISSION_MAP || null,
-            deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true"
+            deduplicate: String(env.MATADOR_DEDUPLICATE ?? "true").trim().toLowerCase() !== "false"
         });
 
         discordChannelToMatador.clear();
@@ -353,6 +353,7 @@ export function createMatadorRuntime({
                 privateChannelCount: result.privateChannelCount,
                 restrictedChannelsSkipped: result.restrictedChannelsSkipped,
                 duplicatesFound: result.duplicatesFound,
+                duplicatesRemoved: result.duplicatesRemoved,
                 warnings: result.warnings
             }],
             primary: { ...result, channelMappings: undefined, publicChannelMappings: undefined }
