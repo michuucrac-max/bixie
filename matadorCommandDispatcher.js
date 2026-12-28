@@ -33,6 +33,30 @@ import { DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
  * payloads; it does not pretend Matador has Discord's guild/member/role APIs.
  */
 export async function dispatchMatadorSlashInteraction(raw, route, matadorClient, logger = console) {
+    if (route?.overflow === true) {
+        const selector = createMatadorInteractionFacade(raw, route, matadorClient);
+        const selectedName = String(selector.options.getString("command") || "").trim().toLowerCase();
+        const targetRoute = route.overflowRoutes?.get?.(selectedName);
+        if (!targetRoute) {
+            await selector.reply({ content: "No encontré ese comando. Escribe parte de su nombre y selecciona uno de los resultados sugeridos." });
+            return false;
+        }
+        const rawArguments = String(selector.options.getString("arguments") || "").trim();
+        let argumentValues = {};
+        if (rawArguments) {
+            try {
+                argumentValues = JSON.parse(rawArguments);
+            } catch {
+                await selector.reply({ content: "Las opciones deben ser JSON válido, por ejemplo: {\"user\":\"ID\",\"reason\":\"Motivo\"}." });
+                return false;
+            }
+            if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
+                await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
+                return false;
+            }
+        }
+        return dispatchMatadorSlashInteraction({ ...raw, options: argumentValues }, targetRoute, matadorClient, logger);
+    }
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const commandName = String(route?.commandName || "").toLowerCase();
     const guildId = interaction.guildId;
