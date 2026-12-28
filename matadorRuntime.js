@@ -63,6 +63,11 @@ export function createMatadorRuntime({
         appId
     });
     const commandRoutes = new Map();
+    const discordChannelToMatador = new Map();
+    const mirroredMessageIds = new Set();
+    let mirroredMessageCount = 0;
+    let lastStructureSync = null;
+    let structureSyncSummary = null;
     let started = false;
 
     client.on("gatewayOpen", () => {
@@ -177,17 +182,39 @@ export function createMatadorRuntime({
             throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
         }
 
-        // Matador's PUT replaces the entire command list. This Bixie app is
-        // expected to be dedicated to Bixie; routes are swapped only on success.
+        // Matador's server-scoped PUT replaces this server's command list.
+        // Remove stale app-global commands left by the earlier unscoped sync.
         await client.registerCommands(catalog.commands, { appId, serverId: matadorServerId });
+        let clearedGlobalCommands = 0;
+        if (String(env.MATADOR_CLEAN_GLOBAL_COMMANDS ?? "true").trim().toLowerCase() !== "false") {
+            try {
+                const existing = await client.request("apps/" + encodeURIComponent(appId) + "/commands");
+                const entries = Array.isArray(existing) ? existing : listFrom(existing?.commands || existing?.items || existing?.data);
+                for (const command of entries) {
+                    const commandServerId = String(command?.server_id ?? command?.serverId ?? command?.server?.id ?? "").trim();
+                    const id = String(command?.id ?? command?.command_id ?? command?.commandId ?? "").trim();
+                    if (commandServerId || !id) continue;
+                    await client.request("apps/" + encodeURIComponent(appId) + "/commands/" + encodeURIComponent(id), { method: "DELETE" });
+                    clearedGlobalCommands += 1;
+                }
+            } catch (error) {
+                logger.warn("[BIXIE][MATADOR] No se pudieron retirar todas las definiciones globales antiguas: " + (error?.message || error));
+            }
+        }
         commandRoutes.clear();
         for (const [name, route] of catalog.routes) commandRoutes.set(name, route);
 
         logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos en el servidor " + matadorServerId + ".");
+        if (catalog.duplicateCount > 0) {
+            logger.info("[BIXIE][MATADOR] Se evitaron " + catalog.duplicateCount + " comandos duplicados del catálogo de Discord.");
+        }
+        if (clearedGlobalCommands > 0) {
+            logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
+        }
         if (catalog.omittedCount > 0) {
             logger.warn("[BIXIE][MATADOR] Se omitieron " + catalog.omittedCount + " comandos secundarios por el límite de 100 de Matador.");
         }
-        return { count: catalog.commands.length, routes: commandRoutes.size, serverId: matadorServerId };
+        return { count: catalog.commands.length, routes: commandRoutes.size, serverId: matadorServerId, clearedGlobalCommands };
     }
 
     return Object.freeze({
