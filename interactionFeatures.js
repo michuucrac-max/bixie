@@ -329,7 +329,7 @@ export async function backfillInteractionLibrary(channel){
  let latestMessageId=previous.lastMessageId?String(previous.lastMessageId):null;
  const compareIds=(a,b)=>BigInt(a.id)<BigInt(b.id)?-1:BigInt(a.id)>BigInt(b.id)?1:0;
 
- if(latestMessageId){
+ if(latestMessageId&&previous.scanVersion===3){
   // Incremental mode: only inspect messages created after the last completed scan.
   let after=latestMessageId;
   while(true){
@@ -343,7 +343,7 @@ export async function backfillInteractionLibrary(channel){
    latestMessageId=after;
    if(batch.size<100)break;
   }
- }else if(previous.scanVersion===2){
+ }else if(previous.scanVersion===3){
   // An empty channel was already scanned. Avoid repeating an empty full-history
   // traversal, but detect its first message if the channel was used later.
   const latest=await channel.messages.fetch({limit:1});
@@ -394,7 +394,7 @@ export async function backfillInteractionLibrary(channel){
  }
 
  const needsMetadataUpdate =
-  previous.scanVersion!==2 ||
+  previous.scanVersion!==3 ||
   latestMessageId!==String(previous.lastMessageId||"") ||
   scanned>0 || added>0;
  if(needsMetadataUpdate){
@@ -405,7 +405,7 @@ export async function backfillInteractionLibrary(channel){
    scannedMessages:scanned,
    addedGifs:added,
    lastMessageId:latestMessageId,
-   scanVersion:2
+   scanVersion:3
   };
   changed=true;
  }
