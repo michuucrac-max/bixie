@@ -660,10 +660,9 @@ export function createMatadorRuntime({
             roles: sum.roles + item.roles,
             privateChannels: sum.privateChannels + item.privateChannels
         }), { members: 0, channels: 0, categories: 0, roles: 0, privateChannels: 0 });
-        const syncSkipped = structureSyncSummary?.skipped === true;
-        const structureSyncStatus = syncSkipped ? "not-installed"
-            : Number(structureSyncSummary?.serverCount) > 0 ? "synced"
-            : homeStats ? "pending" : "not-installed";
+        const structureSyncStatus = Number(structureSyncSummary?.serverCount) > 0
+            ? "synced"
+            : "disabled";
         const homeServer = {
             id: primaryMatadorServerId,
             name: homeStats?.name || "Servidor oficial de Bixie",
@@ -698,13 +697,9 @@ export function createMatadorRuntime({
             lastStructureSync,
             structureSync: structureSyncSummary,
             structureSyncStatus,
-            structureSyncMessage: syncSkipped
-                ? String(structureSyncSummary?.reason || "Bixie no está instalada en el servidor oficial de Matador.")
-                : structureSyncStatus === "synced"
-                    ? "La estructura del servidor oficial está sincronizada."
-                    : structureSyncStatus === "pending"
-                        ? "El servidor oficial está conectado; la sincronización de estructura está pendiente."
-                        : "El servidor oficial de Bixie no aparece en los servidores conectados de Matador."
+            structureSyncMessage: structureSyncStatus === "synced"
+                ? "La estructura se modificó mediante una operación explícita."
+                : "La sincronización automática de estructura está desactivada; Bixie no modifica roles, canales ni permisos al iniciar."
         };
     }
 
