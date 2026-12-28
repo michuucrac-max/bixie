@@ -125,6 +125,21 @@ async function fetchOfficialGuild(discordClient, sourceGuildId) {
     return guild;
 }
 
+function matadorChannelAlreadyPrivate(channel, defaultRoleId, viewChannelBit) {
+    const overwrites = values(channel?.overwrites || channel?.permission_overwrites || channel?.permissionOverwrites);
+    const everyone = overwrites.find(overwrite =>
+        String(overwrite?.target ?? overwrite?.id ?? "") === String(defaultRoleId) &&
+        overwrite?.member !== true
+    );
+    if (!everyone || viewChannelBit === undefined) return false;
+    try {
+        const deny = BigInt(String(everyone.deny?.bitfield ?? everyone.deny ?? "0"));
+        return (deny & viewChannelBit) === viewChannelBit;
+    } catch {
+        return false;
+    }
+}
+
 function getDefaultMatadorRole(server, serverId) {
     const roles = values(server?.roles);
     const found = roles.find(role =>
@@ -332,6 +347,27 @@ export async function syncMatadorServerStructure({
         }
 
         let targetChannel = targetChannelByKindAndName.get(key);
+        const defaultRoleId = roleIdMap.get(String(guild.id));
+        const viewChannelBit = translatedPermissionMap.get(normalizePermissionName("ViewChannel"));
+        if (needsRestrictedView && kind === "category" && !targetChannel) {
+            results.restrictedChannelsSkipped += 1;
+            results.warnings.push("No se creó la categoría privada " + name + " porque Matador no confirma la creación atómica con sus permisos. Créala primero como privada en Matador para que Bixie pueda sincronizar sus canales.");
+            return null;
+        }
+        if (needsRestrictedView && kind === "category" && !matadorChannelAlreadyPrivate(targetChannel, defaultRoleId, viewChannelBit)) {
+            results.restrictedChannelsSkipped += 1;
+            results.warnings.push("La categoría existente " + name + " no tiene un bloqueo visible para el rol predeterminado de Matador; se conserva sin tocar y no se añaden canales.");
+            return null;
+        }
+        if (needsRestrictedView && inheritedPrivate && String(targetChannel?.parent_id || targetChannel?.parentId || "") !== String(parentId || "")) {
+            // For private child channels, never downgrade the parent association
+            // or create the channel as public when Matador rejects parent_id.
+            if (targetChannel) {
+                results.restrictedChannelsSkipped += 1;
+                results.warnings.push("El canal privado existente " + name + " no está bajo su categoría privada confirmada; se conserva sin moverlo.");
+                return null;
+            }
+        }
         if (targetChannel) {
             const id = idOf(targetChannel);
             if (!id) {
@@ -347,13 +383,18 @@ export async function syncMatadorServerStructure({
                 if (kind === "category") results.updatedCategories += 1;
                 else results.updatedChannels += 1;
             } catch (error) {
-                const fallback = { name, kind, position: body.position };
-                try {
-                    await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body: fallback });
-                    Object.assign(targetChannel, fallback);
-                    results.warnings.push("Matador no confirmó topic o categoría para el canal " + name + ": " + (error?.message || error));
-                } catch (fallbackError) {
-                    results.warnings.push("No se pudo actualizar el canal " + name + ": " + (fallbackError?.message || fallbackError));
+                if (needsRestrictedView) {
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("No se actualizó el canal privado " + name + " porque Matador no confirmó la relación con su categoría: " + (error?.message || error));
+                } else {
+                    const fallback = { name, kind, position: body.position };
+                    try {
+                        await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body: fallback });
+                        Object.assign(targetChannel, fallback);
+                        results.warnings.push("Matador no confirmó topic o categoría para el canal " + name + ": " + (error?.message || error));
+                    } catch (fallbackError) {
+                        results.warnings.push("No se pudo actualizar el canal " + name + ": " + (fallbackError?.message || fallbackError));
+                    }
                 }
             }
         } else {
@@ -364,6 +405,11 @@ export async function syncMatadorServerStructure({
                     body
                 });
             } catch (error) {
+                if (needsRestrictedView) {
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("No se creó el canal privado " + name + " porque Matador no aceptó su parent_id; se evita crearlo como público.");
+                    return null;
+                }
                 const fallback = { name, kind, position: body.position };
                 try {
                     created = await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/channels", {
