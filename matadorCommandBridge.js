@@ -655,7 +655,7 @@ function userFrom(value) {
         id: String(id),
         username: String(value.username || value.name || value.global_name || "Usuario Matador"),
         globalName: String(value.global_name || value.globalName || value.username || value.name || "Usuario Matador"),
-        bot: Boolean(value.bot),
+        bot: Boolean(value.bot ?? value.is_bot),
         displayAvatarURL: () => value.avatar_url || value.avatar || null
     };
 }
