@@ -938,11 +938,18 @@ function matadorOverwriteBody(permissions = {}, client) {
 }
 
 function createMatadorMessage(channelId, data, client) {
+    const rawCreatedAt = firstValue(data?.created_at, data?.createdAt, data?.timestamp);
+    const parsedCreatedAt = typeof rawCreatedAt === "number"
+        ? (rawCreatedAt < 1e12 ? rawCreatedAt * 1000 : rawCreatedAt)
+        : Date.parse(String(rawCreatedAt || ""));
+    const createdTimestamp = Number.isFinite(parsedCreatedAt) && parsedCreatedAt > 0 ? parsedCreatedAt : 0;
     const message = {
         ...data,
         id: String(firstValue(data?.id, data?.message_id, data?.messageId, "") || ""),
         channelId: String(channelId),
         channel_id: String(channelId),
+        createdTimestamp,
+        get createdAt() { return createdTimestamp ? new Date(createdTimestamp) : null; },
         async delete() {
             return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id), { method: "DELETE" });
         },
