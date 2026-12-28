@@ -84,6 +84,8 @@ test("converts supported Discord option types and keeps Matador command names wi
 test("adds a health-check command when Discord has no /ping", () => {
     const catalog = buildMatadorCommandCatalog([[]]);
     assert.ok(catalog.commands.some(command => command.name === "ping"));
+    assert.equal(catalog.commands.find(command => command.name === "ping")?.kind, undefined,
+        "normal commands use the SDK default kind");
     assert.equal(catalog.routes.get("ping").synthetic, true);
 });
 
