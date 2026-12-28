@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120d1d">
+<meta name="description" content="Estado en vivo de Bixie en Matador.">
+<title>Bixie en Matador</title>
+<style>
+:root{color-scheme:dark;--bg:#100b19;--panel:#1c1428;--line:#ffffff18;--ink:#f8f3ff;--muted:#bdb1ce;--violet:#bba4ff;--pink:#f6a4d1}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#392354 0,transparent 48%),linear-gradient(180deg,#151021,#09070f);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{width:min(1040px,calc(100% - 32px));margin:30px auto 70px}.intro{padding:42px 0 26px}.eyebrow{color:var(--pink);font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:8px 0;font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.045em}.lead{max-width:680px;color:var(--muted);font-size:1.05rem}
+.status{display:inline-flex;align-items:center;gap:9px;margin-top:12px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;font-size:.88rem;font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:#8d8d9a}.dot.online{background:#73d7a0;box-shadow:0 0 0 4px #73d7a022}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.stat,.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(140deg,#ffffff0b,#ffffff04);padding:20px;box-shadow:0 20px 60px #0002}
+.stat span{display:block;color:var(--muted);font-size:.82rem}.stat strong{display:block;margin-top:6px;font-size:2rem;font-weight:850;letter-spacing:-.04em}
+.panel{margin-top:14px}.panel h2{margin:0 0 8px;font-size:1.1rem}.panel p{margin:4px 0;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}a.action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 17px;border:1px solid #c8b3ff55;border-radius:12px;background:#9b7be52a;color:var(--ink);text-decoration:none;font-weight:750}a.action.primary{background:linear-gradient(120deg,#a689ed,#d18ab9);border-color:transparent;color:#160d21}
+.note{font-size:.83rem!important;margin-top:14px!important}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{padding-top:22px}}@media(max-width:420px){main{width:calc(100% - 22px)}.stat,.panel{padding:15px}.stat strong{font-size:1.65rem}}
+</style>
+</head>
+<body>
+<main>
+<section class="intro">
+<div class="eyebrow">Bixie · conexión multiplataforma</div>
+<h1>Bixie en Matador</h1>
+<p class="lead">Un panel propio para consultar la conexión, las estadísticas y la sincronización entre el servidor oficial de Bixie en Discord y su comunidad de Matador.</p>
+<div class="status" aria-live="polite"><span class="dot" id="status-dot"></span><span id="status-label">Consultando conexión…</span></div>
+</section>
+<section class="grid" aria-label="Estadísticas de Matador">
+<article class="stat"><span>Miembros</span><strong id="members">—</strong></article>
+<article class="stat"><span>Canales</span><strong id="channels">—</strong></article>
+<article class="stat"><span>Categorías</span><strong id="categories">—</strong></article>
+<article class="stat"><span>Roles</span><strong id="roles">—</strong></article>
+</section>
+<section class="panel">
+<h2>Conexión de Bixie</h2>
+<p id="server-name">Servidor: consultando…</p>
+<p id="server-id">ID: —</p>
+<p id="commands">Comandos sincronizados: —</p>
+<p id="mirrored">Publicaciones replicadas en esta sesión: —</p>
+<p id="synced-at">Última sincronización de estructura: —</p>
+<div class="actions">
+<a class="action primary" href="https://matador.chat/i/s3QeMCHtPu" target="_blank" rel="noopener noreferrer">Abrir servidor de Matador</a>
+<a class="action" href="/auth/discord?next=%2Fmatador">Iniciar sesión en el portal Bixie</a>
+</div>
+<p class="note">La sesión del portal Bixie se autentica actualmente con Discord. La autenticación propia de una cuenta Matador es independiente y todavía no está conectada a este sitio.</p>
+</section>
+<section class="panel">
+<h2>Actualización automática</h2>
+<p>Las estadísticas se actualizan periódicamente. Los canales privados o de acceso verificado no se replican hasta poder garantizar sus permisos en Matador.</p>
+</section>
+</main>
+<script src="/global-nav.js" defer></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const number = value => Number(value || 0).toLocaleString("es-CO");
+ async function refresh() {
+  try {
+   const response = await fetch("/api/matador/status", { cache: "no-store" });
+   const data = await response.json();
+   const status = data.matador || {};
+   $("status-dot").classList.toggle("online", Boolean(status.connected));
+   $("status-label").textContent = status.connected ? "Bixie conectada a Matador" : status.enabled ? "Matador desconectado" : "Conexión Matador no configurada";
+   $("members").textContent = number(status.members);
+   $("channels").textContent = number(status.channels);
+   $("categories").textContent = number(status.categories);
+   $("roles").textContent = number(status.roles);
+   $("server-name").textContent = "Servidor: " + (status.serverName || "No disponible");
+   $("server-id").textContent = "ID: " + (status.serverId || "—");
+   $("commands").textContent = "Comandos sincronizados: " + number(status.commands);
+   $("mirrored").textContent = "Publicaciones replicadas en esta sesión: " + number(status.mirroredMessages);
+   $("synced-at").textContent = "Última sincronización de estructura: " + (status.lastStructureSync ? new Date(status.lastStructureSync).toLocaleString("es-CO") : "Pendiente");
+  } catch {
+   $("status-dot").classList.remove("online");
+   $("status-label").textContent = "No se pudo consultar Matador";
+  }
+ }
+ refresh();
+ setInterval(refresh, 15000);
+})();
+</script>
+</body>
+</html>
