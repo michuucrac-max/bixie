@@ -357,6 +357,28 @@ export async function syncMatadorServerStructure({
         if (targetId) roleIdMap.set(String(sourceRole.id), targetId);
     }
 
+    // The official Bixie Matador server is a mirror of Bixie's official
+    // Discord. Once each source role has a target, remove only unclaimed
+    // same-name extras that make the target role count exceed the source.
+    if (deduplicate) {
+        for (const [name, candidates] of targetRolesByName) {
+            const wanted = sourceRoleCounts.get(name) || 0;
+            if (!wanted || candidates.length <= wanted) continue;
+            for (const duplicate of candidates.filter(role => !claimedRoleIds.has(idOf(role)))) {
+                const duplicateId = idOf(duplicate);
+                if (!duplicateId) continue;
+                try {
+                    await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/roles/" + encodeURIComponent(duplicateId), { method: "DELETE" });
+                    const index = existingRoles.findIndex(role => idOf(role) === duplicateId);
+                    if (index >= 0) existingRoles.splice(index, 1);
+                    results.duplicatesRemoved += 1;
+                } catch (error) {
+                    results.warnings.push("No se pudo retirar el rol extra " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                }
+            }
+        }
+    }
+
     const sourceChannels = values(guild.channels?.cache || guild.channels)
         .filter(channel => !channel?.isThread?.() && channelKind(channel))
         .sort((a, b) => {
@@ -616,6 +638,49 @@ export async function syncMatadorServerStructure({
             continue;
         }
         await ensureChannel(sourceChannel, targetParentId || null);
+    }
+
+    // Remove stale duplicate channels only when there is a matching canonical
+    // Discord source channel and the duplicate shares kind, normalized name,
+    // and mapped parent. Other custom Matador channels are left untouched.
+    if (deduplicate) {
+        const expectedTargetIdsByKey = new Map();
+        for (const sourceChannel of sourceChannels) {
+            const kind = channelKind(sourceChannel);
+            const name = nameKey(sourceChannel.name);
+            const sourceParentId = String(sourceChannel.parentId || sourceChannel.parent?.id || "");
+            const targetParentId = sourceParentId ? channelIdMap.get(sourceParentId) || "" : "";
+            if (sourceParentId && !targetParentId) continue;
+            const targetId = channelIdMap.get(String(sourceChannel.id));
+            if (!kind || !name || !targetId) continue;
+            const key = kind + ":" + name + ":" + String(targetParentId || "");
+            if (!expectedTargetIdsByKey.has(key)) expectedTargetIdsByKey.set(key, new Set());
+            expectedTargetIdsByKey.get(key).add(String(targetId));
+        }
+        const targetGroups = new Map();
+        for (const channel of existingChannels) {
+            const kind = String(channel?.kind || channel?.type || "").toLowerCase();
+            const parent = String(channel?.parent_id || channel?.parentId || "");
+            const key = kind + ":" + nameKey(channel?.name) + ":" + parent;
+            if (!targetGroups.has(key)) targetGroups.set(key, []);
+            targetGroups.get(key).push(channel);
+        }
+        for (const [key, expectedIds] of expectedTargetIdsByKey) {
+            const candidates = targetGroups.get(key) || [];
+            if (candidates.length <= expectedIds.size) continue;
+            for (const duplicate of candidates.filter(channel => !expectedIds.has(idOf(channel)))) {
+                const duplicateId = idOf(duplicate);
+                if (!duplicateId) continue;
+                try {
+                    await matadorClient.request("channels/" + encodeURIComponent(duplicateId), { method: "DELETE" });
+                    const index = existingChannels.findIndex(channel => idOf(channel) === duplicateId);
+                    if (index >= 0) existingChannels.splice(index, 1);
+                    results.duplicatesRemoved += 1;
+                } catch (error) {
+                    results.warnings.push("No se pudo retirar el canal duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                }
+            }
+        }
     }
 
     results.channelMappings = [...channelIdMap.entries()];
