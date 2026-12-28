@@ -635,7 +635,56 @@ function embedToCard(embed) {
     return card;
 }
 
-function buttonAndMenuFromRows(rows) {
+function collectionItems(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value.values === "function") return [...value.values()];
+    if (value && typeof value === "object") return Object.values(value);
+    return [];
+}
+
+function selectorChoiceLabel(value, fallback) {
+    const label = String(value?.displayName || value?.display_name || value?.nickname ||
+        value?.name || value?.user?.globalName || value?.user?.username || fallback || "Opción");
+    return stripMatadorEmojis(label).slice(0, 100);
+}
+
+function choicesForDiscordSelector(component, options = {}) {
+    const type = Number(component?.type);
+    let candidates = [];
+    if (type === 8) {
+        const allowedTypes = Array.isArray(component.channel_types || component.channelTypes)
+            ? (component.channel_types || component.channelTypes).map(Number)
+            : null;
+        candidates = collectionItems(options.channels)
+            .filter(channel => channel?.id)
+            .filter(channel => !allowedTypes || !allowedTypes.length || allowedTypes.includes(Number(channel.type)))
+            .map(channel => ({ value: String(channel.id), label: "# " + selectorChoiceLabel(channel) }));
+    } else if (type === 6) {
+        candidates = collectionItems(options.roles)
+            .filter(role => role?.id)
+            .map(role => ({ value: String(role.id), label: "@ " + selectorChoiceLabel(role) }));
+    } else if (type === 5) {
+        candidates = collectionItems(options.members)
+            .filter(member => member?.id && !member.user?.bot)
+            .map(member => ({ value: String(member.id), label: selectorChoiceLabel(member.user || member, member.id) }));
+    } else if (type === 7) {
+        const roles = collectionItems(options.roles)
+            .filter(role => role?.id)
+            .map(role => ({ value: String(role.id), label: "@ " + selectorChoiceLabel(role) }));
+        const members = collectionItems(options.members)
+            .filter(member => member?.id && !member.user?.bot)
+            .map(member => ({ value: String(member.id), label: selectorChoiceLabel(member.user || member, member.id) }));
+        candidates = [...roles, ...members];
+    }
+    const unique = new Map();
+    for (const choice of candidates) {
+        if (!choice.value || unique.has(choice.value)) continue;
+        unique.set(choice.value, choice);
+    }
+    return [...unique.values()].slice(0, 25);
+}
+
+function buttonAndMenuFromRows(rows, selectorOptions = {}) {
     const buttons = [];
     const menus = [];
     for (const row of rows || []) {
@@ -655,6 +704,25 @@ function buttonAndMenuFromRows(rows) {
                         label: stripMatadorEmojis(choice.label || choice.value).slice(0, 100)
                     }))
                 });
+                continue;
+            }
+
+            // Discord's entity select menus (user/role/mentionable/channel) are
+            // represented as Matador's documented value menus. The selected IDs
+            // are still passed to Bixie's original interaction handler.
+            if ([5, 6, 7, 8].includes(type)) {
+                const choices = choicesForDiscordSelector(component, selectorOptions);
+                if (choices.length) {
+                    menus.push({
+                        id: String(component.custom_id || component.customId || "bixie:selector").slice(0, 100),
+                        hint: stripMatadorEmojis(component.placeholder || (
+                            type === 8 ? "Selecciona un canal" :
+                            type === 6 ? "Selecciona un rol" :
+                            type === 5 ? "Selecciona una persona" : "Selecciona una persona o rol"
+                        )).slice(0, 100),
+                        choices
+                    });
+                }
                 continue;
             }
 
@@ -721,7 +789,7 @@ export function toMatadorPayload(payload = {}, options = {}) {
             }))
         };
     }
-    const converted = buttonAndMenuFromRows(source.components);
+    const converted = buttonAndMenuFromRows(source.components, options);
     const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
         const entry = {
             label: "\u2800" + (stripMatadorEmojis(button?.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
@@ -1807,7 +1875,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
         return payload;
     };
     const send = async (payload, method = "POST") => {
-        const body = toMatadorPayload(payload);
+        const body = toMatadorPayload(payload, {
+            channels: guildFacade?.channels?.cache,
+            roles: guildFacade?.roles?.cache,
+            members: guildFacade?.members?.cache
+        });
         const firstAcknowledgement = method !== "PATCH" && !replied && !deferred;
         if (firstAcknowledgement) responsePending = true;
         try {
