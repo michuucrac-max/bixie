@@ -11,8 +11,10 @@ El proceso combinado de Altare conserva `npm start`, pero las plataformas ya tie
 Para probar solo una plataforma:
 
 - `npm run start:discord`: inicia Discord sin iniciar el Gateway de Matador.
-- `npm run start:matador`: inicia Matador sin crear un cliente Discord.
-- `npm start`: inicia ambas plataformas en el proceso combinado de Altare.
+- `npm run start:matador`: inicia el Gateway y el despachador Matador sin crear un cliente Discord.
+- `npm start`: inicia ambas plataformas en el proceso combinado de Altare y es el modo que conserva el registro del catálogo completo de comandos.
+
+El modo aislado `start:matador` todavía no sincroniza ni reconstruye el catálogo: las definiciones actuales se importan temporalmente desde Discord durante el arranque combinado. Úsalo para depurar el Gateway y las rutas ya disponibles; no lo uses como reemplazo de producción hasta que el manifiesto nativo de Matador esté completo.
 
 Los controladores compartidos no deben importar directamente clientes, adaptadores o despachadores de la otra plataforma. Usa la capa de adaptación correspondiente. Los archivos Matador que siguen en la raíz son reexportaciones de compatibilidad; el código nuevo debe usar `platforms/matador/`.
 
