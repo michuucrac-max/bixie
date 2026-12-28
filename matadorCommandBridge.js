@@ -629,7 +629,7 @@ function buttonAndMenuFromRows(rows) {
 
             if (type === 2 || component?.custom_id || component?.customId || component?.url) {
                 const entry = {
-                    label: stripMatadorEmojis(component.label || "Abrir").slice(0, 80)
+                    label: "\u00a0" + (stripMatadorEmojis(component.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
                 };
                 if (component.url) entry.url = String(component.url);
                 else {
@@ -648,7 +648,9 @@ function resolveAttachmentUrl(value, attachments = []) {
     if (!raw.startsWith("attachment://")) return raw;
     const requested = decodeURIComponent(raw.slice("attachment://".length)).toLowerCase();
     const match = attachments.find(item => String(item?.name || item?.filename || "").toLowerCase() === requested);
-    return match?.url || match?.proxyURL || match?.proxy_url || "";
+    // Preserve unresolved attachment:// references. MatadorAdapter uploads
+    // the matching local file and replaces this URI before JSON serialization.
+    return match?.url || match?.proxyURL || match?.proxy_url || raw;
 }
 
 function embedToMatadorCard(embed, attachments = []) {
@@ -691,7 +693,7 @@ export function toMatadorPayload(payload = {}, options = {}) {
     const converted = buttonAndMenuFromRows(source.components);
     const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
         const entry = {
-            label: stripMatadorEmojis(button?.label || "Abrir").slice(0, 80)
+            label: "\u00a0" + (stripMatadorEmojis(button?.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
         };
         const url = button?.url;
         const id = firstValue(button?.id, button?.custom_id, button?.customId);
@@ -875,7 +877,7 @@ function createMatadorMessage(channelId, data, client) {
                 components: buttons.slice(index, index + 5).map(button => ({
                     type: 2,
                     customId: String(firstValue(button?.id, button?.custom_id, button?.customId, "")),
-                    label: stripMatadorEmojis(button?.label || "Abrir"),
+                    label: "\u00a0" + stripMatadorEmojis(button?.label || "Abrir").trimStart(),
                     style: button?.url ? 5 : button?.main === true ? 1 : 2,
                     ...(button?.url ? { url: String(button.url) } : {})
                 }))
