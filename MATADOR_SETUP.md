@@ -11,7 +11,8 @@ En Altare → Bixie → Inicio / Variables configura:
 - `MATADOR_APP_ID`: ID de la aplicación Matador.
 - `MATADOR_SERVER_ID`: `130868429702823936`, servidor Matador de destino.
 - `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, servidor oficial de Discord que aporta los comandos globales y administrativos.
-- `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo completo desde Discord (predeterminado).
+- `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo desde Discord (predeterminado).
+- `MATADOR_CLEAN_GLOBAL_COMMANDS`: `true` para retirar definiciones globales antiguas de la app Bixie después de registrar el catálogo limitado al servidor de destino.
 
 No reutilices `TOKEN` de Discord como token Matador. No guardes tokens en Git, archivos del repositorio, capturas ni mensajes.
 
@@ -34,13 +35,14 @@ Al iniciar `npm start`:
 3. Abre el Gateway `/api/v1/gateway` por WebSocket.
 4. Después de que Discord complete su inicio y publique el catálogo de comandos, Bixie obtiene los comandos globales y el catálogo administrativo específicamente de `BIXIE_HOME_GUILD_ID`; si ese servidor no está disponible, la sincronización falla en lugar de copiar accidentalmente otro servidor.
 5. Convierte las opciones y subcomandos de Discord al formato plano de Matador, prioriza las funciones principales y aplica el máximo de 100 comandos que permite una aplicación.
-6. Reemplaza la lista de comandos de la aplicación con un único `PUT /api/v1/apps/{app}/commands` y conserva un mapa interno de rutas para despachar los comandos seleccionados a los controladores de Bixie.
+6. Reemplaza la lista de comandos del servidor Matador de destino con `PUT /api/v1/apps/{app}/commands?server={serverId}` y conserva un mapa interno de rutas para despachar los comandos seleccionados a los controladores de Bixie.
+7. Si `MATADOR_CLEAN_GLOBAL_COMMANDS=true`, consulta las definiciones de la app y elimina solo las que no tienen `server_id`; no elimina los comandos asociados a otros servidores Matador.
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
 ## Importante: el registro reemplaza la lista completa
 
-Matador documenta que `PUT /api/v1/apps/{app}/commands` reemplaza toda la lista y que una aplicación admite como máximo 100 comandos. Utiliza una aplicación dedicada a Bixie. Cuando `MATADOR_SYNC_COMMANDS=true`, las definiciones registradas manualmente en el portal se sustituyen por hasta 100 comandos seleccionados del catálogo de Discord. Se priorizan ayuda, ping, perfiles, economía y herramientas principales; los comandos secundarios que superen el límite se omiten y se indica la cantidad en una única línea de consola.
+Matador admite como máximo 100 comandos por app. Bixie usa el `PUT` con `?server={serverId}` para limitar la actualización al servidor elegido. La limpieza adicional elimina solo entradas globales anteriores de la app; usa una aplicación dedicada a Bixie. Las definiciones del servidor destino se reemplazan por hasta 100 comandos seleccionados del catálogo de Discord. Se priorizan ayuda, ping, perfiles, economía y herramientas principales; los comandos secundarios que superen el límite se omiten y se indica la cantidad en una única línea de consola.
 
 Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
 
@@ -55,13 +57,34 @@ Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_C
 - Respuestas diferidas mediante `wait` y edición mediante `PATCH`.
 - Rutas iniciales para eventos de botones, menús y formularios; los controladores de componentes aún requieren adaptación específica por módulo.
 
-## Límites de la API documentada
+## Estructura del servidor y publicaciones
 
-La documentación proporcionada describe autenticación del bot, Gateway, registro de comandos, respuestas de interacción, tarjetas, botones, menús, formularios, webhooks y OAuth. Todavía no incluye los endpoints necesarios para consultar o modificar servidores, canales, miembros, roles y permisos.
+La sincronización usa rutas de la API HTTP de Matador para:
+- Consultar y limpiar comandos globales antiguos de la app Bixie.
+- Crear roles con `permissions: "0"` y limpiar sus nombres.
+- Crear categorías y canales, reutilizando los que ya coinciden por nombre normalizado.
+- Publicar mensajes de Bixie en canales Matador correspondientes.
 
-Por esa razón, el puente no simula esas operaciones ni concede permisos administrativos. Los comandos que dependan de objetos o acciones específicas de Discord pueden mostrar que necesitan adaptación. No se deben considerar migrados todos los módulos hasta implementar y probar las operaciones equivalentes que Matador realmente exponga.
+La estructura se sincroniza de forma idempotente: no borra roles/canales, no toca mensajes existentes y no duplica elementos que ya reconoce. Se crean las categorías del plan oficial, pero por ahora solo se crean canales bajo categorías públicas. Las categorías verificadas y de equipo permanecen como espacios vacíos: no se replican canales de seguridad, tickets ni conversaciones privadas. Los roles se crean sin permisos para no conceder privilegios por una equivalencia no validada.
 
-OAuth es independiente del token del bot. El fallo de `/authorize` no debería bloquear la conexión directa del bot, pero sí las funciones que dependan de identificar o autorizar cuentas humanas.
+El canal marcado como solo lectura se solicita como tipo `announcement`; Matador debe confirmar su comportamiento. La relación de canal con categoría mediante `parent_id` se intenta y tiene fallback al formato mínimo de creación. No se considera garantizado hasta comprobarlo en el servidor en vivo.
+
+El espejo de mensajes solo envía publicaciones creadas por la propia cuenta de Bixie en el servidor oficial de Discord y en los canales públicos provisionados. No copia mensajes de miembros, conversaciones de equipo, tickets ni registros privados. La conversión elimina emojis Unicode, emojis personalizados de Discord y etiquetas tipo `:nombre:` de todos los cuerpos que Bixie envía a Matador.
+
+Estas rutas de estructura y mensajes están basadas en referencias comunitarias no oficiales de la API. Las pruebas automáticas validan el contrato local simulado, no sustituyen una comprobación real con tu token Matador. Revisa la consola de Altare después del reinicio antes de dar la estructura por terminada.
+
+## Portal web y acceso
+
+- `/matador`: panel público con estado de conexión y contadores del servidor Matador.
+- `/api/matador/status`: estado en vivo, número de miembros, canales, categorías, roles, comandos y mensajes replicados.
+- El panel de métricas privado de desarrollo también incluye el estado de Matador.
+- El botón de sesión utiliza el inicio de sesión de Bixie existente mediante Discord y vuelve a `/matador`.
+
+El inicio de sesión real de una cuenta Matador todavía no está integrado. Requiere un registro OAuth de Matador y su URL, scopes, intercambio de código y credenciales de cliente confirmadas por Altare. No uses un token de bot como sesión de usuario ni envíes contraseñas de Matador al backend de Bixie.
+
+## Límites
+
+La sincronización no copia miembros, asignaciones de roles, permisos de Discord, contenido histórico de canales, reacciones, hilos ni mensajes de personas. Las acciones administrativas de Discord que dependan de roles/permisos reales no se habilitan automáticamente en Matador. Hasta validar la tabla de permisos de Matador, la estructura migrada mantiene todos los roles sin privilegios y no crea canales verificados o privados.
 
 ## Archivos
 
