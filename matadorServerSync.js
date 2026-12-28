@@ -1,4 +1,4 @@
-import { ChannelType } from "discord.js";
+import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { stripMatadorEmojis } from "./matadorCommandBridge.js";
 
 function values(value) {
@@ -35,17 +35,59 @@ function permissionValue(value) {
     return String(value);
 }
 
-function roleStyle(role) {
+function normalizePermissionName(value) {
+    return String(value || "").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function parsePermissionMap(raw) {
+    if (!raw) return new Map();
+    try {
+        const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const map = new Map();
+        for (const [key, value] of Object.entries(data || {})) {
+            try {
+                const bit = BigInt(String(value));
+                if (bit >= 0n) map.set(normalizePermissionName(key), bit);
+            } catch {}
+        }
+        return map;
+    } catch {
+        return new Map();
+    }
+}
+
+function translateDiscordBitfield(value, permissionMap) {
+    let source;
+    try { source = BigInt(String(value?.bitfield ?? value ?? 0)); } catch { return { value: "0", unmapped: ["invalid"] }; }
+    if (source < 0n) return { value: "0", unmapped: ["invalid"] };
+    let target = 0n;
+    const unmapped = [];
+    for (const [name, flag] of Object.entries(PermissionFlagsBits)) {
+        if (typeof flag !== "bigint" || (source & flag) !== flag) continue;
+        const mapped = permissionMap.get(normalizePermissionName(name));
+        if (mapped === undefined) unmapped.push(name);
+        else target |= mapped;
+    }
+    return { value: target.toString(), unmapped };
+}
+
+function overwriteDeniesViewChannel(overwrite) {
+    const deny = overwrite?.deny;
+    try { return (BigInt(String(deny?.bitfield ?? deny ?? 0)) & PermissionFlagsBits.ViewChannel) === PermissionFlagsBits.ViewChannel; }
+    catch { return false; }
+}
+function roleStyle(role, permissionMap) {
     const color = Number(role?.color || 0);
-    const style = {
+    const translated = translateDiscordBitfield(role?.permissions?.bitfield ?? role?.permissions ?? 0, permissionMap);
+    return {
         name: normalizeName(role?.name),
-        permissions: permissionValue(role?.permissions?.bitfield ?? role?.permissions ?? 0),
+        permissions: translated.value,
         color: color > 0 ? "#" + color.toString(16).padStart(6, "0").slice(-6) : "#000000",
         position: Math.max(0, Number(role?.position) || 0),
         hoist: Boolean(role?.hoist),
-        mentionable: Boolean(role?.mentionable)
+        mentionable: Boolean(role?.mentionable),
+        unmappedPermissions: translated.unmapped
     };
-    return style;
 }
 
 function channelKind(channel) {
@@ -104,7 +146,8 @@ export async function syncMatadorServerStructure({
     matadorClient,
     sourceGuildId,
     matadorServerId,
-    logger = console
+    logger = console,
+    permissionMap = null
 } = {}) {
     const guild = await fetchOfficialGuild(discordClient, sourceGuildId);
     const ready = matadorClient?.readyData;
@@ -138,10 +181,13 @@ export async function syncMatadorServerStructure({
         appliedRoleOverwrites: 0,
         skippedMemberOverwrites: 0,
         skippedOverwrites: 0,
+        restrictedChannelsSkipped: 0,
+        permissionMapConfigured: translatedPermissionMap.size > 0,
         unsupportedChannels: 0,
         warnings: []
     };
 
+    const translatedPermissionMap = parsePermissionMap(permissionMap);
     const sourceRoles = values(guild.roles?.cache || guild.roles)
         .filter(role => role && String(role.id) !== String(guild.id))
         .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
@@ -161,7 +207,11 @@ export async function syncMatadorServerStructure({
             results.skippedManagedRoles += 1;
             continue;
         }
-        const style = roleStyle(sourceRole);
+        const style = roleStyle(sourceRole, translatedPermissionMap);
+        if (style.unmappedPermissions.length) {
+            results.warnings.push("Permisos base no replicados para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Configura MATADOR_PERMISSION_MAP con los bits equivalentes de Matador.");
+        }
+        delete style.unmappedPermissions;
         const key = nameKey(style.name);
         if (!style.name || !key) continue;
         let targetRole = targetRoleByName.get(key);
@@ -311,7 +361,7 @@ export async function syncMatadorServerStructure({
         const id = idOf(targetChannel);
         if (id) {
             channelIdMap.set(String(sourceChannel.id), id);
-            for (const overwrite of overwritesOf(sourceChannel)) {
+            for (const overwrite of sourceOverwrites) {
                 if (!overwriteKind(overwrite)) {
                     results.skippedMemberOverwrites += 1;
                     continue;
