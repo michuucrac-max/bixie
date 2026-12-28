@@ -84,7 +84,7 @@ El catálogo global de comandos se sincroniza por separado. Publicar comandos no
 
 ### Permisos nativos
 
-Las comprobaciones de permisos de Bixie utilizan los bits nativos conocidos de Matador, en lugar de asumir que los números de Discord son intercambiables. La tabla de referencia pública de la biblioteca comunitaria `matador-chat` enumera los bits siguientes; ese proyecto se declara explícitamente no oficial, por lo que Bixie conserva los valores en un módulo aislado y permite que los metadatos `READY` o `MATADOR_PERMISSION_MAP` los sobrescriban:
+Las comprobaciones de permisos de Bixie utilizan los bits nativos conocidos de Matador, en lugar de asumir que los números de Discord son intercambiables. La tabla de referencia pública de la biblioteca comunitaria `matador-chat` enumera los bits siguientes; ese proyecto se declara explícitamente no oficial, por lo que Bixie conserva los valores en un módulo aislado y permite que los metadatos `READY` o `MATADOR_PERMISSION_MAP` los sobrescriban. Un mapa externo parcial complementa solo los bits de respaldo que no colisionan con otro permiso explícito; si un bit ya está asignado a otro nombre, Bixie nunca lo reutiliza como una segunda capacidad (especialmente `Administrator`):
 
 | Permiso de Matador | Bit |
 |---|---:|
