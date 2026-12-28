@@ -135,6 +135,34 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
             await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
             return false;
         }
+        if (selection.error === "unknown_options") {
+            await selector.reply({
+                content: "Campos no reconocidos: " + selection.validationError.fields.join(", ") +
+                    ". Usa solo: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "."
+            });
+            return false;
+        }
+        if (selection.error === "missing_required") {
+            await selector.reply({
+                content: "Falta el campo obligatorio " + selection.validationError.field +
+                    " para esta acción. Añádelo en el objeto JSON de arguments."
+            });
+            return false;
+        }
+        if (selection.error === "invalid_type") {
+            await selector.reply({
+                content: "El campo " + selection.validationError.field +
+                    " debe tener el tipo " + selection.validationError.expected + "."
+            });
+            return false;
+        }
+        if (selection.error === "invalid_choice") {
+            await selector.reply({
+                content: "El campo " + selection.validationError.field +
+                    " solo admite: " + selection.validationError.choices.join(", ") + "."
+            });
+            return false;
+        }
         return dispatchMatadorSlashInteraction({ ...raw, options: selection.argumentValues }, selection.targetRoute, matadorClient, logger);
     }
     if (route?.overflow === true) {
