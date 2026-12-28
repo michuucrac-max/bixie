@@ -127,15 +127,31 @@ function getInteractionCredentials(interaction) {
 }
 
 function getInteractionCommandName(interaction) {
+    const data = interaction?.data && typeof interaction.data === "object" ? interaction.data : {};
+    const nested = interaction?.interaction && typeof interaction.interaction === "object"
+        ? interaction.interaction
+        : data.interaction && typeof data.interaction === "object" ? data.interaction
+        : interaction?.payload?.interaction && typeof interaction.payload.interaction === "object"
+            ? interaction.payload.interaction
+            : {};
+    const nestedData = nested?.data && typeof nested.data === "object" ? nested.data : {};
     const candidates = [
         interaction?.name,
         interaction?.command_name,
+        interaction?.commandName,
         interaction?.command?.name,
-        interaction?.data?.name,
-        interaction?.data?.command_name,
-        interaction?.data?.command?.name,
-        interaction?.interaction?.name,
-        interaction?.interaction?.command_name
+        data.name,
+        data.command_name,
+        data.commandName,
+        data.command?.name,
+        nested.name,
+        nested.command_name,
+        nested.commandName,
+        nested.command?.name,
+        nestedData.name,
+        nestedData.command_name,
+        nestedData.commandName,
+        nestedData.command?.name
     ];
     return String(candidates.find(value => typeof value === "string" && value.trim()) || "")
         .trim()
@@ -271,7 +287,21 @@ export function createMatadorRuntime({
         }
 
         const name = getInteractionCommandName(interaction);
-        if (!name) return;
+        if (!name) {
+            const data = interaction?.data && typeof interaction.data === "object" ? interaction.data : {};
+            const nested = interaction?.interaction && typeof interaction.interaction === "object"
+                ? interaction.interaction
+                : data.interaction && typeof data.interaction === "object" ? data.interaction : {};
+            logger.warn("[BIXIE][MATADOR] Interacción recibida sin nombre de comando; no se puede despachar:", {
+                kind: interactionType || "(sin tipo)",
+                eventKeys: Object.keys(interaction || {}).slice(0, 20),
+                dataKeys: Object.keys(data).slice(0, 20),
+                nestedKeys: Object.keys(nested).slice(0, 20),
+                serverId: String(interaction?.server_id || data.server_id || nested.server_id || "")
+            });
+            return;
+        }
+        logger.info("[BIXIE][MATADOR] Comando recibido:", name);
 
         if (name === "ping" && !commandRoutes.has(name)) {
             try {
