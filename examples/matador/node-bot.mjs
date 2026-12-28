@@ -101,8 +101,13 @@ async function handleMessage(message, botId) {
 }
 
 async function handleInteraction(interaction) {
-  const kind = String(interaction?.kind || "chat").toLowerCase();
-  if (kind !== "chat" || interaction?.name !== "ping") return;
+  // La referencia Python de Matador define button, menu, form y suggest
+  // como tipos especiales; cualquier otro kind corresponde a un comando.
+  const kind = String(interaction?.kind || "").toLowerCase();
+  const componentKinds = new Set(["button", "menu", "form", "suggest"]);
+  if (componentKinds.has(kind)) return;
+
+  if (interaction?.name !== "ping") return;
 
   await answerInteraction(interaction, "Pong desde el comando de Matador.");
 }
