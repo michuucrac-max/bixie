@@ -207,28 +207,25 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(client.apiCalls.some(call => call.method === "DELETE"), false, "global or other-server commands are never deleted as cleanup");
     assert.equal(result.serverId, "130869014535602177");
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
-    assert.deepEqual(new Set(client.registerCalls[0].commands.map(command => command.name)), new Set(["ping", "security", "tools"]));
-    assert.equal(client.registerCalls[0].commands.some(command => command.name === "mod-warn"), false);
-    assert.ok(client.registerCalls[0].commands.find(command => command.name === "security").options.some(option => option.name === "action"));
+    assert.deepEqual(new Set(client.registerCalls[0].commands.map(command => command.name)), new Set(["ping", "mod-warn", "official-admin"]));
+    assert.equal(client.registerCalls[0].commands.find(command => command.name === "mod-warn").options[0].kind, "person");
 
-    const fakeInteraction = {
+    client.emit("INTERACTION", {
         type: "chat",
-        name: "security",
+        name: "mod-warn",
         id: "interaction-456",
         token: "interaction-secret",
-        options: [{ name: "action", value: "mod-warn" }]
-    };
-    client.emit("INTERACTION", fakeInteraction);
+        options: [{ name: "user", value: "member-42" }]
+    });
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(dispatched.length, 1);
-    assert.equal(dispatched[0].route.categoryRouter, true);
-    assert.equal(dispatched[0].route.categoryId, "security");
-    assert.equal(dispatched[0].route.categoryRoutes.get("mod-warn").commandName, "mod");
-    assert.equal(dispatched[0].route.categoryRoutes.get("mod-warn").subcommand, "warn");
+    assert.equal(dispatched[0].route.commandName, "mod");
+    assert.equal(dispatched[0].route.subcommand, "warn");
+    assert.equal(dispatched[0].route.options[0].kind, "person");
 });
 
-test("routes a stale legacy Matador /dashboard command through the current tools category", async () => {
+test("publishes dashboard as its own native Matador command", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
     const logger = createLogger();
@@ -260,7 +257,7 @@ test("routes a stale legacy Matador /dashboard command through the current tools
         }
     };
     await runtime.registerDiscordCommands(discordClient);
-    assert.equal(client.registerCalls[0].commands.some(command => command.name === "dashboard"), false);
+    assert.equal(client.registerCalls[0].commands.some(command => command.name === "dashboard"), true);
 
     client.emit("INTERACTION", {
         type: "chat",
@@ -271,13 +268,12 @@ test("routes a stale legacy Matador /dashboard command through the current tools
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(dispatched.length, 1);
-    assert.equal(dispatched[0].route.categoryRouter, true);
-    assert.equal(dispatched[0].route.compatibilityAlias, true);
-    assert.equal(dispatched[0].route.defaultRoute.commandName, "dashboard");
-    assert.ok(logger.entries.some(entry => entry.join(" ").includes("ruta actual de /tools")));
+    assert.equal(dispatched[0].route.commandName, "dashboard");
+    assert.equal(dispatched[0].route.categoryRouter, undefined);
+    assert.equal(logger.entries.some(entry => entry.join(" ").includes("ruta actual de /tools")), false);
 });
 
-test("large Discord catalogs become category commands with working action autocomplete", async () => {
+test("large Discord catalogs keep native commands and use /bixie-more autocomplete for overflow", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
         env: {
@@ -291,7 +287,7 @@ test("large Discord catalogs become category commands with working action autoco
     });
     const commands = new Map(Array.from({ length: 110 }, (_, index) => {
         const name = "extra-" + String(index).padStart(3, "0");
-        const options = index === 10
+        const options = index === 109
             ? [{ type: 3, name: "reason", description: "Motivo", required: true }]
             : [];
         return [name, { name, type: 1, description: "Comando adicional " + index, options }];
@@ -302,29 +298,29 @@ test("large Discord catalogs become category commands with working action autoco
     };
 
     const result = await runtime.registerDiscordCommands(discordClient);
-    assert.ok(result.count <= 12);
-    assert.equal(result.overflow, 0);
-    const router = client.registerCalls[0].commands.find(command => command.name === "tools");
-    assert.ok(router);
-    assert.equal(router.options.find(option => option.name === "action").suggest, true);
-    assert.equal(client.registerCalls[0].commands.some(command => command.name === "bixie-more"), false);
+    assert.equal(result.count, 100);
+    assert.equal(result.overflow, 12);
+    assert.equal(result.direct, 99);
+    const published = client.registerCalls[0].commands;
+    assert.equal(published.at(-1).name, "bixie-more");
+    assert.equal(published.some(command => command.name === "extra-109"), false);
+    assert.ok(published.some(command => command.name === "extra-000"));
 
     client.emit("INTERACTION", {
         kind: "suggest",
-        name: "tools",
+        name: "bixie-more",
         id: "suggestion-1",
         token: "suggestion-token",
-        options: [{ name: "action", value: "extra-010", focused: true }]
+        options: [{ name: "command", value: "extra-109", focused: true }]
     });
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(client.replies.length, 1);
     const choices = client.replies[0].payload.choices;
-    const suggested = choices.find(choice => choice.value.startsWith("extra-010"));
-    assert.ok(suggested, "expected extra-010 action; got: " + JSON.stringify(choices));
+    const suggested = choices.find(choice => choice.value === "extra-109");
+    assert.ok(suggested, "expected extra-109 in overflow suggestions; got: " + JSON.stringify(choices));
     assert.ok(suggested.name.includes("reason*"), "suggestions should show required argument names");
 });
- 
 test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", async () => {
     const client = new FakeMatadorClient();
     const messages = [];
