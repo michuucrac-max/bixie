@@ -45,6 +45,10 @@ Al iniciar `npm start`:
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
+### Selectores y paneles administrativos
+
+En los comandos Matador publicados directamente, las opciones de persona, canal y rol se conservan como selectores nativos. En los paneles enviados como mensaje, Bixie convierte los selectores de entidad de Discord (canal, rol, persona y mención) a los menús de opciones que documenta Matador. Las opciones se generan desde los recursos del servidor al que pertenece la interacción, no desde el servidor oficial de Discord; cada menú admite hasta 25 opciones. La selección vuelve al controlador de Bixie como ID del recurso y mantiene el tipo original del selector durante la vida del panel. Si el servidor no entrega canales, roles o miembros en su snapshot, el menú no puede inventar opciones que no conoce.
+
 ## Importante: el registro reemplaza la lista completa
 
 Matador admite como máximo 100 comandos nativos por aplicación. Bixie publica las rutas más importantes como comandos individuales, con opciones tipadas que generan selectores de personas, canales y roles. Si hay más de 100 rutas, publica 99 entradas individuales y reserva la última para `/bixie-more`, cuyo campo `command` ofrece autocompletado y cuyo campo `arguments` admite un objeto JSON para las opciones del excedente. Los nombres duplicados se consolidan antes del registro; el adaptador rechaza una lista duplicada en lugar de descartar comandos silenciosamente. El catálogo global reemplaza la lista completa de la aplicación con un único `PUT /apps/{app}/commands`; `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas.
