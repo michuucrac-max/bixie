@@ -275,18 +275,18 @@
         <h2>Todo en un mismo lugar.</h2>
         <p>Comprueba el estado de Bixie y sus conexiones actuales.</p>
       </div>
-      <div class="home-status-layout">
-        <div class="home-live-card">
-          <div class="home-live-top"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div>
-          <p id="status-detail">Conectando con el servicio</p>
-          <button class="home-refresh" id="refresh" type="button"><span aria-hidden="true">↻</span> Actualizar estado</button>
+      <div class="status-panel home-status-panel">
+        <div class="status-identity">
+          <img id="bot-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Foto de perfil de Bixie">
+          <div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con Discord y la base de datos</div></div>
         </div>
-        <div class="home-metrics">
-          <div><small>Latencia</small><strong id="latency-value">—</strong></div>
-          <div><small>Servidores</small><strong id="guild-count-value">—</strong></div>
-          <div><small>Usuarios asistidos*</small><strong id="member-count-value">—</strong></div>
-          <div><small>Tiempo en línea</small><strong id="uptime-value">—</strong></div>
+        <div class="status-metrics">
+          <span><strong id="latency-value">—</strong><small>Latencia</small></span>
+          <span><strong id="guild-count-value">—</strong><small>Servidores</small></span>
+          <span><strong id="member-count-value">—</strong><small>Usuarios asistidos*</small></span>
+          <span><strong id="uptime-value">—</strong><small>Tiempo en línea</small></span>
         </div>
+        <button class="home-refresh" id="refresh" type="button"><span aria-hidden="true">↻</span> Actualizar estado</button>
       </div>
       <div class="home-status-foot"><img id="bot-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Foto de perfil de Bixie"><span>Estado consultado directamente desde el servicio de Bixie.</span><small>*El total de usuarios es aproximado y puede contar una misma persona en distintos servidores.</small></div>
       <div class="home-matador-status">
@@ -295,20 +295,21 @@
           <h2>Matador</h2>
           <p>El mismo proyecto de Bixie, conectado también a la comunidad de Matador.</p>
         </div>
-        <div class="home-status-layout home-matador-layout">
-          <div class="home-live-card">
-            <div class="home-live-top"><span class="dot" id="matador-status-dot"></span><span id="matador-status-title">Comprobando Matador…</span></div>
-            <p id="matador-status-detail">Consultando la conexión de Bixie con Matador.</p>
-            <small id="matador-server-name"></small>
+        <div class="status-panel home-status-panel home-matador-panel">
+          <div class="status-identity">
+            <span class="matador-mark" aria-hidden="true">M</span>
+            <div><div class="status-label"><span class="dot" id="matador-status-dot"></span><span id="matador-status-title">Comprobando Matador…</span></div><div class="status-sub" id="matador-status-detail">Consultando la conexión de Bixie con Matador.</div></div>
           </div>
-          <div class="home-metrics home-matador-metrics">
-            <div><small>Miembros</small><strong id="matador-member-count">—</strong></div>
-            <div><small>Canales</small><strong id="matador-channel-count">—</strong></div>
-            <div><small>Categorías</small><strong id="matador-category-count">—</strong></div>
-            <div><small>Roles</small><strong id="matador-role-count">—</strong></div>
+          <div class="status-metrics">
+            <span><strong id="matador-server-count">—</strong><small>Servidores</small></span>
+            <span><strong id="matador-member-count">—</strong><small>Miembros totales</small></span>
+            <span><strong id="matador-channel-count">—</strong><small>Canales</small></span>
+            <span><strong id="matador-category-count">—</strong><small>Categorías</small></span>
           </div>
+          <a class="home-primary" href="/matador">Ver todos los servidores <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="home-matador-footnote">Contadores de Matador consultados desde la conexión activa de Bixie.</p>
+        <div class="matador-server-list" id="matador-server-list" aria-live="polite"><p class="matador-server-empty">Cargando servidores Matador…</p></div>
+        <p class="home-matador-footnote" id="matador-structure-message">La sincronización automática de estructura se reserva al servidor oficial de Bixie.</p>
       </div>
     </div>
   </section>
@@ -393,23 +394,58 @@
     const dot=document.getElementById("matador-status-dot");
     const title=document.getElementById("matador-status-title");
     const detail=document.getElementById("matador-status-detail");
+    const list=document.getElementById("matador-server-list");
     try{
       const response=await fetch("/api/matador/status",{cache:"no-store"});
+      if(!response.ok)throw new Error("Matador no disponible");
       const data=await response.json();
-      const status=data.matador||{};
-      const online=Boolean(response.ok&&status.connected);
+      if(!data.ok||!data.matador)throw new Error("Estado de Matador vacío");
+      const status=data.matador;
+      const servers=Array.isArray(status.servers)?status.servers:[];
+      const online=Boolean(status.connected);
       dot.classList.toggle("online",online);
-      title.textContent=online?"Bixie está conectada a Matador":"Matador no está conectado";
-      detail.textContent=online?"La conexión con el servidor de Matador está activa.":"La conexión de Matador todavía no está disponible.";
-      document.getElementById("matador-server-name").textContent=status.serverName||"";
+      title.textContent=online?"Bixie conectada a Matador":"Matador no está conectado";
+      detail.textContent=online
+        ? servers.length+" "+(servers.length===1?"servidor conectado":"servidores conectados")+" · catálogo de comandos "+(status.commandScope==="global"?"global":"de prueba")
+        : "La conexión de Matador todavía no está disponible.";
+      document.getElementById("matador-server-count").textContent=Number(status.serverCount??status.guildCount??servers.length).toLocaleString("es");
       document.getElementById("matador-member-count").textContent=Number(status.members||0).toLocaleString("es");
       document.getElementById("matador-channel-count").textContent=Number(status.channels||0).toLocaleString("es");
       document.getElementById("matador-category-count").textContent=Number(status.categories||0).toLocaleString("es");
-      document.getElementById("matador-role-count").textContent=Number(status.roles||0).toLocaleString("es");
+      list.replaceChildren();
+      if(!servers.length){
+        const empty=document.createElement("p");
+        empty.className="matador-server-empty";
+        empty.textContent=online?"Matador aún no ha enviado servidores en su evento READY.":"No hay servidores Matador conectados.";
+        list.append(empty);
+      }else{
+        for(const server of servers){
+          const card=document.createElement("article");
+          card.className="matador-server-card";
+          const heading=document.createElement("div");
+          heading.className="matador-server-heading";
+          const name=document.createElement("strong");
+          name.textContent=server.name||"Servidor Matador";
+          heading.append(name);
+          if(server.isHomeServer){
+            const tag=document.createElement("span");
+            tag.className="matador-home-tag";
+            tag.textContent="OFICIAL";
+            heading.append(tag);
+          }
+          const stats=document.createElement("p");
+          stats.textContent=Number(server.members||0).toLocaleString("es")+" miembros · "+Number(server.channels||0).toLocaleString("es")+" canales · "+Number(server.roles||0).toLocaleString("es")+" roles";
+          card.append(heading,stats);
+          list.append(card);
+        }
+      }
+      const structureMessage=document.getElementById("matador-structure-message");
+      if(structureMessage)structureMessage.textContent=status.structureSyncMessage||"Solo el servidor oficial recibe sincronización automática de estructura.";
     }catch{
       dot.classList.remove("online");
       title.textContent="Estado de Matador no disponible";
       detail.textContent="No se pudo consultar la conexión.";
+      if(list)list.textContent="No se pudieron cargar los servidores Matador.";
     }
   }
 
