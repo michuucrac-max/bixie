@@ -2160,8 +2160,12 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getField: name => optionScalar(name) == null ? null : { value: String(optionScalar(name)) }
     };
 
+    // Matador form submissions can identify the form through id, form_id,
+    // custom_id, or the SDK-normalized name depending on the Gateway envelope.
     const formId = String(firstValue(
-        formData.id, raw?.form_id, raw?.formId, data?.form_id, data?.formId,
+        formData.id, formData.form_id, formData.formId, formData.custom_id, formData.customId,
+        raw?.form_id, raw?.formId, raw?.custom_id, raw?.customId,
+        data?.form_id, data?.formId, data?.custom_id, data?.customId,
         raw?.name, data?.name
     ) || "");
     const nativeInteractionName = String(firstValue(
