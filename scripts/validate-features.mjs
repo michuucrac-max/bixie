@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const packageData = JSON.parse(fs.readFileSync("package.json", "utf8"));
-const index = fs.readFileSync("index.js", "utf8");
+const index = fs.readFileSync("platforms/discord/index.js", "utf8");
 const prefixConfig = fs.readFileSync("prefixConfig.js", "utf8");
 const statusConfig = JSON.parse(fs.readFileSync("status.json", "utf8"));
 const economy = fs.readFileSync("economyFeatures.js", "utf8");
