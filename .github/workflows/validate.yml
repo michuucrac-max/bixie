@@ -83,6 +83,14 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+      - name: Check standalone Matador Node.js example
+        run: node --check examples/matador/node-bot.mjs
+      - name: Set up Python for Matador example validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Matador Python example syntax
+        run: python -m py_compile examples/matador/python-bot.py
       - name: Check inline JavaScript in public HTML
         run: |
           node -e 'const fs=require("node:fs");const path=require("node:path");for(const name of fs.readdirSync("web/public").filter(name=>name.endsWith(".html"))){const html=fs.readFileSync(path.join("web/public",name),"utf8");const scripts=[...html.matchAll(/<script\b(?![^>]*\bsrc=)(?![^>]*\btype="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/gi)];scripts.forEach((match,index)=>fs.writeFileSync("/tmp/molly-"+name.replace(/[^a-z0-9]/gi,"-")+"-"+index+".js",match[1]));}'
