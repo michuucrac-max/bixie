@@ -555,6 +555,33 @@ test("registers a single global command catalogue for every Matador server", asy
     assert.equal(runtime.getStatus().guildCount, 2);
 });
 
+test("warns when production Matador commands are scoped to a test server", async () => {
+    const client = new FakeMatadorClient();
+    const logger = createLogger();
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-global",
+            MATADOR_SERVER_ID: "home-server",
+            MATADOR_TEST_SERVER_ID: "test-server",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger,
+        clientFactory: () => client
+    });
+    const discordClient = {
+        application: { commands: { fetch: async () => new Map([
+            ["ping", { name: "ping", type: 1, description: "Ping", options: [] }]
+        ]) } },
+        guilds: { cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null } }
+    };
+
+    const result = await runtime.registerDiscordCommands(discordClient);
+    assert.equal(result.scope, "server");
+    assert.deepEqual(client.registerCalls[0].options, { appId: "app-global", serverId: "test-server" });
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("MATADOR_TEST_SERVER_ID está definido")));
+});
+
 test("reports aggregated Matador status for every connected server", async () => {
     const client = new FakeMatadorClient();
     client.readyData = { servers: [
