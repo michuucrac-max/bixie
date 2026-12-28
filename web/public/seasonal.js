@@ -12,19 +12,28 @@
     : month <= 8 ? "summer" : "autumn";
   const labels = { spring: "Primavera", summer: "Verano", autumn: "Otoño", winter: "Invierno" };
   const image = 'url("/assets/' + season + '.webp")';
+  const accents = {
+    winter: "#a9cdf7",
+    spring: "#efa9d0",
+    summer: "#edc56e",
+    autumn: "#d99a70"
+  };
 
   const isBabelPage = document.body?.classList.contains("babel-page") === true;
   root.dataset.season = season;
   root.dataset.seasonName = labels[season];
   if (!isBabelPage) {
+    // Keep seasonal artwork on the site, but leave particles and ambient
+    // animations disabled. Only controls receive the seasonal accent.
     root.dataset.atmosphere = "minimal";
     root.dataset.animation = "none";
     root.dataset.buttonAnimation = "glow";
-    root.dataset.background = "solid";
+    root.dataset.background = "seasonal";
     root.dataset.particles = "none";
-    root.style.removeProperty("--molly-season-image");
-    root.style.removeProperty("--molly-season-background");
     root.dataset.oceanEvents = "false";
+    root.style.setProperty("--molly-season-background", image);
+    root.style.setProperty("--molly-season-image", image);
+    root.style.setProperty("--molly-season-accent", accents[season]);
   }
 
   const installParticles = () => {
