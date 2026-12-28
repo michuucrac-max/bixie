@@ -92,6 +92,11 @@ function parsePermissionMap(raw) {
             }
         } catch {}
     }
+    const externallyUsedBits = new Set([...map.values()].map(bit => bit.toString()));
+    for (const [key, bit] of MATADOR_PERMISSION_BITS) {
+        if (map.has(key) || externallyUsedBits.has(bit.toString())) continue;
+        map.set(key, bit);
+    }
     return map.size ? map : new Map(MATADOR_PERMISSION_BITS);
 }
 
