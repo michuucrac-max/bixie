@@ -15,7 +15,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function request(path, options = {}) {
   const method = options.method || "GET";
-  const url = new URL(String(path).replace(/^\\/+/, ""), apiBase);
+  const url = new URL(String(path).replace(/^\/+/, ""), apiBase);
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const headers = {
