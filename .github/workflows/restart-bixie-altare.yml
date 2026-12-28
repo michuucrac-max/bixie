@@ -1,4 +1,4 @@
-name: Restart Bixie on Altare
+name: Deploy Bixie to Altare
 
 on:
   push:
@@ -10,14 +10,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: altare-bixie-restart
+  group: altare-bixie-deploy
   cancel-in-progress: false
 
 jobs:
-  restart:
-    name: Restart Bixie app
+  deploy:
+    name: Deploy Bixie app
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 25
     steps:
       - name: Validate Altare credentials
         shell: bash
@@ -35,49 +35,24 @@ jobs:
             fi
           done
 
-          if [[ ! "$ALTARE_TENANT_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
-            echo "::error::ALTARE_TENANT_ID contains invalid characters."
-            exit 1
-          fi
+      - name: Deploy to Altare
+        id: deploy
+        uses: altare-gg/deploy-action@v1
+        with:
+          token: ${{ secrets.ALTARE_API_TOKEN }}
+          app: ${{ secrets.ALTARE_BIXIE_APP_ID }}
+          team: ${{ secrets.ALTARE_TENANT_ID }}
+          wait: true
+          timeout-minutes: 20
 
-          if [[ ! "$ALTARE_BIXIE_APP_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
-            echo "::error::ALTARE_BIXIE_APP_ID contains invalid characters."
-            exit 1
-          fi
-
-      - name: Send restart signal to Altare
+      - name: Report deployment result
+        if: success()
         shell: bash
         env:
-          ALTARE_API_TOKEN: ${{ secrets.ALTARE_API_TOKEN }}
-          ALTARE_TENANT_ID: ${{ secrets.ALTARE_TENANT_ID }}
-          ALTARE_BIXIE_APP_ID: ${{ secrets.ALTARE_BIXIE_APP_ID }}
+          DEPLOY_STATUS: ${{ steps.deploy.outputs.status }}
+          DEPLOYMENT_ID: ${{ steps.deploy.outputs.deployment-id }}
+          DEPLOYED_COMMIT: ${{ steps.deploy.outputs.commit }}
         run: |
-          set -euo pipefail
-
-          response_file="$(mktemp)"
-          trap 'rm -f "$response_file"' EXIT
-
-          status="$(curl --silent --show-error \
-            --output "$response_file" \
-            --write-out '%{http_code}' \
-            --connect-timeout 15 \
-            --max-time 30 \
-            --request POST \
-            --url "https://console.altare.gg/api/tenants/${ALTARE_TENANT_ID}/servers/${ALTARE_BIXIE_APP_ID}/power" \
-            --header "Authorization: Bearer ${ALTARE_API_TOKEN}" \
-            --header "Content-Type: application/json" \
-            --data '{"signal":"restart"}')"
-
-          cat "$response_file"
-
-          if [[ "$status" -lt 200 || "$status" -ge 300 ]]; then
-            echo "::error::Altare API returned HTTP $status."
-            exit 1
-          fi
-
-          if ! jq -e '.ok == true' "$response_file" >/dev/null; then
-            echo "::error::Altare did not confirm the restart request."
-            exit 1
-          fi
-
-          echo "Altare accepted the Bixie restart request (HTTP $status)."
+          echo "Altare deployment status: ${DEPLOY_STATUS:-completed}"
+          echo "Deployment ID: ${DEPLOYMENT_ID:-not provided}"
+          echo "Commit: ${DEPLOYED_COMMIT:-not provided}"
