@@ -380,6 +380,8 @@ test("preserves effective caller and bot permissions when Matador splits them ac
     assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageRoles), true);
     assert.equal(interaction.member.permissions.has(PermissionFlagsBits.ManageRoles), true);
     assert.equal(interaction.guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles), true);
+    assert.equal(interaction.guild.client.matadorNative, true);
+    assert.equal(interaction.guild.matadorNative, true);
 });
 
 test("supplements partial native Matador permission maps without creating bit collisions", () => {
