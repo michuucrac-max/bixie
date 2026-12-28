@@ -217,6 +217,37 @@ test("adapts live Matador server snapshots to role, channel and member command o
     assert.ok(calls.some(call => call.path === "servers/server-1/roles/role-1" && call.method === "PATCH"));
 });
 
+test("reads native permission masks from Matador READY metadata", () => {
+    const client = {
+        bot: { id: "matador-bot" },
+        readyData: {
+            permission_map: { manage_messages: "4", kick_members: "8" },
+            servers: [{
+                id: "server-1",
+                roles: [],
+                channels: [],
+                members: [{ id: "member-1", permissions: "12", roles: [] }]
+            }]
+        },
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "permission-test",
+        token: "permission-token",
+        type: "chat",
+        user: { id: "member-1", username: "Staff" },
+        member: { id: "member-1", permissions: "12", roles: [] },
+        server_id: "server-1",
+        channel_id: "channel-1"
+    }, { commandName: "security" }, client);
+
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.KickMembers), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.Administrator), false);
+});
+
 test("exposes Matador form values through the Discord modal fields facade", () => {
     const client = {
         replyInteraction: async () => ({ ok: true }),
