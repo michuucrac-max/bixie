@@ -908,7 +908,15 @@ test("exposes Theo's native Interaction fields and response helpers", async () =
     assert.deepEqual(calls[1].payload, { content: "Listo." });
     assert.equal(interaction.deferred, false);
 
-    await interaction.show_form("feedback", "Enviar opinión", [
+    const formInteraction = createMatadorInteractionFacade({
+        id: "interaction-form-native",
+        token: "form-token",
+        kind: "chat",
+        name: "feedback",
+        channel_id: "channel-1",
+        user: { id: "user-1" }
+    }, {}, client);
+    await formInteraction.show_form("feedback", "Enviar opinión", [
         { id: "comment", label: "Comentario", long: true }
     ]);
     assert.deepEqual(calls[2].payload, {
@@ -919,7 +927,15 @@ test("exposes Theo's native Interaction fields and response helpers", async () =
         }
     });
 
-    await interaction.suggest(["Uno", "Dos"]);
+    const suggestionInteraction = createMatadorInteractionFacade({
+        id: "interaction-suggest-native",
+        token: "suggest-token",
+        kind: "suggest",
+        name: "lookup",
+        channel_id: "channel-1",
+        user: { id: "user-1" }
+    }, {}, client);
+    await suggestionInteraction.suggest(["Uno", "Dos"]);
     assert.deepEqual(calls[3].payload, {
         choices: [{ name: "Uno", value: "Uno" }, { name: "Dos", value: "Dos" }]
     });
