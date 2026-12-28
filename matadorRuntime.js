@@ -293,7 +293,7 @@ export function createMatadorRuntime({
             permissionMap: env.MATADOR_PERMISSION_MAP || null
         });
         discordChannelToMatador.clear();
-        for (const [sourceId, targetId] of result.channelMappings || []) {
+        for (const [sourceId, targetId] of result.publicChannelMappings || []) {
             discordChannelToMatador.set(String(sourceId), String(targetId));
         }
         lastStructureSync = result.syncedAt || new Date().toISOString();
