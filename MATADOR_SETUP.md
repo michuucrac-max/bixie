@@ -34,28 +34,30 @@ Al iniciar `npm start`:
 2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
 3. Abre el Gateway `/api/v1/gateway` por WebSocket.
 4. Después de que Discord complete su inicio y publique el catálogo de comandos, Bixie obtiene los comandos globales y el catálogo administrativo específicamente de `BIXIE_HOME_GUILD_ID`; si ese servidor no está disponible, la sincronización falla en lugar de copiar accidentalmente otro servidor.
-5. Convierte las opciones y subcomandos de Discord al formato plano de Matador, prioriza las funciones principales y aplica el máximo de 100 comandos que permite una aplicación.
-6. Reemplaza la lista de comandos del servidor Matador de destino con `PUT /api/v1/apps/{app}/commands?server={serverId}` y conserva un mapa interno de rutas para despachar los comandos seleccionados a los controladores de Bixie.
-7. Si `MATADOR_CLEAN_GLOBAL_COMMANDS=true`, consulta las definiciones de la app y elimina solo las que no tienen `server_id`; no elimina los comandos asociados a otros servidores Matador.
+5. Convierte las opciones y subcomandos de Discord al formato plano de Matador y prioriza los comandos principales.
+6. Si el catálogo cabe, publica todas las rutas individualmente. Si supera el límite de 100, publica hasta 99 comandos directos y añade `/bixie-more` para el resto: su campo `command` ofrece autocompletado y `arguments` recibe un objeto JSON con las opciones de la ruta elegida. Todas las rutas permanecen disponibles en el despachador.
+7. Reemplaza la lista de comandos del servidor Matador de destino con `PUT /api/v1/apps/{app}/commands?server={serverId}` y conserva un mapa interno para despachar comandos directos y los de `/bixie-more`.
+8. Si `MATADOR_CLEAN_GLOBAL_COMMANDS=true`, consulta las definiciones de la app y elimina solo las que no tienen `server_id`; no elimina los comandos asociados a otros servidores Matador.
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
 ## Importante: el registro reemplaza la lista completa
 
-Matador admite como máximo 100 comandos por app. Bixie usa el `PUT` con `?server={serverId}` para limitar la actualización al servidor elegido. La limpieza adicional elimina solo entradas globales anteriores de la app; usa una aplicación dedicada a Bixie. Las definiciones del servidor destino se reemplazan por hasta 100 comandos seleccionados del catálogo de Discord. Se priorizan ayuda, ping, perfiles, economía y herramientas principales; los comandos secundarios que superen el límite se omiten y se indica la cantidad en una única línea de consola.
+Matador admite como máximo 100 comandos nativos por app. Bixie usa el `PUT` con `?server={serverId}` para limitar la actualización al servidor elegido. Si hay más de 100 rutas, publica 99 comandos individuales y reserva una plaza para `/bixie-more`; sus sugerencias permiten buscar rutas adicionales y `arguments` recibe las opciones en JSON. El contador de estado distingue comandos nativos, rutas cubiertas y rutas del router.
 
 Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
 
 ## Qué está conectado
 
-- Catálogo de comandos Slash de Discord convertido a comandos Matador, con un máximo de 100 por aplicación.
-- Subcomandos convertidos a comandos planos (por ejemplo, `/mod warn` pasa a `/mod-warn`).
-- Selección determinista y priorizada cuando el catálogo de Bixie supera el límite de Matador.
+- Catálogo global de Discord más el catálogo administrativo del servidor oficial configurado.
+- Subcomandos convertidos a comandos planos, por ejemplo `/mod warn` a `/mod-warn`.
+- Cobertura del catálogo completo mediante comandos directos y `/bixie-more`, con sugerencias y argumentos JSON para las rutas que exceden el límite.
 - Traducción de opciones string, integer/number, boolean, user, channel y role.
-- Despacho hacia los controladores slash existentes de Bixie cuando son compatibles con la fachada de interacción.
-- Conversión de respuestas de Discord a texto, tarjetas, botones, menús y formularios de Matador.
-- Respuestas diferidas mediante `wait` y edición mediante `PATCH`.
-- Rutas iniciales para eventos de botones, menús y formularios; los controladores de componentes aún requieren adaptación específica por módulo.
+- Fachada con el snapshot de roles, canales y miembros disponible en el Gateway de Matador.
+- Operaciones básicas compatibles: enviar mensajes, editar canales y roles, asignar/quitar roles, expulsar y banear miembros.
+- Conversión de respuestas a texto, tarjetas, botones, menús y formularios.
+
+La fachada no inventa APIs de Discord que Matador no expone. Las operaciones que requieren consultar miembros fuera del snapshot, timeouts, hilos, acciones contextuales o permisos no disponibles pueden indicar incompatibilidad. No se debe considerar cada módulo migrado hasta probar sus operaciones concretas en Matador.
 
 ## Estructura del servidor y publicaciones
 
