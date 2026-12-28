@@ -217,9 +217,26 @@ export async function syncMatadorServerStructure({
     if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
 
     const existingRoles = values(server.roles);
-    const existingChannels = values(server.channels);
+    const categoryRows = values(server.categories).map(category => ({
+        ...category,
+        kind: category?.kind || "category"
+    }));
+    const channelRows = values(server.channels);
+    const nestedCategoryChannels = categoryRows.flatMap(category =>
+        values(category.channels).map(channel => ({
+            ...channel,
+            parent_id: channel?.parent_id || channel?.parentId || category.id
+        }))
+    );
+    const existingChannelsById = new Map();
+    for (const channel of [...categoryRows, ...channelRows, ...nestedCategoryChannels]) {
+        const id = idOf(channel);
+        if (id) existingChannelsById.set(id, channel);
+    }
+    const existingChannels = [...existingChannelsById.values()];
     if (!Array.isArray(server.roles)) server.roles = existingRoles;
-    if (!Array.isArray(server.channels)) server.channels = existingChannels;
+    // Keep one unified channel snapshot for categories and regular channels.
+    server.channels = existingChannels;
 
     const translatedPermissionMap = parsePermissionMap(permissionMap);
     const results = {
@@ -393,7 +410,8 @@ export async function syncMatadorServerStructure({
 
     const targetChannelByKindAndName = new Map();
     for (const channel of existingChannels) {
-        const kind = String(channel?.kind || channel?.type || "").toLowerCase();
+        const rawKind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
+        const kind = rawKind === "4" || rawKind === "guildcategory" ? "category" : rawKind;
         const parent = String(channel?.parent_id || channel?.parentId || "");
         const key = kind + ":" + nameKey(channel?.name) + ":" + parent;
         if (!targetChannelByKindAndName.has(key)) targetChannelByKindAndName.set(key, channel);
@@ -659,7 +677,8 @@ export async function syncMatadorServerStructure({
         }
         const targetGroups = new Map();
         for (const channel of existingChannels) {
-            const kind = String(channel?.kind || channel?.type || "").toLowerCase();
+            const rawKind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
+            const kind = rawKind === "4" || rawKind === "guildcategory" ? "category" : rawKind;
             const parent = String(channel?.parent_id || channel?.parentId || "");
             const key = kind + ":" + nameKey(channel?.name) + ":" + parent;
             if (!targetGroups.has(key)) targetGroups.set(key, []);
