@@ -131,7 +131,6 @@ async function registerTestCommand() {
     {
       name: "ping",
       about: "Comprueba que el bot responde",
-      kind: "chat",
       options: []
     }
   ];
