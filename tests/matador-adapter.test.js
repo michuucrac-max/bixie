@@ -28,6 +28,7 @@ test("GET /api/v1/bot uses the Bot authorization header", async t => {
     const bot = await client.getBot();
 
     assert.deepEqual(bot, { id: "bot-1", name: "Bixie" });
+    assert.equal(Number.isFinite(client.lastLatencyMs), true);
     assert.equal(seen.url, "https://matador.chat/api/v1/bot");
     assert.equal(seen.method, "GET");
     assert.equal(seen.authorization, "Bot unit-test-token");
