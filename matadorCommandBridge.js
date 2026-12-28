@@ -841,7 +841,9 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             ...source,
             id,
             name: stripMatadorEmojis(source.name || "Rol"),
-            color: Number(source.color || 0),
+            color: typeof source.color === "string" && source.color.startsWith("#")
+                ? Number.parseInt(source.color.slice(1), 16) || 0
+                : Number(source.color || 0),
             position: Number(source.position || 0),
             hoist: Boolean(source.hoist),
             mentionable: Boolean(source.mentionable),
@@ -982,7 +984,10 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions, matadorPermissionContext(client)),
             roles: {
                 cache: memberRoleCache,
-                add: async role => {
+                get highest() {
+                    return [...memberRoleCache.values()].sort((a, b) => Number(b?.position || 0) - Number(a?.position || 0))[0] || roleManager.everyone;
+                },
+                add: async (role, reason = "") => {
                     const roleId = safeId(role);
                     if (!roleId) throw new Error("No se indicó un rol válido.");
                     await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id) + "/roles/" + encodeURIComponent(roleId), { method: "PUT" });
@@ -1000,6 +1005,26 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             },
             kick: async () => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), { method: "DELETE" }),
             ban: async options => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(id), { method: "PUT", body: { reason: stripMatadorEmojis(options?.reason || "") } }),
+            permissionsIn: channel => {
+                const channelId = safeId(channel);
+                const channelData = channelsCache.get(channelId);
+                if (!channelData) return member.permissions;
+                const overwrites = valuesFromCollection(channelData.permissionOverwrites?.cache);
+                const relevant = overwrites.filter(overwrite =>
+                    String(overwrite.id) === String(guildId) ||
+                    memberRoleCache.has(String(overwrite.id)) ||
+                    (Boolean(overwrite.member || overwrite.type === 1) && String(overwrite.id) === id)
+                );
+                if (!relevant.length) return member.permissions;
+                const permissionNames = new Set(member.permissions.toArray());
+                for (const overwrite of relevant) {
+                    const allow = createMatadorPermissionView(overwrite.allow, matadorPermissionContext(client)).toArray();
+                    const deny = createMatadorPermissionView(overwrite.deny, matadorPermissionContext(client)).toArray();
+                    for (const name of deny) permissionNames.delete(name);
+                    for (const name of allow) permissionNames.add(name);
+                }
+                return createMatadorPermissionView([...permissionNames]);
+            },
             setNickname: async nickname => {
                 await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), {
                     method: "PATCH", body: { nickname: nickname == null ? null : stripMatadorEmojis(nickname).slice(0, 32) }
@@ -1026,8 +1051,14 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
     });
     if (invokingMember) membersCache.set(invokingMember.id, invokingMember);
 
+    const defaultRoleId = String(serverData.default_role_id || serverData.defaultRoleId || guildId);
+    const everyone = roleProxy(valuesFromCollection(serverData.roles).find(role =>
+        safeId(role) === defaultRoleId || role?.is_default === true || role?.default === true
+    ) || { id: defaultRoleId, name: "@everyone", position: 0, permissions: "0" });
+    if (everyone && !rolesCache.has(everyone.id)) rolesCache.set(everyone.id, everyone);
     const roleManager = {
         cache: rolesCache,
+        everyone,
         fetch: async roleId => {
             if (!roleId) return rolesCache;
             const id = safeId(roleId);
@@ -1108,20 +1139,35 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         },
         resolve: id => channelsCache.get(String(id)) || null
     };
+    const botMemberId = String(client.bot?.id || "");
+    if (botMemberId && !membersCache.has(botMemberId)) {
+        const botFromSnapshot = valuesFromCollection(serverData.members).find(item =>
+            String(item?.id || item?.user_id || item?.user?.id || "") === botMemberId
+        );
+        const botMember = memberProxy(botFromSnapshot || {
+            id: botMemberId,
+            user: client.bot,
+            roles: [],
+            permissions: serverData.bot_permissions || serverData.botPermissions || []
+        });
+        if (botMember) membersCache.set(botMemberId, botMember);
+    }
     const memberManager = {
         cache: membersCache,
-        me: membersCache.get(String(client.bot?.id || "")) || null,
+        get me() { return membersCache.get(botMemberId) || null; },
         fetch: async userOrOptions => {
             if (!userOrOptions) return membersCache;
             const id = safeId(userOrOptions.user || userOrOptions);
             const cached = membersCache.get(id);
             if (cached) return cached;
-            throw new Error("Matador solo entrega miembros presentes en READY o en los eventos del servidor; no existe una consulta GET de miembros documentada.");
+            throw new Error("Matador solo permite consultar miembros que llegaron por READY o por eventos; no existe un GET individual de miembros documentado.");
         },
+        fetchMe: async () => membersCache.get(botMemberId) || null,
         kick: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(safeId(userId)), { method: "DELETE" }),
         ban: async (userId, options = {}) => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), {
             method: "PUT", body: { reason: stripMatadorEmojis(options.reason || "") }
-        })
+        }),
+        unban: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), { method: "DELETE" })
     };
 
     const bans = {
@@ -1135,6 +1181,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         name: stripMatadorEmojis(guildData.name || serverData.name || "Servidor Matador"),
         ownerId: String(guildData.owner_id || guildData.ownerId || serverData.owner_id || ""),
         memberCount: Number(guildData.member_count || guildData.memberCount || serverData.member_count || serverData.memberCount || membersCache.size || 0),
+        features: Array.isArray(serverData.features) ? serverData.features : Array.isArray(guildData.features) ? guildData.features : [],
         roles: roleManager,
         channels: channelManager,
         members: memberManager,
