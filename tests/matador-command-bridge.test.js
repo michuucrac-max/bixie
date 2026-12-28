@@ -512,6 +512,41 @@ test("converts Discord channel, role and user select components to Matador choic
     assert.deepEqual(payload.menus[2].choices, [{ value: "member-1", label: "Nachi" }]);
 });
 
+test("restores the original Discord selector type when Matador returns a generic menu event", () => {
+    toMatadorPayload({
+        components: [{
+            components: [
+                { type: 8, custom_id: "admin:choose-channel", placeholder: "Canal" },
+                { type: 6, custom_id: "admin:choose-role", placeholder: "Rol" },
+                { type: 5, custom_id: "admin:choose-user", placeholder: "Persona" },
+                { type: 7, custom_id: "admin:choose-target", placeholder: "Persona o rol" }
+            ]
+        }]
+    }, {
+        channels: [{ id: "channel-1", name: "general", type: 0 }],
+        roles: [{ id: "role-1", name: "Staff" }],
+        members: [{ id: "member-1", displayName: "Nachi" }]
+    });
+
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const makeMenu = customId => createMatadorInteractionFacade({
+        id: "menu-" + customId,
+        token: "menu-token",
+        kind: "menu",
+        custom_id: customId,
+        values: ["selected-id"]
+    }, {}, client);
+
+    assert.equal(makeMenu("admin:choose-channel").isChannelSelectMenu(), true);
+    assert.equal(makeMenu("admin:choose-role").isRoleSelectMenu(), true);
+    assert.equal(makeMenu("admin:choose-user").isUserSelectMenu(), true);
+    assert.equal(makeMenu("admin:choose-target").isMentionableSelectMenu(), true);
+});
+
 test("Matador interaction replies populate Discord entity selectors from its own server snapshot", async () => {
     let sentPayload = null;
     const client = {
