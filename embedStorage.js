@@ -3,6 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
+import { refreshDiscordAttachmentUrl } from "./discordImageAssets.js";
 
 const FILE = path.resolve("./saved-embeds.json");
 const STORAGE_KEY = "saved-embeds.json";
@@ -61,17 +62,40 @@ function writeLocal(data) {
  * Old automatically indexed publications are purged once so deleted Discord
  * messages cannot leave orphaned entries or large snapshots in the database.
  */
-export async function initializeEmbedStorage() {
+export async function initializeEmbedStorage(discordClient = null) {
   if (!isDatabaseReady()) return false;
   const stored = await getStoredJson(STORAGE_KEY, null);
   const normalized = normalizeLibrary(stored && typeof stored === "object" ? stored : readLocal());
   library = normalized.data;
-  if (!stored || normalized.cleaned) {
-    await setStoredJson(STORAGE_KEY, structuredClone(library));
+
+  let refreshedMediaCount = 0;
+  if (discordClient) {
+    const mediaFields = ["authorIcon", "image", "thumbnail", "footerIcon"];
+    for (const templates of Object.values(library.guilds || {})) {
+      if (!Array.isArray(templates)) continue;
+      for (const template of templates) {
+        for (const field of mediaFields) {
+          const current = String(template?.[field] || "");
+          if (!current.startsWith("https://cdn.discordapp.com/attachments/")) continue;
+          const fresh = await refreshDiscordAttachmentUrl(discordClient, current, { maxPages: 5 });
+          if (fresh !== current) {
+            template[field] = fresh;
+            refreshedMediaCount += 1;
+          }
+        }
+      }
+    }
+  }
+
+  if (!stored || normalized.cleaned || refreshedMediaCount > 0) {
     writeLocal(library);
+    await setStoredJson(STORAGE_KEY, structuredClone(library));
     if (normalized.legacyPublishedCount > 0) {
       console.info("[BIXIE][EMBEDS] Se retiraron " + normalized.legacyPublishedCount + " referencias antiguas de publicaciones; solo se conservan plantillas guardadas explícitamente.");
     }
+  }
+  if (refreshedMediaCount > 0) {
+    console.info("[BIXIE][EMBEDS] Se renovaron " + refreshedMediaCount + " enlaces de banners/imágenes de plantillas desde los adjuntos originales de Discord.");
   }
   return true;
 }
