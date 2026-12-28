@@ -8,7 +8,7 @@ Bixie incorpora una integración opcional con Matador mediante su API HTTP y Gat
 
 La conexión compartida usa `matadorRuntime.js`; la API y el Gateway están en `matadorAdapter.js`. La consulta `GET /api/v1/bot`, los eventos del Gateway, la reconexión y las respuestas a interacciones tienen pruebas automatizadas. El proceso alternativo `npm run start:matador` queda disponible para alojar Matador en una instancia separada.
 
-**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. El registro de prueba `MATADOR_REGISTER_PING=true` solo debe activarse en una aplicación nueva o dedicada, porque registra únicamente `/ping`.
+**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. `MATADOR_REGISTER_PING` está obsoleto y no debe usarse. Para probar un catálogo aislado, utiliza `MATADOR_TEST_SERVER_ID`; no publiques una lista parcial en el catálogo global.
 
 Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
