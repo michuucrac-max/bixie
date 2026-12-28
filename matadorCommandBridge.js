@@ -1,3 +1,4 @@
+import { collectMatadorDashboardText } from "./matadorDashboardInput.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 
 /** Matador native permission masks, based on the current public matador-chat enum.
@@ -611,10 +612,11 @@ function collectOptionValues(input, result = {}) {
                 collectOptionValues(entry.options, result);
                 continue;
             }
-            if (typeof entry.name === "string" && Object.prototype.hasOwnProperty.call(entry, "value")) {
-                result[entry.name] = entry.value;
-            } else if (typeof entry.name === "string" && entry.value === undefined) {
-                result[entry.name] = entry;
+            const fieldName = entry.name ?? entry.id ?? entry.custom_id ?? entry.customId;
+            if (typeof fieldName === "string" && Object.prototype.hasOwnProperty.call(entry, "value")) {
+                result[fieldName] = entry.value;
+            } else if (typeof fieldName === "string" && entry.value === undefined) {
+                result[fieldName] = entry;
             }
         }
         return result;
@@ -1961,7 +1963,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const formData = firstObject(raw?.form, data.form);
     const rawOptions = firstValue(
         raw?.options, data.options, raw?.fields, data.fields,
-        formData.fields, componentData.fields
+        formData.options, formData.fields, componentData.fields
     ) ?? {};
     const optionValues = collectOptionValues(rawOptions);
     const interactionId = String(firstValue(raw?.id, data.id, raw?.interaction_id, data.interaction_id) || "");
@@ -2158,9 +2160,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getField: name => optionScalar(name) == null ? null : { value: String(optionScalar(name)) }
     };
 
+    const formId = String(firstValue(
+        formData.id, raw?.form_id, raw?.formId, data?.form_id, data?.formId,
+        raw?.name, data?.name
+    ) || "");
     const nativeInteractionName = String(firstValue(
         raw?.name, data?.name, raw?.command_name, data?.command_name,
-        data?.command?.name, route?.matadorName, route?.commandName
+        data?.command?.name, formData.id, route?.matadorName, route?.commandName
     ) || "");
     const derivedComponentArgument = componentKey.includes(":")
         ? componentKey.slice(componentKey.indexOf(":") + 1)
@@ -2174,6 +2180,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         token: interactionToken,
         kind: interactionKind || "chat",
         name: nativeInteractionName,
+        formId,
         argument: componentArgument,
         channel_id: channelId || null,
         data: raw?.data ?? raw ?? {},
@@ -2230,6 +2237,9 @@ export function createMatadorInteractionFacade(raw, route, client) {
         options,
         fields,
         memberPermissions,
+        platform: "matador",
+        collectTextInput: (prompt, maxLength = 1900) =>
+            collectMatadorDashboardText(interaction, prompt, maxLength),
         replied: false,
         deferred: false,
         __matador: true,
