@@ -205,7 +205,7 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(result.scope, "global");
     assert.equal(result.clearedGlobalCommands, 0);
     assert.equal(client.apiCalls.some(call => call.method === "DELETE"), false, "global or other-server commands are never deleted as cleanup");
-    assert.equal(result.serverId, "130868429702823936");
+    assert.equal(result.serverId, "130869014535602177");
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
     assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn", "official-admin"]);
 
@@ -424,12 +424,17 @@ test("registers a single global command catalogue for every Matador server", asy
         { id: "server-b", name: "B", roles: [], channels: [] }
     ] };
     const runtime = createMatadorRuntime({
-        env: { MATADOR_TOKEN: "test-token", MATADOR_APP_ID: "app-global", MATADOR_SERVER_ID: "server-a" },
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-global",
+            MATADOR_SERVER_ID: "server-a",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
         logger: createLogger(), clientFactory: () => client
     });
     const discordClient = {
         application: { commands: { fetch: async () => new Map([["ping", { name: "ping", description: "Ping", type: 1, options: [] }]]) } },
-        guilds: { cache: { get: () => null } }
+        guilds: { cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null } }
     };
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.scope, "global");
