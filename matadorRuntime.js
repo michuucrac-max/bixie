@@ -146,8 +146,11 @@ export function createMatadorRuntime({
             if (!suggestionRoutes || !credentials.id || !credentials.token) return;
             const rawOptions = interaction?.options ?? interaction?.data?.options ?? interaction?.data?.fields ?? {};
             const query = focusedSuggestionValue(rawOptions).trim().toLowerCase();
+            const seenSuggestionRoutes = new Set();
             const choices = [...suggestionRoutes.entries()]
                 .filter(([actionName, actionRoute]) => {
+                    if (seenSuggestionRoutes.has(actionRoute)) return false;
+                    seenSuggestionRoutes.add(actionRoute);
                     const label = String(actionRoute.actionName || actionName);
                     return !query || actionName.includes(query) || label.toLowerCase().includes(query) ||
                         String(actionRoute.commandName || "").toLowerCase().includes(query);
@@ -155,7 +158,7 @@ export function createMatadorRuntime({
                 .slice(0, 25)
                 .map(([value, actionRoute]) => ({
                     name: stripMatadorEmojis(String(actionRoute.actionName || value) + " — " + String(actionRoute.about || "Acción de Bixie.")).slice(0, 100),
-                    value
+                    value: value
                 }));
             try {
                 await client.replyInteraction(credentials.id, credentials.token, { choices });
