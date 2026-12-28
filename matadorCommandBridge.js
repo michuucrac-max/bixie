@@ -1,3 +1,5 @@
+import { PermissionFlagsBits } from "discord.js";
+
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
  *
@@ -239,6 +241,157 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     };
 }
 
+
+const DISCORD_PERMISSION_BY_NAME = new Map(
+    Object.entries(PermissionFlagsBits)
+        .filter(([, value]) => typeof value === "bigint")
+        .map(([name, value]) => [normalizePermissionKey(name), value])
+);
+const MATADOR_PERMISSION_ALIASES = new Map([
+    ["manageserver", "manageguild"],
+    ["manageservers", "manageguild"],
+    ["manageserverconfig", "manageguild"],
+    ["manageguildsettings", "manageguild"],
+    ["managechannels", "managechannels"],
+    ["manageroles", "manageroles"],
+    ["managemessages", "managemessages"],
+    ["manageemojis", "manageguildexpressions"],
+    ["manageexpressions", "manageguildexpressions"],
+    ["manageguildemojis", "manageguildexpressions"],
+    ["kickusers", "kickmembers"],
+    ["kickmembers", "kickmembers"],
+    ["banusers", "banmembers"],
+    ["banmembers", "banmembers"],
+    ["timeoutusers", "moderatemembers"],
+    ["timeoutmembers", "moderatemembers"],
+    ["moderateusers", "moderatemembers"],
+    ["moderatemembers", "moderatemembers"],
+    ["managenicknames", "managenicknames"],
+    ["administrator", "administrator"],
+    ["admin", "administrator"],
+    ["viewchannels", "viewchannel"],
+    ["readmessages", "viewchannel"],
+    ["sendmessages", "sendmessages"]
+]);
+
+function normalizePermissionKey(value) {
+    return String(value ?? "")
+        .trim()
+        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+}
+
+function permissionName(value) {
+    const normalized = normalizePermissionKey(value);
+    return MATADOR_PERMISSION_ALIASES.get(normalized) || normalized;
+}
+
+function parsePermissionBitfield(value) {
+    if (typeof value === "bigint") return value >= 0n ? value : null;
+    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
+    if (typeof value === "string") {
+        const raw = value.trim();
+        if (/^(?:0x[0-9a-f]+|[0-9]+)$/i.test(raw)) {
+            try { return BigInt(raw); } catch { return null; }
+        }
+    }
+    return null;
+}
+
+function collectMatadorPermissions(source, names, bitfields, depth = 0) {
+    if (source == null || depth > 5) return;
+    const bitfield = parsePermissionBitfield(source);
+    if (bitfield !== null) {
+        bitfields.push(bitfield);
+        return;
+    }
+    if (typeof source === "string") {
+        const name = permissionName(source);
+        if (name) names.add(name);
+        return;
+    }
+    if (Array.isArray(source)) {
+        for (const entry of source) collectMatadorPermissions(entry, names, bitfields, depth + 1);
+        return;
+    }
+    if (typeof source !== "object") return;
+
+    const explicitName = source.name ?? source.key ?? source.slug ?? source.code ?? source.permission;
+    if (typeof explicitName === "string") {
+        const name = permissionName(explicitName);
+        if (name) names.add(name);
+    }
+
+    const nestedKeys = [
+        "permissions", "permission_names", "permissionNames",
+        "effective_permissions", "effectivePermissions",
+        "flags", "bitfield", "value"
+    ];
+    for (const key of nestedKeys) {
+        if (Object.prototype.hasOwnProperty.call(source, key)) {
+            collectMatadorPermissions(source[key], names, bitfields, depth + 1);
+        }
+    }
+
+    for (const [key, enabled] of Object.entries(source)) {
+        if (enabled !== true || nestedKeys.includes(key)) continue;
+        const name = permissionName(key);
+        if (DISCORD_PERMISSION_BY_NAME.has(name) || name === "administrator") names.add(name);
+    }
+}
+
+/**
+ * A minimal PermissionsBitField-like surface for Bixie's existing handlers.
+ * Permission aliases are translated without escalating a staff member.
+ */
+export function createMatadorPermissionView(...sources) {
+    const names = new Set();
+    const bitfields = [];
+    for (const source of sources) collectMatadorPermissions(source, names, bitfields);
+
+    let bitfield = 0n;
+    for (const value of bitfields) bitfield |= value;
+
+    const hasOne = required => {
+        const numeric = parsePermissionBitfield(required);
+        if (numeric !== null) {
+            if (names.has("administrator")) return true;
+            if (bitfield === 0n) return false;
+            return (bitfield & numeric) === numeric;
+        }
+
+        const name = permissionName(required);
+        if (!name) return false;
+        if (names.has("administrator")) return true;
+        if (names.has(name)) return true;
+
+        const flag = DISCORD_PERMISSION_BY_NAME.get(name);
+        if (flag !== undefined && bitfield !== 0n) return (bitfield & flag) === flag;
+        return false;
+    };
+
+    return Object.freeze({
+        bitfield,
+        has(required) {
+            return Array.isArray(required) ? required.every(hasOne) : hasOne(required);
+        },
+        any(required) {
+            const list = Array.isArray(required) ? required : [required];
+            return list.some(hasOne);
+        },
+        toArray() {
+            const found = new Set(names);
+            if (bitfield !== 0n) {
+                for (const [name, flag] of DISCORD_PERMISSION_BY_NAME) {
+                    if ((bitfield & flag) === flag) found.add(name);
+                }
+            }
+            return [...found];
+        }
+    });
+}
+
 function valuesFromCollection(value) {
     if (Array.isArray(value)) return value;
     if (value && typeof value.values === "function") return [...value.values()];
@@ -249,7 +402,8 @@ function valuesFromCollection(value) {
  * Fetches the global command catalog and one guild-scoped catalog (the bot
  * publishes the same administrative catalog to every guild during setup).
  */
-export async function loadMatadorCommandCatalog(discordClient) {
+
+export async function loadMatadorCommandCatalog(discordClient, options = {}) {
     if (!discordClient?.application?.commands?.fetch) {
         throw new Error("El catálogo de comandos de Discord todavía no está disponible.");
     }
@@ -258,12 +412,35 @@ export async function loadMatadorCommandCatalog(discordClient) {
     const globalCommands = await discordClient.application.commands.fetch();
     collections.push(valuesFromCollection(globalCommands));
 
-    const sampleGuild = discordClient.guilds?.cache?.first?.();
-    if (sampleGuild?.commands?.fetch) {
+    const sourceGuildId = String(options.sourceGuildId || "").trim();
+    let sourceGuild = null;
+    if (sourceGuildId) {
+        sourceGuild = discordClient.guilds?.cache?.get?.(sourceGuildId) || null;
+        if (!sourceGuild && typeof discordClient.guilds?.fetch === "function") {
+            try {
+                sourceGuild = await discordClient.guilds.fetch(sourceGuildId);
+            } catch (error) {
+                throw new Error("No se pudo consultar el servidor oficial de Discord (" + sourceGuildId + "): " + (error?.message || error));
+            }
+        }
+        if (!sourceGuild) {
+            throw new Error("Bixie no tiene acceso al servidor oficial de Discord configurado (" + sourceGuildId + "). No se usará otro servidor como sustituto.");
+        }
+        if (!sourceGuild.commands?.fetch) {
+            throw new Error("El servidor oficial de Discord no permite consultar su catálogo de comandos administrativos.");
+        }
+    } else {
+        sourceGuild = discordClient.guilds?.cache?.first?.() || null;
+    }
+
+    if (sourceGuild?.commands?.fetch) {
         try {
-            const guildCommands = await sampleGuild.commands.fetch();
+            const guildCommands = await sourceGuild.commands.fetch();
             collections.push(valuesFromCollection(guildCommands));
         } catch (error) {
+            if (sourceGuildId) {
+                throw new Error("No se pudo obtener el catálogo administrativo del servidor oficial: " + (error?.message || error));
+            }
             console.warn("[BIXIE][MATADOR] No se pudo consultar el catálogo de un servidor:", error?.message || error);
         }
     }
@@ -407,9 +584,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const channelId = String(raw?.channel_id || raw?.channelId || raw?.channel?.id || "");
     const guildData = raw?.server || raw?.guild || {};
     const memberData = raw?.member || {};
-    const permissionNames = new Set(
-        Array.isArray(memberData.permissions) ? memberData.permissions.map(String) :
-        Array.isArray(raw?.permissions) ? raw.permissions.map(String) : []
+    const memberPermissions = createMatadorPermissionView(
+        memberData.permissions,
+        raw?.member_permissions,
+        raw?.memberPermissions,
+        raw?.permissions,
+        memberData.permission_names,
+        memberData.effective_permissions
     );
 
     let replied = false;
@@ -473,7 +654,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
         member: {
             ...memberData,
             id: String(memberData.id || rawUser?.id || ""),
-            user: rawUser
+            user: rawUser,
+            permissions: memberPermissions
         },
         guildId: guildId || null,
         channelId: channelId || null,
@@ -491,11 +673,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         client: { user: client.bot || null },
         options,
         fields,
-        memberPermissions: {
-            has(permission) {
-                return permissionNames.has(String(permission));
-            }
-        },
+        memberPermissions,
         replied: false,
         deferred: false,
         __matador: true,
