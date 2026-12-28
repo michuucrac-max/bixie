@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 import {
+    collectMatadorDashboardText,
+    handleMatadorDashboardTextForm,
+    pendingMatadorDashboardInputCount
+} from "../matadorDashboardInput.js";
+import {
     buildMatadorCommandCatalog,
     createMatadorInteractionFacade,
     createMatadorPermissionView,
@@ -1042,6 +1047,52 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
         title: "Settings",
         fields: [{ id: "name", label: "Name", long: false, required: true, placeholder: "" }]
     });
+});
+
+test("routes native Matador dashboard form submissions back to the waiting text collector", async () => {
+    let openedForm = null;
+    const started = collectMatadorDashboardText({
+        __matador: true,
+        user: { id: "user-1" },
+        guildId: "server-1",
+        async show_form(id, title, fields) {
+            openedForm = { id, title, fields };
+            return { ok: true };
+        }
+    }, "Escribe el título del embed", 256);
+
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(openedForm);
+    assert.equal(openedForm.title, "Bixie · Editar texto");
+    assert.equal(openedForm.fields[0].id, "value");
+    assert.equal(pendingMatadorDashboardInputCount(), 1);
+
+    const replies = [];
+    const form = createMatadorInteractionFacade({
+        id: "form-submit-1",
+        token: "form-submit-token",
+        kind: "form",
+        custom_id: openedForm.id,
+        server_id: "server-1",
+        user: { id: "user-1" },
+        options: [{ id: "value", value: "Título de prueba" }]
+    }, {}, {
+        bot: { id: "matador-bot" },
+        readyData: { servers: [{ id: "server-1", roles: [], channels: [], members: [] }] },
+        replyInteraction: async (id, token, payload) => {
+            replies.push({ id, token, payload });
+            return { ok: true };
+        },
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    });
+
+    assert.equal(form.formId, openedForm.id);
+    assert.equal(await handleMatadorDashboardTextForm(form), true);
+    assert.equal(await started, "Título de prueba");
+    assert.equal(pendingMatadorDashboardInputCount(), 0);
+    assert.equal(replies.length, 1);
+    assert.match(replies[0].payload.content, /Respuesta recibida/);
 });
 
 test("reads button, menu, and modal interactions from Matador kind", () => {
