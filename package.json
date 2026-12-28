@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
+    "start:matador": "node matador.js",
     "dev": "nodemon index.js",
     "migrate:neon": "node migrate-render-to-neon.js",
     "storage:inspect": "node scripts/inspect-storage.js",
@@ -34,7 +35,7 @@
     "test:bixie-visual-migration": "node --test tests/bixie-message-visual-migration.test.js",
     "test:temporary-voice": "node --test tests/temporary-voice.test.js",
     "test:babel-tower": "node --test tests/babel-tower.test.js",
-    "test:scheduled-roles": "node --test tests/scheduled-roles.test.js",
+    "test:scheduled-roles": "node --test tests/scheduled-role.test.js",
     "test:channel-creator": "node --test tests/channel-creator.test.js",
     "test:multi-server-community": "node --test tests/multi-server-community.test.js",
     "test:ticket-professional": "node --test tests/ticket-professional.test.js",
@@ -57,7 +58,8 @@
     "pg": "^8.16.3",
     "ffmpeg-static": "^5.2.0",
     "node-edge-tts": "^1.2.12",
-    "opusscript": "^0.1.1"
+    "opusscript": "^0.1.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
