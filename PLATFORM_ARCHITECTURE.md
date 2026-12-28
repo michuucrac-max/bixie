@@ -19,7 +19,7 @@ npm run start:discord
 npm run start:matador
 ```
 
-Altare debe conservar `npm start` salvo que se decida separar deliberadamente los servicios en procesos distintos. Para depurar una sola plataforma, se puede ejecutar su entrada independiente. No se debe ejecutar dos instancias combinadas que usen el mismo token de Discord o Matador a la vez.
+Altare debe conservar `npm start` para el funcionamiento completo. `npm run start:discord` inicia Discord solo. `npm run start:matador` inicia el Gateway y el despachador Matador sin crear un cliente Discord, pero **todavía no sincroniza ni reconstruye el catálogo de comandos**: esa fuente de compatibilidad se obtiene temporalmente de Discord cuando funciona el proceso combinado. Por tanto, el modo Matador aislado sirve para depurar la conexión y las interacciones que ya tengan rutas cargadas; no reemplaza todavía al arranque combinado para ejecutar el catálogo completo de comandos. No se debe ejecutar dos instancias combinadas que usen el mismo token de Discord o Matador a la vez.
 
 ## Capas de Matador
 
