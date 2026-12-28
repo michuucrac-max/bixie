@@ -29,6 +29,8 @@ export function createMatadorRuntime({
     if (!token) return null;
 
     const appId = String(env.MATADOR_APP_ID || "").trim();
+    const matadorServerId = String(env.MATADOR_SERVER_ID || "130868429702823936").trim();
+    const sourceGuildId = String(env.BIXIE_HOME_GUILD_ID || "1578155596480249927").trim();
     const syncCommands = String(env.MATADOR_SYNC_COMMANDS ?? "true").trim().toLowerCase() !== "false";
     const client = clientFactory({
         token,
@@ -145,22 +147,22 @@ export function createMatadorRuntime({
             throw new Error("Falta MATADOR_APP_ID. No se puede registrar el catálogo completo de Matador.");
         }
 
-        const catalog = await loadMatadorCommandCatalog(discordClient);
+        const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId });
         if (!catalog.commands.length) {
             throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
         }
 
         // Matador's PUT replaces the entire command list. This Bixie app is
         // expected to be dedicated to Bixie; routes are swapped only on success.
-        await client.registerCommands(catalog.commands, { appId });
+        await client.registerCommands(catalog.commands, { appId, serverId: matadorServerId });
         commandRoutes.clear();
         for (const [name, route] of catalog.routes) commandRoutes.set(name, route);
 
-        logger.info("[BIXIE][MATADOR] Catálogo completo sincronizado:", {
-            commands: catalog.commands.length,
-            routes: commandRoutes.size
-        });
-        return { count: catalog.commands.length, routes: commandRoutes.size };
+        logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos en el servidor " + matadorServerId + ".");
+        if (catalog.omittedCount > 0) {
+            logger.warn("[BIXIE][MATADOR] Se omitieron " + catalog.omittedCount + " comandos secundarios por el límite de 100 de Matador.");
+        }
+        return { count: catalog.commands.length, routes: commandRoutes.size, serverId: matadorServerId };
     }
 
     return Object.freeze({
