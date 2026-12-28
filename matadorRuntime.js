@@ -118,7 +118,27 @@ export function createMatadorRuntime({
     });
 
     client.on("INTERACTION", async interaction => {
-        const interactionType = String(interaction?.type || "").trim().toLowerCase();
+        const interactionType = String(interaction?.kind || interaction?.type || "").trim().toLowerCase();
+        if (interactionType === "suggest") {
+            const name = getInteractionCommandName(interaction);
+            const route = commandRoutes.get(name);
+            if (!route?.overflowRoutes || !interaction?.id || !interaction?.token) return;
+            const rawOptions = interaction?.options ?? interaction?.data?.options ?? {};
+            const query = focusedSuggestionValue(rawOptions).trim().toLowerCase();
+            const choices = [...route.overflowRoutes.entries()]
+                .filter(([commandName]) => !query || commandName.includes(query))
+                .slice(0, 25)
+                .map(([value, commandRoute]) => ({
+                    name: stripMatadorEmojis(value + " — " + String(commandRoute.about || "Comando de Bixie.")).slice(0, 100),
+                    value
+                }));
+            try {
+                await client.replyInteraction(interaction.id, interaction.token, { choices });
+            } catch (error) {
+                logger.error("[BIXIE][MATADOR] No se pudieron sugerir comandos:", error?.message || error);
+            }
+            return;
+        }
         if (["button", "menu", "form"].includes(interactionType)) {
             if (typeof onComponentInteraction !== "function") return;
             try {
