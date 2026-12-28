@@ -2,6 +2,16 @@
 
 Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
 
+## Integración con Matador
+
+Bixie incorpora un adaptador independiente para Matador, utilizando su API HTTP y su Gateway WebSocket. La conexión se ejecuta con `npm run start:matador` y necesita la variable de entorno `MATADOR_TOKEN`; opcionalmente acepta `MATADOR_URL` y `MATADOR_APP_ID`.
+
+La entrada de Matador está en `matador.js` y el cliente HTTP/WebSocket en `matadorAdapter.js`. La implementación base valida el token con `GET /api/v1/bot`, escucha eventos del Gateway, aplica reconexión progresiva y responde a interacciones. El comando de prueba `/ping` solo se registra cuando se habilita explícitamente `MATADOR_REGISTER_PING=true`.
+
+**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. No actives el registro de prueba en una aplicación que ya tenga comandos que deban conservarse. La integración Matador permanece separada del arranque de Discord (`npm start`) mientras se adaptan los módulos funcionales a su modelo de eventos, permisos, tarjetas, botones, menús y formularios.
+
+Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
+
 **Versión actual: 0.58.0**
 
 **Novedades 0.58.0:** se unifica la selección de intereses, avisos y colores en un único panel de reacciones; los colores son exclusivos y se retiran al cambiar de elección. La paleta tiene nueve roles con nombres y colores reales, reutiliza los roles antiguos y evita duplicados. Se renuevan reglas, bienvenidas públicas y privadas, despedidas, boosts, banners y descripciones de canales sin emojis personalizados. El estado público y el panel oficial ahora se basan en la conexión real con Discord y el almacenamiento principal; PostgreSQL se informa como almacenamiento secundario. La estructura del servidor oficial se administra manualmente: Bixie ya no ofrece un comando para crear o reorganizar canales, roles y paneles.
