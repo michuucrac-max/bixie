@@ -83,6 +83,7 @@ Estas rutas de estructura y mensajes están basadas en referencias comunitarias 
 
 ## Portal web y acceso
 
+- La portada `/` conserva el contador original de Discord con la imagen de Bixie y muestra debajo un segundo contador de Matador.
 - `/matador`: panel público con estado de conexión y contadores del servidor Matador.
 - `/api/matador/status`: estado en vivo, número de miembros, canales, categorías, roles, comandos y mensajes replicados.
 - El panel de métricas privado de desarrollo también incluye el estado de Matador.
@@ -100,7 +101,7 @@ La sincronización no copia listas completas de miembros, asignaciones históric
 - `matadorCommandBridge.js`: conversión del catálogo, opciones, payloads y fachada de roles/canales/miembros.
 - `matadorServerSync.js`: lectura del servidor vivo de Discord y sincronización idempotente de roles, categorías, canales y permisos por rol.
 - `matadorCommandDispatcher.js`: despacho a los controladores existentes y compatibilidad limitada.
-- `matadorRuntime.js`: conexión, reconexión y sincronización del catálogo.
+- `matadorRuntime.js`: conexión, reconexión, cobertura completa de rutas y sincronización del catálogo.
 - `matador.js`: punto de entrada alternativo para una instancia Matador independiente.
 - `index.js`: proceso principal de Discord y Matador.
 
@@ -120,4 +121,4 @@ Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes 
 
 Bixie convierte los nombres de permiso de Matador a los equivalentes que esperan sus controladores. Por ejemplo, `manage_server` se interpreta como `ManageGuild`, `manage_messages` como `ManageMessages`, `moderate_members` o `timeout_members` como `ModerateMembers`, y `kick_users` / `ban_users` como sus permisos equivalentes. También acepta bitfields numéricos cuando Matador los devuelve. Esto no convierte al personal en administrador: cada acción conserva su comprobación específica. En el panel de moderación, el equipo puede abrir la vista de acciones con permisos reales de moderación; la configuración de seguridad y los registros continúan reservados a quienes pueden gestionar el servidor.
 
-La sincronización actual traslada el catálogo de comandos. No es todavía una migración completa de categorías, canales, roles, permisos, usuarios ni mensajes: no he encontrado una API pública de estructura de servidores de Matador documentada en la integración existente, así que no inventaré endpoints ni copiaré conversaciones o datos privados.
+La sincronización actual sí replica la estructura pública del servidor vivo de Discord y las decoraciones de los roles compatibles. Los canales privados solo se añaden cuando ya existe una categoría de Matador con el bloqueo del rol predeterminado confirmado y `MATADOR_PERMISSION_MAP` traduce todas las reglas; la API consultada no permite confirmar una creación privada atómica, así que Bixie no crea una categoría privada nueva como pública para luego cerrarla. No se copian miembros completos, mensajes históricos ni conversaciones privadas.
