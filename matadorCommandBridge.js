@@ -289,8 +289,8 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         const root = cleanName(matadorName(route.commandName));
         const group = cleanName(matadorName(route.subcommandGroup || ""));
         const sub = cleanName(matadorName(route.subcommand || ""));
-        if (group && sub) return group + " " + sub;
-        if (sub) return root === cleanName(categoryId) ? sub : candidate.descriptor.name;
+        if (group && sub) return root === cleanName(categoryId) ? group + " " + sub : root + " " + group + " " + sub;
+        if (sub) return root === cleanName(categoryId) ? sub : root + " " + sub;
         return candidate.descriptor.name;
     };
 
@@ -302,14 +302,21 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
         const key = actionKeyFor(candidate, categoryId);
         const compactKey = cleanName(key);
+        const routeAlias = cleanName([
+            candidate.route.commandName,
+            candidate.route.subcommandGroup,
+            candidate.route.subcommand
+        ].filter(Boolean).join("-"));
         if (!compactKey) continue;
-        if (!target.routeMap.has(compactKey)) {
-            target.routeMap.set(compactKey, {
-                ...candidate.route,
-                actionName: key,
-                options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
-                about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
-            });
+        const mappedRoute = {
+            ...candidate.route,
+            actionName: key,
+            options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
+            about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
+        };
+        target.routeMap.set(compactKey, mappedRoute);
+        if (routeAlias && !target.routeMap.has(routeAlias)) {
+            target.routeMap.set(routeAlias, mappedRoute);
         }
         if (root === cleanName(target.section.id) ||
             (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root)) {
@@ -324,7 +331,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     let duplicateActionCount = 0;
     for (const [categoryId, target] of categoryData) {
         if (!target.routeMap.size) continue;
-        coveredCount += target.routeMap.size;
+        coveredCount += new Set(target.routeMap.values()).size;
         const section = target.section;
         const commandName = shortUniqueName(categoryId, usedNames);
         const optionsForCategory = [
@@ -356,7 +363,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             categoryRoutes: target.routeMap,
             defaultRoute: target.defaultRoute || target.candidates[0] && target.candidates[0].route || null
         });
-        duplicateActionCount += Math.max(0, target.candidates.length - target.routeMap.size);
+        duplicateActionCount += Math.max(0, target.candidates.length - new Set(target.routeMap.values()).size);
     }
 
     // Keep a single health-check command outside the categories.
