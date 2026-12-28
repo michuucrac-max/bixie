@@ -700,7 +700,7 @@ function buttonAndMenuFromRows(rows) {
 
             if (type === 2 || component?.custom_id || component?.customId || component?.url) {
                 const entry = {
-                    label: "\u00a0" + (stripMatadorEmojis(component.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
+                    label: "\u2800" + (stripMatadorEmojis(component.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
                 };
                 if (component.url) entry.url = String(component.url);
                 else {
@@ -764,7 +764,7 @@ export function toMatadorPayload(payload = {}, options = {}) {
     const converted = buttonAndMenuFromRows(source.components);
     const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
         const entry = {
-            label: "\u00a0" + (stripMatadorEmojis(button?.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
+            label: "\u2800" + (stripMatadorEmojis(button?.label || "Abrir").slice(0, 79).trimStart() || "Abrir")
         };
         const url = button?.url;
         const id = firstValue(button?.id, button?.custom_id, button?.customId);
@@ -948,7 +948,7 @@ function createMatadorMessage(channelId, data, client) {
                 components: buttons.slice(index, index + 5).map(button => ({
                     type: 2,
                     customId: String(firstValue(button?.id, button?.custom_id, button?.customId, "")),
-                    label: "\u00a0" + stripMatadorEmojis(button?.label || "Abrir").trimStart(),
+                    label: "\u2800" + stripMatadorEmojis(button?.label || "Abrir").trimStart(),
                     style: button?.url ? 5 : button?.main === true ? 1 : 2,
                     ...(button?.url ? { url: String(button.url) } : {})
                 }))
