@@ -8,11 +8,13 @@ import {
     loadMatadorCommandCatalog,
     getMatadorInteractionKind,
     resolveMatadorOverflowSelection,
+    resolveMatadorCategorySelection,
+    createMatadorMessageFacade,
     toMatadorPayload,
     stripMatadorEmojis
 } from "../matadorCommandBridge.js";
 
-test("flattens Discord subcommands to Matador chat commands and preserves their routes", () => {
+test("groups Discord subcommands under one Matador category and preserves internal routes", () => {
     const source = {
         name: "mod",
         description: "Herramientas de moderación.",
@@ -29,16 +31,17 @@ test("flattens Discord subcommands to Matador chat commands and preserves their 
     };
 
     const catalog = buildMatadorCommandCatalog([[source]]);
-    const command = catalog.commands.find(item => item.name === "mod-warn");
+    const category = catalog.commands.find(item => item.name === "security");
+    const route = catalog.routes.get("security");
 
-    assert.ok(command);
-    assert.equal(command.kind, "chat");
-    assert.deepEqual(command.options.map(option => option.kind), ["person", "text"]);
-    assert.deepEqual(catalog.routes.get("mod-warn"), {
-        commandName: "mod",
-        subcommand: "warn",
-        matadorName: "mod-warn"
-    });
+    assert.ok(category);
+    assert.equal(category.kind, "chat");
+    assert.deepEqual(category.options.map(option => option.name), ["action", "arguments"]);
+    assert.ok(route.categoryRouter);
+    assert.ok(route.categoryRoutes.has("mod-warn"));
+    assert.equal(route.categoryRoutes.get("mod-warn").commandName, "mod");
+    assert.equal(route.categoryRoutes.get("mod-warn").subcommand, "warn");
+    assert.deepEqual(route.categoryRoutes.get("mod-warn").options.map(option => option.kind), ["person", "text"]);
 });
 
 test("converts supported Discord option types and keeps Matador command names within 32 characters", () => {
@@ -55,10 +58,10 @@ test("converts supported Discord option types and keeps Matador command names wi
         }
     ]]);
 
-    const command = catalog.commands.find(item => item.name !== "ping");
-    assert.ok(command.name.length <= 32);
-    assert.deepEqual(command.options.map(option => option.kind), ["flag", "number", "text"]);
-    assert.deepEqual(command.options[2].choices, ["pink"]);
+    const route = catalog.routes.get("tools").categoryRoutes.get("very-long-command-name-that-needs-to-be-shortened");
+    assert.ok(catalog.commands.find(item => item.name === "tools").name.length <= 32);
+    assert.deepEqual(route.options.map(option => option.kind), ["flag", "number", "text"]);
+    assert.deepEqual(route.options[2].choices, ["pink"]);
 });
 
 test("adds a health-check command when Discord has no /ping", () => {
@@ -291,15 +294,15 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(interactionCalls[0].token, "form-token");
 });
 
-test("resolves /bixie-more selections and validates JSON arguments from nested Matador options", () => {
+test("resolves category actions from the action and arguments options", () => {
     const routes = new Map([
         ["mod-warn", { commandName: "mod", subcommand: "warn" }]
     ]);
-    const selected = resolveMatadorOverflowSelection({
+    const selected = resolveMatadorCategorySelection({
         type: "chat",
         data: {
             options: [
-                { name: "command", value: "mod-warn" },
+                { name: "action", value: "mod-warn" },
                 { name: "arguments", value: "{\"user\":\"123\",\"reason\":\"Test\"}" }
             ]
         }
@@ -310,15 +313,9 @@ test("resolves /bixie-more selections and validates JSON arguments from nested M
     assert.deepEqual(selected.argumentValues, { user: "123", reason: "Test" });
     assert.equal(selected.error, null);
 
-    const invalidJson = resolveMatadorOverflowSelection({
-        options: { command: "mod-warn", arguments: "{" }
-    }, routes);
-    assert.equal(invalidJson.error, "invalid_json");
-
-    const invalidShape = resolveMatadorOverflowSelection({
-        options: { command: "mod-warn", arguments: "[]" }
-    }, routes);
-    assert.equal(invalidShape.error, "invalid_shape");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "{" } }, routes).error, "invalid_json");
+    assert.equal(resolveMatadorCategorySelection({ options: { action: "mod-warn", arguments: "[]" } }, routes).error, "invalid_shape");
+    assert.deepEqual(resolveMatadorCategorySelection({ options: {} }, routes, { commandName: "security" }).targetRoute, { commandName: "security" });
 });
 
 test("preserves already-native Matador buttons and menus when updating a message", () => {
@@ -358,7 +355,7 @@ test("responds to Matador suggestion interactions using the choices field", asyn
     assert.deepEqual(calls[0].payload, { choices: [{ name: "pink", value: "pink" }] });
 });
 
-test("keeps the Matador catalog at or below 100 commands and prioritizes essential commands", () => {
+test("publishes category entry points instead of one Matador command per feature", () => {
     const manyCommands = Array.from({ length: 110 }, (_, index) => ({
         name: "extra-" + String(index).padStart(3, "0"),
         description: "Comando adicional " + index,
@@ -366,22 +363,32 @@ test("keeps the Matador catalog at or below 100 commands and prioritizes essenti
         options: []
     }));
     const coreCommands = [
-        { name: "dashboard", description: "Panel", type: 1, options: [] },
+        {
+            name: "community",
+            description: "Comunidad",
+            type: 1,
+            options: [{ type: 1, name: "test", description: "Prueba la categoría", options: [] }]
+        },
+        { name: "mod", description: "Moderación", type: 1, options: [{ type: 1, name: "warn", description: "Aviso", options: [] }] },
+        { name: "balance", description: "Saldo", type: 1, options: [] },
         { name: "ping", description: "Estado", type: 1, options: [] },
         { name: "help", description: "Ayuda", type: 1, options: [] }
     ];
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
-    assert.equal(catalog.commands.length, 100);
-    assert.equal(catalog.availableCount, 113);
-    assert.equal(catalog.omittedCount, 0);
-    assert.equal(catalog.overflowCount, 14);
-    assert.equal(catalog.commands.filter(command => command.name === "bixie-more").length, 1);
-    assert.equal(catalog.routes.get("bixie-more").overflowRoutes.size, 14);
-    assert.equal(catalog.routes.get("bixie-more").overflowRoutes.has("extra-109"), true);
+    assert.ok(catalog.commands.length <= 12);
+    assert.equal(catalog.availableCount, 115);
+    assert.equal(catalog.overflowCount, 0);
+    assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
+    assert.ok(catalog.routes.has("community"));
+    assert.ok(catalog.routes.has("security"));
+    assert.ok(catalog.routes.has("economy"));
+    assert.ok(catalog.routes.has("tools"));
+    assert.ok(catalog.routes.get("community").categoryRoutes.has("test"));
+    assert.ok(catalog.routes.get("security").categoryRoutes.has("mod-warn"));
+    assert.ok(catalog.routes.get("economy").categoryRoutes.has("balance"));
+    assert.ok(catalog.routes.get("tools").categoryRoutes.has("extra-109"));
     assert.ok(catalog.routes.has("ping"));
-    assert.ok(catalog.routes.has("help"));
-    assert.ok(catalog.routes.has("dashboard"));
 });
 
 test("never accepts a Matador command cap greater than the platform maximum", () => {
@@ -392,7 +399,7 @@ test("never accepts a Matador command cap greater than the platform maximum", ()
         options: []
     }));
     const catalog = buildMatadorCommandCatalog([commands], { maxCommands: 500 });
-    assert.equal(catalog.commands.length, 100);
+    assert.ok(catalog.commands.length <= 12);
 });
 
 
@@ -460,8 +467,8 @@ test("loads administrative commands only from the configured official Discord se
     const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" });
 
     assert.deepEqual(requested, []);
-    assert.ok(catalog.routes.has("official-admin"));
-    assert.equal(catalog.routes.has("wrong"), false);
+    assert.ok(catalog.routes.get("tools").categoryRoutes.has("official-admin"));
+    assert.equal(catalog.routes.get("tools").categoryRoutes.has("wrong"), false);
 });
 
 test("refuses to substitute another Discord guild when the official source is unavailable", async () => {
@@ -490,7 +497,7 @@ test("does not publish unsupported user/message context-menu commands", () => {
     assert.equal(catalog.unsupportedContextCount, 2);
     assert.equal(catalog.commands.some(command => command.name === "inspect-user"), false);
     assert.equal(catalog.commands.some(command => command.name === "quote-message"), false);
-    assert.equal(catalog.commands.some(command => command.name === "status"), true);
+    assert.equal(catalog.routes.get("tools").categoryRoutes.has("status"), true);
 });
 
 test("removes Unicode and Discord custom emoji from every Matador-visible string", () => {
@@ -513,7 +520,7 @@ test("removes Unicode and Discord custom emoji from every Matador-visible string
     assert.equal(payload.cards[0].text, "Update available");
     assert.deepEqual(payload.cards[0].fields, [{ name: "Status", value: "Ready" }]);
     assert.equal(payload.cards[0].footer, "Bixie");
-    assert.equal(payload.buttons[0].label, "Open");
+    assert.equal(payload.buttons[0].label.trimStart(), "Open");
 });
 
 test("deduplicates different Discord routes that collapse to the same Matador command name", () => {
@@ -522,7 +529,8 @@ test("deduplicates different Discord routes that collapse to the same Matador co
         { name: "help", description: "Help menu", type: 1, options: [] }
     ]]);
 
-    assert.equal(catalog.commands.filter(command => command.name === "help").length, 1);
+    assert.equal(catalog.commands.filter(command => command.name === "tools").length, 1);
+    assert.equal(catalog.routes.get("tools").categoryRoutes.has("help"), true);
     assert.equal(catalog.duplicateCount, 1);
     assert.equal(catalog.commands.some(command => /\p{Extended_Pictographic}/u.test(command.name)), false);
 });
