@@ -1328,6 +1328,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const rawUser = userFrom(raw?.user || raw?.author || raw?.member?.user || raw?.member || raw?.actor);
     const guildId = String(raw?.server_id || raw?.serverId || raw?.guild_id || raw?.guildId || raw?.server?.id || raw?.guild?.id || "");
     const channelId = String(raw?.channel_id || raw?.channelId || raw?.channel?.id || "");
+    const interactionKind = String(raw?.kind || raw?.type || "").toLowerCase();
+    const componentKey = String(raw?.custom_id || raw?.customId || raw?.component_id || raw?.name || "").toLowerCase();
+    const componentType = Number(raw?.component_type || raw?.componentType || raw?.data?.component_type || 0);
+    const selectKind = String(raw?.select_type || raw?.selectType || raw?.target_type || raw?.targetType || "").toLowerCase();
+    const isMenuInteraction = interactionKind === "menu" || ["select", "string_select"].includes(interactionKind);
     const guildData = raw?.server || raw?.guild || {};
     const memberData = raw?.member || {};
     const memberPermissions = createMatadorPermissionView(
@@ -1434,11 +1439,16 @@ export function createMatadorInteractionFacade(raw, route, client) {
         replied: false,
         deferred: false,
         __matador: true,
-        isChatInputCommand: () => !["button", "menu", "form", "suggest", "autocomplete"].includes(String(raw?.kind || raw?.type || "").toLowerCase()) && !route?.contextKind,
-        isButton: () => ["button", "component_button"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
-        isStringSelectMenu: () => ["menu", "select", "string_select"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
-        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
-        isAutocomplete: () => ["suggest", "autocomplete"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
+        isChatInputCommand: () => !["button", "menu", "form", "suggest", "autocomplete"].includes(interactionKind) && !route?.contextKind,
+        isButton: () => ["button", "component_button"].includes(interactionKind),
+        isStringSelectMenu: () => isMenuInteraction,
+        isChannelSelectMenu: () => isMenuInteraction && (componentType === 8 || ["channel", "channels"].includes(selectKind) || /(?:channel|counting:channel|counter:unlink)/.test(componentKey)),
+        isRoleSelectMenu: () => isMenuInteraction && (componentType === 6 || ["role", "roles"].includes(selectKind) || /(?:role|roles)/.test(componentKey)),
+        isUserSelectMenu: () => isMenuInteraction && (componentType === 5 || ["user", "users", "member", "members"].includes(selectKind)),
+        isMentionableSelectMenu: () => isMenuInteraction && (componentType === 7 || selectKind === "mentionable"),
+        isAnySelectMenu: () => isMenuInteraction,
+        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(interactionKind),
+        isAutocomplete: () => ["suggest", "autocomplete"].includes(interactionKind),
         isRepliable: () => true,
         respond: async choices => client.replyInteraction(raw.id, raw.token, {
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
