@@ -56,10 +56,10 @@ export function stripMatadorEmojis(value) {
 // U+2060 is invisible but is not ordinary whitespace, so it is less likely to be trimmed.
 function matadorButtonLabel(value, fallback = "Abrir") {
     const label = stripMatadorEmojis(value || fallback)
-        .replace(/^\\u2060+/u, "")
+        .replace(/^⁠+/u, "")
         .trimStart()
         .slice(0, 79) || fallback;
-    return "\\u2060" + label;
+    return "⁠" + label;
 }
 
 function matadorName(value) {
@@ -942,9 +942,10 @@ function matadorPermissionMap(client) {
         process.env.MATADOR_PERMISSION_MAP,
         client?.permissionMap
     ];
-    // Use Matador-native masks when READY does not include a permission map.
-    // Explicit READY and MATADOR_PERMISSION_MAP entries take precedence.
-    const entries = new Map(MATADOR_PERMISSION_BITS);
+    // An external map is authoritative for this connection. Never combine
+    // partial external values with fallback bits: collisions could decode one
+    // Matador permission as Administrator or another unrelated Discord flag.
+    const entries = new Map();
     for (const raw of sources) {
         if (!raw) continue;
         try {
@@ -957,7 +958,7 @@ function matadorPermissionMap(client) {
             }
         } catch {}
     }
-    return entries;
+    return entries.size ? entries : new Map(MATADOR_PERMISSION_BITS);
 }
 
 function matadorPermissionContext(client) {
