@@ -30,7 +30,7 @@
     root.dataset.background = "solid";
     root.dataset.particles = "none";
     root.dataset.oceanEvents = "false";
-    root.style.setProperty("--molly-season-accent", "#75dfd2");
+    root.style.setProperty("--molly-season-accent", "#a5afff");
   }
 
   const installParticles = () => {
