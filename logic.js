@@ -2573,16 +2573,29 @@ export async function handleButton(
                 if (String(targetChannel.guildId || targetChannel.guild?.id || "") !== String(interaction.guildId)) {
                     throw new Error("Solo puedes publicar embeds en canales del servidor actual.");
                 }
-                const botMember = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
-                const botPermissions = botMember ? targetChannel.permissionsFor(botMember) : null;
-                if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-                    throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <#" + targetChannel.id + ">.");
+                if (interaction.__matador !== true) {
+                    const botMember = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
+                    const botPermissions = botMember ? targetChannel.permissionsFor(botMember) : null;
+                    if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+                        throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <#" + targetChannel.id + ">.");
+                    }
                 }
-                const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+                // The invoking member's permissions are included on the native
+                // Matador Interaction. Prefer that trusted snapshot instead of
+                // manufacturing a permission-less member from READY.
+                const actor = interaction.__matador === true
+                    ? interaction.member
+                    : await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
                 const actorPermissions = actor ? targetChannel.permissionsFor(actor) : null;
-                if (!actorPermissions?.has(PermissionFlagsBits.ManageMessages) && !actorPermissions?.has(PermissionFlagsBits.Administrator)) {
+                const actorCanManage = actorPermissions?.has(PermissionFlagsBits.ManageMessages) ||
+                    interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages) ||
+                    actorPermissions?.has(PermissionFlagsBits.Administrator) ||
+                    interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
+                if (!actorCanManage) {
                     throw new Error("Necesitas Administrar mensajes en <#" + targetChannel.id + "> para publicar embeds allí.");
                 }
+                // Sending is the authoritative bot permission check on Matador.
+                // Its API response is surfaced below if channel access is denied.
                 await targetChannel.send(payload);
             } catch (error) {
                 console.error("[BIXIE][EMBED] No se pudo publicar el embed:", error.message);
