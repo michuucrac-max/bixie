@@ -510,6 +510,74 @@ test("registers a single global command catalogue for every Matador server", asy
     assert.equal(runtime.getStatus().guildCount, 2);
 });
 
+test("reports aggregated Matador status for every connected server", async () => {
+    const client = new FakeMatadorClient();
+    client.readyData = { servers: [
+        {
+            id: "server-a",
+            name: "Bixie home",
+            member_count: 10,
+            roles: [{ id: "role-a" }],
+            categories: [{
+                id: "category-a",
+                name: "Community",
+                channels: [
+                    { id: "channel-a", name: "general", kind: "text", overwrites: [] },
+                    { id: "private-a", name: "staff", kind: "text", overwrites: [{ id: "@everyone" }] }
+                ]
+            }],
+            channels: [
+                { id: "category-a", name: "Community", kind: "category" },
+                { id: "channel-a", name: "general", kind: "text" },
+                { id: "private-a", name: "staff", kind: "text", overwrites: [{ id: "@everyone" }] }
+            ]
+        },
+        {
+            id: "server-b",
+            name: "Community",
+            members_count: 5,
+            roles: [{ id: "role-b1" }, { id: "role-b2" }],
+            channels: [
+                { id: "category-b", name: "Information", kind: "category" },
+                { id: "channel-b", name: "rules", kind: "text" }
+            ]
+        }
+    ] };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-global",
+            MATADOR_SERVER_ID: "server-a",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+    const discordClient = {
+        application: { commands: { fetch: async () => new Map([["ping", { name: "ping", description: "Ping", type: 1, options: [] }]]) } },
+        guilds: { cache: { get: () => null } }
+    };
+    await runtime.registerDiscordCommands(discordClient);
+
+    const status = runtime.getStatus();
+    assert.equal(status.guildCount, 2);
+    assert.equal(status.members, 15);
+    assert.equal(status.channels, 3);
+    assert.equal(status.categories, 2);
+    assert.equal(status.roles, 3);
+    assert.equal(status.privateChannels, 1);
+    assert.equal(status.homeServer.present, true);
+    assert.equal(status.structureSyncStatus, "pending");
+    assert.equal(status.servers[0].channels, 2);
+    assert.equal(status.servers[0].categories, 1);
+    assert.equal(status.servers[0].privateChannels, 1);
+    assert.equal(status.servers[1].channels, 1);
+    assert.equal(status.servers[1].categories, 1);
+    assert.equal(status.servers[0].commands, status.commands);
+    assert.equal(status.servers[1].commands, status.commands);
+    assert.equal(status.commandScope, "global");
+});
+
 test("reuses Matador READY categories delivered separately from channels", async () => {
     const client = new FakeMatadorClient();
     const server = {
