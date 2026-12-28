@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { createMatadorRuntime } from "../matadorRuntime.js";
+import { dispatchMatadorPrefixMessage } from "../matadorCommandDispatcher.js";
 
 class FakeMatadorClient extends EventEmitter {
     constructor() {
@@ -108,6 +109,39 @@ function createLogger() {
         error(...args) { entries.push(["error", ...args]); }
     };
 }
+
+test("executes Bixie prefix commands received through Matador MESSAGE_CREATE", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot", name: "Bixie" },
+        readyData: {
+            servers: [{
+                id: "matador-server",
+                roles: [],
+                channels: [{ id: "matador-channel", name: "general", kind: "text" }]
+            }]
+        },
+        request: async (path, options = {}) => {
+            calls.push({ path, options });
+            return { id: "matador-message", channel_id: "matador-channel" };
+        }
+    };
+    const message = {
+        id: "source-message",
+        server_id: "matador-server",
+        channel_id: "matador-channel",
+        content: "b;dado 20",
+        author: { id: "user-1", username: "Tester", bot: false }
+    };
+
+    const handled = await dispatchMatadorPrefixMessage(message, null, client, createLogger());
+
+    assert.equal(handled, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].path, "channels/matador-channel/messages");
+    assert.equal(calls[0].options.method, "POST");
+    assert.ok(calls[0].options.body.cards?.[0]?.text?.includes("lanzó un dado"));
+});
 
 test("Matador stays disabled when MATADOR_TOKEN is not configured", () => {
     assert.equal(createMatadorRuntime({ env: {} }), null);
