@@ -113,6 +113,7 @@ import { configureDiscordJsonStorage, getDiscordJsonStorageStatus, readDiscordSt
 import { handleInteractiveButtons, initializeInteractiveButtons, openInteractiveButtonManager, flushInteractiveButtonStorage } from "./interactiveButtons.js";
 import { runBixieMessageVisualMigration } from "./bixieMessageVisualMigration.js";
 import { applyGlobalBixieBranding } from "./bixieBranding.js";
+import { runTasksWithDeadline, closeHttpServerWithin } from "./shutdownUtils.js";
 
 
 // =========================================================
@@ -1477,27 +1478,50 @@ client.on(
 // =========================================================
 
 let shutdownStarted = false;
+const SHUTDOWN_HARD_DEADLINE_MS = 25_000;
+const SHUTDOWN_FLUSH_DEADLINE_MS = 18_000;
 
 async function gracefulShutdown(signal) {
     if (shutdownStarted) return;
     shutdownStarted = true;
-    try { matadorRuntime?.stop(); } catch (error) {
-        console.error("[BIXIE][MATADOR] Error cerrando la conexión:", error.message);
+    console.info(`[BIXIE][SHUTDOWN] Señal ${signal} recibida; iniciando cierre controlado.`);
+
+    // The panel must regain control of the container even if a storage request stalls.
+    const hardStopTimer = setTimeout(() => {
+        console.error("[BIXIE][SHUTDOWN] Se agotó el plazo máximo de cierre; saliendo para liberar el contenedor.");
+        process.exit(1);
+    }, SHUTDOWN_HARD_DEADLINE_MS);
+    hardStopTimer.unref?.();
+
+    const stopTasks = [
+        ["Matador", () => matadorRuntime?.stop()],
+        ["rotación de estados", () => {
+            if (statusRotationInterval) clearInterval(statusRotationInterval);
+            statusRotationInterval = null;
+        }],
+        ["panel oficial", () => {
+            if (officialBixieStatusInterval) clearInterval(officialBixieStatusInterval);
+            officialBixieStatusInterval = null;
+        }],
+        ["XP de voz", () => {
+            if (voiceXpInterval) clearInterval(voiceXpInterval);
+            voiceXpInterval = null;
+        }],
+        ["tareas de lógica", stopLogicBackgroundTasks],
+        ["economía", stopEconomyEvents],
+        ["cumpleaños", stopBirthdayEvents],
+        ["roles programados", stopScheduledRoleEvents],
+        ["comunidad", stopCommunityFeatures],
+        ["herramientas del servidor", stopServerTools],
+        ["TTS", stopTts]
+    ];
+    for (const [name, stop] of stopTasks) {
+        try {
+            stop();
+        } catch (error) {
+            console.error(`[BIXIE][SHUTDOWN] No se pudo detener ${name}:`, error?.message || error);
+        }
     }
-    if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
-    if (officialBixieStatusInterval) { clearInterval(officialBixieStatusInterval); officialBixieStatusInterval = null; }
-    if (voiceXpInterval) clearInterval(voiceXpInterval);
-
-    // Detener los servicios periódicos únicamente durante el apagado.
-    stopLogicBackgroundTasks();
-    stopEconomyEvents();
-    stopBirthdayEvents();
-    stopScheduledRoleEvents();
-    stopCommunityFeatures();
-    stopServerTools();
-    stopTts();
-
-    // Keep Discord connected until the grouped PostgreSQL/Discord storage queues are flushed.
 
     const flushTasks = [
         ["perfiles e interacciones", flushLogicStorage],
@@ -1512,36 +1536,48 @@ async function gracefulShutdown(signal) {
         ["métricas de la web y servidores", flushWebMetrics]
     ];
 
-    const results = await Promise.allSettled(
-        flushTasks.map(async ([name, flush]) => {
-            await flush(); })
-    );
+    console.info("[BIXIE][SHUTDOWN] Guardando datos pendientes.");
+    const flushResult = await runTasksWithDeadline(flushTasks, SHUTDOWN_FLUSH_DEADLINE_MS);
+    for (const result of flushResult.results) {
+        if (result.status === "rejected") {
+            console.error(`[BIXIE][SHUTDOWN] Error guardando ${result.name}:`, result.reason?.message || result.reason);
+        }
+    }
+    if (flushResult.timedOut) {
+        console.error("[BIXIE][SHUTDOWN] Tiempo agotado al guardar. Tareas pendientes:", flushResult.pending.join(", ") || "sin identificar");
+    } else {
+        console.info("[BIXIE][SHUTDOWN] Guardado finalizado:", flushResult.results.length + " tareas procesadas.");
+    }
 
-    for (let i = 0; i < results.length; i++) {
-        if (results[i].status === "rejected") {
-            console.error(`[BIXIE] ❌ Error guardando ${flushTasks[i][0]}:`, results[i].reason);
+    const httpResult = await closeHttpServerWithin(httpServer, 3000);
+    if (httpResult.timedOut) {
+        console.warn("[BIXIE][SHUTDOWN] El servidor HTTP tardó demasiado; se cerraron las conexiones restantes.");
+    } else if (httpResult.error) {
+        console.warn("[BIXIE][SHUTDOWN] No se pudo cerrar el servidor HTTP limpiamente:", httpResult.error);
+    } else {
+        console.info("[BIXIE][SHUTDOWN] Servidor HTTP cerrado.");
+    }
+
+    const databaseResult = await runTasksWithDeadline([["base de datos", closeDatabase]], 2500);
+    if (databaseResult.timedOut) {
+        console.warn("[BIXIE][SHUTDOWN] La base de datos no terminó de cerrar dentro del plazo.");
+    }
+    for (const result of databaseResult.results) {
+        if (result.status === "rejected") {
+            console.error("[BIXIE][SHUTDOWN] Error cerrando la base de datos:", result.reason?.message || result.reason);
         }
     }
 
-    await new Promise(resolve => {
-        if (!httpServer.listening) return resolve();
-        httpServer.close(() => resolve());
-    }).catch(() => {});
-
     try {
-        await closeDatabase(); } catch (error) {
-        console.error("[BIXIE] Error cerrando PostgreSQL:", error);
+        client.destroy();
+        console.info("[BIXIE][SHUTDOWN] Conexión de Discord cerrada; cierre controlado completado.");
+    } catch (error) {
+        console.error("[BIXIE][SHUTDOWN] Error cerrando Discord:", error?.message || error);
     }
-
-    try { client.destroy(); } catch (error) {
-        console.error("[BIXIE] Error cerrando Discord:", error);
-    }
-
-    process.exit(results.some(result => result.status === "rejected") ? 1 : 0);
 }
 
-process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
-process.once("SIGINT", () => gracefulShutdown("SIGINT"));
+process.once("SIGTERM", () => { void gracefulShutdown("SIGTERM"); });
+process.once("SIGINT", () => { void gracefulShutdown("SIGINT"); });
 
 client.login(TOKEN);
 
