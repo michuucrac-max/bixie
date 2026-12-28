@@ -80,18 +80,19 @@ function normalizeMatadorPermissionMapKey(value) {
 }
 
 function parsePermissionMap(raw) {
-    const map = new Map(MATADOR_PERMISSION_BITS);
-    if (!raw) return map;
-    try {
-        const data = typeof raw === "string" ? JSON.parse(raw) : raw;
-        for (const [key, value] of Object.entries(data || {})) {
-            try {
-                const bit = BigInt(String(value));
-                if (bit >= 0n) map.set(normalizeMatadorPermissionMapKey(key), bit);
-            } catch {}
-        }
-    } catch {}
-    return map;
+    const map = new Map();
+    if (raw) {
+        try {
+            const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+            for (const [key, value] of Object.entries(data || {})) {
+                try {
+                    const bit = BigInt(String(value));
+                    if (bit >= 0n) map.set(normalizeMatadorPermissionMapKey(key), bit);
+                } catch {}
+            }
+        } catch {}
+    }
+    return map.size ? map : new Map(MATADOR_PERMISSION_BITS);
 }
 
 function translateDiscordBitfield(value, permissionMap) {
@@ -357,7 +358,7 @@ export async function syncMatadorServerStructure({
         }
         const style = roleStyle(sourceRole, translatedPermissionMap);
         if (style.unmappedPermissions.length) {
-            results.warnings.push("Permisos base no replicados para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Configura MATADOR_PERMISSION_MAP con bits equivalentes de Matador.");
+            results.warnings.push("Permisos no representables en Matador para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Las capacidades no compatibles se omiten.");
         }
         delete style.unmappedPermissions;
         const key = roleNameKey({ name: style.name });
