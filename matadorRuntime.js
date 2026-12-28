@@ -27,6 +27,44 @@ function serverFromReady(ready, serverId) {
     return listFrom(ready?.servers).find(server => String(server?.id || server?.server_id || "") === String(serverId)) || null;
 }
 
+function collectMatadorServerChannels(server) {
+    const channels = [];
+    const seenIds = new Set();
+    const seenObjects = new Set();
+    const add = (source, forcedKind = "") => {
+        if (!source || typeof source !== "object") return;
+        const id = String(source.id || source.channel_id || "").trim();
+        if (id ? seenIds.has(id) : seenObjects.has(source)) return;
+        if (id) seenIds.add(id);
+        else seenObjects.add(source);
+        const channel = forcedKind && source.kind == null && source.type == null
+            ? { ...source, kind: forcedKind }
+            : source;
+        channels.push(channel);
+        const children = source.channels ?? source.children;
+        for (const child of listFrom(children)) add(child);
+    };
+    for (const category of listFrom(server?.categories)) add(category, "category");
+    for (const channel of listFrom(server?.channels)) add(channel);
+    return channels;
+}
+
+function isMatadorCategory(channel) {
+    const kind = String(channel?.kind ?? channel?.type ?? "").trim().toLowerCase();
+    return kind === "category" || kind === "guild_category" || kind === "4";
+}
+
+function countFromServer(server, keys, fallback = 0) {
+    for (const key of keys) {
+        const value = server?.[key];
+        if (value !== undefined && value !== null && value !== "") {
+            const number = Number(value);
+            if (Number.isFinite(number) && number >= 0) return Math.floor(number);
+        }
+    }
+    return Math.max(0, Math.floor(Number(fallback) || 0));
+}
+
 function focusedSuggestionValue(source, depth = 0) {
     if (depth > 6 || source == null) return "";
     if (Array.isArray(source)) {
@@ -486,41 +524,76 @@ export function createMatadorRuntime({
     function getStatus() {
         const ready = client.readyData;
         const servers = listFrom(ready?.servers);
-        const server = serverFromReady(ready, primaryMatadorServerId);
         const serverStats = servers.map(item => {
-            const channels = listFrom(item?.channels);
+            const id = String(item?.id || item?.server_id || "").trim();
+            const channels = collectMatadorServerChannels(item);
+            const categoryObjects = channels.filter(isMatadorCategory);
+            const regularChannels = channels.filter(channel => !isMatadorCategory(channel));
             const members = listFrom(item?.members);
+            const roles = listFrom(item?.roles);
             return {
-                id: String(item?.id || item?.server_id || ""),
+                id,
                 name: stripMatadorEmojis(item?.name || "Servidor Matador"),
-                members: Number(item?.member_count ?? item?.memberCount ?? item?.members_count ?? item?.membersCount ?? members.length) || 0,
-                channels: channels.length,
-                privateChannels: channels.filter(channel => listFrom(channel?.overwrites || channel?.permission_overwrites).length > 0).length,
-                categories: channels.filter(channel => String(channel?.kind || channel?.type || "").toLowerCase() === "category").length,
-                roles: listFrom(item?.roles).length,
-                commands: commandCatalogByServer.get(String(item?.id || item?.server_id || "")) || 0
+                isHomeServer: id === primaryMatadorServerId,
+                members: countFromServer(item, ["member_count", "memberCount", "members_count", "membersCount"], members.length),
+                channels: regularChannels.length,
+                categories: categoryObjects.length,
+                roles: countFromServer(item, ["role_count", "roleCount", "roles_count", "rolesCount"], roles.length),
+                privateChannels: regularChannels.filter(channel =>
+                    listFrom(channel?.overwrites || channel?.permission_overwrites).length > 0
+                ).length,
+                commands: commandRoutes.size || commandCatalogByServer.get(id) || 0
             };
         });
-        const homeStats = serverStats.find(item => item.id === primaryMatadorServerId) || null;
+        const homeStats = serverStats.find(item => item.isHomeServer) || null;
+        const totals = serverStats.reduce((sum, item) => ({
+            members: sum.members + item.members,
+            channels: sum.channels + item.channels,
+            categories: sum.categories + item.categories,
+            roles: sum.roles + item.roles,
+            privateChannels: sum.privateChannels + item.privateChannels
+        }), { members: 0, channels: 0, categories: 0, roles: 0, privateChannels: 0 });
+        const syncSkipped = structureSyncSummary?.skipped === true;
+        const structureSyncStatus = syncSkipped ? "not-installed"
+            : Number(structureSyncSummary?.serverCount) > 0 ? "synced"
+            : homeStats ? "pending" : "not-installed";
+        const homeServer = {
+            id: primaryMatadorServerId,
+            name: homeStats?.name || "Servidor oficial de Bixie",
+            present: Boolean(homeStats),
+            stats: homeStats
+        };
         return {
             enabled: true,
             connected: Boolean(ready),
             status: ready ? "online" : "offline",
             botName: stripMatadorEmojis(client.bot?.name || client.bot?.username || "Bixie"),
             serverId: primaryMatadorServerId,
-            serverName: stripMatadorEmojis(server?.name || "Servidor principal de Bixie"),
+            serverName: homeStats?.name || (homeStats ? "Servidor oficial de Bixie" : "Servidor oficial no conectado"),
+            homeServer,
             guildCount: servers.length,
-            members: homeStats?.members ?? serverStats.reduce((sum, item) => sum + item.members, 0),
-            channels: homeStats?.channels ?? serverStats.reduce((sum, item) => sum + item.channels, 0),
-            categories: homeStats?.categories ?? serverStats.reduce((sum, item) => sum + item.categories, 0),
-            roles: homeStats?.roles ?? serverStats.reduce((sum, item) => sum + item.roles, 0),
+            serverCount: servers.length,
+            members: totals.members,
+            channels: totals.channels,
+            categories: totals.categories,
+            roles: totals.roles,
+            privateChannels: totals.privateChannels,
             servers: serverStats,
             commands: commandRoutes.size,
             coveredCommands: coveredCommandCount || commandRoutes.size,
             overflowCommands: overflowCommandCount,
+            commandScope: testServerId ? "server" : "global",
             mirroredMessages: mirroredMessageCount,
             lastStructureSync,
-            structureSync: structureSyncSummary
+            structureSync: structureSyncSummary,
+            structureSyncStatus,
+            structureSyncMessage: syncSkipped
+                ? String(structureSyncSummary?.reason || "Bixie no está instalada en el servidor oficial de Matador.")
+                : structureSyncStatus === "synced"
+                    ? "La estructura del servidor oficial está sincronizada."
+                    : structureSyncStatus === "pending"
+                        ? "El servidor oficial está conectado; la sincronización de estructura está pendiente."
+                        : "El servidor oficial de Bixie no aparece en los servidores conectados de Matador."
         };
     }
 
