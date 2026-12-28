@@ -1,0 +1,418 @@
+import { EventEmitter } from "node:events";
+import WebSocket from "ws";
+import { MATADOR_ATTACHMENT_FILES, stripMatadorEmojis } from "./command-bridge.js";
+import { refreshDiscordAttachmentUrls } from "../../discordImageAssets.js";
+
+function normalizeBaseUrl(value) {
+    const parsed = new URL(value || "https://matador.chat");
+
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new Error("MATADOR_URL debe utilizar HTTPS (HTTP solo para pruebas locales).");
+    }
+
+    if (parsed.protocol === "http:" && !["localhost", "127.0.0.1"].includes(parsed.hostname)) {
+        throw new Error("MATADOR_URL solo puede utilizar HTTP en localhost.");
+    }
+
+    return parsed.origin;
+}
+
+const MATADOR_STRUCTURAL_STRING_KEYS = new Set(["id", "custom_id", "customId", "value"]);
+
+function sanitizeMatadorBody(value, parentKey = "") {
+    // These fields are control identifiers or enum values, not display text.
+    // Stripping :word: from them corrupts Discord IDs such as
+    // "molly_dash_security_subtarget:captcha:default" into an unknown action.
+    if (MATADOR_STRUCTURAL_STRING_KEYS.has(parentKey)) return value;
+    if (typeof value === "string") return stripMatadorEmojis(value);
+    if (Array.isArray(value)) return value.map(entry => sanitizeMatadorBody(entry));
+    if (value && typeof value === "object" && !ArrayBuffer.isView(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+            key, sanitizeMatadorBody(entry, key)
+        ]));
+    }
+    return value;
+}
+function fileNameOf(file, index = 0) {
+    return String(file?.name || file?.data?.name || file?.filename || file?.fileName || "bixie-media-" + index + ".bin");
+}
+
+function fileBytesOf(file) {
+    const value = file?.attachment ?? file?.data?.attachment ?? file?.buffer ?? file?.data ?? file;
+    if (Buffer.isBuffer(value)) return value;
+    if (value instanceof Uint8Array) return Buffer.from(value);
+    if (value instanceof ArrayBuffer) return Buffer.from(value);
+    return null;
+}
+
+function mediaUrlOf(response) {
+    const candidates = [
+        response?.url, response?.media_url, response?.mediaUrl, response?.cdn_url,
+        response?.attachment_url, response?.attachmentUrl,
+        response?.media?.url, response?.file?.url, response?.data?.url,
+        response?.data?.media_url, response?.data?.media?.url
+    ];
+    return String(candidates.find(value => typeof value === "string" && /^https:\/\//i.test(value)) || "");
+}
+
+function replaceAttachmentReferences(value, urls) {
+    if (typeof value === "string") {
+        return value.replace(/attachment:\/\/([^\\/?#]+)/gi, (full, name) => {
+            const url = urls.get(String(name).toLowerCase());
+            return url || full;
+        });
+    }
+    if (Array.isArray(value)) return value.map(item => replaceAttachmentReferences(item, urls));
+    if (value && typeof value === "object" && !ArrayBuffer.isView(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+            key, replaceAttachmentReferences(entry, urls)
+        ]));
+    }
+    return value;
+}
+
+function parseResponseBody(raw) {
+    if (!raw) return null;
+
+    try {
+        return JSON.parse(raw);
+    } catch {
+        return { message: raw.slice(0, 500) };
+    }
+}
+
+function delay(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+/**
+ * Cliente mínimo para la API HTTP y el Gateway WebSocket de Matador.
+ * El token solo se lee desde MATADOR_TOKEN y nunca se registra en consola.
+ */
+export class MatadorClient extends EventEmitter {
+    constructor(options = {}) {
+        super();
+
+        this.token = String(options.token ?? process.env.MATADOR_TOKEN ?? "").trim();
+        this.baseUrl = normalizeBaseUrl(options.baseUrl ?? process.env.MATADOR_URL);
+        this.appId = String(options.appId ?? process.env.MATADOR_APP_ID ?? "").trim();
+        this.permissionMap = options.permissionMap ?? process.env.MATADOR_PERMISSION_MAP ?? "";
+
+        this.apiBase = new URL("/api/v1/", this.baseUrl);
+        this.gatewayUrl = new URL("/api/v1/gateway", this.baseUrl);
+        this.gatewayUrl.protocol = this.gatewayUrl.protocol === "https:" ? "wss:" : "ws:";
+
+        this.bot = null;
+        this.readyData = null;
+        this.socket = null;
+        this.reconnectTimer = null;
+        this.reconnectAttempt = 0;
+        this.stopping = false;
+        this.lastLatencyMs = null;
+    }
+
+    assertToken() {
+        if (!this.token) {
+            throw new Error("Falta MATADOR_TOKEN. Configura el token en las variables de entorno de Altare.");
+        }
+    }
+
+    async request(path, options = {}) {
+        this.assertToken();
+
+        const url = new URL(String(path).replace(/^\//, ""), this.apiBase);
+        const headers = {
+            Authorization: `Bot ${this.token}`,
+            Accept: "application/json",
+            ...(options.headers || {})
+        };
+
+        const init = {
+            method: options.method || "GET",
+            headers,
+            signal: options.signal
+        };
+
+        if (options.raw !== undefined) {
+            headers["Content-Type"] = String(options.contentType || "application/octet-stream");
+            init.body = options.raw;
+        } else if (options.body !== undefined) {
+            headers["Content-Type"] = "application/json";
+            const preparedBody = await this.prepareMediaPayload(options.body);
+            init.body = JSON.stringify(sanitizeMatadorBody(preparedBody));
+        }
+
+        // Matador indica esperar un segundo tras slow_down (HTTP 429).
+        // Limitamos los reintentos para no mantener una interacción bloqueada.
+        const maxAttempts = options.retryRateLimit === false ? 1 : 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            const requestStartedAt = Date.now();
+            const response = await fetch(url, init);
+            const raw = await response.text();
+            const data = parseResponseBody(raw);
+
+            if (response.status === 429 && data?.code === "slow_down" && attempt < maxAttempts) {
+                await delay(1000);
+                continue;
+            }
+
+            if (!response.ok) {
+                const message = String(data?.message || `Matador API respondió HTTP ${response.status}.`);
+                const error = new Error(message);
+                error.status = response.status;
+                error.code = data?.code || "matador_api_error";
+                throw error;
+            }
+
+            this.lastLatencyMs = Math.max(0, Date.now() - requestStartedAt);
+            return data;
+        }
+
+        throw new Error("Matador API no respondió después de los reintentos permitidos.");
+    }
+
+    async prepareMediaPayload(body) {
+        if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+        const files = body[MATADOR_ATTACHMENT_FILES] || body.files;
+        if (!Array.isArray(files) || !files.length) {
+            return refreshDiscordAttachmentUrls(this.discordClient, body, { maxPages: 5 });
+        }
+
+        const cleanBody = { ...body };
+        delete cleanBody[MATADOR_ATTACHMENT_FILES];
+        delete cleanBody.files;
+        const uploadedUrls = new Map();
+
+        for (let index = 0; index < files.length; index += 1) {
+            const file = files[index];
+            const name = fileNameOf(file, index);
+            const bytes = fileBytesOf(file);
+            if (!bytes?.length) {
+                throw new Error("Matador no pudo leer el archivo adjunto «" + name + "» para subirlo como medio.");
+            }
+            const extension = name.split(".").pop()?.toLowerCase() || "bin";
+            const contentType = String(file?.contentType || file?.content_type || file?.data?.contentType ||
+                (extension === "gif" ? "image/gif" : extension === "png" ? "image/png" :
+                extension === "jpg" || extension === "jpeg" ? "image/jpeg" :
+                extension === "webp" ? "image/webp" : "application/octet-stream"));
+            const uploaded = await this.uploadMedia(bytes, contentType);
+            const url = mediaUrlOf(uploaded);
+            if (!url) {
+                throw new Error("Matador recibió «" + name + "», pero no devolvió una URL pública para mostrarlo.");
+            }
+            uploadedUrls.set(name.toLowerCase(), url);
+        }
+
+        const resolved = replaceAttachmentReferences(cleanBody, uploadedUrls);
+        const unresolved = [];
+        const inspect = value => {
+            if (typeof value === "string") {
+                const matches = value.match(/attachment:\/\/[^\\/?#]+/gi) || [];
+                unresolved.push(...matches);
+            } else if (Array.isArray(value)) value.forEach(inspect);
+            else if (value && typeof value === "object") Object.values(value).forEach(inspect);
+        };
+        inspect(resolved);
+        if (unresolved.length) {
+            throw new Error("No se pudieron resolver referencias de medios: " + [...new Set(unresolved)].join(", "));
+        }
+        return refreshDiscordAttachmentUrls(this.discordClient, resolved, { maxPages: 5 });
+    }
+
+    async getBot() {
+        this.bot = await this.request("bot");
+        return this.bot;
+    }
+
+    async uploadMedia(data, contentType = "application/octet-stream") {
+        if (!data || !(Buffer.isBuffer(data) || data instanceof Uint8Array)) {
+            throw new TypeError("uploadMedia requiere bytes de imagen.");
+        }
+        return this.request("media", {
+            method: "POST",
+            raw: data,
+            contentType
+        });
+    }
+
+    /**
+     * Reemplaza la lista completa de comandos, tal como indica Matador.
+     * Por seguridad, esta función nunca se ejecuta automáticamente salvo que
+     * el proceso de inicio lo solicite de forma explícita.
+     */
+    async registerCommands(commands, options = {}) {
+        const appId = String(options.appId || this.appId).trim();
+        if (!appId) {
+            throw new Error("Falta MATADOR_APP_ID para registrar comandos.");
+        }
+        if (!Array.isArray(commands)) {
+            throw new TypeError("commands debe ser una lista.");
+        }
+
+        // Matador replaces the whole application catalogue. Reject duplicates
+        // rather than silently dropping commands and leaving features unreachable.
+        const seenNames = new Set();
+        const duplicateNames = new Set();
+        for (const command of commands) {
+            const name = String(command?.name || "").trim().toLowerCase();
+            if (!name) throw new TypeError("Cada comando Matador debe tener un nombre.");
+            if (name.length > 32) throw new RangeError("El nombre del comando Matador excede 32 caracteres: " + name);
+            if (seenNames.has(name)) duplicateNames.add(name);
+            seenNames.add(name);
+        }
+        if (duplicateNames.size) {
+            throw new Error("El catálogo contiene nombres de comandos duplicados: " + [...duplicateNames].join(", "));
+        }
+        if (commands.length > 100) {
+            throw new RangeError("Matador admite como máximo 100 comandos por aplicación.");
+        }
+
+        const query = options.serverId
+            ? `?server=${encodeURIComponent(String(options.serverId))}`
+            : "";
+        const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
+
+        return this.request(collectionPath, {
+            method: "PUT",
+            body: commands
+        });
+    }
+
+    async replyInteraction(interactionId, interactionToken, payload) {
+        if (!interactionId || !interactionToken) {
+            throw new TypeError("La interacción no contiene id y token.");
+        }
+
+        return this.request(
+            `interactions/${encodeURIComponent(String(interactionId))}/${encodeURIComponent(String(interactionToken))}`,
+            { method: "POST", body: payload }
+        );
+    }
+
+    async editInteraction(interactionId, interactionToken, payload) {
+        if (!interactionId || !interactionToken) {
+            throw new TypeError("La interacción no contiene id y token.");
+        }
+
+        return this.request(
+            `interactions/${encodeURIComponent(String(interactionId))}/${encodeURIComponent(String(interactionToken))}`,
+            { method: "PATCH", body: payload }
+        );
+    }
+
+    async retractInteraction(interactionId, interactionToken) {
+        if (!interactionId || !interactionToken) {
+            throw new TypeError("La interacción no contiene id y token.");
+        }
+
+        return this.request(
+            `interactions/${encodeURIComponent(String(interactionId))}/${encodeURIComponent(String(interactionToken))}`,
+            { method: "DELETE" }
+        );
+    }
+
+    async start() {
+        this.assertToken();
+        await this.getBot();
+        this.stopping = false;
+        this.connectGateway();
+        return this.bot;
+    }
+
+    connectGateway() {
+        if (this.stopping || this.socket) return;
+
+        const socket = new WebSocket(this.gatewayUrl, {
+            headers: { Authorization: `Bot ${this.token}` },
+            handshakeTimeout: 15000,
+            perMessageDeflate: false
+        });
+
+        this.socket = socket;
+
+        socket.on("open", () => {
+            this.emit("gatewayOpen");
+        });
+
+        socket.on("message", raw => {
+            let packet;
+
+            try {
+                packet = JSON.parse(raw.toString());
+            } catch {
+                this.emit("gatewayWarning", "Se recibió un evento que no era JSON válido.");
+                return;
+            }
+
+            if (!packet || typeof packet.t !== "string") {
+                this.emit("gatewayWarning", "Se recibió un evento sin el campo t.");
+                return;
+            }
+
+            if (packet.t === "READY") {
+                this.readyData = packet.d ?? null;
+                this.reconnectAttempt = 0;
+                this.emit("ready", this.readyData);
+            }
+
+            this.emit("event", { type: packet.t, data: packet.d ?? null });
+            this.emit(packet.t, packet.d ?? null);
+        });
+
+        socket.on("error", error => {
+            // No se emite el evento especial "error" de EventEmitter porque,
+            // sin un listener, Node.js lo convierte en una excepción.
+            this.emit("gatewayError", error);
+        });
+
+        socket.on("close", (code, reason) => {
+            if (this.socket === socket) {
+                this.socket = null;
+                this.readyData = null;
+            }
+
+            this.emit("gatewayClose", {
+                code,
+                reason: reason?.toString?.() || ""
+            });
+
+            this.scheduleReconnect();
+        });
+    }
+
+    scheduleReconnect() {
+        if (this.stopping || this.reconnectTimer) return;
+
+        const baseDelay = Math.min(1000 * (2 ** this.reconnectAttempt), 30000);
+        const jitter = Math.floor(Math.random() * 500);
+        const delayMs = baseDelay + jitter;
+        this.reconnectAttempt += 1;
+
+        this.emit("reconnecting", { attempt: this.reconnectAttempt, delay: delayMs });
+
+        this.reconnectTimer = setTimeout(() => {
+            this.reconnectTimer = null;
+            this.connectGateway();
+        }, delayMs);
+    }
+
+    stop() {
+        this.stopping = true;
+
+        if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+        }
+
+        const socket = this.socket;
+        this.socket = null;
+
+        if (socket && socket.readyState !== WebSocket.CLOSED) {
+            try {
+                socket.close(1000, "Bixie shutdown");
+            } catch {
+                socket.terminate();
+            }
+        }
+    }
+}
