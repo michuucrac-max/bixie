@@ -832,7 +832,7 @@ function matadorOverwriteBody(permissions = {}, client) {
 function createMatadorMessage(channelId, data, client) {
     const message = {
         ...data,
-        id: String(data?.id || ""),
+        id: String(firstValue(data?.id, data?.message_id, data?.messageId, "") || ""),
         channelId: String(channelId),
         channel_id: String(channelId),
         async delete() {
@@ -1598,9 +1598,12 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 return createMatadorMessage(channelId, result || {}, client);
             }
         }) : null,
-        message: firstObject(raw?.message, data?.message).id
-            ? createMatadorMessage(channelId, firstObject(raw?.message, data?.message), client)
-            : null,
+        message: (() => {
+            const messageData = firstObject(raw?.message, data?.message);
+            return firstValue(messageData.id, messageData.message_id, messageData.messageId)
+                ? createMatadorMessage(channelId, messageData, client)
+                : null;
+        })(),
         client: { user: client.bot || null },
         options,
         fields,
