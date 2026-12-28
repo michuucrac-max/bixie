@@ -766,7 +766,7 @@ test("reports aggregated Matador status for every connected server", async () =>
     assert.equal(status.roles, 3);
     assert.equal(status.privateChannels, 1);
     assert.equal(status.homeServer.present, true);
-    assert.equal(status.structureSyncStatus, "pending");
+    assert.equal(status.structureSyncStatus, "disabled");
     assert.equal(status.servers[0].channels, 2);
     assert.equal(status.servers[0].categories, 1);
     assert.equal(status.servers[0].privateChannels, 1);
@@ -806,7 +806,7 @@ test("recognizes Matador READY servers indexed by their server ID", () => {
     assert.equal(status.homeServer.id, "server-indexed-by-id");
     assert.equal(status.homeServer.name, "Bixie official");
     assert.equal(status.memberCount, 23);
-    assert.equal(status.structureSyncStatus, "pending");
+    assert.equal(status.structureSyncStatus, "disabled");
 });
 
 test("reuses Matador READY categories delivered separately from channels", async () => {
