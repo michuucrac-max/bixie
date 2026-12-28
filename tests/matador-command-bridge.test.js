@@ -1371,3 +1371,77 @@ test("deferUpdate waits locally and editReply updates the original Matador compo
         update: true
     });
 });
+
+
+test("maps Matador's complete role permission labels to Bixie capabilities without inventing absent thread permissions", () => {
+    const permissions = createMatadorPermissionView([
+        "View channels",
+        "Manage channels",
+        "Manage roles",
+        "View audit log",
+        "Manage server",
+        "Manage events",
+        "Manage webhooks",
+        "Create invites",
+        "Manage nicknames",
+        "Time out members",
+        "Kick members",
+        "Ban members",
+        "Send messages",
+        "Read history",
+        "Attach files",
+        "Embed links",
+        "Use app commands",
+        "Add reactions",
+        "Mention everyone",
+        "Manage messages",
+        "Connect",
+        "Speak",
+        "Share screen and camera",
+        "Mute members",
+        "Move members"
+    ]);
+
+    const supported = [
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.ManageChannels,
+        PermissionFlagsBits.ManageRoles,
+        PermissionFlagsBits.ViewAuditLog,
+        PermissionFlagsBits.ManageGuild,
+        PermissionFlagsBits.ManageEvents,
+        PermissionFlagsBits.ManageWebhooks,
+        PermissionFlagsBits.CreateInstantInvite,
+        PermissionFlagsBits.ManageNicknames,
+        PermissionFlagsBits.ModerateMembers,
+        PermissionFlagsBits.KickMembers,
+        PermissionFlagsBits.BanMembers,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.ReadMessageHistory,
+        PermissionFlagsBits.AttachFiles,
+        PermissionFlagsBits.EmbedLinks,
+        PermissionFlagsBits.UseApplicationCommands,
+        PermissionFlagsBits.AddReactions,
+        PermissionFlagsBits.MentionEveryone,
+        PermissionFlagsBits.ManageMessages,
+        PermissionFlagsBits.Connect,
+        PermissionFlagsBits.Speak,
+        PermissionFlagsBits.Stream,
+        PermissionFlagsBits.MuteMembers,
+        PermissionFlagsBits.MoveMembers
+    ];
+    for (const permission of supported) {
+        assert.equal(permissions.has(permission), true, "Matador permission should map: " + permission.toString());
+    }
+
+    // Matador's supplied list has no individual emoji permission. In Matador,
+    // Manage server is the only available gate for the Emoji settings area.
+    assert.equal(permissions.has(PermissionFlagsBits.ManageGuildExpressions), true);
+    assert.equal(permissions.has(PermissionFlagsBits.CreateGuildExpressions), true);
+
+    // Thread-specific permissions are absent and must not be silently granted
+    // by Manage channels or Send messages.
+    assert.equal(permissions.has(PermissionFlagsBits.ManageThreads), false);
+    assert.equal(permissions.has(PermissionFlagsBits.CreatePublicThreads), false);
+    assert.equal(permissions.has(PermissionFlagsBits.CreatePrivateThreads), false);
+    assert.equal(permissions.has(PermissionFlagsBits.SendMessagesInThreads), false);
+});
