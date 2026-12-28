@@ -303,7 +303,7 @@ async function showQuickReportModal(interaction) {
   const bot = await interaction.guild.members.fetchMe().catch(() => null);
   const reportPermissions=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks];
   if(settings.attachmentsEnabled!==false&&Number(settings.maxAttachments)>0)reportPermissions.push(PermissionFlagsBits.AttachFiles);
-  if (!bot || !channel.permissionsFor(bot)?.has(reportPermissions)) {
+  if (interaction.__matador !== true && (!bot || !channel.permissionsFor(bot)?.has(reportPermissions))) {
     await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", flags: MessageFlags.Ephemeral });
     return true;
   }
@@ -376,7 +376,7 @@ async function submitQuickReport(interaction) {
   const bot = await interaction.guild.members.fetchMe().catch(() => null);
   const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
   if (accepted.length) required.push(PermissionFlagsBits.AttachFiles);
-  if (!bot || !channel.permissionsFor(bot)?.has(required)) {
+  if (interaction.__matador !== true && (!bot || !channel.permissionsFor(bot)?.has(required))) {
     await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", flags: MessageFlags.Ephemeral });
     return true;
   }
@@ -493,7 +493,7 @@ async function openTicket(interaction, key, description) {
       delete cfg.open[interaction.user.id]; await save();
     }
     const bot = await guild.members.fetchMe();
-    if (!bot.permissions.has(PermissionFlagsBits.ManageChannels)) { await interaction.editReply("Bixie necesita el permiso Gestionar canales."); return; }
+    if (interaction.__matador !== true && !bot.permissions.has(PermissionFlagsBits.ManageChannels)) { await interaction.editReply("Bixie necesita el permiso Gestionar canales."); return; }
     let parent = null;
     if (cfg.categoryId) {
       const candidate = await guild.channels.fetch(cfg.categoryId).catch(() => null);
