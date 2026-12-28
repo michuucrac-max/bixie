@@ -93,6 +93,7 @@ assert.ok(portal.includes("snowflake(String(item.id)) && userCanManageGuild(item
 const guildDiscoveryRoute = portal.slice(portal.indexOf('app.get("/api/dashboard/guilds"'), portal.indexOf('app.get("/api/dashboard/:guildId/overview"'));
 assert.ok(guildDiscoveryRoute.includes("guild.members.fetch({ user: userId, force: true })") && guildDiscoveryRoute.includes("currentManageable.push(...batch.filter(Boolean))"), "Los servidores instalados deben revalidar en Discord los permisos actuales del usuario.");
 assert.ok(help.includes('href="/dashboard"'), "La documentación debe enlazar a la ruta web existente.");
+assert.ok(portal.includes('app.get("/matador"') && portal.includes('res.sendFile("matador.html", { root: WEB_PUBLIC_DIR })'), "La página Matador debe estar disponible en su ruta web propia.");
 assert.ok(!help.includes('href="/panel"'), "La documentación no debe usar la antigua ruta /panel.");
 assert.ok(seasonalCss.includes("linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)"), "El fondo base debe conservar la paleta violeta, azul y morada debajo de la imagen estacional.");
 assert.ok(seasonalCss.includes('html[data-background="seasonal"] body:not(.babel-page)::before') && seasonalCss.includes("body:not(.babel-page)::after") && seasonalCss.includes("display:none!important"), "La imagen estacional debe mostrarse sin partículas y sin alterar la Torre de Babel.");
