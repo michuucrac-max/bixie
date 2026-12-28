@@ -931,6 +931,18 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             },
             isThread: () => false,
             isTextBased: () => ["text", "announcement", "forum"].includes(kind),
+            messages: {
+                fetch: async options => {
+                    const query = new URLSearchParams();
+                    if (options?.before) query.set("before", safeId(options.before));
+                    if (options?.after) query.set("after", safeId(options.after));
+                    if (options?.around) query.set("around", safeId(options.around));
+                    const suffix = query.size ? "?" + query.toString() : "";
+                    const response = await client.request("channels/" + encodeURIComponent(id) + "/messages" + suffix);
+                    const rows = Array.isArray(response) ? response : valuesFromCollection(response?.messages || response?.items || response?.data || []);
+                    return makeMatadorCollection(rows.map(item => createMatadorMessage(id, item, client)));
+                }
+            },
             async send(payload) {
                 const result = await client.request("channels/" + encodeURIComponent(id) + "/messages", {
                     method: "POST",
@@ -948,8 +960,19 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                     body.parent_id = parent ? String(parent) : null;
                 }
                 if (changes.type !== undefined) body.kind = matadorChannelKind(changes.type);
+                if (changes.rateLimitPerUser !== undefined) body.rate_limit_per_user = Math.max(0, Math.min(21600, Number(changes.rateLimitPerUser) || 0));
+                if (changes.nsfw !== undefined) body.nsfw = Boolean(changes.nsfw);
                 await client.request("channels/" + encodeURIComponent(id), { method: "PATCH", body });
                 Object.assign(channel, changes, body);
+                return channel;
+            },
+            async setRateLimitPerUser(seconds, reason = "") {
+                const rateLimitPerUser = Math.max(0, Math.min(21600, Number(seconds) || 0));
+                await client.request("channels/" + encodeURIComponent(id), {
+                    method: "PATCH",
+                    body: { rate_limit_per_user: rateLimitPerUser, reason: stripMatadorEmojis(reason).slice(0, 300) }
+                });
+                channel.rateLimitPerUser = rateLimitPerUser;
                 return channel;
             },
             async delete() {
@@ -976,10 +999,23 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const user = userFrom(source.user || source);
         const roleIds = valuesFromCollection(source.roles || source.role_ids).map(safeId).filter(Boolean);
         const memberRoleCache = makeMatadorCollection(roleIds.map(roleId => rolesCache.get(roleId)).filter(Boolean));
+        const roleMetadataComplete = Array.isArray(source.roles) || Array.isArray(source.role_ids) || source.roles instanceof Map;
         const member = {
             ...source,
             id,
-            user,
+            user: user ? {
+                ...user,
+                send: async payload => {
+                    const dm = await client.request("dms", { method: "POST", body: { users: [id] } });
+                    const dmChannelId = safeId(dm?.channel || dm?.channel_id || dm?.id || dm);
+                    if (!dmChannelId) throw new Error("Matador no devolvió el canal de mensajes directos.");
+                    const result = await client.request("channels/" + encodeURIComponent(dmChannelId) + "/messages", {
+                        method: "POST", body: toMatadorPayload(payload)
+                    });
+                    return createMatadorMessage(dmChannelId, result || {}, client);
+                }
+            } : user,
+            roleMetadataComplete,
             displayName: String(source.nickname || source.display_name || user?.globalName || user?.username || "Usuario"),
             permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions, matadorPermissionContext(client)),
             roles: {
@@ -1157,12 +1193,30 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         get me() { return membersCache.get(botMemberId) || null; },
         fetch: async userOrOptions => {
             if (!userOrOptions) return membersCache;
-            const id = safeId(userOrOptions.user || userOrOptions);
+            const rawMember = userOrOptions?.member || userOrOptions?.user || userOrOptions;
+            const id = safeId(rawMember);
             const cached = membersCache.get(id);
             if (cached) return cached;
-            throw new Error("Matador solo permite consultar miembros que llegaron por READY o por eventos; no existe un GET individual de miembros documentado.");
+            if (!id) throw new Error("No se indicó un miembro válido.");
+            // Matador exposes write endpoints for member actions but no GET
+            // member endpoint. A lightweight reference lets those native
+            // writes run; it is explicitly marked as lacking role metadata.
+            const member = memberProxy({
+                id,
+                user: typeof rawMember === "object" ? rawMember : { id, username: "Usuario Matador" }
+            });
+            if (!member) throw new Error("No se pudo construir la referencia del miembro.");
+            membersCache.set(id, member);
+            return member;
         },
-        fetchMe: async () => membersCache.get(botMemberId) || null,
+        fetchMe: async () => {
+            const existing = membersCache.get(botMemberId);
+            if (existing) return existing;
+            if (!botMemberId) return null;
+            const member = memberProxy({ id: botMemberId, user: client.bot || { id: botMemberId }, roles: [] });
+            if (member) membersCache.set(botMemberId, member);
+            return member;
+        },
         kick: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(safeId(userId)), { method: "DELETE" }),
         ban: async (userId, options = {}) => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), {
             method: "PUT", body: { reason: stripMatadorEmojis(options.reason || "") }
