@@ -860,21 +860,30 @@ function safeId(value) {
 }
 
 function matadorPermissionMap(client) {
-    const raw = client?.permissionMap ?? process.env.MATADOR_PERMISSION_MAP ?? "";
-    if (!raw) return new Map();
-    try {
-        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-        const entries = new Map();
-        for (const [name, value] of Object.entries(parsed || {})) {
-            try {
-                const bit = BigInt(String(value));
-                if (bit >= 0n) entries.set(normalizePermissionKey(name), bit);
-            } catch {}
-        }
-        return entries;
-    } catch {
-        return new Map();
+    const servers = valuesFromCollection(client?.readyData?.servers);
+    const sources = [
+        ...servers.map(server => server?.permission_map ?? server?.permissionMap ?? server?.permissions_map),
+        client?.readyData?.permission_map,
+        client?.readyData?.permissionMap,
+        client?.readyData?.permissions_map,
+        client?.bot?.permission_map,
+        process.env.MATADOR_PERMISSION_MAP,
+        client?.permissionMap
+    ];
+    const entries = new Map();
+    for (const raw of sources) {
+        if (!raw) continue;
+        try {
+            const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+            for (const [name, value] of Object.entries(parsed || {})) {
+                try {
+                    const bit = BigInt(String(value));
+                    if (bit >= 0n) entries.set(normalizePermissionKey(name), bit);
+                } catch {}
+            }
+        } catch {}
     }
+    return entries;
 }
 
 function matadorPermissionContext(client) {
