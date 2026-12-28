@@ -86,3 +86,111 @@ body:before,body:after{display:none!important}
 @media(max-width:900px){.home-hero-grid{gap:40px;grid-template-columns:minmax(0,1fr) 220px}.home-portrait-frame .bixie-main-portrait-frame{width:190px}.home-status-layout{grid-template-columns:1fr}.home-metrics{min-height:96px}.home-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.home-main .wrap,.home-nav,.home-footer .wrap{width:calc(100% - 30px)}.home-nav{height:auto;min-height:62px;gap:10px;flex-wrap:wrap;padding:10px 0}.home-nav-links{order:3;width:100%;margin:0;justify-content:space-between;gap:8px}.home-nav-links a{font-size:.68rem}.home-nav-actions{margin-left:auto;gap:9px}.home-nav-actions .btn{padding:7px 9px}.home-nav-help{font-size:.68rem}.home-hero{padding:46px 0 40px}.home-hero-grid{grid-template-columns:1fr;gap:28px}.home-hero h1{font-size:3.15rem}.home-lead{font-size:.91rem}.home-portrait-frame .bixie-main-portrait-column{justify-items:start;grid-template-columns:88px 1fr;align-items:center;gap:14px}.home-portrait-frame .bixie-main-portrait-frame{width:88px}.home-portrait-frame .bixie-main-portrait-caption{justify-items:start}.home-status-section,.home-features-section,.home-team-section{padding:42px 0}.home-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.home-status-foot{align-items:flex-start;flex-wrap:wrap}.home-status-foot small{width:100%;margin-left:32px;text-align:left}.home-feature-grid{grid-template-columns:1fr}.home-feature,.home-feature:nth-child(even){padding:15px 0;border-left:0}.home-team-heading{align-items:flex-start;flex-direction:column;gap:9px}.home-team-grid{grid-template-columns:1fr}.home-closing-inner{align-items:flex-start;flex-direction:column}.home-footer-inner{align-items:flex-start;flex-direction:column}.home-footer-inner>div{gap:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.home-main *{animation:none!important;transition:none!important}.home-portrait-frame .bixie-main-portrait{animation:none!important}}
+
+/* Classic integrated service status cards, with the same tidy layout on both platforms. */
+.home-status-panel{
+  max-width:980px;
+  margin:0;
+  padding:19px 21px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  flex-wrap:wrap;
+  border:1px solid var(--home-line)!important;
+  border-radius:14px!important;
+  background:rgba(29,24,43,.88)!important;
+  box-shadow:0 16px 44px rgba(5,3,12,.22)!important;
+}
+.home-status-panel .status-identity{
+  display:flex;
+  align-items:center;
+  flex:1 1 220px;
+  min-width:190px;
+  gap:12px;
+}
+.home-status-panel .status-identity>img{
+  width:49px;
+  height:49px;
+  flex:none;
+  border:1px solid #ffffff28;
+  border-radius:50%;
+  object-fit:cover;
+}
+.home-status-panel .status-label{font-size:.82rem;line-height:1.4}
+.home-status-panel .status-sub{margin:4px 0 0 18px;font-size:.7rem;line-height:1.5}
+.home-status-panel .status-metrics{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(68px,1fr));
+  flex:2 1 390px;
+  gap:15px;
+  margin:0;
+}
+.home-status-panel .status-metrics span{align-items:flex-start;text-align:left;gap:4px;min-width:0}
+.home-status-panel .status-metrics strong{font-size:.96rem;line-height:1.25;font-variant-numeric:tabular-nums}
+.home-status-panel .status-metrics small{font-size:.64rem}
+.home-status-panel .home-refresh,.home-status-panel .home-primary{
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex:0 0 auto;
+  padding:9px 12px;
+  border:1px solid #ffffff20;
+  border-radius:8px;
+  background:#ffffff0b;
+  color:#f1ebfa;
+  font-size:.7rem;
+  font-weight:850;
+  text-decoration:none;
+  cursor:pointer;
+}
+.home-status-panel .home-refresh:hover{background:#ffffff15}
+.home-status-panel .home-primary{background:#a78cdb;color:#171220;border-color:transparent}
+.matador-mark{
+  display:grid;
+  place-items:center;
+  width:49px;
+  height:49px;
+  flex:none;
+  border:1px solid #c6a3ff45;
+  border-radius:50%;
+  background:linear-gradient(135deg,#aa8be92a,#ed9dcc22);
+  color:#e9d8ff;
+  font-size:1.05rem;
+  font-weight:950;
+}
+.matador-server-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:9px;
+  margin-top:10px;
+}
+.matador-server-card{
+  min-width:0;
+  padding:11px 13px;
+  border:1px solid var(--home-line);
+  border-radius:10px;
+  background:rgba(24,20,35,.72);
+}
+.matador-server-heading{display:flex;align-items:center;gap:8px;min-width:0}
+.matador-server-heading strong{min-width:0;overflow-wrap:anywhere;font-size:.76rem}
+.matador-home-tag{
+  padding:2px 6px;
+  border:1px solid #c7a7ff3d;
+  border-radius:99px;
+  color:#ddccff;
+  font-size:.57rem;
+  font-weight:850;
+  letter-spacing:.04em;
+}
+.matador-server-card p{margin:5px 0 0;color:var(--home-muted);font-size:.67rem;line-height:1.5}
+.matador-server-empty{grid-column:1/-1;margin:0;padding:12px 14px;border:1px dashed var(--home-line);border-radius:10px;color:var(--home-muted);font-size:.73rem}
+.home-matador-footnote{margin:10px 0 0;color:var(--home-soft);font-size:.67rem;line-height:1.6}
+@media(max-width:620px){
+  .home-status-panel{align-items:flex-start;flex-direction:column;gap:15px}
+  .home-status-panel .status-identity,.home-status-panel .status-metrics{width:100%;flex:none}
+  .home-status-panel .home-refresh,.home-status-panel .home-primary{width:100%}
+  .matador-server-list{grid-template-columns:1fr}
+}
