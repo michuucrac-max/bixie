@@ -140,14 +140,16 @@ python -m pip install "matador-chat[examples]"
 
 Necesita Python 3.11 o superior. El extra `examples` instala también `python-dotenv`, utilizado por el ejemplo.
 
-El archivo [examples/matador/python-bot.py](examples/matador/python-bot.py) muestra comandos, eventos de mensajes, tarjetas, botones, menús y formularios. Su arranque usa `Bot.from_env()`, que puede leer `BOT_TOKEN` o `MATADOR_TOKEN`.
+El archivo [examples/matador/python-bot.py](examples/matador/python-bot.py) muestra comandos, eventos, tarjetas, botones, menús, formularios, sugerencias y respuestas diferidas. Usa `Bot(token, ...)` para leer explícitamente `MATADOR_TOKEN` o `BOT_TOKEN`; la referencia de `Bot.from_env()` indica `BOT_TOKEN` como variable de entorno.
 
 Un comando básico se parece a esto:
 
 ~~~python
+import os
 from matador import Bot
 
-bot = Bot.from_env(test_server="ID_DEL_SERVIDOR_DE_PRUEBAS")
+token = os.environ["MATADOR_TOKEN"]
+bot = Bot(token, test_server="ID_DEL_SERVIDOR_DE_PRUEBAS")
 
 @bot.command("ping", "Comprueba que el bot responde")
 async def ping(ctx):
@@ -324,7 +326,7 @@ El ejemplo Python incluido enseña la forma de abrir un formulario y recibirlo c
 
 La librería Python documenta `private=True` para respuestas visibles solo para la persona que inició la interacción. En Bixie traduzco el concepto de respuesta efímera a la propiedad que acepta la API de Matador, en lugar de copiar sin cambios los flags de Discord.
 
-Las interacciones deben recibir una primera respuesta dentro de cinco segundos según la documentación de la librería comunitaria. Para trabajo largo, usa la respuesta de espera (`wait`) y después edita la respuesta. La librería describe una ventana de hasta quince minutos para enviar el resultado tras esa espera. Verifica estos tiempos en la referencia vigente antes de diseñar tareas críticas.
+Las interacciones deben recibir una primera respuesta dentro de cinco segundos según la documentación de la SDK Python documentado por Theo. Para trabajo largo, usa la respuesta de espera (`wait`) y después edita la respuesta. La librería describe una ventana de hasta quince minutos para enviar el resultado tras esa espera. Verifica estos tiempos en la referencia vigente antes de diseñar tareas críticas.
 
 ## 8. Eventos y Gateway
 
@@ -483,6 +485,6 @@ Estas pruebas automatizan el contrato local y los escenarios simulados. No reemp
 - `matadorServerSync.js`: sincronización estructural limitada al servidor oficial.
 - `MATADOR_SETUP.md`: configuración de Bixie en Altare y límites conocidos.
 - `examples/matador/node-bot.mjs`: ejemplo autónomo para Node.js.
-- `examples/matador/python-bot.py`: ejemplo Python con la librería comunitaria.
+- `examples/matador/python-bot.py`: ejemplo Python con la SDK Python documentado por Theo.
 
 Esta guía combina tres niveles que deben mantenerse diferenciados: (1) la interfaz Python que aparece en la referencia de Theo; (2) las rutas HTTP y los eventos que usa actualmente el adaptador propio de Bixie; y (3) las decisiones de arquitectura de Bixie. La referencia Python no es una especificación OpenAPI y no enumera por sí sola todas las rutas HTTP. Cuando una ruta, permiso, campo o firma no está documentada, la recomendación es inspeccionarla o confirmarla y probarla en un servidor de laboratorio, nunca habilitarla en producción por intuición.
