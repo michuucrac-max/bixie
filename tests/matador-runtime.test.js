@@ -113,6 +113,20 @@ test("Matador stays disabled when MATADOR_TOKEN is not configured", () => {
     assert.equal(createMatadorRuntime({ env: {} }), null);
 });
 
+test("warns when MATADOR_SERVER_ID contains an invite URL instead of a server ID", () => {
+    const logger = createLogger();
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_SERVER_ID: "https://matador.example/invite/abc123"
+        },
+        logger,
+        clientFactory: () => new FakeMatadorClient()
+    });
+    assert.ok(runtime);
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("parece contener un enlace, no un ID de servidor")));
+});
+
 test("normal Bixie startup starts Matador without replacing commands immediately", async () => {
     const client = new FakeMatadorClient();
     const logger = createLogger();
