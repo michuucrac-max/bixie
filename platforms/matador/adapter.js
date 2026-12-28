@@ -104,6 +104,53 @@ export class MatadorClient extends EventEmitter {
 
         this.bot = null;
         this.readyData = null;
+        // Native Matador resource methods. These deliberately use server IDs
+        // supplied by each interaction, never a configured single-server ID.
+        this.members = Object.freeze({
+            ban: (serverId, userId, body = {}) => {
+                const server = String(serverId || "").trim();
+                const user = String(userId || "").trim();
+                if (!server || !user) throw new TypeError("members.ban requiere serverId y userId.");
+                return this.request("servers/" + encodeURIComponent(server) + "/bans/" + encodeURIComponent(user), {
+                    method: "PUT",
+                    body: body && typeof body === "object" && !Array.isArray(body) ? body : {}
+                });
+            },
+            kick: (serverId, userId) => {
+                const server = String(serverId || "").trim();
+                const user = String(userId || "").trim();
+                if (!server || !user) throw new TypeError("members.kick requiere serverId y userId.");
+                return this.request("servers/" + encodeURIComponent(server) + "/members/" + encodeURIComponent(user), {
+                    method: "DELETE"
+                });
+            },
+            unban: (serverId, userId) => {
+                const server = String(serverId || "").trim();
+                const user = String(userId || "").trim();
+                if (!server || !user) throw new TypeError("members.unban requiere serverId y userId.");
+                return this.request("servers/" + encodeURIComponent(server) + "/bans/" + encodeURIComponent(user), {
+                    method: "DELETE"
+                });
+            },
+            addRole: (serverId, userId, roleId) => {
+                const server = String(serverId || "").trim();
+                const user = String(userId || "").trim();
+                const role = String(roleId || "").trim();
+                if (!server || !user || !role) throw new TypeError("members.addRole requiere serverId, userId y roleId.");
+                return this.request("servers/" + encodeURIComponent(server) + "/members/" + encodeURIComponent(user) + "/roles/" + encodeURIComponent(role), {
+                    method: "PUT"
+                });
+            },
+            removeRole: (serverId, userId, roleId) => {
+                const server = String(serverId || "").trim();
+                const user = String(userId || "").trim();
+                const role = String(roleId || "").trim();
+                if (!server || !user || !role) throw new TypeError("members.removeRole requiere serverId, userId y roleId.");
+                return this.request("servers/" + encodeURIComponent(server) + "/members/" + encodeURIComponent(user) + "/roles/" + encodeURIComponent(role), {
+                    method: "DELETE"
+                });
+            }
+        });
         this.socket = null;
         this.reconnectTimer = null;
         this.reconnectAttempt = 0;
