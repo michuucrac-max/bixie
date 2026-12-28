@@ -1,6 +1,6 @@
 import { MatadorClient } from "./matadorAdapter.js";
 import { loadMatadorCommandCatalog, stripMatadorEmojis, toMatadorPayload } from "./matadorCommandBridge.js";
-import { BIXIE_SERVER_SETUP_PLAN } from "./bixieServerSetup.js";
+import { syncMatadorServerStructure } from "./matadorServerSync.js";
 
 function normalizeMatadorDisplayName(value) {
     return stripMatadorEmojis(value).normalize("NFKC").replace(/[|¦│]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
@@ -25,6 +25,25 @@ function returnedId(value) {
 
 function serverFromReady(ready, serverId) {
     return listFrom(ready?.servers).find(server => String(server?.id || server?.server_id || "") === String(serverId)) || null;
+}
+
+function focusedSuggestionValue(source, depth = 0) {
+    if (depth > 6 || source == null) return "";
+    if (Array.isArray(source)) {
+        for (const item of source) {
+            if (item && typeof item === "object" && item.focused === true && item.value !== undefined) return String(item.value);
+            const nested = focusedSuggestionValue(item, depth + 1);
+            if (nested) return nested;
+        }
+        return "";
+    }
+    if (typeof source !== "object") return "";
+    if (source.focused === true && source.value !== undefined) return String(source.value);
+    for (const value of Object.values(source)) {
+        const nested = focusedSuggestionValue(value, depth + 1);
+        if (nested) return nested;
+    }
+    return "";
 }
 
 function getInteractionCommandName(interaction) {
@@ -67,6 +86,8 @@ export function createMatadorRuntime({
     const discordChannelToMatador = new Map();
     const mirroredMessageIds = new Set();
     let mirroredMessageCount = 0;
+    let coveredCommandCount = 0;
+    let overflowCommandCount = 0;
     let lastStructureSync = null;
     let structureSyncSummary = null;
     let started = false;
