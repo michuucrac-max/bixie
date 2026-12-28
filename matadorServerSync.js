@@ -395,22 +395,12 @@ export async function syncMatadorServerStructure({
             results.unsupportedChannels += 1;
             return null;
         }
-        // Matador has private channels, not private categories. Apply inherited
-        // Discord category rules directly to each child channel.
+
+        // Matador has channel-level privacy. Discord category rules are
+        // flattened into each child channel's effective role overwrites.
         const sourceOverwrites = effectiveOverwritesForChannel(sourceChannel, guild);
         const roleOverwrites = sourceOverwrites.filter(overwriteKind);
-        const inheritedPrivate = false;
         const needsRestrictedView = kind !== "category" && roleOverwrites.some(overwriteDeniesViewChannel);
-        const untranslatedPrivateBits = roleOverwrites.some(overwrite => {
-            const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
-            const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
-            return allow.unmapped.length > 0 || deny.unmapped.length > 0;
-        });
-        if (needsRestrictedView && (translatedPermissionMap.size === 0 || untranslatedPrivateBits)) {
-            results.restrictedChannelsSkipped += 1;
-            results.warnings.push("Se omitió el canal privado " + name + " porque faltan equivalencias de permisos Matador para sus reglas de canal.");
-            return null;
-        }
         const sourceParentId = String(sourceChannel.parentId || sourceChannel.parent?.id || "");
         const body = {
             name,
@@ -418,82 +408,95 @@ export async function syncMatadorServerStructure({
             position: Math.max(0, Number(sourceChannel.position) || 0),
             ...(parentId ? { parent_id: parentId } : {})
         };
+        if (kind === "text" || kind === "announcement" || kind === "forum") {
+            const topic = stripMatadorEmojis(sourceChannel.topic || "").slice(0, 900);
+            if (topic) body.topic = topic;
+        }
+
+        const defaultRoleId = roleIdMap.get(String(guild.id));
+        const viewChannelBit = translatedPermissionMap.get(normalizePermissionName("ViewChannel"));
         const permissionRules = [];
         if (needsRestrictedView) {
+            if (translatedPermissionMap.size === 0 || viewChannelBit === undefined) {
+                results.restrictedChannelsSkipped += 1;
+                results.warnings.push("Se omitió el canal privado " + name + ": falta el mapa de permisos de Matador.");
+                return null;
+            }
             for (const overwrite of roleOverwrites) {
                 const target = roleIdMap.get(String(overwrite.id));
                 if (!target) {
                     results.skippedOverwrites += 1;
-                    results.warnings.push("No se pudo resolver el rol de acceso de " + name + "; el canal privado no se creará.");
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("No se pudo relacionar el rol de acceso de " + name + "; no se creó el canal privado.");
                     return null;
                 }
                 const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
                 const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
                 if (allow.unmapped.length || deny.unmapped.length) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("Faltan permisos Matador para crear el canal privado " + name + ".");
+                    results.warnings.push("Faltan bits de permiso Matador para el canal privado " + name + ".");
                     return null;
                 }
                 permissionRules.push({ target, member: false, allow: allow.value, deny: deny.value });
             }
-            body.overwrites = permissionRules;
-            body.private = true;
-        }
-        if (kind === "text" || kind === "announcement" || kind === "forum") {
-            const topic = stripMatadorEmojis(sourceChannel.topic || "").slice(0, 900);
-            if (topic) body.topic = topic;
+            const everyoneRule = permissionRules.find(rule => String(rule.target) === String(defaultRoleId));
+            if (!everyoneRule || (BigInt(everyoneRule.deny) & viewChannelBit) !== viewChannelBit) {
+                results.restrictedChannelsSkipped += 1;
+                results.warnings.push("El canal " + name + " no contiene un bloqueo explícito de ver para @everyone; no se publicará como privado.");
+                return null;
+            }
+            permissionRules.sort((a, b) =>
+                (String(a.target) === String(defaultRoleId) ? -1 : 0) -
+                (String(b.target) === String(defaultRoleId) ? -1 : 0)
+            );
         }
 
-        if (deduplicate) {
-            const sourceCount = sourceChannels.filter(item =>
-                channelKind(item) === kind &&
-                nameKey(item?.name) === nameKey(name) &&
-                String(item?.parentId || item?.parent?.id || "") === sourceParentId
-            ).length;
-            const duplicates = existingChannels.filter(item =>
+        let targetChannel = targetChannelByKindAndName.get(key) || null;
+        if (!targetChannel) {
+            const sameName = existingChannels.filter(item =>
                 String(item?.kind || item?.type || "").toLowerCase() === kind &&
-                nameKey(item?.name) === nameKey(name) &&
-                String(item?.parent_id || item?.parentId || "") === String(parentId || "")
+                nameKey(item?.name) === nameKey(name)
             );
-            if (duplicates.length > sourceCount) {
-                duplicates.sort((a, b) => String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) || idOf(a).localeCompare(idOf(b)));
-                for (const duplicate of duplicates.slice(sourceCount)) {
-                    const duplicateId = idOf(duplicate);
-                    if (!duplicateId) continue;
-                    try {
-                        await matadorClient.request("channels/" + encodeURIComponent(duplicateId), { method: "DELETE" });
-                        const index = existingChannels.findIndex(item => idOf(item) === duplicateId);
-                        if (index >= 0) existingChannels.splice(index, 1);
-                        results.duplicatesRemoved += 1;
-                    } catch (error) {
-                        results.warnings.push("No se pudo retirar el canal duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
-                    }
+            if (sameName.length) {
+                sameName.sort((a, b) =>
+                    String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) ||
+                    idOf(a).localeCompare(idOf(b))
+                );
+                targetChannel = sameName[0];
+                if (sameName.length > 1) {
+                    results.duplicatesFound += sameName.length - 1;
+                    results.warnings.push("Hay posibles duplicados de " + name + " en Matador. Se reutilizó uno y no se borraron los demás porque la API no identifica su propietario.");
                 }
-                const keeper = duplicates[0];
-                if (keeper) targetChannelByKindAndName.set(key, keeper);
             }
         }
-        let targetChannel = targetChannelByKindAndName.get(key);
-        const defaultRoleId = roleIdMap.get(String(guild.id));
-        const viewChannelBit = translatedPermissionMap.get(normalizePermissionName("ViewChannel"));
+
+        // There is no documented atomic create-with-overwrites route. For a
+        // private channel, apply @everyone's deny first as the first request
+        // after creation; delete the new channel if that fails.
+        async function applyPrivateRules(channelId) {
+            for (const rule of permissionRules) {
+                await matadorClient.request(
+                    "channels/" + encodeURIComponent(channelId) + "/overwrites/" + encodeURIComponent(rule.target),
+                    { method: "PUT", body: rule }
+                );
+                results.appliedRoleOverwrites += 1;
+            }
+        }
+
+        let preAppliedPrivateRules = false;
         if (targetChannel) {
             const id = idOf(targetChannel);
             if (!id) {
                 results.warnings.push("El canal existente " + name + " no incluye un ID.");
                 return null;
             }
-            let preAppliedPrivateRules = false;
             if (needsRestrictedView) {
                 try {
-                    for (const rule of permissionRules) {
-                        await matadorClient.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(rule.target), {
-                            method: "PUT", body: rule
-                        });
-                    }
+                    await applyPrivateRules(id);
                     preAppliedPrivateRules = true;
                 } catch (permissionError) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se modificó " + name + " porque no se pudieron cerrar primero sus permisos privados: " + (permissionError?.message || permissionError));
+                    results.warnings.push("No se modificó " + name + " porque Matador no confirmó sus permisos privados: " + (permissionError?.message || permissionError));
                     return null;
                 }
             }
@@ -508,105 +511,103 @@ export async function syncMatadorServerStructure({
             } catch (error) {
                 if (needsRestrictedView) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se actualizó el canal privado " + name + " porque Matador no confirmó la relación con su categoría: " + (error?.message || error));
-                } else {
-                    const fallback = { name, kind, position: body.position };
-                    try {
-                        await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body: fallback });
-                        Object.assign(targetChannel, fallback);
-                        results.warnings.push("Matador no confirmó topic o categoría para el canal " + name + ": " + (error?.message || error));
-                    } catch (fallbackError) {
-                        results.warnings.push("No se pudo actualizar el canal " + name + ": " + (fallbackError?.message || fallbackError));
-                    }
+                    results.warnings.push("El canal " + name + " conserva los permisos ya aplicados, pero Matador rechazó sus metadatos: " + (error?.message || error));
+                    return null;
+                }
+                const fallback = { name, kind };
+                try {
+                    await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body: fallback });
+                    Object.assign(targetChannel, fallback);
+                    results.warnings.push("Matador no aceptó todos los metadatos de " + name + "; se actualizó su nombre y tipo.");
+                } catch (fallbackError) {
+                    results.warnings.push("No se pudo actualizar el canal " + name + ": " + (fallbackError?.message || fallbackError));
+                    return null;
                 }
             }
         } else {
             let created;
             try {
+                // name and kind are the only documented create fields.
                 created = await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/channels", {
                     method: "POST",
-                    body
+                    body: { name, kind }
                 });
             } catch (error) {
-                if (needsRestrictedView) {
-                    results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se creó el canal privado " + name + " porque Matador no confirmó la creación con permisos atómicos; no se publicará temporalmente.");
-                    return null;
-                }
-                const fallback = { name, kind, position: body.position };
-                try {
-                    created = await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/channels", {
-                        method: "POST",
-                        body: fallback
-                    });
-                    results.warnings.push("Matador creó " + name + " sin confirmar su categoría o descripción: " + (error?.message || error));
-                } catch (fallbackError) {
-                    results.warnings.push("No se pudo crear el canal " + name + ": " + (fallbackError?.message || fallbackError));
-                    return null;
-                }
+                results.warnings.push("No se pudo crear el canal " + name + ": " + (error?.message || error));
+                return null;
             }
             const id = idOf(created);
             if (!id) {
                 results.warnings.push("Matador creó el canal " + name + " pero no devolvió su ID.");
                 return null;
             }
-            if (needsRestrictedView && !matadorChannelAlreadyPrivate(created, defaultRoleId, viewChannelBit)) {
-                try { await matadorClient.request("channels/" + encodeURIComponent(id), { method: "DELETE" }); } catch {}
-                results.restrictedChannelsSkipped += 1;
-                results.warnings.push("Matador no confirmó los permisos privados al crear " + name + "; el canal se eliminó para evitar dejarlo público.");
-                return null;
+            if (needsRestrictedView) {
+                try {
+                    await applyPrivateRules(id);
+                    preAppliedPrivateRules = true;
+                } catch (permissionError) {
+                    await matadorClient.request("channels/" + encodeURIComponent(id), { method: "DELETE" }).catch(() => {});
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("Se eliminó " + name + " porque Matador no permitió cerrar @everyone y aplicar sus roles: " + (permissionError?.message || permissionError));
+                    return null;
+                }
             }
-            targetChannel = { ...created, ...body, id };
+            targetChannel = { ...created, ...body, id, ...(needsRestrictedView ? { overwrites: permissionRules } : {}) };
             existingChannels.push(targetChannel);
             targetChannelByKindAndName.set(key, targetChannel);
-            results.createdChannels += kind === "category" ? 0 : 1;
-            results.createdCategories += kind === "category" ? 1 : 0;
+            if (kind === "category") results.createdCategories += 1;
+            else results.createdChannels += 1;
+            try {
+                await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body });
+                Object.assign(targetChannel, body);
+            } catch (metadataError) {
+                results.warnings.push("Se creó " + name + " pero Matador rechazó parte de su orden, descripción o categoría: " + (metadataError?.message || metadataError));
+            }
         }
+
         const id = idOf(targetChannel);
-        if (id) {
-            channelIdMap.set(String(sourceChannel.id), id);
-            if (!needsRestrictedView && kind !== "category") publicChannelIdMap.set(String(sourceChannel.id), id);
-            let overwriteFailures = 0;
-            const overwritesToApply = preAppliedPrivateRules
-                ? sourceOverwrites.filter(overwrite => !permissionRules.some(rule => String(rule.target) === String(roleIdMap.get(String(overwrite.id)))))
-                : sourceOverwrites;
-            for (const overwrite of overwritesToApply) {
-                if (!overwriteKind(overwrite)) {
-                    results.skippedMemberOverwrites += 1;
-                    continue;
-                }
-                const roleId = roleIdMap.get(String(overwrite.id));
-                if (!roleId) {
-                    results.skippedOverwrites += 1;
-                    overwriteFailures += 1;
-                    continue;
-                }
-                const allowResult = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
-                const denyResult = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
-                const unmapped = [...allowResult.unmapped, ...denyResult.unmapped];
-                if (unmapped.length) {
-                    results.skippedOverwrites += 1;
-                    overwriteFailures += 1;
-                    results.warnings.push("Se omitió una regla de acceso en " + name + " porque faltan bits de permiso de Matador: " + [...new Set(unmapped)].join(", ") + ".");
-                    continue;
-                }
-                const allow = allowResult.value;
-                const deny = denyResult.value;
-                try {
-                    await matadorClient.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(roleId), {
-                        method: "PUT",
-                        body: { target: roleId, member: false, allow, deny }
-                    });
-                    results.appliedRoleOverwrites += 1;
-                } catch (error) {
-                    overwriteFailures += 1;
-                    results.warnings.push("No se pudo aplicar el acceso del rol " + roleId + " en " + name + ": " + (error?.message || error));
-                }
+        if (!id) return null;
+        channelIdMap.set(String(sourceChannel.id), id);
+        if (!needsRestrictedView && kind !== "category") publicChannelIdMap.set(String(sourceChannel.id), id);
+
+        // For private channels, all role overwrites were applied above. Public
+        // channels still receive their role-level allow/deny rules here.
+        const overwritesToApply = preAppliedPrivateRules ? [] : sourceOverwrites;
+        let overwriteFailures = 0;
+        for (const overwrite of overwritesToApply) {
+            if (!overwriteKind(overwrite)) {
+                results.skippedMemberOverwrites += 1;
+                continue;
             }
-            if (needsRestrictedView && overwriteFailures > 0) {
-                results.restrictedChannelsSkipped += 1;
-                results.warnings.push("El canal " + name + " quedó pendiente porque no se pudieron aplicar todas sus reglas de acceso.");
+            const roleId = roleIdMap.get(String(overwrite.id));
+            if (!roleId) {
+                results.skippedOverwrites += 1;
+                overwriteFailures += 1;
+                continue;
             }
+            const allowResult = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
+            const denyResult = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
+            const unmapped = [...allowResult.unmapped, ...denyResult.unmapped];
+            if (unmapped.length) {
+                results.skippedOverwrites += 1;
+                overwriteFailures += 1;
+                results.warnings.push("Se omitió una regla de acceso en " + name + " por permisos Matador sin equivalencia: " + [...new Set(unmapped)].join(", ") + ".");
+                continue;
+            }
+            try {
+                await matadorClient.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(roleId), {
+                    method: "PUT",
+                    body: { target: roleId, member: false, allow: allowResult.value, deny: denyResult.value }
+                });
+                results.appliedRoleOverwrites += 1;
+            } catch (error) {
+                overwriteFailures += 1;
+                results.warnings.push("No se pudo aplicar el acceso del rol " + roleId + " en " + name + ": " + (error?.message || error));
+            }
+        }
+        if (needsRestrictedView && overwriteFailures > 0) {
+            results.restrictedChannelsSkipped += 1;
+            results.warnings.push("El canal " + name + " quedó pendiente porque no se pudieron aplicar todas sus reglas de acceso.");
         }
         return targetChannel;
     }
