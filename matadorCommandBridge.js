@@ -924,7 +924,7 @@ function matadorPermissionMap(client) {
             for (const [name, value] of Object.entries(parsed || {})) {
                 try {
                     const bit = BigInt(String(value));
-                    if (bit >= 0n) entries.set(normalizePermissionKey(name), bit);
+                    if (bit >= 0n) entries.set(permissionName(name), bit);
                 } catch {}
             }
         } catch {}
