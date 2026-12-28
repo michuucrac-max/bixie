@@ -86,29 +86,47 @@ function isSubcommandGroup(option) {
  * @param {Array<Iterable<object>>} collections Discord command collections.
  * @returns {{commands: object[], routes: Map<string, object>}}
  */
-export function buildMatadorCommandCatalog(collections = []) {
-    const commands = [];
-    const routes = new Map();
-    const usedNames = new Set();
+const MATADOR_COMMAND_LIMIT = 100;
+const MATADOR_COMMAND_PRIORITY = new Map([
+    ["ping", 200], ["help", 195], ["dashboard", 190], ["profile", 185],
+    ["balance", 180], ["daily", 178], ["rank", 176], ["leaderboard", 174],
+    ["invite", 172], ["inventory", 170], ["shop", 168], ["work", 166],
+    ["missions", 164], ["tickets", 160], ["mod", 158], ["verification", 156],
+    ["security", 154], ["security-config", 152], ["rankup", 150],
+    ["autoreact", 148], ["roles", 146], ["register", 144], ["bump", 142],
+    ["voice", 140], ["race", 138], ["avatar", 136], ["social", 134],
+    ["tts", 132], ["birthday", 130], ["economy", 128], ["giveaway", 126],
+    ["babel", 124], ["emoji", 122], ["prefix", 120], ["server-info", 118]
+]);
+
+function commandPriority(candidate) {
+    const root = String(candidate.route.commandName || "").toLowerCase();
+    const base = MATADOR_COMMAND_PRIORITY.get(root);
+    if (base !== undefined) return base + (candidate.sourceIndex === 0 ? 20 : 0);
+    // Prefer Discord's global/user-facing commands first. Administrative
+    // guild commands fill the remaining slots in a stable order.
+    return candidate.sourceIndex === 0 ? 110 : 70;
+}
+
+/**
+ * @param {Array<Iterable<object>>} collections Discord command collections.
+ * @param {{maxCommands?: number}} options Matador has a hard 100-command cap.
+ * @returns {{commands: object[], routes: Map<string, object>, omittedCount: number, availableCount: number}}
+ */
+export function buildMatadorCommandCatalog(collections = [], options = {}) {
+    const maxCommands = Math.max(1, Math.min(MATADOR_COMMAND_LIMIT, Number(options.maxCommands) || MATADOR_COMMAND_LIMIT));
+    const candidates = [];
     const seenSourceRoutes = new Set();
 
-    const add = (source, descriptor, route) => {
+    const add = (source, descriptor, route, sourceIndex) => {
         const routeKey = [route.commandName, route.subcommandGroup || "", route.subcommand || "", route.contextKind || ""].join(":");
         if (seenSourceRoutes.has(routeKey)) return;
         seenSourceRoutes.add(routeKey);
-
-        const name = shortUniqueName(descriptor.name, usedNames);
-        const command = {
-            name,
-            about: String(descriptor.about || "Comando de Bixie.").slice(0, 100),
-            kind: descriptor.kind || "chat",
-            options: Array.isArray(descriptor.options) ? descriptor.options.slice(0, 25) : []
-        };
-        commands.push(command);
-        routes.set(name, { ...route, matadorName: name });
+        candidates.push({ descriptor, route, sourceIndex });
     };
 
-    for (const collection of collections) {
+    for (let sourceIndex = 0; sourceIndex < collections.length; sourceIndex++) {
+        const collection = collections[sourceIndex];
         const values = collection && typeof collection.values === "function"
             ? [...collection.values()]
             : Array.isArray(collection) ? collection : [];
@@ -128,24 +146,24 @@ export function buildMatadorCommandCatalog(collections = []) {
                 }, {
                     commandName: source.name,
                     contextKind: commandType === 2 ? "user" : "message"
-                });
+                }, sourceIndex);
                 continue;
             }
 
-            const options = Array.isArray(source.options) ? source.options : [];
-            const nested = options.some(option => isSubcommand(option) || isSubcommandGroup(option));
+            const commandOptions = Array.isArray(source.options) ? source.options : [];
+            const nested = commandOptions.some(option => isSubcommand(option) || isSubcommandGroup(option));
 
             if (!nested) {
                 add(source, {
                     name: commandName,
                     about: source.description || "Comando de Bixie.",
                     kind: "chat",
-                    options: options.map(mapOption)
-                }, { commandName: source.name });
+                    options: commandOptions.map(mapOption)
+                }, { commandName: source.name }, sourceIndex);
                 continue;
             }
 
-            for (const option of options) {
+            for (const option of commandOptions) {
                 if (isSubcommand(option)) {
                     add(source, {
                         name: commandName + "-" + option.name,
@@ -155,7 +173,7 @@ export function buildMatadorCommandCatalog(collections = []) {
                     }, {
                         commandName: source.name,
                         subcommand: option.name
-                    });
+                    }, sourceIndex);
                     continue;
                 }
                 if (isSubcommandGroup(option)) {
@@ -170,25 +188,55 @@ export function buildMatadorCommandCatalog(collections = []) {
                             commandName: source.name,
                             subcommandGroup: option.name,
                             subcommand: child.name
-                        });
+                        }, sourceIndex);
                     }
                 }
             }
         }
     }
 
-    // Keep a predictable health-check command even if Discord's catalog does
-    // not expose /ping (for example, during first-time installation).
-    if (!routes.has("ping")) {
-        add({}, {
-            name: "ping",
-            about: "Comprueba si Bixie está conectada a Matador.",
-            kind: "chat",
-            options: []
-        }, { commandName: "ping", synthetic: true });
+    if (!candidates.some(candidate => candidate.descriptor.name === "ping")) {
+        candidates.push({
+            descriptor: {
+                name: "ping",
+                about: "Comprueba si Bixie está conectada a Matador.",
+                kind: "chat",
+                options: []
+            },
+            route: { commandName: "ping", synthetic: true },
+            sourceIndex: -1
+        });
     }
 
-    return { commands, routes };
+    candidates.sort((a, b) =>
+        commandPriority(b) - commandPriority(a) ||
+        a.sourceIndex - b.sourceIndex ||
+        String(a.descriptor.name).localeCompare(String(b.descriptor.name), "en")
+    );
+
+    const selected = candidates.slice(0, maxCommands);
+    const commands = [];
+    const routes = new Map();
+    const usedNames = new Set();
+
+    for (const candidate of selected) {
+        const descriptor = candidate.descriptor;
+        const name = shortUniqueName(descriptor.name, usedNames);
+        commands.push({
+            name,
+            about: String(descriptor.about || "Comando de Bixie.").slice(0, 100),
+            kind: descriptor.kind || "chat",
+            options: Array.isArray(descriptor.options) ? descriptor.options.slice(0, 25) : []
+        });
+        routes.set(name, { ...candidate.route, matadorName: name });
+    }
+
+    return {
+        commands,
+        routes,
+        availableCount: candidates.length,
+        omittedCount: Math.max(0, candidates.length - commands.length)
+    };
 }
 
 function valuesFromCollection(value) {
