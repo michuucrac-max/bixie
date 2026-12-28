@@ -766,9 +766,12 @@ function createMatadorMessage(channelId, data, client) {
             });
         },
         async react(reaction) {
-            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id) + "/reactions", {
-                method: "POST", body: { emoji: String(reaction?.name || reaction?.id || reaction || "") }
-            });
+            const emoji = encodeURIComponent(String(reaction?.name || reaction?.id || reaction || ""));
+            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id) + "/reactions/" + emoji, { method: "PUT" });
+        },
+        async unreact(reaction) {
+            const emoji = encodeURIComponent(String(reaction?.name || reaction?.id || reaction || ""));
+            return client.request("channels/" + encodeURIComponent(channelId) + "/messages/" + encodeURIComponent(this.id) + "/reactions/" + emoji, { method: "DELETE" });
         }
     };
     return message;
@@ -953,13 +956,8 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 member.displayName = member.nickname || user?.globalName || user?.username || "Usuario";
                 return member;
             },
-            timeout: async (duration, reason = "") => {
-                const milliseconds = Math.max(0, Number(duration) || 0);
-                const timeoutUntil = milliseconds ? new Date(Date.now() + milliseconds).toISOString() : null;
-                await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id), {
-                    method: "PATCH", body: { timeout_until: timeoutUntil, reason: stripMatadorEmojis(reason) }
-                });
-                return member;
+            timeout: async () => {
+                throw new Error("Matador no documenta el campo de timeout en su API de bots; esta acción no se simulará.");
             }
         };
         return member;
@@ -981,10 +979,8 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         fetch: async roleId => {
             if (!roleId) return rolesCache;
             const id = safeId(roleId);
-            if (rolesCache.has(id)) return rolesCache.get(id);
-            const result = await client.request("servers/" + encodeURIComponent(guildId) + "/roles/" + encodeURIComponent(id));
-            const role = roleProxy(result);
-            if (role) rolesCache.set(role.id, role);
+            const role = rolesCache.get(id);
+            if (!role) throw new Error("Matador no expone una consulta GET de roles; ese rol no está en el snapshot actual del servidor.");
             return role;
         },
         create: async options => {
@@ -1009,10 +1005,8 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         fetch: async channelId => {
             if (!channelId) return channelsCache;
             const id = safeId(channelId);
-            if (channelsCache.has(id)) return channelsCache.get(id);
-            const result = await client.request("channels/" + encodeURIComponent(id));
-            const channel = channelProxy(result);
-            if (channel) channelsCache.set(channel.id, channel);
+            const channel = channelsCache.get(id);
+            if (!channel) throw new Error("Matador no expone una consulta GET de canales; ese canal no está en el snapshot actual del servidor.");
             return channel;
         },
         create: async options => {
@@ -1025,20 +1019,37 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 ...(options?.parent ? { parent_id: safeId(options.parent) } : {}),
                 ...(options?.position !== undefined ? { position: Number(options.position) } : {})
             };
-            if (overwrites.length) {
-                body.overwrites = overwrites.map(overwrite => {
-                    const target = safeId(overwrite);
-                    if (!target) throw new Error("Un permiso de canal no incluye un rol o miembro válido.");
-                    const translated = matadorOverwriteBody(overwrite, client);
-                    const member = Boolean(overwrite?.member === true || overwrite?.type === 1 || overwrite?.type === "member");
-                    return { target, member, ...translated };
-                });
-                body.private = body.overwrites.some(overwrite => overwrite.member !== true && overwrite.target === String(guildId) && overwrite.deny !== "0");
+            const translatedOverwrites = overwrites.map(overwrite => {
+                const target = safeId(overwrite);
+                if (!target) throw new Error("Un permiso de canal no incluye un rol o miembro válido.");
+                const translated = matadorOverwriteBody(overwrite, client);
+                const member = Boolean(overwrite?.member === true || overwrite?.type === 1 || overwrite?.type === "member");
+                return { target, member, ...translated };
+            });
+            const everyoneId = String(serverData.default_role_id || serverData.defaultRoleId || guildId);
+            const everyoneRule = translatedOverwrites.find(rule => !rule.member && rule.target === everyoneId);
+            if (translatedOverwrites.length && (!everyoneRule || everyoneRule.deny === "0")) {
+                throw new Error("Un canal privado debe denegar la visibilidad del rol predeterminado de Matador.");
             }
-            // Do not retry without overwrites: a private channel must never be
-            // created as public while permissions are being applied.
+            // Matador documents overwrite writes as a separate endpoint. Create
+            // first, deny the default role immediately, then add selected access rules.
             const result = await client.request("servers/" + encodeURIComponent(guildId) + "/channels", { method: "POST", body });
-            const channel = channelProxy({ ...result, ...body });
+            const createdId = safeId(result);
+            if (!createdId) throw new Error("Matador no devolvió el ID del canal creado.");
+            try {
+                if (translatedOverwrites.length) {
+                    const orderedRules = [everyoneRule, ...translatedOverwrites.filter(rule => rule !== everyoneRule)];
+                    for (const rule of orderedRules) {
+                        await client.request("channels/" + encodeURIComponent(createdId) + "/overwrites/" + encodeURIComponent(rule.target), {
+                            method: "PUT", body: rule
+                        });
+                    }
+                }
+            } catch (error) {
+                await client.request("channels/" + encodeURIComponent(createdId), { method: "DELETE" }).catch(() => {});
+                throw new Error("No se pudo asegurar la privacidad; el canal se eliminó para no dejarlo abierto. " + (error?.message || error));
+            }
+            const channel = channelProxy({ ...result, ...body, id: createdId, overwrites: translatedOverwrites });
             if (!channel) throw new Error("Matador no devolvió el ID del nuevo canal.");
             channelsCache.set(channel.id, channel);
             return channel;
@@ -1053,11 +1064,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const id = safeId(userOrOptions.user || userOrOptions);
             const cached = membersCache.get(id);
             if (cached) return cached;
-            const data = await client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(id));
-            const member = memberProxy(data);
-            if (!member) throw new Error("Matador no devolvió el miembro solicitado.");
-            membersCache.set(member.id, member);
-            return member;
+            throw new Error("Matador solo entrega miembros presentes en READY o en los eventos del servidor; no existe una consulta GET de miembros documentada.");
         },
         kick: async userId => client.request("servers/" + encodeURIComponent(guildId) + "/members/" + encodeURIComponent(safeId(userId)), { method: "DELETE" }),
         ban: async (userId, options = {}) => client.request("servers/" + encodeURIComponent(guildId) + "/bans/" + encodeURIComponent(safeId(userId)), {
