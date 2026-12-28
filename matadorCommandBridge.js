@@ -354,6 +354,8 @@ const DISCORD_PERMISSION_BY_NAME = new Map(
         .map(([name, value]) => [normalizePermissionKey(name), value])
 );
 const MATADOR_PERMISSION_ALIASES = new Map([
+    // Matador's permission labels are user-facing names, not Discord.js flag names.
+    // Normalize those labels to the closest supported Bixie permission.
     ["manageserver", "manageguild"],
     ["manageservers", "manageguild"],
     ["manageserverconfig", "manageguild"],
@@ -361,9 +363,6 @@ const MATADOR_PERMISSION_ALIASES = new Map([
     ["managechannels", "managechannels"],
     ["manageroles", "manageroles"],
     ["managemessages", "managemessages"],
-    ["manageemojis", "manageguildexpressions"],
-    ["manageexpressions", "manageguildexpressions"],
-    ["manageguildemojis", "manageguildexpressions"],
     ["kickusers", "kickmembers"],
     ["kickmembers", "kickmembers"],
     ["banusers", "banmembers"],
@@ -377,7 +376,20 @@ const MATADOR_PERMISSION_ALIASES = new Map([
     ["admin", "administrator"],
     ["viewchannels", "viewchannel"],
     ["readmessages", "viewchannel"],
-    ["sendmessages", "sendmessages"]
+    ["readhistory", "readmessagehistory"],
+    ["createinvites", "createinstantinvite"],
+    ["useappcommands", "useapplicationcommands"],
+    ["sharescreenandcamera", "stream"],
+    ["sendmessages", "sendmessages"],
+    // Matador exposes an Emoji settings area but no separate emoji permission.
+    // In Matador only, Manage server is the available authorization gate for
+    // emoji creation/management. It does not grant thread or other absent flags.
+    ["manageemojis", "manageguild"],
+    ["manageexpressions", "manageguild"],
+    ["manageguildemojis", "manageguild"],
+    ["manageemojisandstickers", "manageguild"],
+    ["manageguildexpressions", "manageguild"],
+    ["createguildexpressions", "manageguild"]
 ]);
 
 function normalizePermissionKey(value) {
