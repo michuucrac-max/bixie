@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDiscordAttachmentAssetResolver, BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID } from "../discordImageAssets.js";
+import { createDiscordAttachmentAssetResolver, refreshDiscordAttachmentUrl, refreshDiscordAttachmentUrls, BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID } from "../discordImageAssets.js";
 
 test("Bixie bump and honeypot image assets use the newly supplied attachments", () => {
   assert.equal(BIXIE_IMAGE_CHANNEL_ID, "1578097808995782769");
@@ -55,3 +55,44 @@ test("Discord image asset resolver preserves a fallback if the source channel is
   const resolve = createDiscordAttachmentAssetResolver({ channelId: "channel", assets, cacheTtlMs: 60_000, maxPages: 1 });
   assert.equal(await resolve(client, "honey"), "https://fallback.invalid/honey.png");
 });
+
+test("refreshes signed Discord banner URLs by attachment ID and reuses one channel scan", async () => {
+  const channelId = "1567006532531658001";
+  const attachmentId = "1567006532531658002";
+  const freshUrl = "https://cdn.discordapp.com/attachments/" + channelId + "/" + attachmentId + "/banner.gif?fresh=1";
+  const staleUrl = "https://cdn.discordapp.com/attachments/" + channelId + "/" + attachmentId + "/banner.gif?ex=old&is=old&hm=old";
+  let fetchCalls = 0;
+  const channel = {
+    messages: {
+      fetch: async () => {
+        fetchCalls += 1;
+        return new Map([["message-1", {
+          id: "message-1",
+          attachments: new Map([[attachmentId, { id: attachmentId, url: freshUrl }]])
+        }]]);
+      }
+    }
+  };
+  const client = { channels: { cache: new Map([[channelId, channel]]) } };
+
+  assert.equal(await refreshDiscordAttachmentUrl(client, staleUrl), freshUrl);
+  const payload = await refreshDiscordAttachmentUrls(client, {
+    image: staleUrl,
+    thumbnail: staleUrl,
+    external: "https://images.example.test/stable.png"
+  });
+  assert.equal(payload.image, freshUrl);
+  assert.equal(payload.thumbnail, freshUrl);
+  assert.equal(payload.external, "https://images.example.test/stable.png");
+  assert.equal(fetchCalls, 1, "refresh lookups for the same channel should share a cached attachment index");
+});
+
+test("keeps the previous Discord URL when the source attachment cannot be found", async () => {
+  const channelId = "1567006532531658011";
+  const attachmentId = "1567006532531658012";
+  const staleUrl = "https://cdn.discordapp.com/attachments/" + channelId + "/" + attachmentId + "/banner.png?ex=old";
+  const channel = { messages: { fetch: async () => new Map() } };
+  const client = { channels: { cache: new Map([[channelId, channel]]) } };
+  assert.equal(await refreshDiscordAttachmentUrl(client, staleUrl, { maxPages: 1 }), staleUrl);
+});
+
