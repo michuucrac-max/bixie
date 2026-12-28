@@ -1,18 +1,18 @@
 /* Bixie website · minimal visual system */
 :root{
   color-scheme:dark;
-  --bixie-site-bg:#0e1127;
-  --bixie-site-panel:#151a34;
-  --bixie-site-panel-soft:#1b2142;
-  --bixie-site-line:#9daaff30;
-  --bixie-site-text:#f1f2fb;
-  --bixie-site-muted:#b3b9d8;
-  --bixie-site-accent:#a5afff;
+  --bixie-site-bg:#111522;
+  --bixie-site-panel:#1b2032;
+  --bixie-site-panel-soft:#22243c;
+  --bixie-site-line:rgba(173,190,226,.19);
+  --bixie-site-text:#edf7fb;
+  --bixie-site-muted:#b8c4d7;
+  --bixie-site-accent:#75dfd2;
 }
 html{min-height:100%;scroll-behavior:smooth}
 body:not(.babel-page):not(.builder-page){
   min-height:100vh;
-  background:linear-gradient(145deg,#0d1024 0%,#111a35 54%,#1e1738 100%)!important;
+  background:#111522!important;background-image:none!important;
   background-attachment:fixed!important;
   color:var(--bixie-site-text);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
@@ -109,3 +109,23 @@ body:not(.babel-page):not(.builder-page) :where(.tiles,.grid,.feature-grid){
   body:not(.babel-page):not(.builder-page) .page-shell>section+section,
   body:not(.babel-page):not(.builder-page) .content-shell>section+section{margin-top:18px}
 }
+
+
+/* Final override: regular pages stay on the flat Bixie canvas, not old
+   seasonal/space/ocean pseudo backgrounds. The Babel Tower is exempt. */
+html[data-background="solid"] body:not(.babel-page){
+  background:#111522!important;
+  background-image:none!important;
+  background-attachment:initial!important;
+}
+html[data-background="solid"] body:not(.babel-page)::before,
+html[data-background="solid"] body:not(.babel-page)::after{
+  display:none!important;
+  content:none!important;
+  background:none!important;
+  background-image:none!important;
+  filter:none!important;
+}
+html[data-background="solid"] #molly-seasonal-particles,
+html[data-background="solid"] #molly-season-particles,
+html[data-background="solid"] #molly-ocean-events{display:none!important}
