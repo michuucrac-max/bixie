@@ -148,7 +148,7 @@ test("emoji sanitization preserves component IDs and option values containing co
         }],
         buttons: [{
             id: "molly_embed_page:123456789012345678:next:0",
-            label: "\u2060➡️ Siguiente"
+            label: "\u2060➡️Siguiente"
         }]
     });
 
