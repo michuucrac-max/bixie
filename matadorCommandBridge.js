@@ -306,6 +306,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             target.routeMap.set(compactKey, {
                 ...candidate.route,
                 actionName: key,
+                options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
                 about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
             });
         }
@@ -377,7 +378,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         commands,
         routes,
         availableCount: coveredCount,
-        duplicateCount: duplicateSourceRouteCount + duplicateCount + duplicateActionCount,
+        duplicateCount: duplicateCount + duplicateActionCount,
         unsupportedContextCount,
         overflowCount: 0,
         overflowCommandName: null,
@@ -1148,7 +1149,14 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const role = roleProxy(source);
         if (role) rolesCache.set(role.id, role);
     }
-    for (const source of valuesFromCollection(serverData.channels)) {
+    const readyChannels = [
+        ...valuesFromCollection(serverData.categories).map(category => ({
+            ...category,
+            kind: category.kind || "category"
+        })),
+        ...valuesFromCollection(serverData.channels)
+    ];
+    for (const source of readyChannels) {
         const channel = channelProxy(source);
         if (channel) channelsCache.set(channel.id, channel);
     }
@@ -1159,6 +1167,16 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const user = userFrom(source.user || source);
         const roleIds = valuesFromCollection(source.roles || source.role_ids).map(safeId).filter(Boolean);
         const memberRoleCache = makeMatadorCollection(roleIds.map(roleId => rolesCache.get(roleId)).filter(Boolean));
+        const inheritedRolePermissions = [...memberRoleCache.values()].flatMap(role =>
+            role?.permissions?.toArray?.() || []
+        );
+        const effectiveMemberPermissions = createMatadorPermissionView(
+            source.permissions,
+            source.permission_names,
+            source.effective_permissions,
+            inheritedRolePermissions,
+            matadorPermissionContext(client)
+        );
         const roleMetadataComplete = source.role_metadata_complete !== false &&
             (Array.isArray(source.roles) || Array.isArray(source.role_ids) || source.roles instanceof Map);
         const member = {
@@ -1178,7 +1196,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             } : user,
             roleMetadataComplete,
             displayName: String(source.nickname || source.display_name || user?.globalName || user?.username || "Usuario"),
-            permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions, matadorPermissionContext(client)),
+            permissions: effectiveMemberPermissions,
             roles: {
                 cache: memberRoleCache,
                 get highest() {
@@ -1641,7 +1659,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         componentData.select_type, componentData.selectType
     ) || "").toLowerCase();
     const isMenuInteraction = interactionKind === "menu" || [3, 5, 6, 7, 8].includes(componentType);
-    const memberPermissions = createMatadorPermissionView(
+    const rawMemberPermissions = createMatadorPermissionView(
         memberData.permissions,
         raw?.member_permissions,
         raw?.memberPermissions,
@@ -1658,6 +1676,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         client
     }) : null;
     const invokingMember = guildFacade?.members?.cache?.get?.(String(rawUser?.id || "")) || null;
+    const memberPermissions = invokingMember?.permissions || rawMemberPermissions;
 
     let replied = false;
     let deferred = false;
