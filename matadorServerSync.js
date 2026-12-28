@@ -283,6 +283,8 @@ export async function syncMatadorServerStructure({
         if (nameKey(channel?.name) && !targetChannelByKindAndName.has(key)) targetChannelByKindAndName.set(key, channel);
     }
     const channelIdMap = new Map();
+    const publicChannelIdMap = new Map();
+    const restrictedCategoryIds = new Set();
 
     async function ensureChannel(sourceChannel, parentId = null) {
         const kind = channelKind(sourceChannel);
@@ -294,7 +296,8 @@ export async function syncMatadorServerStructure({
         }
         const sourceOverwrites = overwritesOf(sourceChannel);
         const roleOverwrites = sourceOverwrites.filter(overwriteKind);
-        const needsRestrictedView = roleOverwrites.some(overwriteDeniesViewChannel);
+        const inheritedPrivate = kind !== "category" && restrictedCategoryIds.has(String(sourceChannel.parentId || sourceChannel.parent?.id || ""));
+        const needsRestrictedView = roleOverwrites.some(overwriteDeniesViewChannel) || inheritedPrivate;
         const untranslatedPrivateBits = roleOverwrites.some(overwrite => {
             const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
             const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
@@ -375,6 +378,8 @@ export async function syncMatadorServerStructure({
         const id = idOf(targetChannel);
         if (id) {
             channelIdMap.set(String(sourceChannel.id), id);
+            if (needsRestrictedView) restrictedCategoryIds.add(String(sourceChannel.id));
+            else publicChannelIdMap.set(String(sourceChannel.id), id);
             for (const overwrite of sourceOverwrites) {
                 if (!overwriteKind(overwrite)) {
                     results.skippedMemberOverwrites += 1;
@@ -424,6 +429,8 @@ export async function syncMatadorServerStructure({
     }
 
     results.channelMappings = [...channelIdMap.entries()];
+    results.publicChannelMappings = [...publicChannelIdMap.entries()];
+    results.privateChannelCount = restrictedCategoryIds.size;
     results.syncedAt = new Date().toISOString();
     results.currentStructure = true;
     return results;
