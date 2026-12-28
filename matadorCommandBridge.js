@@ -12,7 +12,7 @@ const OPTION_KIND = new Map([
     [6, "person"],     // USER
     [7, "channel"],    // CHANNEL
     [8, "role"],       // ROLE
-    [9, "person"],     // MENTIONABLE (best available Matador selector)
+    [9, "text"],       // MENTIONABLE (Matador has no mentionable union selector)
     [10, "number"],    // NUMBER
     [11, "text"]       // ATTACHMENT (fallback; URL/ID accepted as text)
 ]);
@@ -297,6 +297,21 @@ function buttonAndMenuFromRows(rows) {
         for (const raw of data?.components || []) {
             const component = typeof raw?.toJSON === "function" ? raw.toJSON() : raw;
             const type = Number(component?.type);
+
+            // Check selects before generic custom_id components: both carry
+            // custom_id, but Matador menus have their own payload shape.
+            if (type === 3) {
+                menus.push({
+                    id: String(component.custom_id || component.customId || "bixie:menu").slice(0, 100),
+                    hint: String(component.placeholder || "Selecciona una opción").slice(0, 100),
+                    choices: (component.options || []).slice(0, 25).map(choice => ({
+                        value: String(choice.value),
+                        label: String(choice.label || choice.value).slice(0, 100)
+                    }))
+                });
+                continue;
+            }
+
             if (type === 2 || component?.custom_id || component?.customId || component?.url) {
                 const entry = {
                     label: String(component.label || "Abrir").slice(0, 80)
@@ -307,15 +322,6 @@ function buttonAndMenuFromRows(rows) {
                     if (Number(component.style) === 1 || Number(component.style) === 3) entry.main = true;
                 }
                 buttons.push(entry);
-            } else if (type === 3) {
-                menus.push({
-                    id: String(component.custom_id || "bixie:menu").slice(0, 100),
-                    hint: String(component.placeholder || "Selecciona una opción").slice(0, 100),
-                    choices: (component.options || []).slice(0, 25).map(choice => ({
-                        value: String(choice.value),
-                        label: String(choice.label || choice.value).slice(0, 100)
-                    }))
-                });
             }
         }
     }
