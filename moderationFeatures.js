@@ -523,7 +523,7 @@ export async function handleModerationSlash(i){
    const id=i.options.getString("user_id",true).trim();if(!/^\d{17,20}$/.test(id)){await reply("El ID de Discord no parece válido.");return true;}await i.guild.members.unban(id,reason);const e=await record(i.guild,d,"Retirar baneo",id,i.user.id,reason);await reply("Baneo retirado · Caso #"+e.id+".");
   }else if(sub==="purge"||sub==="purgeall"){
    const channel=i.channel,botPermissions=bot&&channel?.permissionsFor?.(bot);
-   if(!channel?.isTextBased?.()||!channel.messages||!botPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages])){
+   if(!channel?.isTextBased?.()||!channel.messages||(i.__matador!==true&&!botPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]))){
     await reply("No puedo limpiar este canal. Comprueba que Bixie tenga Ver canal, Leer el historial y Gestionar mensajes.");return true;
    }
    const amount=sub==="purgeall"?Number.POSITIVE_INFINITY:(standalonePurge?i.options.getInteger("cantidad",true):i.options.getInteger("amount",true));
