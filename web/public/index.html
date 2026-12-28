@@ -293,7 +293,7 @@
         <div class="home-section-intro">
           <p class="home-kicker">SEGUNDA PLATAFORMA</p>
           <h2>Matador</h2>
-          <p>El mismo proyecto de Bixie, conectado también a la comunidad de Matador.</p>
+          <p>El mismo estado de Bixie, disponible también en Matador.</p>
         </div>
         <div class="status-panel home-status-panel home-matador-panel">
           <div class="status-identity">
@@ -301,15 +301,14 @@
             <div><div class="status-label"><span class="dot" id="matador-status-dot"></span><span id="matador-status-title">Comprobando Matador…</span></div><div class="status-sub" id="matador-status-detail">Consultando la conexión de Bixie con Matador.</div></div>
           </div>
           <div class="status-metrics">
+            <span><strong id="matador-latency-value">—</strong><small>Latencia</small></span>
             <span><strong id="matador-server-count">—</strong><small>Servidores</small></span>
-            <span><strong id="matador-member-count">—</strong><small>Miembros totales</small></span>
-            <span><strong id="matador-channel-count">—</strong><small>Canales</small></span>
-            <span><strong id="matador-category-count">—</strong><small>Categorías</small></span>
+            <span><strong id="matador-member-count">—</strong><small>Usuarios asistidos*</small></span>
+            <span><strong id="matador-uptime-value">—</strong><small>Tiempo en línea</small></span>
           </div>
-          <a class="home-primary" href="/matador">Ver todos los servidores <span aria-hidden="true">↗</span></a>
+          <button class="home-refresh" id="matador-refresh" type="button"><span aria-hidden="true">↻</span> Actualizar estado</button>
         </div>
-        <div class="matador-server-list" id="matador-server-list" aria-live="polite"><p class="matador-server-empty">Cargando servidores Matador…</p></div>
-        <p class="home-matador-footnote" id="matador-structure-message">La sincronización automática de estructura se reserva al servidor oficial de Bixie.</p>
+        <div class="home-status-foot"><span>Estado consultado directamente desde el servicio de Matador.</span><small>*El total es aproximado y puede contar a una misma persona en distintos servidores.</small></div>
       </div>
     </div>
   </section>
@@ -394,61 +393,39 @@
     const dot=document.getElementById("matador-status-dot");
     const title=document.getElementById("matador-status-title");
     const detail=document.getElementById("matador-status-detail");
-    const list=document.getElementById("matador-server-list");
     try{
       const response=await fetch("/api/matador/status",{cache:"no-store"});
       if(!response.ok)throw new Error("Matador no disponible");
       const data=await response.json();
       if(!data.ok||!data.matador)throw new Error("Estado de Matador vacío");
       const status=data.matador;
-      const servers=Array.isArray(status.servers)?status.servers:[];
       const online=Boolean(status.connected);
       dot.classList.toggle("online",online);
-      title.textContent=online?"Bixie conectada a Matador":"Matador no está conectado";
+      title.textContent=online?"Bixie está conectada a Matador":"Matador no está conectado";
       detail.textContent=online
-        ? servers.length+" "+(servers.length===1?"servidor conectado":"servidores conectados")+" · catálogo de comandos "+(status.commandScope==="global"?"global":"de prueba")
+        ? "Conexión activa · catálogo de comandos "+(status.commandScope==="global"?"global":"de pruebas")
         : "La conexión de Matador todavía no está disponible.";
-      document.getElementById("matador-server-count").textContent=Number(status.serverCount??status.guildCount??servers.length).toLocaleString("es");
-      document.getElementById("matador-member-count").textContent=Number(status.members||0).toLocaleString("es");
-      document.getElementById("matador-channel-count").textContent=Number(status.channels||0).toLocaleString("es");
-      document.getElementById("matador-category-count").textContent=Number(status.categories||0).toLocaleString("es");
-      list.replaceChildren();
-      if(!servers.length){
-        const empty=document.createElement("p");
-        empty.className="matador-server-empty";
-        empty.textContent=online?"Matador aún no ha enviado servidores en su evento READY.":"No hay servidores Matador conectados.";
-        list.append(empty);
-      }else{
-        for(const server of servers){
-          const card=document.createElement("article");
-          card.className="matador-server-card";
-          const heading=document.createElement("div");
-          heading.className="matador-server-heading";
-          const name=document.createElement("strong");
-          name.textContent=server.name||"Servidor Matador";
-          heading.append(name);
-          if(server.isHomeServer){
-            const tag=document.createElement("span");
-            tag.className="matador-home-tag";
-            tag.textContent="OFICIAL";
-            heading.append(tag);
-          }
-          const stats=document.createElement("p");
-          stats.textContent=Number(server.members||0).toLocaleString("es")+" miembros · "+Number(server.channels||0).toLocaleString("es")+" canales · "+Number(server.roles||0).toLocaleString("es")+" roles";
-          card.append(heading,stats);
-          list.append(card);
-        }
+      const latency=document.getElementById("matador-latency-value");
+      const servers=document.getElementById("matador-server-count");
+      const members=document.getElementById("matador-member-count");
+      const uptime=document.getElementById("matador-uptime-value");
+      if(latency)latency.textContent=status.latencyMs==null?"—":Number(status.latencyMs).toLocaleString("es")+" ms";
+      if(servers)servers.textContent=Number(status.guildCount??status.serverCount??0).toLocaleString("es");
+      if(members)members.textContent=Number(status.memberCount??status.members??0).toLocaleString("es");
+      if(uptime){
+        const mins=Math.floor(Number(status.uptimeSeconds||0)/60);
+        uptime.textContent=mins>=1440?Math.floor(mins/1440)+" d":mins>=60?Math.floor(mins/60)+" h":mins+" min";
       }
-      const structureMessage=document.getElementById("matador-structure-message");
-      if(structureMessage)structureMessage.textContent=status.structureSyncMessage||"Solo el servidor oficial recibe sincronización automática de estructura.";
     }catch{
       dot.classList.remove("online");
       title.textContent="Estado de Matador no disponible";
       detail.textContent="No se pudo consultar la conexión.";
-      if(list)list.textContent="No se pudieron cargar los servidores Matador.";
+      for(const id of ["matador-latency-value","matador-server-count","matador-member-count","matador-uptime-value"]){
+        const node=document.getElementById(id);
+        if(node)node.textContent="—";
+      }
     }
   }
-
   async function loadDevelopers(){
     const root=document.getElementById("developers");
     try{
@@ -481,6 +458,7 @@
 
   document.getElementById("refresh").addEventListener("click",refreshStatus);
   refreshStatus();refreshMatadorStatus();loadDevelopers();observeReveals();
+  document.getElementById("matador-refresh")?.addEventListener("click",refreshMatadorStatus);
 
   setInterval(refreshStatus,30000);
   setInterval(refreshMatadorStatus,30000);
