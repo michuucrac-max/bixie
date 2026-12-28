@@ -31,7 +31,7 @@ El paquete `ws` se instala junto con las dependencias de `package.json`. No nece
 4. En una aplicación nueva o de pruebas, establece `MATADOR_REGISTER_PING=true`.
 5. Inicia la aplicación con `npm run start:matador`.
 6. Comprueba en la consola que aparezcan la autenticación HTTP correcta y el evento `READY`.
-7. Ejecuta `/ping) en el servidor donde hayas añadido la aplicación.
+7. Ejecuta `/ping` en el servidor donde hayas añadido la aplicación.
 
 **Importante:** Matador reemplaza toda la lista de comandos con cada solicitud `PUT /api/v1/apps/{app}/commands`. La opción `MATADOR_REGISTER_PING=true` registra únicamente `/ping`, por lo que no debe activarse en una aplicación que ya tenga otros comandos que quieras conservar.
 
