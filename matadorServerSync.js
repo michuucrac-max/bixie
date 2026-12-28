@@ -235,8 +235,8 @@ export async function syncMatadorServerStructure({
     }
     const existingChannels = [...existingChannelsById.values()];
     if (!Array.isArray(server.roles)) server.roles = existingRoles;
-    // Keep one unified channel snapshot for categories and regular channels.
-    server.channels = existingChannels;
+    // Keep the working snapshot detached from READY arrays while API writes
+    // are in flight; the final reconciled snapshot is written after all loops.
 
     const translatedPermissionMap = parsePermissionMap(permissionMap);
     const results = {
@@ -709,5 +709,15 @@ export async function syncMatadorServerStructure({
     ).length;
     results.syncedAt = new Date().toISOString();
     results.currentStructure = true;
+    const categoryKind = channel => {
+        const kind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
+        return kind === "category" || kind === "4" || kind === "guildcategory";
+    };
+    if (Array.isArray(server.categories)) {
+        server.categories = existingChannels.filter(categoryKind);
+        server.channels = existingChannels.filter(channel => !categoryKind(channel));
+    } else {
+        server.channels = existingChannels;
+    }
     return results;
 }
