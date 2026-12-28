@@ -12,7 +12,7 @@ La conexión compartida usa `matadorRuntime.js`; la API y el Gateway están en `
 
 Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
-Para crear bots nuevos o adaptar proyectos existentes de Discord a Matador, consulta la [guía para desarrolladores](MATADOR_DEVELOPERS.md), la [referencia ampliada del SDK Python](MATADOR_SDK_REFERENCE.md) y los [ejemplos de JavaScript y Python](examples/matador/). La referencia distingue el SDK Python documentado por Theo del cliente HTTP/WebSocket propio de Bixie para Node.js.
+Para crear bots nuevos o adaptar proyectos existentes de Discord a Matador, consulta la [guía para desarrolladores](MATADOR_DEVELOPERS.md), la [referencia ampliada del SDK Python](MATADOR_SDK_REFERENCE.md) y los [ejemplos de JavaScript y Python](examples/matador/). La referencia Python fue compartida por una persona del equipo de soporte de Matador y se distingue del cliente HTTP/WebSocket propio de Bixie para Node.js.
 
 **Versión actual: 0.58.0**
 
