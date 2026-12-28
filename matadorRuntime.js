@@ -148,6 +148,7 @@ export function createMatadorRuntime({
     let lastStructureSync = null;
     let structureSyncSummary = null;
     let started = false;
+    let startedAt = null;
 
     client.on("gatewayOpen", () => {
         logger.info("[BIXIE][MATADOR] Gateway WebSocket conectado.");
@@ -311,6 +312,7 @@ export function createMatadorRuntime({
         if (started) return client.bot;
         await client.start();
         started = true;
+        if (!startedAt) startedAt = Date.now();
         logger.info("[BIXIE][MATADOR] Autenticación HTTP correcta. Esperando eventos del Gateway.");
 
         if (String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true") {
@@ -585,6 +587,10 @@ export function createMatadorRuntime({
             connected: Boolean(ready),
             status: ready ? "online" : "offline",
             botName: stripMatadorEmojis(client.bot?.name || client.bot?.username || "Bixie"),
+            latencyMs: Number.isFinite(Number(client.lastLatencyMs)) ? Math.max(0, Math.round(Number(client.lastLatencyMs))) : null,
+            uptimeSeconds: startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0,
+            guildCount: servers.length,
+            memberCount: totals.members,
             serverId: primaryMatadorServerId,
             serverName: homeStats?.name || (homeStats ? "Servidor oficial de Bixie" : "Servidor oficial no conectado"),
             homeServer,
