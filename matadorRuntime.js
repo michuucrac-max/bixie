@@ -80,7 +80,8 @@ export function createMatadorRuntime({
     logger = console,
     clientFactory = options => new MatadorClient(options),
     onInteraction = null,
-    onComponentInteraction = null
+    onComponentInteraction = null,
+    onMessageCreate = null
 } = {}) {
     const token = String(env.MATADOR_TOKEN || "").trim();
     if (!token) return null;
@@ -135,20 +136,25 @@ export function createMatadorRuntime({
         logger.warn("[BIXIE][MATADOR] Aviso del Gateway:", message);
     });
 
-    client.on("INTERACTION", async interaction => {
+    const handleInteractionEvent = async interaction => {
         const interactionType = getMatadorInteractionKind(interaction);
         if (interactionType === "suggest") {
             const name = getInteractionCommandName(interaction);
             const route = commandRoutes.get(name);
             const credentials = getInteractionCredentials(interaction);
-            if (!route?.overflowRoutes || !credentials.id || !credentials.token) return;
-            const rawOptions = interaction?.options ?? interaction?.data?.options ?? {};
+            const suggestionRoutes = route?.categoryRouter ? route.categoryRoutes : route?.overflowRoutes;
+            if (!suggestionRoutes || !credentials.id || !credentials.token) return;
+            const rawOptions = interaction?.options ?? interaction?.data?.options ?? interaction?.data?.fields ?? {};
             const query = focusedSuggestionValue(rawOptions).trim().toLowerCase();
-            const choices = [...route.overflowRoutes.entries()]
-                .filter(([commandName]) => !query || commandName.includes(query))
+            const choices = [...suggestionRoutes.entries()]
+                .filter(([actionName, actionRoute]) => {
+                    const label = String(actionRoute.actionName || actionName);
+                    return !query || actionName.includes(query) || label.toLowerCase().includes(query) ||
+                        String(actionRoute.commandName || "").toLowerCase().includes(query);
+                })
                 .slice(0, 25)
-                .map(([value, commandRoute]) => ({
-                    name: stripMatadorEmojis(value + " — " + String(commandRoute.about || "Comando de Bixie.")).slice(0, 100),
+                .map(([value, actionRoute]) => ({
+                    name: stripMatadorEmojis(String(actionRoute.actionName || value) + " — " + String(actionRoute.about || "Acción de Bixie.")).slice(0, 100),
                     value
                 }));
             try {
@@ -219,6 +225,17 @@ export function createMatadorRuntime({
                 });
             } catch {}
         }
+    };
+    client.on("INTERACTION", handleInteractionEvent);
+    client.on("INTERACTION_CREATE", handleInteractionEvent);
+
+    client.on("MESSAGE_CREATE", async rawMessage => {
+        if (typeof onMessageCreate !== "function") return;
+        try {
+            await onMessageCreate(rawMessage, null, client);
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR] Error procesando MESSAGE_CREATE:", error?.stack || error?.message || error);
+        }
     });
 
     async function start() {
@@ -269,8 +286,10 @@ export function createMatadorRuntime({
         overflowCommandCount = Number(catalog.overflowCount) || 0;
 
         logger.info("[BIXIE][MATADOR] Catálogo sincronizado: " + catalog.commands.length + "/100 comandos nativos; " + coveredCommandCount + " comandos de Bixie cubiertos.");
+        logger.info("[BIXIE][MATADOR] Se publicaron " + (catalog.categoryCount || catalog.commands.length) +
+            " comandos de categoría para " + coveredCommandCount + " rutas internas.");
         if (overflowCommandCount > 0) {
-            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " comandos adicionales disponibles mediante /" + catalog.overflowCommandName + " con búsqueda y opciones JSON.");
+            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " rutas adicionales pendientes de agrupar mediante /" + catalog.overflowCommandName + ".");
         }
         if (catalog.duplicateCount > 0) {
             logger.info("[BIXIE][MATADOR] Se consolidaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
