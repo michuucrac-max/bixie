@@ -11,7 +11,6 @@
     : month <= 5 ? "spring"
     : month <= 8 ? "summer" : "autumn";
   const labels = { spring: "Primavera", summer: "Verano", autumn: "Otoño", winter: "Invierno" };
-  const image = 'url("/assets/' + season + '.webp")';
   const accents = {
     winter: "#a9cdf7",
     spring: "#efa9d0",
@@ -23,17 +22,15 @@
   root.dataset.season = season;
   root.dataset.seasonName = labels[season];
   if (!isBabelPage) {
-    // Keep seasonal artwork on the site, but leave particles and ambient
-    // animations disabled. Only controls receive the seasonal accent.
+    // Regular Bixie pages use the flat minimalist canvas. Seasonal artwork
+    // and underwater ambience are reserved; the Tower of Babel has its own theme.
     root.dataset.atmosphere = "minimal";
     root.dataset.animation = "none";
-    root.dataset.buttonAnimation = "glow";
-    root.dataset.background = "seasonal";
+    root.dataset.buttonAnimation = "none";
+    root.dataset.background = "solid";
     root.dataset.particles = "none";
     root.dataset.oceanEvents = "false";
-    root.style.setProperty("--molly-season-background", image);
-    root.style.setProperty("--molly-season-image", image);
-    root.style.setProperty("--molly-season-accent", accents[season]);
+    root.style.setProperty("--molly-season-accent", "#75dfd2");
   }
 
   const installParticles = () => {
