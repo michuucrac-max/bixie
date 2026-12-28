@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { createMatadorRuntime } from "../matadorRuntime.js";
 
 class FakeMatadorClient extends EventEmitter {
@@ -34,16 +35,35 @@ class FakeMatadorClient extends EventEmitter {
         if (method === "GET" && /^apps\/.+\/commands$/.test(path)) return this.commandDefinitions;
         if (method === "DELETE" && path.includes("/commands/")) return { ok: true };
         if (method === "POST" && path.endsWith("/roles")) {
-            const role = { id: "role-" + this.nextId++, name: body.name, permissions: body.permissions };
+            const role = { id: "role-" + this.nextId++, ...body };
             const server = this.readyData?.servers?.[0];
             server?.roles?.push(role);
             return role;
         }
+        if (method === "PATCH" && /\/roles\/[^/]+$/.test(path)) {
+            const id = path.split("/").at(-1);
+            const role = this.readyData?.servers?.[0]?.roles?.find(item => item.id === id);
+            if (role) Object.assign(role, body);
+            return role || { ok: true };
+        }
         if (method === "POST" && path.endsWith("/channels")) {
-            const channel = { id: "channel-" + this.nextId++, name: body.name, kind: body.kind, parent_id: body.parent_id };
+            const channel = { id: "channel-" + this.nextId++, ...body, overwrites: [] };
             const server = this.readyData?.servers?.[0];
             server?.channels?.push(channel);
             return channel;
+        }
+        if (method === "PATCH" && /^channels\/[^/]+$/.test(path)) {
+            const id = path.split("/").at(-1);
+            const channel = this.readyData?.servers?.[0]?.channels?.find(item => item.id === id);
+            if (channel) Object.assign(channel, body);
+            return channel || { ok: true };
+        }
+        if (method === "PUT" && path.includes("/overwrites/")) {
+            const parts = path.split("/");
+            const channelId = parts[1];
+            const channel = this.readyData?.servers?.[0]?.channels?.find(item => item.id === channelId);
+            if (channel) channel.overwrites.push(body);
+            return { ok: true };
         }
         if (method === "POST" && path.includes("/messages")) return { id: "message-" + this.nextId++ };
         return { ok: true };
@@ -223,7 +243,7 @@ test("missing app ID blocks catalog synchronization but not Matador authenticati
     }), /Falta MATADOR_APP_ID/);
 });
 
-test("creates the Matador server structure once and mirrors only public official bot messages", async () => {
+test("syncs current Discord roles, categories, channels and mapped role access without using the retired template", async () => {
     const client = new FakeMatadorClient();
     const server = {
         id: "130868429702823936",
@@ -233,38 +253,84 @@ test("creates the Matador server structure once and mirrors only public official
         channels: []
     };
     client.readyData = { servers: [server] };
+    const env = {
+        MATADOR_TOKEN: "test-token",
+        MATADOR_APP_ID: "matador-app-1",
+        MATADOR_SERVER_ID: "130868429702823936",
+        BIXIE_HOME_GUILD_ID: "official-guild"
+    };
     const runtime = createMatadorRuntime({
-        env: {
-            MATADOR_TOKEN: "test-token",
-            MATADOR_APP_ID: "matador-app-1",
-            MATADOR_SERVER_ID: "130868429702823936",
-            BIXIE_HOME_GUILD_ID: "official-guild"
-        },
+        env,
         logger: createLogger(),
         clientFactory: () => client
     });
 
-    const first = await runtime.syncOfficialServerStructure();
-    assert.ok(first.createdRoles > 0);
-    assert.ok(first.createdCategories > 0);
-    assert.ok(first.createdChannels > 0);
-    assert.ok(first.skippedRestrictedChannels > 0);
-    const initialRoleCount = server.roles.length;
-    const initialChannelCount = server.channels.length;
+    const sourceRoles = new Map([
+        ["member-role", { id: "member-role", name: "Member", color: 0x335577, position: 1, hoist: false, mentionable: false, managed: false, permissions: { bitfield: 0n } }],
+        ["staff-role", { id: "staff-role", name: "Staff", color: 0xAA55CC, position: 3, hoist: true, mentionable: false, managed: false, permissions: { bitfield: 0n } }]
+    ]);
+    const emptyOverwrites = { cache: new Map() };
+    const privateOverwrites = { cache: new Map([
+        ["everyone", { id: "official-guild", type: 0, allow: 0n, deny: PermissionFlagsBits.ViewChannel }],
+        ["staff-role", { id: "staff-role", type: 0, allow: PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages, deny: 0n }]
+    ]) };
+    const sourceChannels = new Map([
+        ["public-category", { id: "public-category", name: "CURRENT COMMUNITY", type: ChannelType.GuildCategory, position: 0, permissionOverwrites: emptyOverwrites }],
+        ["welcome", { id: "welcome", name: "welcome-now", type: ChannelType.GuildText, topic: "Current topic", parentId: "public-category", position: 1, permissionOverwrites: emptyOverwrites }],
+        ["private-category", { id: "private-category", name: "CURRENT STAFF", type: ChannelType.GuildCategory, position: 2, permissionOverwrites: privateOverwrites }],
+        ["staff-chat", { id: "staff-chat", name: "staff-only-now", type: ChannelType.GuildText, parentId: "private-category", position: 3, permissionOverwrites: emptyOverwrites }]
+    ]);
+    const guild = {
+        id: "official-guild",
+        name: "Bixie Official Live Server",
+        roles: { cache: sourceRoles, fetch: async () => sourceRoles },
+        channels: { cache: sourceChannels, fetch: async () => sourceChannels }
+    };
+    const discordClient = {
+        guilds: {
+            cache: { get: id => id === guild.id ? guild : null },
+            fetch: async id => id === guild.id ? guild : null
+        }
+    };
 
-    const second = await runtime.syncOfficialServerStructure();
-    assert.equal(second.createdRoles, 0);
-    assert.equal(second.createdCategories, 0);
-    assert.equal(second.createdChannels, 0);
-    assert.equal(server.roles.length, initialRoleCount);
-    assert.equal(server.channels.length, initialChannelCount);
+    const first = await runtime.syncOfficialServerStructure(discordClient);
+    assert.equal(first.sourceGuildName, "Bixie Official Live Server");
+    assert.equal(first.sourceRoles, 2);
+    assert.equal(first.createdRoles, 2);
+    assert.equal(first.createdCategories, 1);
+    assert.equal(first.createdChannels, 1);
+    assert.ok(first.restrictedChannelsSkipped >= 2);
+    assert.equal(first.permissionMapConfigured, false);
+    assert.ok(server.roles.some(role => role.name === "Staff" && role.color === "#aa55cc" && role.hoist === true));
+    assert.equal(server.channels.some(channel => channel.name === "CURRENT STAFF"), false, "private category is not exposed without Matador permission mapping");
+    assert.equal(server.channels.some(channel => channel.name === "CURRENT COMMUNITY"), true);
+
+    env.MATADOR_PERMISSION_MAP = JSON.stringify({ view_channel: "4", send_messages: "8" });
+    const second = await runtime.syncOfficialServerStructure(discordClient);
+    assert.ok(second.createdCategories >= 1);
+    assert.ok(second.createdChannels >= 1);
+    assert.ok(second.appliedRoleOverwrites >= 2);
+    assert.equal(second.permissionMapConfigured, true);
+    assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"));
+    const privateCategory = server.channels.find(channel => channel.name === "CURRENT STAFF");
+    assert.ok(privateCategory.overwrites.some(overwrite => overwrite.member === false && overwrite.allow === "4" && overwrite.deny === "0"));
+
+    const roleCount = server.roles.length;
+    const channelCount = server.channels.length;
+    const third = await runtime.syncOfficialServerStructure(discordClient);
+    assert.equal(third.createdRoles, 0);
+    assert.equal(third.createdCategories, 0);
+    assert.equal(third.createdChannels, 0);
+    assert.equal(server.roles.length, roleCount);
+    assert.equal(server.channels.length, channelCount);
 
     const mirrored = await runtime.mirrorDiscordMessage({
         id: "discord-message-1",
         guild: { id: "official-guild" },
         author: { id: "discord-bot" },
         client: { user: { id: "discord-bot" } },
-        channel: { name: "👋│bienvenida" },
+        channelId: "welcome",
+        channel: { id: "welcome", name: "welcome-now" },
         content: "🌷 Hola Matador"
     });
     assert.equal(mirrored, true);
@@ -277,7 +343,8 @@ test("creates the Matador server structure once and mirrors only public official
         guild: { id: "official-guild" },
         author: { id: "regular-member" },
         client: { user: { id: "discord-bot" } },
-        channel: { name: "👋│bienvenida" },
+        channelId: "welcome",
+        channel: { id: "welcome", name: "welcome-now" },
         content: "No se debe copiar"
     });
     const privateMessage = await runtime.mirrorDiscordMessage({
@@ -285,11 +352,13 @@ test("creates the Matador server structure once and mirrors only public official
         guild: { id: "official-guild" },
         author: { id: "discord-bot" },
         client: { user: { id: "discord-bot" } },
-        channel: { name: "💬│chat-del-equipo" },
+        channelId: "staff-chat",
+        channel: { id: "staff-chat", name: "staff-only-now" },
         content: "No se debe copiar"
     });
     assert.equal(memberMessage, false);
     assert.equal(privateMessage, false);
     assert.equal(runtime.getStatus().members, 42);
     assert.equal(runtime.getStatus().mirroredMessages, 1);
+    assert.ok(runtime.getStatus().coveredCommands >= 0);
 });
