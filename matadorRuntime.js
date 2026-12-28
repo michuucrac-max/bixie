@@ -247,7 +247,24 @@ export function createMatadorRuntime({
             return;
         }
 
-        const route = commandRoutes.get(name);
+        let route = commandRoutes.get(name);
+        if (!route && name === "dashboard") {
+            // /dashboard was a standalone Matador command in older catalogs.
+            // It now lives inside /tools, but keep an internal compatibility
+            // route so stale Matador command caches still open the same panel.
+            const toolsRoute = commandRoutes.get("tools");
+            const dashboardAction = toolsRoute?.categoryRoutes?.get?.("dashboard");
+            if (toolsRoute?.categoryRouter && dashboardAction) {
+                route = {
+                    ...toolsRoute,
+                    commandName: "dashboard",
+                    matadorName: "dashboard",
+                    defaultRoute: dashboardAction,
+                    compatibilityAlias: true
+                };
+                logger.info("[BIXIE][MATADOR] Se atendió /dashboard antiguo mediante la ruta actual de /tools.");
+            }
+        }
         if (!route) {
             logger.warn("[BIXIE][MATADOR] Se recibió un comando sin ruta registrada:", name);
             try {
