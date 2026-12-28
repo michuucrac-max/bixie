@@ -569,7 +569,7 @@ test("reuses Matador READY categories delivered separately from channels", async
     assert.equal(result.primary.createdChannels, 0);
     assert.equal(result.primary.updatedCategories, 1);
     assert.equal(result.primary.updatedChannels, 1);
-    assert.equal(server.channels.filter(channel => channel.name === "community").length, 1);
+    assert.equal(server.categories.filter(category => category.name === "community").length, 1);
     assert.equal(server.channels.filter(channel => channel.name === "general").length, 1);
     assert.equal(server.channels.find(channel => channel.name === "general").parent_id, "mat-category-1");
 });
