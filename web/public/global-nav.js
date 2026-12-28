@@ -84,6 +84,7 @@
         '<a href="/" data-section="home" title="Inicio">Inicio</a>',
         '<a href="/servers" data-section="servers" title="Directorio de servidores">Servidores</a>',
         '<a href="/bots" data-section="bots" title="Directorio de bots">Bots</a>',
+        '<a href="/matador" data-section="matador" title="Estado y conexión de Matador">Matador</a>',
         '<a href="/babel" data-section="babel" title="Torre de Babel">Torre</a>',
         '<a href="/dashboard" data-section="dashboard" title="Configura Bixie">Dashboard</a>',
         '<a href="/help" data-section="help" title="Manual y comandos">Documentación</a>',
@@ -121,6 +122,7 @@
     : currentPath.startsWith("/dashboard") ? "dashboard"
     : currentPath.startsWith("/servers") ? "servers"
     : currentPath.startsWith("/bots") ? "bots"
+    : currentPath.startsWith("/matador") ? "matador"
     : currentPath.startsWith("/babel") ? "babel"
     : currentPath.startsWith("/help") ? "help"
     : currentPath.startsWith("/privacy") || currentPath.startsWith("/terms") ? "privacy" : "";
