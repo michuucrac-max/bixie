@@ -61,29 +61,34 @@ test("registerCommands sends one complete list with PUT and optional server scop
     assert.deepEqual(seen.body, commands);
 });
 
-test("registerCommands removes duplicate names and enforces the application limit", async t => {
+test("registerCommands rejects duplicate names and enforces Matador limits before replacing the catalogue", async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
 
-    let body;
-    globalThis.fetch = async (_url, init) => {
-        body = JSON.parse(init.body);
+    let calls = 0;
+    globalThis.fetch = async () => {
+        calls += 1;
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
     };
 
     const client = new MatadorClient({ token: "unit-test-token", appId: "app-1" });
-    const result = await client.registerCommands([
-        { name: "ping", options: [] },
-        { name: "ping", options: [{ name: "duplicate" }] },
-        { name: "help", options: [] }
-    ]);
-
-    assert.deepEqual(result, { ok: true });
-    assert.deepEqual(body.map(command => command.name), ["ping", "help"]);
+    await assert.rejects(
+        client.registerCommands([
+            { name: "ping", options: [] },
+            { name: "ping", options: [{ name: "duplicate" }] },
+            { name: "help", options: [] }
+        ]),
+        /nombres de comandos duplicados: ping/
+    );
     await assert.rejects(
         client.registerCommands(Array.from({ length: 101 }, (_, index) => ({ name: "cmd-" + index }))),
         /como máximo 100 comandos/
     );
+    await assert.rejects(
+        client.registerCommands([{ name: "x".repeat(33), options: [] }]),
+        /excede 32 caracteres/
+    );
+    assert.equal(calls, 0, "invalid catalogs must not reach the full-list PUT endpoint");
 });
 
 test("uploads generated GIF attachments and replaces attachment URLs before sending", async t => {
