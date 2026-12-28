@@ -81,7 +81,7 @@ function roleStyle(role, permissionMap) {
     const translated = translateDiscordBitfield(role?.permissions?.bitfield ?? role?.permissions ?? 0, permissionMap);
     return {
         name: normalizeName(role?.name),
-        permissions: translated.value,
+        permissions: translated.unmapped.length ? "0" : translated.value,
         color: color > 0 ? "#" + color.toString(16).padStart(6, "0").slice(-6) : "#000000",
         position: Math.max(0, Number(role?.position) || 0),
         hoist: Boolean(role?.hoist),
@@ -161,6 +161,7 @@ export async function syncMatadorServerStructure({
     if (!Array.isArray(server.roles)) server.roles = existingRoles;
     if (!Array.isArray(server.channels)) server.channels = existingChannels;
 
+    const translatedPermissionMap = parsePermissionMap(permissionMap);
     const results = {
         sourceGuildId: String(guild.id),
         sourceGuildName: normalizeName(guild.name),
@@ -187,7 +188,6 @@ export async function syncMatadorServerStructure({
         warnings: []
     };
 
-    const translatedPermissionMap = parsePermissionMap(permissionMap);
     const sourceRoles = values(guild.roles?.cache || guild.roles)
         .filter(role => role && String(role.id) !== String(guild.id))
         .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
@@ -292,6 +292,13 @@ export async function syncMatadorServerStructure({
             results.unsupportedChannels += 1;
             return null;
         }
+        const sourceOverwrites = overwritesOf(sourceChannel);
+        const needsRestrictedView = sourceOverwrites.some(overwrite => overwriteKind(overwrite) && overwriteDeniesViewChannel(overwrite));
+        if (needsRestrictedView && translatedPermissionMap.size === 0) {
+            results.restrictedChannelsSkipped += 1;
+            results.warnings.push("Se omitió el canal privado " + name + " porque falta MATADOR_PERMISSION_MAP con los bits equivalentes de Matador.");
+            return null;
+        }
         const body = {
             name,
             kind,
@@ -371,8 +378,16 @@ export async function syncMatadorServerStructure({
                     results.skippedOverwrites += 1;
                     continue;
                 }
-                const allow = permissionValue(overwrite.allow);
-                const deny = permissionValue(overwrite.deny);
+                const allowResult = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
+                const denyResult = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
+                const unmapped = [...allowResult.unmapped, ...denyResult.unmapped];
+                if (unmapped.length) {
+                    results.skippedOverwrites += 1;
+                    results.warnings.push("Se omitió una regla de acceso en " + name + " porque faltan bits de permiso de Matador: " + [...new Set(unmapped)].join(", ") + ".");
+                    continue;
+                }
+                const allow = allowResult.value;
+                const deny = denyResult.value;
                 try {
                     await matadorClient.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(roleId), {
                         method: "PUT",
@@ -394,10 +409,14 @@ export async function syncMatadorServerStructure({
     for (const sourceChannel of channels) {
         const sourceParentId = String(sourceChannel.parentId || sourceChannel.parent?.id || "");
         const targetParentId = sourceParentId ? channelIdMap.get(sourceParentId) || "" : "";
+        if (sourceParentId && !targetParentId) {
+            results.restrictedChannelsSkipped += 1;
+            continue;
+        }
         await ensureChannel(sourceChannel, targetParentId || null);
     }
 
-    last:
+    results.channelMappings = [...channelIdMap.entries()];
     results.syncedAt = new Date().toISOString();
     results.currentStructure = true;
     return results;
