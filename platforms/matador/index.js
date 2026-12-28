@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { createMatadorRuntime } from "./runtime.js";
+import { setMatadorRuntime } from "./state.js";
 import {
     dispatchMatadorSlashInteraction,
     dispatchMatadorComponentInteraction,
@@ -13,6 +14,7 @@ export const matadorRuntime = createMatadorRuntime({
     onComponentInteraction: dispatchMatadorComponentInteraction,
     onMessageCreate: dispatchMatadorPrefixMessage
 });
+setMatadorRuntime(matadorRuntime);
 
 if (matadorRuntime) {
     let stopping = false;
