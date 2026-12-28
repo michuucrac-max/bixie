@@ -1,7 +1,7 @@
 import { createMatadorInteractionFacade } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
-import { handleSlashCommand, handleButton } from "./logic.js";
+import { handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
 import { handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction } from "./economyFeatures.js";
 import { handleBirthdaySlash, handleBirthdayInteraction } from "./birthdayFeatures.js";
 import { handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
@@ -44,6 +44,18 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
 
     if (commandName === "ping") {
         await interaction.reply({ content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador." });
+        return true;
+    }
+
+    if (commandName === "embed") {
+        try {
+            await openEmbedBuilderFromDashboard(interaction);
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR][embeds] Error abriendo /embed:", error?.stack || error?.message || error);
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({ content: "El editor de embeds todavía necesita adaptar algunas funciones específicas a Matador." }).catch(() => {});
+            }
+        }
         return true;
     }
 
