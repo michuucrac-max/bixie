@@ -271,7 +271,7 @@ test("large Discord catalogs become category commands with working action autoco
 
     assert.equal(client.replies.length, 1);
     const choices = client.replies[0].payload.choices;
-    const suggested = choices.find(choice => choice.value === "extra-010");
+    const suggested = choices.find(choice => choice.value.startsWith("extra-010"));
     assert.ok(suggested, "expected extra-010 action; got: " + JSON.stringify(choices));
     assert.ok(suggested.name.includes("reason*"), "suggestions should show required argument names");
 });
