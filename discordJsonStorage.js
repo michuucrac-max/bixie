@@ -326,7 +326,6 @@ export async function flushDiscordJsonStorage() {
         for (const waiter of entry.waiters) waiter.resolve(true);
       }
 
-      console.info("[BIXIE][DISCORD-DB] Lote de réplica completado:", { documents: processed });
     } catch (error) {
       // Requeue failed and unprocessed snapshots. Never replace a newer value.
       for (let index = processed; index < batch.length; index++) {
