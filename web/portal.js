@@ -1023,6 +1023,32 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     res.setHeader("Pragma", "no-cache");
     res.sendFile("matador.html", { root: WEB_PUBLIC_DIR });
   });
+  app.get("/matador-docs/source/:document", (req, res) => {
+    const sources = {
+      guide: new URL("../MATADOR_DEVELOPERS.md", import.meta.url),
+      sdk: new URL("../MATADOR_SDK_REFERENCE.md", import.meta.url),
+      setup: new URL("../MATADOR_SETUP.md", import.meta.url),
+      node: new URL("../examples/matador/node-bot.mjs", import.meta.url),
+      python: new URL("../examples/matador/python-bot.py", import.meta.url)
+    };
+    const source = sources[String(req.params.document || "")];
+    if (!source) return res.status(404).type("text/plain").send("Documento Matador no encontrado.");
+    try {
+      const isMarkdown = ["guide", "sdk", "setup"].includes(String(req.params.document));
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.type(isMarkdown ? "text/markdown" : "text/plain");
+      return res.send(readFileSync(source, "utf8"));
+    } catch (error) {
+      console.error("[BIXIE][MATADOR-DOCS] No se pudo leer la referencia:", error?.message || error);
+      return res.status(503).type("text/plain").send("La documentación no está disponible temporalmente.");
+    }
+  });
+  app.get("/matador-docs", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR });
+  });
   app.get("/preferences", (_req, res) => res.redirect(301, "/"));
   app.get("/help", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
   app.get("/info", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
