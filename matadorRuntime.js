@@ -117,9 +117,12 @@ function focusedSuggestionValue(source, depth = 0) {
 
 function getInteractionCredentials(interaction) {
     const data = interaction?.data && typeof interaction.data === "object" ? interaction.data : {};
+    const nested = interaction?.interaction && typeof interaction.interaction === "object"
+        ? interaction.interaction
+        : data.interaction && typeof data.interaction === "object" ? data.interaction : {};
     return {
-        id: String(interaction?.id || data.id || interaction?.interaction_id || data.interaction_id || ""),
-        token: String(interaction?.token || data.token || interaction?.interaction_token || data.interaction_token || "")
+        id: String(interaction?.id || data.id || nested.id || interaction?.interaction_id || data.interaction_id || nested.interaction_id || ""),
+        token: String(interaction?.token || data.token || nested.token || interaction?.interaction_token || data.interaction_token || nested.interaction_token || "")
     };
 }
 
