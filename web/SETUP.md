@@ -58,6 +58,9 @@ Usa la URL pooled de tu proveedor PostgreSQL cuando corresponda y sigue sus requ
 - `/dashboard`: panel web y selección de servidores autorizados.
 - `/servers`: directorio público Bixie Servers.
 - `/help`: documentación oficial.
+- `/matador-docs`: documentación técnica de la integración Matador, junto a la documentación general.
+- `/matador`: página detallada de estado de Matador.
+- `/api/matador/status`: métricas agregadas de conexión, latencia, tiempo en línea, miembros y servidores conectados; la portada solo presenta el contador resumido y no lista comunidades.
 - `/auth/discord`: inicio de sesión OAuth2.
 - `/auth/discord/callback`: retorno de Discord.
 - `/api/auth/status`: diagnóstico público de OAuth: variables ausentes (solo nombres), coincidencia entre dominio y callback y estado de PostgreSQL. Nunca muestra secretos.
