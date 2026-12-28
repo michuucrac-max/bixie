@@ -6,6 +6,7 @@ import {
     createMatadorInteractionFacade,
     createMatadorPermissionView,
     loadMatadorCommandCatalog,
+    getMatadorInteractionKind,
     toMatadorPayload,
     stripMatadorEmojis
 } from "../matadorCommandBridge.js";
@@ -210,6 +211,64 @@ test("exposes Matador form values through the Discord modal fields facade", () =
     assert.deepEqual(interaction.fields.getField("reason"), { value: "Se necesita ayuda." });
 });
 
+test("normalizes Matador's nested button, select-menu and form interaction envelopes", () => {
+    const client = {
+        bot: { id: "matador-bot" },
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+
+    const button = createMatadorInteractionFacade({
+        id: "button-1",
+        token: "button-token",
+        type: "component",
+        data: {
+            kind: "button",
+            custom_id: "molly_dashboard_return:123",
+            component_type: 2,
+            user: { id: "user-1", username: "Tester" },
+            server_id: "server-1",
+            channel_id: "channel-1"
+        }
+    }, {}, client);
+    assert.equal(getMatadorInteractionKind({ type: "component", data: { kind: "button" } }), "button");
+    assert.equal(button.isButton(), true);
+    assert.equal(button.customId, "molly_dashboard_return:123");
+    assert.equal(button.guildId, "server-1");
+    assert.equal(button.channelId, "channel-1");
+
+    const menu = createMatadorInteractionFacade({
+        id: "menu-1",
+        token: "menu-token",
+        type: "component",
+        data: {
+            kind: "menu",
+            custom_id: "molly_dash_server_action",
+            component_type: 3,
+            values: [{ value: "bot_profile" }],
+            message: { id: "message-1" }
+        }
+    }, {}, client);
+    assert.equal(menu.isStringSelectMenu(), true);
+    assert.deepEqual(menu.values, ["bot_profile"]);
+    assert.equal(menu.message.id, "message-1");
+
+    const form = createMatadorInteractionFacade({
+        id: "form-1",
+        token: "form-token",
+        type: "component",
+        data: {
+            kind: "form",
+            custom_id: "bixie_ticket_description:123",
+            fields: [{ name: "description", value: "Necesito ayuda." }]
+        }
+    }, {}, client);
+    assert.equal(form.isModalSubmit(), true);
+    assert.equal(form.customId, "bixie_ticket_description:123");
+    assert.equal(form.fields.getTextInputValue("description"), "Necesito ayuda.");
+});
+
 test("responds to Matador suggestion interactions using the choices field", async () => {
     const calls = [];
     const client = {
@@ -354,6 +413,19 @@ test("refuses to substitute another Discord guild when the official source is un
 });
 
  
+test("does not publish unsupported user/message context-menu commands", () => {
+    const catalog = buildMatadorCommandCatalog([[
+        { name: "Inspect user", description: "User context", type: 2, options: [] },
+        { name: "Quote message", description: "Message context", type: 3, options: [] },
+        { name: "status", description: "Status", type: 1, options: [] }
+    ]]);
+
+    assert.equal(catalog.unsupportedContextCount, 2);
+    assert.equal(catalog.commands.some(command => command.name === "inspect-user"), false);
+    assert.equal(catalog.commands.some(command => command.name === "quote-message"), false);
+    assert.equal(catalog.commands.some(command => command.name === "status"), true);
+});
+
 test("removes Unicode and Discord custom emoji from every Matador-visible string", () => {
     assert.equal(stripMatadorEmojis("🌷 Hello <:bixie:123456789012345678> :sparkles:"), "Hello");
     const payload = toMatadorPayload({
@@ -379,8 +451,8 @@ test("removes Unicode and Discord custom emoji from every Matador-visible string
 
 test("deduplicates different Discord routes that collapse to the same Matador command name", () => {
     const catalog = buildMatadorCommandCatalog([[
-        { name: "🌷help", description: "Help menu", type: 2, options: [] },
-        { name: "help", description: "Help menu", type: 3, options: [] }
+        { name: "🌷help", description: "Help menu", type: 1, options: [] },
+        { name: "help", description: "Help menu", type: 1, options: [] }
     ]]);
 
     assert.equal(catalog.commands.filter(command => command.name === "help").length, 1);
