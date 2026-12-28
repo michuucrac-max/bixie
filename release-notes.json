@@ -1479,5 +1479,9 @@
   "0.59.0": {
     "title": "Bixie · el Breñal, hechizos y desafío del Vigía",
     "description": "El Vigía recibe una reserva de vida mayor y un repertorio de ataques por fases: anillos de espinas, caída de semillas, barridos, embestidas y desplazamientos instantáneos con señales previas. Su santuario ahora requiere pisar la placa y mirar arriba o abajo para aceptar el desafío; la animación de Bixie precede al combate. W/S miran cuando se usan solas y, combinadas con J, ejecutan el golpe alto o el pogo. E habla con personajes y R equipa amuletos. Se añaden un grimorio con Abanico de esporas y Onda de raíces, cuatro amuletos con efectos mecánicos, y un atlas ilustrado con topónimos originales. Se reducen los destellos globales y el brillo de impactos para mejorar la legibilidad."
+  },
+  "0.59.4": {
+    "title": "Matador · permisos nativos, editor de embeds y estructura manual",
+    "description": "Las comprobaciones de permisos de Bixie ahora interpretan los bits nativos conocidos de Matador cuando READY no proporciona un permission_map; los bits no documentados y los permisos exclusivos de hilos siguen sin inventarse. El creador de embeds puede resolver canales del snapshot Matador del servidor actual mediante la fachada client.channels.fetch. Se reemplaza el prefijo invisible de los botones para evitar que un renderizador que recorta espacios iniciales elimine la primera letra. Se desactiva la reconciliación automática de roles, categorías, canales, overwrites y duplicados al iniciar: cada servidor conserva su estructura y el catálogo global de comandos sigue sincronizándose por separado."
   }
 }
