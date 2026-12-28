@@ -1758,7 +1758,11 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         members: memberManager,
         bans,
         emojis,
-        client: { user: client.bot || null }
+        client: {
+            user: client.bot || null,
+            matadorNative: true
+        },
+        matadorNative: true
     };
 }
 
