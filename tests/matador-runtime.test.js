@@ -628,6 +628,38 @@ test("reports aggregated Matador status for every connected server", async () =>
     assert.equal(status.commandScope, "global");
 });
 
+test("recognizes Matador READY servers indexed by their server ID", () => {
+    const client = new FakeMatadorClient();
+    client.readyData = {
+        servers: {
+            "server-indexed-by-id": {
+                name: "Bixie official",
+                member_count: 23,
+                roles: [{ id: "role-1" }],
+                channels: [{ id: "channel-1", name: "general", kind: "text" }]
+            }
+        }
+    };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-global",
+            MATADOR_SERVER_ID: "server-indexed-by-id",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+
+    const status = runtime.getStatus();
+    assert.equal(status.guildCount, 1);
+    assert.equal(status.homeServer.present, true);
+    assert.equal(status.homeServer.id, "server-indexed-by-id");
+    assert.equal(status.homeServer.name, "Bixie official");
+    assert.equal(status.memberCount, 23);
+    assert.equal(status.structureSyncStatus, "pending");
+});
+
 test("reuses Matador READY categories delivered separately from channels", async () => {
     const client = new FakeMatadorClient();
     const server = {
