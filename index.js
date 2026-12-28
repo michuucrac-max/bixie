@@ -33,7 +33,7 @@ import { flushLogicStorage } from "./logic.js";
 import { initializeEmbedStorage, flushEmbedStorage } from "./embedStorage.js";
 import { flushEngagementStorage } from "./engagementFeatures.js";
 import { flushCommunityStorage } from "./communityFeatures.js";
-import { initializeDatabase, isDatabaseReady, getStoredJson, setStoredJson, recoverDeferredDiscordStoredJson, importLegacyJsonFilesToDiscord, isPostgresReady } from "./database.js";
+import { initializeDatabase, isDatabaseReady, getStoredJson, setStoredJson, deleteStoredJson, recoverDeferredDiscordStoredJson, importLegacyJsonFilesToDiscord, isPostgresReady } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction } from "./socialFeatures.js";
 import { handleAvatarCommand, handleAvatarPrefix } from "./avatarFeatures.js";
@@ -120,7 +120,7 @@ import { applyGlobalBixieBranding } from "./bixieBranding.js";
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-adventure-boss-atlas-spellbook-0.59.0-2026-12-27";
+const BUILD_MARKER = "bixie-matador-integration-0.59.0-2026-12-27";
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -348,7 +348,7 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
     maxAge: "1h",
     setHeaders(res, filePath) {
         const file = path.basename(filePath);
-        if (["index.html", "help.html", "babel.html", "adventure.html", "adventure.css", "adventure.js", "global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.html", "music-player.js", "site-effects.js"].includes(file)) {
+        if (["index.html", "help.html", "babel.html", "global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.html", "music-player.js", "site-effects.js"].includes(file)) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
             res.setHeader("Pragma", "no-cache");
             res.setHeader("Expires", "0");
@@ -631,6 +631,22 @@ client.once(
         }
 
         await initializeDatabase();
+
+        // Retire legacy web-adventure saves so the removed game leaves no active data behind.
+        if (isDatabaseReady()) {
+            for (const retiredKey of [
+                "bixie-web-adventure-v1.json",
+                "bixie-web-adventure-v2.json",
+                "bixie-web-adventure-v3.json"
+            ]) {
+                try {
+                    const removed = await deleteStoredJson(retiredKey);
+                    if (removed) console.info("[BIXIE][CLEANUP] Datos del juego retirados:", retiredKey);
+                } catch (error) {
+                    console.warn("[BIXIE][CLEANUP] No se pudieron retirar datos antiguos:", retiredKey, error.message);
+                }
+            }
+        }
         const brandingResult = await applyGlobalBixieBranding(readyClient).catch(error => ({
             skipped: true,
             reason: String(error?.message || error).slice(0, 500)
