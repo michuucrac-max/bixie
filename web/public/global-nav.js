@@ -54,7 +54,9 @@
       "@media(max-width:420px){.molly-global-links{justify-content:center}.molly-global-links>a{padding:0 7px;font-size:.77rem}}"
     ].join("");
     style.textContent += [
-      "body:not(.babel-page){font-family:Inter,ui-sans-serif,system-ui,sans-serif!important;background:linear-gradient(135deg,#10132c,#17284b 56%,#24183d)!important;background-attachment:fixed!important;color:#f3f4ff}",
+      "body:not(.babel-page){font-family:Inter,ui-sans-serif,system-ui,sans-serif!important;background:#111522!important;background-image:none!important;background-attachment:initial!important;color:#edf7fb!important}",
+      "body:not(.babel-page)::before,body:not(.babel-page)::after{display:none!important;content:none!important;background:none!important;background-image:none!important;filter:none!important}",
+      "body:not(.babel-page) #molly-seasonal-particles,body:not(.babel-page) #molly-season-particles,body:not(.babel-page) #molly-ocean-events{display:none!important}",
       "body:not(.babel-page) h1,body:not(.babel-page) h2,body:not(.babel-page) h3{letter-spacing:-.045em}",
       "body:not(.babel-page) :where(.card,.panel,.feature-card,.server-card,.bot-card,.profile-card,.content-card,.dashboard-card,.gate-card){box-shadow:none!important;backdrop-filter:none!important;border-radius:12px!important;border-color:#a6afff25!important}",
       "body:not(.babel-page) :where(button,a.button,.button,.btn,input,select,textarea){border-radius:8px}",
