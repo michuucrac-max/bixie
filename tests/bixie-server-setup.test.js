@@ -74,7 +74,7 @@ test("bot accounts can access verified community channels without receiving staf
 });
 
 test("new members and bots receive the automatic base role", () => {
-  const source = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  const source = fs.readFileSync(new URL("../platforms/discord/index.js", import.meta.url), "utf8");
   assert.match(source, /handleBixieServerMemberAdd/);
   assert.match(source, /roles automáticos del servidor/);
 });
@@ -168,7 +168,7 @@ test("optional interests, palette colors, booster and rank roles are permission-
   assert.ok(BIXIE_SERVER_SETUP_PLAN.categories.some(category => category.key === "stats"));
 });
 test("the public status reflects Discord-primary storage and the official panel refreshes", () => {
-  const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  const entry = fs.readFileSync(new URL("../platforms/discord/index.js", import.meta.url), "utf8");
   const setup = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
   const status = JSON.parse(fs.readFileSync(new URL("../status.json", import.meta.url), "utf8"));
   assert.equal(status.version, 14);
@@ -182,7 +182,7 @@ test("the public status reflects Discord-primary storage and the official panel 
 });
 test("the web page creator is absent from the public portal and its assets", () => {
   const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
-  const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  const entry = fs.readFileSync(new URL("../platforms/discord/index.js", import.meta.url), "utf8");
   assert.doesNotMatch(portal, /pageBuilderFeatures/);
   assert.doesNotMatch(portal, /app\.get\(["']\/builder/);
   assert.match(portal, /status\(410\)/);
