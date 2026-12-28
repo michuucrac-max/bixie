@@ -340,6 +340,41 @@ test("decodes Matador native permission bits without a configured map and expose
     assert.equal(channel.permissionsFor(interaction.member).has(PermissionFlagsBits.EmbedLinks), true);
 });
 
+
+test("supplements partial native Matador permission maps without creating bit collisions", () => {
+    const client = {
+        bot: { id: "matador-bot" },
+        permissionMap: { "View channels": String(1n << 10n) },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                roles: [],
+                channels: [],
+                members: [{
+                    id: "member-1",
+                    username: "Member",
+                    roles: [],
+                    permissions: ((1n << 10n) | (1n << 11n)).toString()
+                }]
+            }]
+        }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "partial-permission-map",
+        token: "partial-permission-map-token",
+        type: "chat",
+        user: { id: "member-1", username: "Member" },
+        member: { id: "member-1" },
+        server_id: "server-1"
+    }, { commandName: "test" }, client);
+
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.ViewChannel), true);
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.SendMessages), true,
+        "missing known native bits should be supplemented when no external entry claims them");
+    assert.equal(interaction.memberPermissions.has(PermissionFlagsBits.Administrator), false,
+        "a reused external bit must never also decode as Administrator");
+});
+
 test("exposes Matador form values through the Discord modal fields facade", () => {
     const client = {
         replyInteraction: async () => ({ ok: true }),
