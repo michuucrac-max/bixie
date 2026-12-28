@@ -82,7 +82,8 @@ export function createMatadorRuntime({
     const client = clientFactory({
         token,
         baseUrl: env.MATADOR_URL,
-        appId
+        appId,
+        permissionMap: env.MATADOR_PERMISSION_MAP || null
     });
     const commandRoutes = new Map();
     const commandCatalogByServer = new Map();
@@ -315,7 +316,7 @@ export function createMatadorRuntime({
                 matadorServerId: String(targetId),
                 logger,
                 permissionMap: env.MATADOR_PERMISSION_MAP || null,
-                deduplicate: String(env.MATADOR_DEDUPLICATE || "false").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
+                deduplicate: String(env.MATADOR_DEDUPLICATE || "true").trim().toLowerCase() === "true" && String(targetId) === primaryMatadorServerId
             });
             syncResults.push({ targetId: String(targetId), sourceGuildId: String(discordId), ...result });
             serverSyncById.set(String(targetId), { ...result, channelMappings: undefined });
