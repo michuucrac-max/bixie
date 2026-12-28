@@ -168,6 +168,8 @@ async def inspect_message(interaction):
 
 La referencia compartida por soporte confirma el tipo de contexto, pero no especifica en ese apartado el esquema completo del mensaje o persona objetivo. Inspecciona el objeto recibido antes de implementar una función que dependa de esos datos.
 
+Para comandos normales (Slash/chat), omite `kind`: el SDK usa ese campo cuando necesitas el contexto especial de persona o mensaje. En particular, no copies `kind="chat"` por analogía con discord.js u otra API.
+
 ## 5. La clase Interaction
 
 Los manejadores de comandos, botones, menús y formularios reciben una instancia de `Interaction` como primer argumento.
