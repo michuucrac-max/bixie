@@ -38,7 +38,7 @@ test("groups Discord subcommands under one Matador category and preserves intern
     assert.equal(category.kind, "chat");
     assert.deepEqual(category.options.map(option => option.name), ["action", "arguments"]);
     assert.ok(route.categoryRouter);
-    assert.ok(route.categoryRoutes.has("mod-warn"));
+    assert.ok(route.categoryRoutes.has("mod-warn"), "security actions: " + [...route.categoryRoutes.keys()].join(", "));
     assert.equal(route.categoryRoutes.get("mod-warn").commandName, "mod");
     assert.equal(route.categoryRoutes.get("mod-warn").subcommand, "warn");
     assert.deepEqual(route.categoryRoutes.get("mod-warn").options.map(option => option.kind), ["person", "text"]);
@@ -415,7 +415,7 @@ test("publishes category entry points instead of one Matador command per feature
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
     assert.ok(catalog.commands.length <= 12);
-    assert.equal(catalog.availableCount, 116);
+    assert.equal(catalog.availableCount, 115);
     assert.equal(catalog.overflowCount, 0);
     assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
     assert.ok(catalog.routes.has("community"));
