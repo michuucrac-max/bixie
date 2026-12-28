@@ -163,7 +163,10 @@ test("adapts live Matador server snapshots to role, channel and member command o
         async request(path, options = {}) {
             calls.push({ path, method: options.method || "GET", body: options.body });
             if (path === "channels/channel-1/messages?limit=5") {
-                return [{ id: "message-2", created_at: new Date().toISOString() }, { id: "message-3", created_at: new Date().toISOString() }];
+                return [
+                    { id: "message-2", created_at: new Date().toISOString() },
+                    { id: "message-3", created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString() }
+                ];
             }
             if (path.endsWith("/messages")) return { id: "message-1", content: "Hello" };
             if (path === "servers/server-1/roles" && options.method === "POST") {
@@ -199,8 +202,10 @@ test("adapts live Matador server snapshots to role, channel and member command o
     assert.equal(sent.id, "message-1");
     const recentMessages = await interaction.channel.messages.fetch({ limit: 5 });
     assert.equal(recentMessages.size, 2);
-    const deletedMessages = await interaction.channel.bulkDelete([recentMessages.get("message-2")]);
+    const deletedMessages = await interaction.channel.bulkDelete([...recentMessages.values()], true);
     assert.equal(deletedMessages.size, 1);
+    assert.equal(deletedMessages.first().id, "message-2");
+    assert.ok(calls.some(call => call.path === "channels/channel-1/messages/message-3" && call.method === "DELETE") === false);
     assert.ok(calls.some(call => call.path === "channels/channel-1/messages?limit=5"));
     assert.ok(calls.some(call => call.path === "channels/channel-1/messages/message-2" && call.method === "DELETE"));
     await interaction.member.roles.remove("role-1");
