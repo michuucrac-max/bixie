@@ -1307,9 +1307,34 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             return role;
         },
         create: async options => {
+            let requestedPermissions = "0";
+            if (options?.permissions !== undefined && options?.permissions !== null) {
+                if (typeof options.permissions?.toArray === "function") {
+                    let bitfield = 0n;
+                    const unmapped = [];
+                    for (const name of options.permissions.toArray()) {
+                        const mapped = matadorPermissionMap(client).get(normalizePermissionKey(name));
+                        if (mapped === undefined) unmapped.push(name);
+                        else bitfield |= mapped;
+                    }
+                    if (unmapped.length) {
+                        throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + unmapped.join(", "));
+                    }
+                    requestedPermissions = bitfield.toString();
+                } else {
+                    const translated = discordPermissionBitsToMatador(
+                        options.permissions?.bitfield ?? options.permissions,
+                        client
+                    );
+                    if (!translated.ok) {
+                        throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + translated.missing.join(", "));
+                    }
+                    requestedPermissions = translated.value;
+                }
+            }
             const body = {
                 name: stripMatadorEmojis(options?.name || "nuevo-rol").slice(0, 90),
-                permissions: "0",
+                permissions: requestedPermissions,
                 ...(options?.color !== undefined ? { color: options.color } : options?.colors?.primaryColor !== undefined ? { color: options.colors.primaryColor } : {}),
                 ...(options?.hoist !== undefined ? { hoist: Boolean(options.hoist) } : {}),
                 ...(options?.mentionable !== undefined ? { mentionable: Boolean(options.mentionable) } : {}),
