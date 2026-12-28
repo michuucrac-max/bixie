@@ -211,7 +211,14 @@ async function ingestInteractionLibraryMessage(message,{confirm=false,persist=tr
  // This channel is an explicit media archive: accept existing media posts by
  // helper bots too, while ignoring their status/reply text without media.
  if(message.author?.bot&&!candidates.length)return {handled:false,added:0,changed:false};
- const actionFromText=String(message.content||"").trim()?findLibraryAction(message.content.trim()):null;
+ const mediaCaptions=[
+  String(message.content||""),
+  ...(message.embeds||[]).flatMap(embed=>[
+   embed?.title,embed?.description,embed?.author?.name,
+   ...(Array.isArray(embed?.fields)?embed.fields.flatMap(field=>[field?.name,field?.value]):[])
+  ])
+ ].filter(Boolean);
+ const actionFromText=mediaCaptions.map(findLibraryAction).find(Boolean)||null;
  const filenames=[...(message.attachments?.values?.()||[])].map(file=>String(file.name||file.filename||""));
  const actionFromFilename=filenames.map(findLibraryAction).find(Boolean)||null;
  const labelledAction=actionFromText||actionFromFilename;
@@ -235,7 +242,7 @@ async function ingestInteractionLibraryMessage(message,{confirm=false,persist=tr
  }
  const action=labelledAction||catalog.activeActionByChannel[channelId];
  if(!action){
-  if(confirm)await message.reply("Primero escribe el nombre de una categoría, por ejemplo **hug**, **kiss** o **pat**. Después envía sus GIF.").catch(()=>{});
+  if(confirm&&!message.author?.bot)await message.reply("Primero escribe el nombre de una categoría, por ejemplo **hug**, **kiss** o **pat**. Después envía sus GIF.").catch(()=>{});
   return {handled:true,added:0,changed};
  }
  const entry=catalog.actions[action]||{label:GIF_LIBRARY_DEFINITIONS[action]?.[0]||action,links:[]};
@@ -543,7 +550,8 @@ function findLibraryAction(raw){
  for(const key of actionNames){
   const aliases=[key,catalog.actions[key]?.label,...(actionAliases[key]||[])]
    .map(normalizeActionToken).filter(Boolean);
-  if(aliases.some(alias=>value===alias||value.startsWith(alias+" ")))return key;
+  const padded=" "+value+" ";
+  if(aliases.some(alias=>padded.includes(" "+alias+" ")))return key;
  }
  return null;
 }
