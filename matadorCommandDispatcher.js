@@ -150,7 +150,7 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
  */
 export async function dispatchMatadorComponentInteraction(raw, route, matadorClient, logger = console) {
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
-    const type = String(raw?.type || "").toLowerCase();
+    const type = String(raw?.kind || raw?.type || "").toLowerCase();
     const customId = String(raw?.name || raw?.custom_id || raw?.customId || "");
 
     const handlers = type === "button" || type === "menu" || type === "form"
