@@ -12,6 +12,8 @@ La conexión compartida usa `matadorRuntime.js`; la API y el Gateway están en `
 
 Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
+Para crear bots nuevos o adaptar proyectos existentes de Discord a Matador, consulta la [guía para desarrolladores](MATADOR_DEVELOPERS.md) y los [ejemplos ejecutables de JavaScript y Python](examples/matador/). La guía diferencia el cliente propio de Bixie de las librerías comunitarias.
+
 **Versión actual: 0.58.0**
 
 **Novedades 0.58.0:** se unifica la selección de intereses, avisos y colores en un único panel de reacciones; los colores son exclusivos y se retiran al cambiar de elección. La paleta tiene nueve roles con nombres y colores reales, reutiliza los roles antiguos y evita duplicados. Se renuevan reglas, bienvenidas públicas y privadas, despedidas, boosts, banners y descripciones de canales sin emojis personalizados. El estado público y el panel oficial ahora se basan en la conexión real con Discord y el almacenamiento principal; PostgreSQL se informa como almacenamiento secundario. La estructura del servidor oficial se administra manualmente: Bixie ya no ofrece un comando para crear o reorganizar canales, roles y paneles.
