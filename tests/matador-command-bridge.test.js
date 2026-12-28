@@ -504,3 +504,40 @@ test("uses Matador native member, ban, DM, channel-message and slowmode routes",
     assert.ok(calls.some(call => call.path === "channels/channel-1/overwrites/everyone" && call.method === "PUT"));
 });
 
+
+test("creates a Matador emoji through its media upload and server emoji endpoints", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot", name: "Bixie" },
+        readyData: { servers: [{
+            id: "server-1",
+            roles: [],
+            channels: [],
+            emojis: []
+        }] },
+        async uploadMedia(bytes, contentType) {
+            calls.push({ path: "media", contentType, size: bytes.length });
+            return "u-gif-picture";
+        },
+        async request(path, options = {}) {
+            calls.push({ path, method: options.method || "GET", body: options.body });
+            if (path === "servers/server-1/emoji" && options.method === "POST") return { id: "emoji-1", name: options.body.name };
+            return { ok: true };
+        },
+        async replyInteraction() { return { ok: true }; },
+        async editInteraction() { return { ok: true }; },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-emoji", token: "token", kind: "chat",
+        user: { id: "user-1" }, server_id: "server-1", channel_id: "channel-1"
+    }, {}, client);
+    const emoji = await interaction.guild.emojis.create(Buffer.from("GIFDATA"), "Bixie_Cute");
+    assert.equal(emoji.id, "emoji-1");
+    assert.equal(emoji.name, "bixie_cute");
+    assert.deepEqual(calls[0], { path: "media", contentType: "image/png", size: 7 });
+    assert.ok(calls.some(call => call.path === "servers/server-1/emoji" && call.body.picture === "u-gif-picture"));
+    await interaction.guild.emojis.delete("emoji-1");
+    assert.ok(calls.some(call => call.path === "servers/server-1/emoji/emoji-1" && call.method === "DELETE"));
+});
+
