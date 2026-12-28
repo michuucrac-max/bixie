@@ -1322,19 +1322,96 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
     };
 }
 
+function objectValue(value) {
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function firstObject(...values) {
+    return values.find(value => value && typeof value === "object" && !Array.isArray(value)) || {};
+}
+
+function firstValue(...values) {
+    return values.find(value => value !== undefined && value !== null && value !== "");
+}
+
+/**
+ * Matador has emitted both flat interaction payloads and nested data/component
+ * envelopes. Normalize the event kind once so the runtime and feature facade
+ * agree on the event that arrived.
+ */
+export function getMatadorInteractionKind(raw = {}) {
+    const data = objectValue(raw.data);
+    const component = firstObject(raw.component, data.component, data.component_data);
+    const candidates = [
+        raw.kind, raw.interaction_kind, raw.interactionKind, raw.type,
+        data.kind, data.interaction_kind, data.interactionKind, data.type,
+        component.kind, component.component_kind, component.type
+    ].filter(value => typeof value === "string").map(value => value.trim().toLowerCase());
+
+    const aliases = new Map([
+        ["component_button", "button"], ["button_click", "button"],
+        ["component_menu", "menu"], ["select", "menu"], ["string_select", "menu"],
+        ["select_menu", "menu"], ["component_select", "menu"],
+        ["modal", "form"], ["modal_submit", "form"], ["form_submit", "form"],
+        ["autocomplete", "suggest"], ["command_suggest", "suggest"]
+    ]);
+    const supported = new Set(["chat", "button", "menu", "form", "suggest"]);
+    const known = candidates.find(value => supported.has(value) || aliases.has(value));
+    if (known) return aliases.get(known) || known;
+
+    const componentType = Number(firstValue(
+        raw.component_type, raw.componentType,
+        data.component_type, data.componentType,
+        component.component_type, component.componentType, component.type
+    ));
+    if (componentType === 2) return "button";
+    if ([3, 5, 6, 7, 8].includes(componentType)) return "menu";
+
+    if (raw.form || data.form || raw.fields || data.fields) return "form";
+    return candidates[0] || "";
+}
+
 export function createMatadorInteractionFacade(raw, route, client) {
-    const rawOptions = raw?.options ?? raw?.data?.options ?? raw?.fields ?? raw?.data?.fields ?? {};
+    const data = objectValue(raw?.data);
+    const componentData = firstObject(raw?.component, data.component, data.component_data);
+    const formData = firstObject(raw?.form, data.form);
+    const rawOptions = firstValue(
+        raw?.options, data.options, raw?.fields, data.fields,
+        formData.fields, componentData.fields
+    ) ?? {};
     const optionValues = collectOptionValues(rawOptions);
-    const rawUser = userFrom(raw?.user || raw?.author || raw?.member?.user || raw?.member || raw?.actor);
-    const guildId = String(raw?.server_id || raw?.serverId || raw?.guild_id || raw?.guildId || raw?.server?.id || raw?.guild?.id || "");
-    const channelId = String(raw?.channel_id || raw?.channelId || raw?.channel?.id || "");
-    const interactionKind = String(raw?.kind || raw?.type || "").toLowerCase();
-    const componentKey = String(raw?.custom_id || raw?.customId || raw?.component_id || raw?.name || "").toLowerCase();
-    const componentType = Number(raw?.component_type || raw?.componentType || raw?.data?.component_type || 0);
-    const selectKind = String(raw?.select_type || raw?.selectType || raw?.target_type || raw?.targetType || "").toLowerCase();
-    const isMenuInteraction = interactionKind === "menu" || ["select", "string_select"].includes(interactionKind);
-    const guildData = raw?.server || raw?.guild || {};
-    const memberData = raw?.member || {};
+    const memberData = firstObject(raw?.member, data.member, raw?.actor?.member);
+    const rawUser = userFrom(firstValue(
+        raw?.user, raw?.author, memberData.user, data.user,
+        data.author, raw?.actor, data.actor
+    ));
+    const guildData = firstObject(raw?.server, raw?.guild, data.server, data.guild);
+    const guildId = String(firstValue(
+        raw?.server_id, raw?.serverId, raw?.guild_id, raw?.guildId, guildData.id,
+        data.server_id, data.serverId, data.guild_id, data.guildId
+    ) || "");
+    const channelData = firstObject(raw?.channel, data.channel);
+    const channelId = String(firstValue(
+        raw?.channel_id, raw?.channelId, channelData.id,
+        data.channel_id, data.channelId
+    ) || "");
+    const interactionKind = getMatadorInteractionKind(raw);
+    const componentKey = String(firstValue(
+        raw?.custom_id, raw?.customId, raw?.component_id,
+        componentData.custom_id, componentData.customId, componentData.id,
+        data.custom_id, data.customId, data.component_id,
+        raw?.name, data.name
+    ) || "").toLowerCase();
+    const componentType = Number(firstValue(
+        raw?.component_type, raw?.componentType, data.component_type, data.componentType,
+        componentData.component_type, componentData.componentType, componentData.type, 0
+    )) || 0;
+    const selectKind = String(firstValue(
+        raw?.select_type, raw?.selectType, raw?.target_type, raw?.targetType,
+        data.select_type, data.selectType, data.target_type, data.targetType,
+        componentData.select_type, componentData.selectType
+    ) || "").toLowerCase();
+    const isMenuInteraction = interactionKind === "menu" || [3, 5, 6, 7, 8].includes(componentType);
     const memberPermissions = createMatadorPermissionView(
         memberData.permissions,
         raw?.member_permissions,
@@ -1371,20 +1448,27 @@ export function createMatadorInteractionFacade(raw, route, client) {
         return response;
     };
 
+    const optionScalar = name => {
+        const value = optionValues[name];
+        if (value && typeof value === "object") {
+            return firstValue(value.value, value.id, value.user_id, value.channel_id, value.role_id) ?? null;
+        }
+        return value ?? null;
+    };
     const options = {
-        data: Object.entries(optionValues).map(([name, value]) => ({ name, value })),
+        data: Object.entries(optionValues).map(([name, value]) => ({ name, value: optionScalar(name) })),
         getSubcommand: () => route?.subcommand || null,
         getSubcommandGroup: () => route?.subcommandGroup || null,
-        getString: name => optionValues[name] == null ? null : String(optionValues[name]),
-        getInteger: name => optionValues[name] == null ? null : Number.parseInt(optionValues[name], 10),
-        getNumber: name => optionValues[name] == null ? null : Number(optionValues[name]),
-        getBoolean: name => optionValues[name] == null ? null : Boolean(optionValues[name]),
-        getUser: name => userFrom(optionValues[name]),
-        getMember: name => guildFacade?.members?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
-        getChannel: name => guildFacade?.channels?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
-        getRole: name => guildFacade?.roles?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
-        getMentionable: name => guildFacade?.roles?.cache?.get?.(safeId(optionValues[name])) || guildFacade?.members?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
-        get: name => optionValues[name] == null ? null : { name, value: optionValues[name] },
+        getString: name => optionScalar(name) == null ? null : String(optionScalar(name)),
+        getInteger: name => optionScalar(name) == null ? null : Number.parseInt(optionScalar(name), 10),
+        getNumber: name => optionScalar(name) == null ? null : Number(optionScalar(name)),
+        getBoolean: name => optionScalar(name) == null ? null : Boolean(optionScalar(name)),
+        getUser: name => userFrom(optionScalar(name)),
+        getMember: name => guildFacade?.members?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
+        getChannel: name => guildFacade?.channels?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
+        getRole: name => guildFacade?.roles?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
+        getMentionable: name => guildFacade?.roles?.cache?.get?.(safeId(optionScalar(name))) || guildFacade?.members?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
+        get: name => optionScalar(name) == null ? null : { name, value: optionScalar(name) },
         getFocused: () => {
             const focused = Object.entries(optionValues).find(([, value]) =>
                 value && typeof value === "object" && value.focused === true
@@ -1393,23 +1477,22 @@ export function createMatadorInteractionFacade(raw, route, client) {
         }
     };
     const fields = {
-        getTextInputValue: name => optionValues[name] == null ? "" : String(
-            typeof optionValues[name] === "object" ? optionValues[name].value ?? "" : optionValues[name]
-        ),
-        getField: name => {
-            const value = optionValues[name];
-            if (value == null) return null;
-            return { value: String(typeof value === "object" ? value.value ?? "" : value) };
-        }
+        getTextInputValue: name => optionScalar(name) == null ? "" : String(optionScalar(name)),
+        getField: name => optionScalar(name) == null ? null : { value: String(optionScalar(name)) }
     };
 
     const interaction = {
         id: String(raw?.id || ""),
         token: String(raw?.token || ""),
-        type: raw?.kind || raw?.type || "chat",
-        commandName: route?.commandName || raw?.name || raw?.command_name || "",
-        customId: String(raw?.custom_id || raw?.customId || raw?.component_id || raw?.name || ""),
-        values: Array.isArray(raw?.values) ? raw.values.map(String) : Array.isArray(raw?.selected_values) ? raw.selected_values.map(String) : [],
+        type: interactionKind || "chat",
+        commandName: route?.commandName || raw?.name || raw?.command_name || data?.name || data?.command_name || data?.command?.name || "",
+        customId: componentKey,
+        values: (() => {
+            const selected = firstValue(raw?.values, raw?.selected_values, data?.values, data?.selected_values, componentData?.values);
+            return Array.isArray(selected) ? selected.map(value => String(
+                value && typeof value === "object" ? firstValue(value.value, value.id, value.user_id, value.channel_id, value.role_id) ?? "" : value
+            )) : selected == null ? [] : [String(selected)];
+        })(),
         user: rawUser,
         member: invokingMember || {
             ...memberData,
@@ -1431,7 +1514,9 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 return createMatadorMessage(channelId, result || {}, client);
             }
         }) : null,
-        message: raw?.message ? createMatadorMessage(channelId, raw.message, client) : null,
+        message: firstObject(raw?.message, data?.message).id
+            ? createMatadorMessage(channelId, firstObject(raw?.message, data?.message), client)
+            : null,
         client: { user: client.bot || null },
         options,
         fields,
@@ -1439,15 +1524,15 @@ export function createMatadorInteractionFacade(raw, route, client) {
         replied: false,
         deferred: false,
         __matador: true,
-        isChatInputCommand: () => !["button", "menu", "form", "suggest", "autocomplete"].includes(interactionKind) && !route?.contextKind,
-        isButton: () => ["button", "component_button"].includes(interactionKind),
-        isStringSelectMenu: () => isMenuInteraction,
+        isChatInputCommand: () => !["button", "menu", "form", "suggest"].includes(interactionKind) && !route?.contextKind,
+        isButton: () => interactionKind === "button" || componentType === 2,
+        isStringSelectMenu: () => isMenuInteraction && componentType !== 5 && componentType !== 6 && componentType !== 7 && componentType !== 8 && !["channel", "channels", "role", "roles", "user", "users", "member", "members", "mentionable"].includes(selectKind),
         isChannelSelectMenu: () => isMenuInteraction && (componentType === 8 || ["channel", "channels"].includes(selectKind) || /(?:channel|counting:channel|counter:unlink)/.test(componentKey)),
         isRoleSelectMenu: () => isMenuInteraction && (componentType === 6 || ["role", "roles"].includes(selectKind) || /(?:role|roles)/.test(componentKey)),
         isUserSelectMenu: () => isMenuInteraction && (componentType === 5 || ["user", "users", "member", "members"].includes(selectKind)),
         isMentionableSelectMenu: () => isMenuInteraction && (componentType === 7 || selectKind === "mentionable"),
         isAnySelectMenu: () => isMenuInteraction,
-        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(interactionKind),
+        isModalSubmit: () => interactionKind === "form",
         isAutocomplete: () => ["suggest", "autocomplete"].includes(interactionKind),
         isRepliable: () => true,
         respond: async choices => client.replyInteraction(raw.id, raw.token, {
