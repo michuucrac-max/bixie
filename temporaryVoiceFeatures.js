@@ -698,11 +698,26 @@ export async function openTemporaryVoiceDashboard(interaction) {
 
 export async function handleTemporaryVoiceSlash(interaction) {
   if (!interaction.isChatInputCommand?.() || interaction.commandName !== "voice-rooms") return false;
+  if (interaction.__matador === true) {
+    await interaction.reply({
+      content: "Las salas de voz temporales todavía no están disponibles en Matador. La documentación actual no especifica las operaciones necesarias para mover miembros y gestionar sus conexiones; no es un permiso faltante y no se ha cambiado nada."
+    });
+    return true;
+  }
   return publishPublicPanel(interaction);
 }
 
 export async function handleTemporaryVoiceInteraction(interaction) {
   const customId = String(interaction.customId || "");
+  if (interaction.__matador === true && (
+    customId.startsWith("bixie_tempvoice:") ||
+    (customId === "molly_dash_server_action" && interaction.values?.[0] === "temporary_voice")
+  )) {
+    await interaction.reply({
+      content: "Las salas de voz temporales todavía no están disponibles en Matador. La documentación actual no especifica las operaciones necesarias para mover miembros y gestionar sus conexiones; no es un permiso faltante y no se ha cambiado nada."
+    });
+    return true;
+  }
 
   if (interaction.isStringSelectMenu?.() &&
       customId === "molly_dash_server_action" &&
