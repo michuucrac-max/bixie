@@ -13,7 +13,7 @@ En Altare → Bixie → Inicio / Variables configura:
 - `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, servidor principal de Discord que aporta el catálogo base y la estructura que se sincroniza.
 - `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo de la aplicación.
 - `MATADOR_TEST_SERVER_ID`: vacío en producción; solo restringe el registro durante pruebas.
-- `MATADOR_DEDUPLICATE`: activa la detección de duplicados en el servidor oficial; no borra recursos sin demostrar que pertenecen a Bixie.
+- `MATADOR_DEDUPLICATE`: limpia duplicados que coinciden exactamente con roles/canales de la estructura oficial de Bixie en Matador. Solo se aplica a ese servidor.
 - `MATADOR_SERVER_ID`: servidor oficial de Bixie en Matador; es el único destino de sincronización automática de estructura.
 - `MATADOR_PERMISSION_MAP`: equivalencias de permisos Discord a bits propios de Matador para los overwrites por canal.
 
@@ -72,7 +72,7 @@ En el servidor oficial de Bixie en Matador se reconcilian:
 - Topic, posición y padre mediante PATCH cuando Matador acepta esos campos.
 - Permisos individuales por canal. Las reglas heredadas de una categoría Discord se combinan con las del canal y se aplican al canal Matador hijo.
 
-La reconciliación usa nombre, tipo y padre para reutilizar recursos existentes. Los duplicados se informan, pero no se borran automáticamente: la API no identifica qué recursos creó Bixie y borrar un canal puede destruir mensajes ajenos.
+La reconciliación usa nombre, tipo y padre para reutilizar los recursos existentes. En el servidor oficial, la limpieza elimina únicamente los duplicados sobrantes que coinciden con una entrada de la estructura canónica de Discord (mismo nombre, tipo y canal padre). Los recursos personalizados que no coinciden con esa estructura se conservan. Los demás servidores Matador nunca pasan por esta limpieza.
 
 ### Permisos privados y roles elegidos
 
@@ -118,7 +118,7 @@ Ejecuta:
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión, catálogo global, cobertura mediante `/bixie-more`, autocompletado, estructura viva solo en el servidor oficial, aislamiento de los demás servidores, decoración de roles, idempotencia y permisos por canal.
+Las pruebas cubren autenticación, Gateway, reconexión, catálogo global, cobertura mediante `/bixie-more`, autocompletado, estructura viva solo en el servidor oficial, aislamiento de los demás servidores, limpieza de duplicados del espejo oficial, decoración de roles, idempotencia y permisos por canal.
 
 Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
 
