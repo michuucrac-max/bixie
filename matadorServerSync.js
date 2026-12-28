@@ -206,7 +206,8 @@ export async function syncMatadorServerStructure({
     sourceGuildId,
     matadorServerId,
     logger = console,
-    permissionMap = null
+    permissionMap = null,
+    deduplicate = false
 } = {}) {
     const guild = await fetchOfficialGuild(discordClient, sourceGuildId);
     const ready = matadorClient?.readyData;
@@ -242,6 +243,8 @@ export async function syncMatadorServerStructure({
         skippedMemberOverwrites: 0,
         skippedOverwrites: 0,
         restrictedChannelsSkipped: 0,
+        privateChannelCount: 0,
+        duplicatesRemoved: 0,
         permissionMapConfigured: translatedPermissionMap.size > 0,
         unsupportedChannels: 0,
         warnings: []
@@ -252,10 +255,48 @@ export async function syncMatadorServerStructure({
         .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
     results.sourceRoles = sourceRoles.length;
 
+    const colorKey = value => {
+        if (typeof value === "number") return Math.max(0, value).toString(16).padStart(6, "0").slice(-6).toLowerCase();
+        const raw = String(value ?? "").trim().replace(/^#/, "");
+        const parsed = Number.parseInt(raw || "0", 16);
+        return Number.isFinite(parsed) ? Math.max(0, parsed).toString(16).padStart(6, "0").slice(-6).toLowerCase() : "000000";
+    };
+    const roleMatchKey = role => nameKey(role?.name) + ":" + colorKey(role?.color);
+    const sourceRoleCounts = new Map();
+    for (const role of sourceRoles) {
+        const key = roleMatchKey(role);
+        sourceRoleCounts.set(key, (sourceRoleCounts.get(key) || 0) + 1);
+    }
+    if (deduplicate) {
+        const targetRoleGroups = new Map();
+        for (const role of existingRoles) {
+            const key = roleMatchKey(role);
+            if (!targetRoleGroups.has(key)) targetRoleGroups.set(key, []);
+            targetRoleGroups.get(key).push(role);
+        }
+        for (const [key, group] of targetRoleGroups) {
+            const wanted = sourceRoleCounts.get(key) || 0;
+            if (!wanted || group.length <= wanted) continue;
+            group.sort((a, b) => String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) || idOf(a).localeCompare(idOf(b)));
+            for (const duplicate of group.slice(wanted)) {
+                const duplicateId = idOf(duplicate);
+                if (!duplicateId) continue;
+                try {
+                    await matadorClient.request("servers/" + encodeURIComponent(matadorServerId) + "/roles/" + encodeURIComponent(duplicateId), { method: "DELETE" });
+                    const index = existingRoles.findIndex(item => idOf(item) === duplicateId);
+                    if (index >= 0) existingRoles.splice(index, 1);
+                    results.duplicatesRemoved += 1;
+                } catch (error) {
+                    results.warnings.push("No se pudo retirar el rol duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                }
+            }
+        }
+    }
     const targetRoleByName = new Map();
     for (const role of existingRoles) {
-        const key = nameKey(role?.name);
-        if (key && !targetRoleByName.has(key)) targetRoleByName.set(key, role);
+        const key = roleMatchKey(role);
+        if (!targetRoleByName.has(key)) targetRoleByName.set(key, []);
+        targetRoleByName.get(key).push(role);
     }
 
     const roleIdMap = new Map();
@@ -271,9 +312,10 @@ export async function syncMatadorServerStructure({
             results.warnings.push("Permisos base no replicados para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Configura MATADOR_PERMISSION_MAP con los bits equivalentes de Matador.");
         }
         delete style.unmappedPermissions;
-        const key = nameKey(style.name);
+        const key = roleMatchKey({ name: style.name, color: style.color });
         if (!style.name || !key) continue;
-        let targetRole = targetRoleByName.get(key);
+        const candidates = targetRoleByName.get(key) || [];
+        let targetRole = candidates.shift();
         if (targetRole) {
             const id = idOf(targetRole);
             if (!id) {
@@ -312,7 +354,7 @@ export async function syncMatadorServerStructure({
                 }
                 targetRole = { ...created, ...style, id };
                 existingRoles.push(targetRole);
-                targetRoleByName.set(key, targetRole);
+                if (!targetRoleByName.has(key)) targetRoleByName.set(key, []);
                 results.createdRoles += 1;
             } catch (error) {
                 results.warnings.push("No se pudo crear el rol " + style.name + ": " + (error?.message || error));
@@ -340,12 +382,10 @@ export async function syncMatadorServerStructure({
         const kind = String(channel?.kind || channel?.type || "").toLowerCase();
         const parent = String(channel?.parent_id || channel?.parentId || "");
         const key = kind + ":" + nameKey(channel?.name) + ":" + parent;
-        if (nameKey(channel?.name) && !targetChannelByKindAndName.has(key)) targetChannelByKindAndName.set(key, channel);
+        if (!targetChannelByKindAndName.has(key)) targetChannelByKindAndName.set(key, channel);
     }
     const channelIdMap = new Map();
     const publicChannelIdMap = new Map();
-    const restrictedCategoryIds = new Set();
-    const securedPrivateCategories = new Set();
 
     async function ensureChannel(sourceChannel, parentId = null) {
         const kind = channelKind(sourceChannel);
@@ -378,8 +418,8 @@ export async function syncMatadorServerStructure({
             position: Math.max(0, Number(sourceChannel.position) || 0),
             ...(parentId ? { parent_id: parentId } : {})
         };
+        const permissionRules = [];
         if (needsRestrictedView) {
-            const rules = [];
             for (const overwrite of roleOverwrites) {
                 const target = roleIdMap.get(String(overwrite.id));
                 if (!target) {
@@ -394,9 +434,9 @@ export async function syncMatadorServerStructure({
                     results.warnings.push("Faltan permisos Matador para crear el canal privado " + name + ".");
                     return null;
                 }
-                rules.push({ target, member: false, allow: allow.value, deny: deny.value });
+                permissionRules.push({ target, member: false, allow: allow.value, deny: deny.value });
             }
-            body.overwrites = rules;
+            body.overwrites = permissionRules;
             body.private = true;
         }
         if (kind === "text" || kind === "announcement" || kind === "forum") {
@@ -404,6 +444,35 @@ export async function syncMatadorServerStructure({
             if (topic) body.topic = topic;
         }
 
+        if (deduplicate) {
+            const sourceCount = sourceChannels.filter(item =>
+                channelKind(item) === kind &&
+                nameKey(item?.name) === nameKey(name) &&
+                String(item?.parentId || item?.parent?.id || "") === sourceParentId
+            ).length;
+            const duplicates = existingChannels.filter(item =>
+                String(item?.kind || item?.type || "").toLowerCase() === kind &&
+                nameKey(item?.name) === nameKey(name) &&
+                String(item?.parent_id || item?.parentId || "") === String(parentId || "")
+            );
+            if (duplicates.length > sourceCount) {
+                duplicates.sort((a, b) => String(a?.created_at || a?.createdAt || "").localeCompare(String(b?.created_at || b?.createdAt || "")) || idOf(a).localeCompare(idOf(b)));
+                for (const duplicate of duplicates.slice(sourceCount)) {
+                    const duplicateId = idOf(duplicate);
+                    if (!duplicateId) continue;
+                    try {
+                        await matadorClient.request("channels/" + encodeURIComponent(duplicateId), { method: "DELETE" });
+                        const index = existingChannels.findIndex(item => idOf(item) === duplicateId);
+                        if (index >= 0) existingChannels.splice(index, 1);
+                        results.duplicatesRemoved += 1;
+                    } catch (error) {
+                        results.warnings.push("No se pudo retirar el canal duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                    }
+                }
+                const keeper = duplicates[0];
+                if (keeper) targetChannelByKindAndName.set(key, keeper);
+            }
+        }
         let targetChannel = targetChannelByKindAndName.get(key);
         const defaultRoleId = roleIdMap.get(String(guild.id));
         const viewChannelBit = translatedPermissionMap.get(normalizePermissionName("ViewChannel"));
@@ -412,6 +481,21 @@ export async function syncMatadorServerStructure({
             if (!id) {
                 results.warnings.push("El canal existente " + name + " no incluye un ID.");
                 return null;
+            }
+            let preAppliedPrivateRules = false;
+            if (needsRestrictedView) {
+                try {
+                    for (const rule of permissionRules) {
+                        await matadorClient.request("channels/" + encodeURIComponent(id) + "/overwrites/" + encodeURIComponent(rule.target), {
+                            method: "PUT", body: rule
+                        });
+                    }
+                    preAppliedPrivateRules = true;
+                } catch (permissionError) {
+                    results.restrictedChannelsSkipped += 1;
+                    results.warnings.push("No se modificó " + name + " porque no se pudieron cerrar primero sus permisos privados: " + (permissionError?.message || permissionError));
+                    return null;
+                }
             }
             try {
                 await matadorClient.request("channels/" + encodeURIComponent(id), {
@@ -466,6 +550,12 @@ export async function syncMatadorServerStructure({
                 results.warnings.push("Matador creó el canal " + name + " pero no devolvió su ID.");
                 return null;
             }
+            if (needsRestrictedView && !matadorChannelAlreadyPrivate(created, defaultRoleId, viewChannelBit)) {
+                try { await matadorClient.request("channels/" + encodeURIComponent(id), { method: "DELETE" }); } catch {}
+                results.restrictedChannelsSkipped += 1;
+                results.warnings.push("Matador no confirmó los permisos privados al crear " + name + "; el canal se eliminó para evitar dejarlo público.");
+                return null;
+            }
             targetChannel = { ...created, ...body, id };
             existingChannels.push(targetChannel);
             targetChannelByKindAndName.set(key, targetChannel);
@@ -477,7 +567,10 @@ export async function syncMatadorServerStructure({
             channelIdMap.set(String(sourceChannel.id), id);
             if (!needsRestrictedView && kind !== "category") publicChannelIdMap.set(String(sourceChannel.id), id);
             let overwriteFailures = 0;
-            for (const overwrite of sourceOverwrites) {
+            const overwritesToApply = preAppliedPrivateRules
+                ? sourceOverwrites.filter(overwrite => !permissionRules.some(rule => String(rule.target) === String(roleIdMap.get(String(overwrite.id)))))
+                : sourceOverwrites;
+            for (const overwrite of overwritesToApply) {
                 if (!overwriteKind(overwrite)) {
                     results.skippedMemberOverwrites += 1;
                     continue;
@@ -534,7 +627,9 @@ export async function syncMatadorServerStructure({
 
     results.channelMappings = [...channelIdMap.entries()];
     results.publicChannelMappings = [...publicChannelIdMap.entries()];
-    results.privateChannelCount = results.restrictedChannelsSkipped;
+    results.privateChannelCount = channels.filter(channel =>
+        effectiveOverwritesForChannel(channel, guild).some(overwrite => overwriteDeniesViewChannel(overwrite))
+    ).length;
     results.syncedAt = new Date().toISOString();
     results.currentStructure = true;
     return results;
