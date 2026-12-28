@@ -2,6 +2,7 @@ import "./buttonStyle.js";
 import { installBixieDeferredReplyFeedback, buildBixieEmbed, BIXIE_COLORS } from "./bixiePresentation.js";
 import "dotenv/config";
 import { createMatadorRuntime } from "./matadorRuntime.js";
+import { dispatchMatadorSlashInteraction, dispatchMatadorComponentInteraction } from "./matadorCommandDispatcher.js";
 
 // =========================================================
 // BIXIE · MAIN ENTRY POINT
@@ -303,7 +304,10 @@ const client = new Client({
 // the existing Discord process starts exactly as before.
 let matadorRuntime = null;
 try {
-    matadorRuntime = createMatadorRuntime();
+    matadorRuntime = createMatadorRuntime({
+        onInteraction: dispatchMatadorSlashInteraction,
+        onComponentInteraction: dispatchMatadorComponentInteraction
+    });
 } catch (error) {
     console.error("[BIXIE][MATADOR] No se pudo preparar la integración:", error.message);
 }
@@ -753,6 +757,16 @@ client.once(
         console.info("[BIXIE][GUILD-ROLE] Revisión completada en " + guildRoleResults.length + " servidores.");
         await initializeEconomyVisualAssets(readyClient).catch(error => console.warn("[BIXIE][ECONOMY] No se pudieron preparar los banners:", error.message));
         await registerDashboard(readyClient);
+        if (matadorRuntime) {
+            try {
+                const matadorSync = await matadorRuntime.registerDiscordCommands(readyClient);
+                if (matadorSync?.count) {
+                    console.info("[BIXIE][MATADOR] Comandos publicados:", matadorSync.count);
+                }
+            } catch (error) {
+                console.error("[BIXIE][MATADOR] No se pudo sincronizar el catálogo de comandos:", error?.message || error);
+            }
+        }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
