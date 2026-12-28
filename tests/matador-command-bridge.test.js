@@ -387,3 +387,120 @@ test("deduplicates different Discord routes that collapse to the same Matador co
     assert.equal(catalog.duplicateCount, 1);
     assert.equal(catalog.commands.some(command => /\p{Extended_Pictographic}/u.test(command.name)), false);
 });
+
+
+test("preserves animated GIF and attachment image URLs in Matador cards", () => {
+    const result = toMatadorPayload({
+        embeds: [{
+            title: "Bixie banner",
+            image: { url: "https://cdn.example.test/bixie-banner.gif" },
+            thumbnail: { url: "https://cdn.example.test/bixie-avatar.webp" }
+        }]
+    });
+    assert.equal(result.cards[0].image, "https://cdn.example.test/bixie-banner.gif");
+    assert.equal(result.cards[0].thumbnail, "https://cdn.example.test/bixie-avatar.webp");
+});
+
+test("resolves attachment:// GIF banners and keeps Matador component forms", () => {
+    const result = toMatadorPayload({
+        embeds: [{ image: { url: "attachment://banner.gif" } }],
+        form: {
+            id: "bixie-settings",
+            title: "Settings",
+            fields: [{ id: "name", label: "Name", long: false }]
+        }
+    }, {
+        attachments: [{ name: "banner.gif", url: "https://cdn.example.test/banner.gif" }]
+    });
+    assert.equal(result.cards[0].image, "https://cdn.example.test/banner.gif");
+    assert.deepEqual(result.form, {
+        id: "bixie-settings",
+        title: "Settings",
+        fields: [{ id: "name", label: "Name", long: false, required: true, placeholder: "" }]
+    });
+});
+
+test("reads button, menu, and modal interactions from Matador kind", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const button = createMatadorInteractionFacade({
+        id: "button-1", token: "token", kind: "button", name: "bixie:open",
+        user: { id: "user-1" }
+    }, {}, client);
+    const menu = createMatadorInteractionFacade({
+        id: "menu-1", token: "token", kind: "menu", name: "bixie:pick",
+        values: ["one"], user: { id: "user-1" }
+    }, {}, client);
+    const form = createMatadorInteractionFacade({
+        id: "form-1", token: "token", kind: "form", name: "bixie:submit",
+        options: [{ name: "reason", value: "ready" }], user: { id: "user-1" }
+    }, {}, client);
+    assert.equal(button.isButton(), true);
+    assert.equal(menu.isStringSelectMenu(), true);
+    assert.deepEqual(menu.values, ["one"]);
+    assert.equal(form.isModalSubmit(), true);
+    assert.equal(form.fields.getTextInputValue("reason"), "ready");
+});
+
+test("uses Matador native member, ban, DM, channel-message and slowmode routes", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot", name: "Bixie" },
+        permissionMap: JSON.stringify({ view_channel: "4", send_messages: "8" }),
+        readyData: {
+            servers: [{
+                id: "server-1",
+                name: "Server",
+                default_role_id: "everyone",
+                roles: [
+                    { id: "everyone", name: "@everyone", position: 0, permissions: "0" },
+                    { id: "staff", name: "Staff", position: 5, permissions: "0" }
+                ],
+                channels: [{ id: "channel-1", name: "general", kind: "text", position: 1 }],
+                members: [{ id: "actor-1", username: "Admin", roles: ["staff"], permission_names: ["manage_messages"] }]
+            }]
+        },
+        async request(path, options = {}) {
+            calls.push({ path, method: options.method || "GET", body: options.body });
+            if (path === "dms") return { id: "dm-channel-1" };
+            if (path === "channels/channel-1/messages" && (options.method || "GET") === "GET") {
+                return [{ id: "message-1", content: "Latest" }];
+            }
+            if (path.endsWith("/messages")) return { id: "message-2" };
+            return { ok: true };
+        },
+        async replyInteraction() { return { ok: true }; },
+        async editInteraction() { return { ok: true }; },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-1", token: "token", kind: "chat",
+        user: { id: "actor-1", username: "Admin" },
+        member: { id: "actor-1", roles: ["staff"], permission_names: ["manage_messages"] },
+        server_id: "server-1", channel_id: "channel-1"
+    }, {}, client);
+
+    const target = await interaction.guild.members.fetch("target-1");
+    await target.kick();
+    await interaction.guild.members.ban("target-2", { reason: "Rule" });
+    await interaction.guild.members.unban("target-2");
+    await target.user.send("Bixie aviso");
+    const channel = await interaction.guild.channels.fetch("channel-1");
+    const messages = await channel.messages.fetch({ limit: 10 });
+    assert.equal(messages.first().id, "message-1");
+    await channel.setRateLimitPerUser(30, "Slowmode");
+    await channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { ViewChannel: false });
+
+    assert.ok(calls.some(call => call.path === "servers/server-1/members/target-1" && call.method === "DELETE"));
+    assert.ok(calls.some(call => call.path === "servers/server-1/bans/target-2" && call.method === "PUT"));
+    assert.ok(calls.some(call => call.path === "servers/server-1/bans/target-2" && call.method === "DELETE"));
+    assert.ok(calls.some(call => call.path === "dms" && call.method === "POST"));
+    assert.ok(calls.some(call => call.path === "channels/dm-channel-1/messages" && call.method === "POST"));
+    assert.ok(calls.some(call => call.path === "channels/channel-1/messages" && call.method === "GET"));
+    assert.ok(calls.some(call => call.path === "channels/channel-1" && call.body.rate_limit_per_user === 30));
+    assert.ok(calls.some(call => call.path === "channels/channel-1/overwrites/everyone" && call.method === "PUT"));
+});
+
