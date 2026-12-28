@@ -596,14 +596,14 @@ test("does not reuse one Matador channel for same-named channels in different ca
     const sourceChannels = new Map([
         ["source-category-a", {
             id: "source-category-a",
-            name: "community-a",
+            name: "COMMUNITY A",
             type: ChannelType.GuildCategory,
             position: 0,
             permissionOverwrites: emptyOverwrites
         }],
         ["source-category-b", {
             id: "source-category-b",
-            name: "community-b",
+            name: "COMMUNITY B",
             type: ChannelType.GuildCategory,
             position: 1,
             permissionOverwrites: emptyOverwrites
