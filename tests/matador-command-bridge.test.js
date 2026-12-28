@@ -97,7 +97,7 @@ test("converts embeds, buttons, menus and private replies to Matador payloads", 
     assert.equal(result.private, true);
     assert.equal(result.cards[0].title, "Bixie");
     assert.equal(result.cards[0].color, "#a78bfa");
-    assert.deepEqual(result.buttons, [{ label: "Aceptar", id: "bixie:ok", main: true }]);
+    assert.deepEqual(result.buttons, [{ label: "\u2800Aceptar", id: "bixie:ok", main: true }]);
     assert.deepEqual(result.menus[0].choices, [{ label: "Norte", value: "north" }]);
 });
 
