@@ -387,6 +387,31 @@ export function createMatadorRuntime({
             ...(testServerId ? { serverId: testServerId } : {})
         });
         const registrationResults = testServerId ? [testServerId] : ["global"];
+        let clearedLegacyServerScopes = 0;
+        if (!testServerId) {
+            // Older Bixie versions could have registered a server-scoped test
+            // catalogue. Those overrides can appear beside the new global
+            // catalogue in Matador. Production uses one global catalogue, so
+            // remove only Bixie's own application-level per-server overrides;
+            // an explicit MATADOR_TEST_SERVER_ID keeps test scope untouched.
+            const legacyScopeIds = new Set([
+                ...matadorServersFromReady(client.readyData).map(matadorServerIdFrom),
+                primaryMatadorServerId
+            ].filter(Boolean));
+            for (const serverId of legacyScopeIds) {
+                try {
+                    await client.registerCommands([], { appId, serverId });
+                    clearedLegacyServerScopes += 1;
+                } catch (error) {
+                    logger.warn("[BIXIE][MATADOR] No se pudo limpiar el catálogo antiguo limitado al servidor " +
+                        serverId + ": " + (error?.message || error));
+                }
+            }
+            if (clearedLegacyServerScopes) {
+                logger.info("[BIXIE][MATADOR] Catálogos antiguos limitados por servidor retirados: " +
+                    clearedLegacyServerScopes + ". Se conserva el catálogo global.");
+            }
+        }
         const registrationErrors = [];
         commandCatalogByServer.clear();
         for (const server of matadorServersFromReady(client.readyData)) {
@@ -423,7 +448,8 @@ export function createMatadorRuntime({
             serverIds: registrationResults,
             failedServerIds: registrationErrors,
             serverId: primaryMatadorServerId,
-            clearedGlobalCommands
+            clearedGlobalCommands,
+            clearedLegacyServerScopes
         };
     }
 
@@ -533,6 +559,11 @@ export function createMatadorRuntime({
             primary: { ...result, channelMappings: undefined, publicChannelMappings: undefined }
         };
 
+        if (result.privateChannelCount > 0 && !result.permissionMapConfigured) {
+            logger.warn("[BIXIE][MATADOR] No se trasladaron los permisos de " + result.privateChannelCount +
+                " canales privados: falta MATADOR_PERMISSION_MAP o un permission_map válido de Matador. " +
+                "Por seguridad, esos canales quedan pendientes y no se crean como públicos.");
+        }
         logger.info("[BIXIE][MATADOR] Estructura del servidor oficial reconciliada: " +
             result.sourceRoles + " roles (" + result.createdRoles + " creados, " + result.updatedRoles + " actualizados), " +
             (result.sourceCategories + result.sourceChannels) + " canales/categorías (" +
