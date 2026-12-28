@@ -25,6 +25,10 @@ function parseResponseBody(raw) {
     }
 }
 
+function delay(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
 /**
  * Cliente mínimo para la API HTTP y el Gateway WebSocket de Matador.
  * El token solo se lee desde MATADOR_TOKEN y nunca se registra en consola.
@@ -76,19 +80,31 @@ export class MatadorClient extends EventEmitter {
             init.body = JSON.stringify(options.body);
         }
 
-        const response = await fetch(url, init);
-        const raw = await response.text();
-        const data = parseResponseBody(raw);
+        // Matador indica esperar un segundo tras slow_down (HTTP 429).
+        // Limitamos los reintentos para no mantener una interacción bloqueada.
+        const maxAttempts = options.retryRateLimit === false ? 1 : 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            const response = await fetch(url, init);
+            const raw = await response.text();
+            const data = parseResponseBody(raw);
 
-        if (!response.ok) {
-            const message = String(data?.message || `Matador API respondió HTTP ${response.status}.`);
-            const error = new Error(message);
-            error.status = response.status;
-            error.code = data?.code || "matador_api_error";
-            throw error;
+            if (response.status === 429 && data?.code === "slow_down" && attempt < maxAttempts) {
+                await delay(1000);
+                continue;
+            }
+
+            if (!response.ok) {
+                const message = String(data?.message || `Matador API respondió HTTP ${response.status}.`);
+                const error = new Error(message);
+                error.status = response.status;
+                error.code = data?.code || "matador_api_error";
+                throw error;
+            }
+
+            return data;
         }
 
-        return data;
+        throw new Error("Matador API no respondió después de los reintentos permitidos.");
     }
 
     async getBot() {
@@ -173,7 +189,6 @@ export class MatadorClient extends EventEmitter {
         this.socket = socket;
 
         socket.on("open", () => {
-            this.reconnectAttempt = 0;
             this.emit("gatewayOpen");
         });
 
@@ -194,6 +209,7 @@ export class MatadorClient extends EventEmitter {
 
             if (packet.t === "READY") {
                 this.readyData = packet.d ?? null;
+                this.reconnectAttempt = 0;
                 this.emit("ready", this.readyData);
             }
 
@@ -224,15 +240,15 @@ export class MatadorClient extends EventEmitter {
 
         const baseDelay = Math.min(1000 * (2 ** this.reconnectAttempt), 30000);
         const jitter = Math.floor(Math.random() * 500);
-        const delay = baseDelay + jitter;
+        const delayMs = baseDelay + jitter;
         this.reconnectAttempt += 1;
 
-        this.emit("reconnecting", { attempt: this.reconnectAttempt, delay });
+        this.emit("reconnecting", { attempt: this.reconnectAttempt, delay: delayMs });
 
         this.reconnectTimer = setTimeout(() => {
             this.reconnectTimer = null;
             this.connectGateway();
-        }, delay);
+        }, delayMs);
     }
 
     stop() {
