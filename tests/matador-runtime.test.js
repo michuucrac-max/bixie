@@ -36,32 +36,35 @@ class FakeMatadorClient extends EventEmitter {
         if (method === "DELETE" && path.includes("/commands/")) return { ok: true };
         if (method === "POST" && path.endsWith("/roles")) {
             const role = { id: "role-" + this.nextId++, ...body };
-            const server = this.readyData?.servers?.[0];
+            const serverId = decodeURIComponent(path.split("/")[1] || "");
+            const server = this.readyData?.servers?.find(item => String(item.id) === serverId);
             server?.roles?.push(role);
             return role;
         }
         if (method === "PATCH" && /\/roles\/[^/]+$/.test(path)) {
-            const id = path.split("/").at(-1);
-            const role = this.readyData?.servers?.[0]?.roles?.find(item => item.id === id);
+            const [serverId, , id] = path.split("/").slice(1);
+            const server = this.readyData?.servers?.find(item => String(item.id) === decodeURIComponent(serverId));
+            const role = server?.roles?.find(item => item.id === id);
             if (role) Object.assign(role, body);
             return role || { ok: true };
         }
         if (method === "POST" && path.endsWith("/channels")) {
             const channel = { id: "channel-" + this.nextId++, ...body, overwrites: [] };
-            const server = this.readyData?.servers?.[0];
+            const serverId = decodeURIComponent(path.split("/")[1] || "");
+            const server = this.readyData?.servers?.find(item => String(item.id) === serverId);
             server?.channels?.push(channel);
             return channel;
         }
         if (method === "PATCH" && /^channels\/[^/]+$/.test(path)) {
             const id = path.split("/").at(-1);
-            const channel = this.readyData?.servers?.[0]?.channels?.find(item => item.id === id);
+            const channel = this.readyData?.servers?.flatMap(item => item.channels || []).find(item => item.id === id);
             if (channel) Object.assign(channel, body);
             return channel || { ok: true };
         }
         if (method === "PUT" && path.includes("/overwrites/")) {
             const parts = path.split("/");
             const channelId = parts[1];
-            const channel = this.readyData?.servers?.[0]?.channels?.find(item => item.id === channelId);
+            const channel = this.readyData?.servers?.flatMap(item => item.channels || []).find(item => item.id === channelId);
             if (channel) channel.overwrites.push(body);
             return { ok: true };
         }
@@ -147,7 +150,7 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
         env: {
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app-1",
-            MATADOR_SERVER_ID: "130868429702823936",
+            MATADOR_SERVER_ID: "130869014535602177",
             BIXIE_HOME_GUILD_ID: "official-guild",
             MATADOR_REGISTER_PING: "true"
         },
@@ -184,17 +187,13 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
         } }
     };
 
-    client.commandDefinitions = [
-        { id: "old-global", name: "old", server_id: null },
-        { id: "other-server-command", name: "foreign", server_id: "another-server" }
-    ];
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.count, 3);
-    assert.equal(result.clearedGlobalCommands, 1);
-    assert.ok(client.apiCalls.some(call => call.method === "DELETE" && call.path.endsWith("/old-global")));
-    assert.equal(client.apiCalls.some(call => call.method === "DELETE" && call.path.endsWith("/other-server-command")), false);
+    assert.equal(result.scope, "global");
+    assert.equal(result.clearedGlobalCommands, 0);
+    assert.equal(client.apiCalls.some(call => call.method === "DELETE"), false, "global or other-server commands are never deleted as cleanup");
     assert.equal(result.serverId, "130868429702823936");
-    assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1", serverId: "130868429702823936" });
+    assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
     assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn", "official-admin"]);
 
     const fakeInteraction = {
@@ -217,7 +216,7 @@ test("all Bixie routes beyond Matador's native command cap remain searchable thr
         env: {
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app-1",
-            MATADOR_SERVER_ID: "130868429702823936",
+            MATADOR_SERVER_ID: "130869014535602177",
             BIXIE_HOME_GUILD_ID: "official-guild"
         },
         logger: createLogger(),
@@ -285,10 +284,10 @@ test("missing app ID blocks catalog synchronization but not Matador authenticati
     }), /Falta MATADOR_APP_ID/);
 });
 
-test("syncs current Discord roles, categories, channels and mapped role access without using the retired template", async () => {
+test("syncs live roles and channels, including private channel overwrites, without using the retired template", async () => {
     const client = new FakeMatadorClient();
     const server = {
-        id: "130868429702823936",
+        id: "130869014535602177",
         name: "Bixie Matador",
         member_count: 42,
         roles: [],
@@ -298,15 +297,10 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     const env = {
         MATADOR_TOKEN: "test-token",
         MATADOR_APP_ID: "matador-app-1",
-        MATADOR_SERVER_ID: "130868429702823936",
+        MATADOR_SERVER_ID: "130869014535602177",
         BIXIE_HOME_GUILD_ID: "official-guild"
     };
-    const runtime = createMatadorRuntime({
-        env,
-        logger: createLogger(),
-        clientFactory: () => client
-    });
-
+    const runtime = createMatadorRuntime({ env, logger: createLogger(), clientFactory: () => client });
     const sourceRoles = new Map([
         ["member-role", { id: "member-role", name: "Member", color: 0x335577, position: 1, hoist: false, mentionable: false, managed: false, permissions: { bitfield: 0n } }],
         ["staff-role", { id: "staff-role", name: "Staff", color: 0xAA55CC, position: 3, hoist: true, mentionable: false, managed: false, permissions: { bitfield: 0n } }]
@@ -336,48 +330,39 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     };
 
     const first = await runtime.syncOfficialServerStructure(discordClient);
-    assert.equal(first.sourceGuildName, "Bixie Official Live Server");
-    assert.equal(first.sourceRoles, 2);
-    assert.equal(first.createdRoles, 2);
-    assert.equal(first.createdCategories, 1);
-    assert.equal(first.createdChannels, 1);
-    assert.ok(first.restrictedChannelsSkipped >= 2);
-    assert.equal(first.permissionMapConfigured, false);
+    const firstSync = first.primary;
+    assert.equal(firstSync.sourceGuildName, "Bixie Official Live Server");
+    assert.equal(firstSync.sourceRoles, 2);
+    assert.equal(firstSync.createdRoles, 2);
+    assert.equal(firstSync.createdCategories, 2, "Matador categories are normal containers, not private categories");
+    assert.equal(firstSync.createdChannels, 1, "public channel is created; the private channel waits for permission mapping");
+    assert.equal(firstSync.restrictedChannelsSkipped, 1);
+    assert.equal(firstSync.permissionMapConfigured, false);
     assert.ok(server.roles.some(role => role.name === "Staff" && role.color === "#aa55cc" && role.hoist === true));
-    assert.equal(server.channels.some(channel => channel.name === "CURRENT STAFF"), false, "private category is not exposed without Matador permission mapping");
-    assert.equal(server.channels.some(channel => channel.name === "CURRENT COMMUNITY"), true);
+    assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"), "category is kept as a normal container");
 
     env.MATADOR_PERMISSION_MAP = JSON.stringify({ view_channel: "4", send_messages: "8" });
-    const staffRole = server.roles.find(role => role.name === "Staff");
-    // Matador must already have a private category with the everyone-view deny.
-    // The synchronizer can then update its permissions and create child channels.
-    server.channels.push({
-        id: "private-category-existing",
-        name: "CURRENT STAFF",
-        kind: "category",
-        position: 2,
-        overwrites: [
-            { target: server.id, member: false, allow: "0", deny: "4" },
-            { target: staffRole.id, member: false, allow: "12", deny: "0" }
-        ]
-    });
     const second = await runtime.syncOfficialServerStructure(discordClient);
-    assert.equal(second.createdCategories, 0);
-    assert.ok(second.createdChannels >= 1);
-    assert.ok(second.appliedRoleOverwrites >= 2);
-    assert.equal(second.permissionMapConfigured, true);
-    assert.ok(server.channels.some(channel => channel.name === "staff-only-now" && channel.parent_id === "private-category-existing"));
+    assert.equal(second.primary.createdCategories, 0);
+    assert.equal(second.primary.createdChannels, 1, "one private child channel is created");
+    assert.ok(second.primary.appliedRoleOverwrites >= 2);
+    assert.equal(second.primary.permissionMapConfigured, true);
+    const staffCategory = server.channels.find(channel => channel.name === "CURRENT STAFF");
+    const staffChannel = server.channels.find(channel => channel.name === "staff-only-now");
+    assert.ok(staffChannel);
+    assert.equal(staffChannel.parent_id, staffCategory.id);
     const privateOverwriteWrites = client.apiCalls.filter(call =>
-        call.method === "PUT" && call.path.startsWith("channels/private-category-existing/overwrites/")
+        call.method === "PUT" && call.path.startsWith("channels/" + staffChannel.id + "/overwrites/")
     );
-    assert.ok(privateOverwriteWrites.some(call => call.path.endsWith("/" + staffRole.id) && call.body.allow === "12"));
+    assert.ok(privateOverwriteWrites.some(call => call.path.endsWith("/" + server.id) && call.body.deny === "4"));
+    assert.ok(privateOverwriteWrites.some(call => call.path.endsWith("/" + server.roles.find(role => role.name === "Staff").id) && call.body.allow === "12"));
 
     const roleCount = server.roles.length;
     const channelCount = server.channels.length;
     const third = await runtime.syncOfficialServerStructure(discordClient);
-    assert.equal(third.createdRoles, 0);
-    assert.equal(third.createdCategories, 0);
-    assert.equal(third.createdChannels, 0);
+    assert.equal(third.primary.createdRoles, 0);
+    assert.equal(third.primary.createdCategories, 0);
+    assert.equal(third.primary.createdChannels, 0);
     assert.equal(server.roles.length, roleCount);
     assert.equal(server.channels.length, channelCount);
 
@@ -394,7 +379,6 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     const sendCall = client.apiCalls.find(call => call.path.startsWith("channels/") && call.path.endsWith("/messages"));
     assert.ok(sendCall);
     assert.equal(sendCall.body.content, "Hola Matador");
-
     const memberMessage = await runtime.mirrorDiscordMessage({
         id: "discord-message-2",
         guild: { id: "official-guild" },
@@ -419,3 +403,59 @@ test("syncs current Discord roles, categories, channels and mapped role access w
     assert.equal(runtime.getStatus().mirroredMessages, 1);
     assert.ok(runtime.getStatus().coveredCommands >= 0);
 });
+
+test("registers a single global command catalogue for every Matador server", async () => {
+    const client = new FakeMatadorClient();
+    client.readyData = { servers: [
+        { id: "server-a", name: "A", roles: [], channels: [] },
+        { id: "server-b", name: "B", roles: [], channels: [] }
+    ] };
+    const runtime = createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token", MATADOR_APP_ID: "app-global", MATADOR_SERVER_ID: "server-a" },
+        logger: createLogger(), clientFactory: () => client
+    });
+    const discordClient = {
+        application: { commands: { fetch: async () => new Map([["ping", { name: "ping", description: "Ping", type: 1, options: [] }]]) } },
+        guilds: { cache: { get: () => null } }
+    };
+    const result = await runtime.registerDiscordCommands(discordClient);
+    assert.equal(result.scope, "global");
+    assert.deepEqual(client.registerCalls[0].options, { appId: "app-global" });
+    assert.equal(runtime.getStatus().guildCount, 2);
+});
+
+test("syncs multiple Matador servers from independent Discord guild mappings", async () => {
+    const client = new FakeMatadorClient();
+    client.readyData = { servers: [
+        { id: "matador-a", name: "Matador A", roles: [], channels: [], member_count: 5 },
+        { id: "matador-b", name: "Matador B", roles: [], channels: [], member_count: 7 }
+    ] };
+    const mkGuild = (id, channelName) => {
+        const role = { id: id + "-role", name: "Members", color: 0x445566, position: 1, managed: false, permissions: { bitfield: 0n } };
+        const channels = new Map([[id + "-channel", {
+            id: id + "-channel", name: channelName, type: ChannelType.GuildText, position: 0,
+            permissionOverwrites: { cache: new Map() }
+        }]]);
+        return { id, name: id, roles: { cache: new Map([[role.id, role]]), fetch: async () => {} }, channels: { cache: channels, fetch: async () => {} } };
+    };
+    const discordGuilds = new Map([
+        ["discord-a", mkGuild("discord-a", "only-a")],
+        ["discord-b", mkGuild("discord-b", "only-b")]
+    ]);
+    const discordClient = { guilds: { cache: { get: id => discordGuilds.get(id) || null }, fetch: async id => discordGuilds.get(id) || null } };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "matador-app",
+            MATADOR_SERVER_ID: "matador-a",
+            MATADOR_SERVER_MAP: JSON.stringify({ "matador-a": "discord-a", "matador-b": "discord-b" })
+        },
+        logger: createLogger(), clientFactory: () => client
+    });
+    const result = await runtime.syncOfficialServerStructure(discordClient);
+    assert.equal(result.serverCount, 2);
+    assert.ok(client.readyData.servers.find(server => server.id === "matador-a").channels.some(channel => channel.name === "only-a"));
+    assert.ok(client.readyData.servers.find(server => server.id === "matador-b").channels.some(channel => channel.name === "only-b"));
+    assert.equal(client.readyData.servers.find(server => server.id === "matador-a").channels.some(channel => channel.name === "only-b"), false);
+});
+
