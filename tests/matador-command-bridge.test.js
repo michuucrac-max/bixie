@@ -507,6 +507,8 @@ test("publishes category entry points instead of one Matador command per feature
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
     assert.ok(catalog.commands.length <= 12);
+    assert.ok(catalog.commands.every(command => command.kind === undefined),
+        "normal Matador command definitions must omit the context-menu kind");
     assert.equal(catalog.availableCount, 118);
     assert.equal(catalog.overflowCount, 0);
     assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
