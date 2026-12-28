@@ -1,7 +1,7 @@
 import { createMatadorInteractionFacade } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
-import { handleCommand, handleSlashCommand, handleButton } from "./logic.js";
+import { handleSlashCommand, handleButton } from "./logic.js";
 import { handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction } from "./economyFeatures.js";
 import { handleBirthdaySlash, handleBirthdayInteraction } from "./birthdayFeatures.js";
 import { handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
@@ -9,7 +9,7 @@ import { handleTemporaryVoiceSlash, handleTemporaryVoiceInteraction } from "./te
 import { handleBabelTowerSlash, handleBabelTowerInteraction } from "./babelTowerFeatures.js";
 import { handleScheduledRoleSlash } from "./scheduledRoleFeatures.js";
 import { handleRaceSlash, handleRaceInteraction } from "./raceFeatures.js";
-import { communityAutomationSlashCommands, handleCommunityAutomationSlash } from "./communityAutomationFeatures.js";
+import { handleCommunityAutomationSlash } from "./communityAutomationFeatures.js";
 import {
     handleDashboardInteraction,
     handleVerificationInteraction,
@@ -25,6 +25,7 @@ import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfile
 import { handleSocialInteraction } from "./socialFeatures.js";
 import { handleAvatarCommand } from "./avatarFeatures.js";
 import { handlePrefixSlash } from "./prefixConfig.js";
+import { DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
 
 /**
  * Reuses Bixie's existing slash-command controllers through a limited
@@ -35,6 +36,11 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const commandName = String(route?.commandName || "").toLowerCase();
     const guildId = interaction.guildId;
+
+    if (route?.contextKind) {
+        await interaction.reply({ content: "Las acciones de menú contextual todavía necesitan una adaptación específica para Matador." });
+        return false;
+    }
 
     if (commandName === "ping") {
         await interaction.reply({ content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador." });
@@ -47,8 +53,11 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
         logger.warn("[BIXIE][MATADOR] No se pudo registrar la estadística del comando:", error?.message || error);
     }
 
-    const handlers = [
-        ["dashboard", handleDashboardInteraction],
+    const handlers = [];
+    if (commandName === "dashboard" || commandName === "embed" || DASHBOARD_ROUTED_COMMANDS.has(commandName)) {
+        handlers.push(["dashboard", handleDashboardInteraction]);
+    }
+    handlers.push(
         ["bot-profile", handleBotProfileSlash],
         ["multiserver", handleMultiServerInteraction],
         ["engagement", handleEngagementInteraction],
@@ -68,10 +77,9 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
         ["scheduled-roles", handleScheduledRoleSlash],
         ["birthday", handleBirthdaySlash],
         ["interactions", handleInteractionFeatures],
-        ["community-dashboard", handleDashboardInteraction],
         ["economy", handleEconomySlash],
         ["core", handleSlashCommand]
-    ];
+    );
 
     const failures = [];
     for (const [label, handler] of handlers) {
