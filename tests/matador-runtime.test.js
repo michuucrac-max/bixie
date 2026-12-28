@@ -55,6 +55,19 @@ class FakeMatadorClient extends EventEmitter {
             server?.channels?.push(channel);
             return channel;
         }
+        if (method === "DELETE" && /^servers\/[^/]+\/roles\/[^/]+$/.test(path)) {
+            const [, serverId, , roleId] = path.split("/");
+            const server = this.readyData?.servers?.find(item => String(item.id) === serverId);
+            if (server?.roles) server.roles = server.roles.filter(item => String(item.id) !== roleId);
+            return { ok: true };
+        }
+        if (method === "DELETE" && /^channels\/[^/]+$/.test(path)) {
+            const channelId = path.split("/").at(-1);
+            for (const server of this.readyData?.servers || []) {
+                if (server.channels) server.channels = server.channels.filter(item => String(item.id) !== channelId);
+            }
+            return { ok: true };
+        }
         if (method === "PATCH" && /^channels\/[^/]+$/.test(path)) {
             const id = path.split("/").at(-1);
             const channel = this.readyData?.servers?.flatMap(item => item.channels || []).find(item => item.id === id);
@@ -427,7 +440,17 @@ test("registers a single global command catalogue for every Matador server", asy
 test("keeps automatic structure sync exclusive to Bixie's official Matador server", async () => {
     const client = new FakeMatadorClient();
     client.readyData = { servers: [
-        { id: "130869014535602177", name: "Bixie official Matador", roles: [], channels: [], member_count: 5 },
+        {
+            id: "130869014535602177", name: "Bixie official Matador", member_count: 5,
+            roles: [
+                { id: "old-members-1", name: "Members", color: "#445566", position: 1 },
+                { id: "old-members-2", name: "Members", color: "#445566", position: 1 }
+            ],
+            channels: [
+                { id: "old-welcome-1", name: "welcome", kind: "text", position: 0 },
+                { id: "old-welcome-2", name: "welcome", kind: "text", position: 0 }
+            ]
+        },
         { id: "matador-community-2", name: "Community server", roles: [], channels: [], member_count: 7 }
     ] };
     const sourceRole = { id: "discord-member-role", name: "Members", color: 0x445566, position: 1, managed: false, permissions: { bitfield: 0n } };
@@ -452,6 +475,7 @@ test("keeps automatic structure sync exclusive to Bixie's official Matador serve
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app",
             MATADOR_SERVER_ID: "130869014535602177",
+            MATADOR_DEDUPLICATE: "true",
             BIXIE_HOME_GUILD_ID: "1578155596480249927"
         },
         logger: createLogger(), clientFactory: () => client
@@ -460,7 +484,13 @@ test("keeps automatic structure sync exclusive to Bixie's official Matador serve
     const result = await runtime.syncOfficialServerStructure(discordClient);
     assert.equal(result.serverCount, 1);
     assert.equal(result.targetServerId, "130869014535602177");
-    assert.ok(client.readyData.servers.find(server => server.id === "130869014535602177").channels.some(channel => channel.name === "welcome"));
+    const officialTarget = client.readyData.servers.find(server => server.id === "130869014535602177");
+    assert.ok(officialTarget.channels.some(channel => channel.name === "welcome"));
+    assert.equal(officialTarget.channels.filter(channel => channel.name === "welcome").length, 1,
+        "duplicate official mirror channels are reconciled");
+    assert.equal(officialTarget.roles.filter(role => role.name === "Members").length, 1,
+        "duplicate official mirror roles are reconciled");
+    assert.equal(result.servers[0].duplicatesRemoved, 2);
     assert.equal(client.readyData.servers.find(server => server.id === "matador-community-2").channels.length, 0,
         "other Matador communities keep their own structure and are not copied from Bixie's Discord");
 });
