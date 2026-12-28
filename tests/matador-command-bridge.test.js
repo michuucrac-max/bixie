@@ -294,6 +294,44 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(interactionCalls[0].token, "form-token");
 });
 
+test("creates a Bixie-compatible message facade from Matador MESSAGE_CREATE", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "bixie-bot", name: "Bixie" },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                roles: [],
+                channels: [{ id: "channel-1", name: "general", kind: "text" }]
+            }]
+        },
+        request: async (path, options = {}) => {
+            calls.push({ path, options });
+            return { id: "sent-1", channel_id: "channel-1" };
+        }
+    };
+    const message = createMatadorMessageFacade({
+        id: "message-1",
+        server_id: "server-1",
+        channel_id: "channel-1",
+        content: "b;hug <@user-2>",
+        author: { id: "user-1", username: "Tester", bot: false },
+        mentions: [{ id: "user-2", username: "Target", bot: false }]
+    }, client);
+
+    assert.ok(message);
+    assert.equal(message.id, "message-1");
+    assert.equal(message.guild.id, "server-1");
+    assert.equal(message.channelId, "channel-1");
+    assert.equal(message.author.id, "user-1");
+    assert.equal(message.mentions.users.get("user-2").username, "Target");
+
+    await message.reply("Hola desde Matador");
+    assert.equal(calls[0].path, "channels/channel-1/messages");
+    assert.equal(calls[0].options.method, "POST");
+    assert.equal(calls[0].options.body.content, "Hola desde Matador");
+});
+
 test("resolves category actions from the action and arguments options", () => {
     const routes = new Map([
         ["mod-warn", { commandName: "mod", subcommand: "warn" }]
@@ -377,7 +415,7 @@ test("publishes category entry points instead of one Matador command per feature
     const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
 
     assert.ok(catalog.commands.length <= 12);
-    assert.equal(catalog.availableCount, 115);
+    assert.equal(catalog.availableCount, 116);
     assert.equal(catalog.overflowCount, 0);
     assert.equal(catalog.commands.some(command => command.name === "bixie-more"), false);
     assert.ok(catalog.routes.has("community"));
