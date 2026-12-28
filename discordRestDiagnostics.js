@@ -54,11 +54,11 @@ export function attachDiscordRestDiagnostics(rest, options = {}) {
   const now = typeof options.now === "function" ? options.now : Date.now;
   const startedAt = now();
   const listeners = [];
-  let lastGlobalRateLimitLogAt = 0;
+  let lastGlobalRateLimitLogAt = null;
   const GLOBAL_RATE_LIMIT_LOG_INTERVAL_MS = 30_000;
   const logGlobalRateLimit = (message, details) => {
     const timestamp = now();
-    if (timestamp - lastGlobalRateLimitLogAt < GLOBAL_RATE_LIMIT_LOG_INTERVAL_MS) return;
+    if (lastGlobalRateLimitLogAt !== null && timestamp - lastGlobalRateLimitLogAt < GLOBAL_RATE_LIMIT_LOG_INTERVAL_MS) return;
     lastGlobalRateLimitLogAt = timestamp;
     logger.warn?.(message, details);
   };
