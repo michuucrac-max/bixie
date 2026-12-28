@@ -9,6 +9,10 @@ const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
+const matadorDocs = fs.readFileSync("web/public/matador-docs.html", "utf8");
+const matadorDocsScript = fs.readFileSync("web/public/matador-docs.js", "utf8");
+const matadorDocsStyle = fs.readFileSync("web/public/matador-docs.css", "utf8");
+const sitemap = fs.readFileSync("web/public/sitemap.xml", "utf8");
 const nav = fs.readFileSync("web/public/global-nav.js", "utf8");
 const home = fs.readFileSync("web/public/index.html", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
@@ -94,6 +98,18 @@ const guildDiscoveryRoute = portal.slice(portal.indexOf('app.get("/api/dashboard
 assert.ok(guildDiscoveryRoute.includes("guild.members.fetch({ user: userId, force: true })") && guildDiscoveryRoute.includes("currentManageable.push(...batch.filter(Boolean))"), "Los servidores instalados deben revalidar en Discord los permisos actuales del usuario.");
 assert.ok(help.includes('href="/dashboard"'), "La documentación debe enlazar a la ruta web existente.");
 assert.ok(portal.includes('app.get("/matador"') && portal.includes('res.sendFile("matador.html", { root: WEB_PUBLIC_DIR })'), "La página Matador debe estar disponible en su ruta web propia.");
+assert.ok(portal.includes('app.get("/matador-docs"') && portal.includes('res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR })'), "La guía pública de desarrolladores Matador debe tener su propia ruta web.");
+assert.ok(portal.includes('app.get("/matador-docs/source/:document"') && portal.includes('guide: new URL("../MATADOR_DEVELOPERS.md", import.meta.url)') && portal.includes('sdk: new URL("../MATADOR_SDK_REFERENCE.md", import.meta.url)') && portal.includes('node: new URL("../examples/matador/node-bot.mjs", import.meta.url)') && portal.includes('python: new URL("../examples/matador/python-bot.py", import.meta.url)'), "La página Matador debe servir únicamente las fuentes permitidas.");
+assert.ok(portal.includes('X-Content-Type-Options') && portal.includes('readFileSync(source, "utf8")'), "Las rutas de fuentes deben entregar texto con tipo seguro y sin aceptar rutas arbitrarias.");
+assert.ok(nav.includes('href="/matador-docs" data-section="matador-docs"') && nav.includes('currentPath.startsWith("/matador-docs") ? "matador-docs"'), "La Guía Matador debe aparecer junto a Documentación y tener su ruta activa propia.");
+assert.ok(nav.indexOf('currentPath.startsWith("/matador-docs")') < nav.indexOf('currentPath.startsWith("/matador")'), "La ruta /matador-docs debe detectarse antes del prefijo /matador.");
+assert.ok(matadorDocs.includes('<title>Desarrollo en Matador · Bixie</title>') && matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') && matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') && matadorDocs.includes('data-doc="python"'), "La página de desarrolladores debe ofrecer las secciones del SDK y los ejemplos.");
+for (const asset of ["/seasonal.css", "/site-minimal.css", "/matador-docs.css", "/site-effects.js", "/seasonal.js", "/global-nav.js", "/matador-docs.js"]) {
+  assert.ok(matadorDocs.includes(asset + "?v=0.60.1"), "La página Matador debe cargar el recurso versionado " + asset + ".");
+}
+assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes("buildToc") && matadorDocsScript.includes("data-copy-code") && matadorDocsScript.includes("fetch(item.url"), "El visor debe escapar HTML, generar un índice, copiar ejemplos y cargar las fuentes.");
+assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
+assert.ok(sitemap.includes("https://bixie.go.altare.global/matador-docs"), "La guía pública debe aparecer en el sitemap.");
 assert.ok(!help.includes('href="/panel"'), "La documentación no debe usar la antigua ruta /panel.");
 assert.ok(seasonalCss.includes("linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)"), "El fondo base debe conservar la paleta violeta, azul y morada debajo de la imagen estacional.");
 assert.ok(seasonalCss.includes('html[data-background="seasonal"] body:not(.babel-page)::before') && seasonalCss.includes("body:not(.babel-page)::after") && seasonalCss.includes("display:none!important"), "La imagen estacional debe mostrarse sin partículas y sin alterar la Torre de Babel.");
