@@ -17,7 +17,9 @@ La integración Matador mantiene un catálogo de comandos independiente del cat�
 
 Para crear bots nuevos o adaptar proyectos existentes de Discord a Matador, consulta la [guía para desarrolladores](MATADOR_DEVELOPERS.md), la [referencia ampliada del SDK Python](MATADOR_SDK_REFERENCE.md) y los [ejemplos de JavaScript y Python](examples/matador/). La referencia Python fue compartida por una persona del equipo de soporte de Matador y se distingue del cliente HTTP/WebSocket propio de Bixie para Node.js.
 
-**Versión actual: 0.58.0**
+**Versión actual: 0.59.3**
+
+**Novedades 0.59.3:** la integración con Matador publica un catálogo de comandos global para todos los servidores donde se instala la aplicación, mantiene la sincronización automática de estructura limitada al servidor oficial de Bixie, incorpora una referencia web para desarrolladores y adapta las respuestas lentas de interacciones con `wait` y edición posterior.
 
 **Novedades 0.58.0:** se unifica la selección de intereses, avisos y colores en un único panel de reacciones; los colores son exclusivos y se retiran al cambiar de elección. La paleta tiene nueve roles con nombres y colores reales, reutiliza los roles antiguos y evita duplicados. Se renuevan reglas, bienvenidas públicas y privadas, despedidas, boosts, banners y descripciones de canales sin emojis personalizados. El estado público y el panel oficial ahora se basan en la conexión real con Discord y el almacenamiento principal; PostgreSQL se informa como almacenamiento secundario. La estructura del servidor oficial se administra manualmente: Bixie ya no ofrece un comando para crear o reorganizar canales, roles y paneles.
 
