@@ -1,0 +1,136 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+    buildMatadorCommandCatalog,
+    createMatadorInteractionFacade,
+    toMatadorPayload
+} from "../matadorCommandBridge.js";
+
+test("flattens Discord subcommands to Matador chat commands and preserves their routes", () => {
+    const source = {
+        name: "mod",
+        description: "Herramientas de moderación.",
+        type: 1,
+        options: [{
+            type: 1,
+            name: "warn",
+            description: "Advierte a un miembro.",
+            options: [
+                { type: 6, name: "user", description: "Miembro", required: true },
+                { type: 3, name: "reason", description: "Motivo", required: true }
+            ]
+        }]
+    };
+
+    const catalog = buildMatadorCommandCatalog([[source]]);
+    const command = catalog.commands.find(item => item.name === "mod-warn");
+
+    assert.ok(command);
+    assert.equal(command.kind, "chat");
+    assert.deepEqual(command.options.map(option => option.kind), ["person", "text"]);
+    assert.deepEqual(catalog.routes.get("mod-warn"), {
+        commandName: "mod",
+        subcommand: "warn",
+        matadorName: "mod-warn"
+    });
+});
+
+test("converts supported Discord option types and keeps Matador command names within 32 characters", () => {
+    const catalog = buildMatadorCommandCatalog([[
+        {
+            name: "very-long-command-name-that-needs-to-be-shortened",
+            description: "Prueba",
+            type: 1,
+            options: [
+                { type: 5, name: "enabled", description: "Activar" },
+                { type: 10, name: "amount", description: "Cantidad" },
+                { type: 3, name: "mode", description: "Modo", choices: [{ name: "Pink", value: "pink" }] }
+            ]
+        }
+    ]]);
+
+    const command = catalog.commands.find(item => item.name !== "ping");
+    assert.ok(command.name.length <= 32);
+    assert.deepEqual(command.options.map(option => option.kind), ["flag", "number", "text"]);
+    assert.deepEqual(command.options[2].choices, ["pink"]);
+});
+
+test("adds a health-check command when Discord has no /ping", () => {
+    const catalog = buildMatadorCommandCatalog([[]]);
+    assert.ok(catalog.commands.some(command => command.name === "ping"));
+    assert.equal(catalog.routes.get("ping").synthetic, true);
+});
+
+test("converts embeds, buttons, menus and private replies to Matador payloads", () => {
+    const result = toMatadorPayload({
+        content: "Listo",
+        ephemeral: true,
+        embeds: [{
+            title: "Bixie",
+            description: "Conectada",
+            color: 0xA78BFA,
+            fields: [{ name: "Estado", value: "Online" }]
+        }],
+        components: [{
+            components: [
+                { type: 2, custom_id: "bixie:ok", label: "Aceptar", style: 1 },
+                {
+                    type: 3,
+                    custom_id: "bixie:choice",
+                    placeholder: "Elige",
+                    options: [{ label: "Norte", value: "north" }]
+                }
+            ]
+        }]
+    });
+
+    assert.equal(result.content, "Listo");
+    assert.equal(result.private, true);
+    assert.equal(result.cards[0].title, "Bixie");
+    assert.equal(result.cards[0].color, "#a78bfa");
+    assert.deepEqual(result.buttons, [{ label: "Aceptar", id: "bixie:ok", main: true }]);
+    assert.deepEqual(result.menus[0].choices, [{ label: "Norte", value: "north" }]);
+});
+
+test("builds a Discord-shaped interaction facade and sends replies through Matador", async () => {
+    const calls = [];
+    const client = {
+        bot: { id: "matador-bot" },
+        async replyInteraction(id, token, payload) {
+            calls.push({ method: "POST", id, token, payload });
+            return { ok: true };
+        },
+        async editInteraction(id, token, payload) {
+            calls.push({ method: "PATCH", id, token, payload });
+            return { ok: true };
+        },
+        async retractInteraction() {
+            return { ok: true };
+        }
+    };
+
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-1",
+        token: "short-lived-interaction-token",
+        type: "chat",
+        user: { id: "user-1", username: "Tester" },
+        server_id: "server-1",
+        channel_id: "channel-1",
+        options: [{ name: "question", value: "¿Todo bien?" }]
+    }, {
+        commandName: "poll",
+        subcommand: "create"
+    }, client);
+
+    assert.equal(interaction.commandName, "poll");
+    assert.equal(interaction.options.getSubcommand(), "create");
+    assert.equal(interaction.options.getString("question"), "¿Todo bien?");
+    await interaction.reply({ content: "Sí" });
+    await interaction.editReply({ content: "Respuesta actualizada" });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].method, "POST");
+    assert.deepEqual(calls[0].payload, { content: "Sí" });
+    assert.equal(calls[1].method, "PATCH");
+    assert.deepEqual(calls[1].payload, { content: "Respuesta actualizada" });
+});
