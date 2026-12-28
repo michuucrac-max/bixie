@@ -946,6 +946,14 @@ export function createMatadorInteractionFacade(raw, route, client) {
         memberData.permission_names,
         memberData.effective_permissions
     );
+    const guildFacade = guildId ? createMatadorGuildFacade({
+        guildId,
+        guildData,
+        memberData,
+        rawUser,
+        client
+    }) : null;
+    const invokingMember = guildFacade?.members?.cache?.get?.(String(rawUser?.id || "")) || null;
 
     let replied = false;
     let deferred = false;
@@ -974,10 +982,10 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getNumber: name => optionValues[name] == null ? null : Number(optionValues[name]),
         getBoolean: name => optionValues[name] == null ? null : Boolean(optionValues[name]),
         getUser: name => userFrom(optionValues[name]),
-        getMember: name => optionValues[name] || null,
-        getChannel: name => optionValues[name] || null,
-        getRole: name => optionValues[name] || null,
-        getMentionable: name => optionValues[name] || null,
+        getMember: name => guildFacade?.members?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
+        getChannel: name => guildFacade?.channels?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
+        getRole: name => guildFacade?.roles?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
+        getMentionable: name => guildFacade?.roles?.cache?.get?.(safeId(optionValues[name])) || guildFacade?.members?.cache?.get?.(safeId(optionValues[name])) || optionValues[name] || null,
         get: name => optionValues[name] == null ? null : { name, value: optionValues[name] },
         getFocused: () => {
             const focused = Object.entries(optionValues).find(([, value]) =>
@@ -1005,7 +1013,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         customId: String(raw?.name || raw?.custom_id || raw?.customId || ""),
         values: Array.isArray(raw?.values) ? raw.values.map(String) : [],
         user: rawUser,
-        member: {
+        member: invokingMember || {
             ...memberData,
             id: String(memberData.id || rawUser?.id || ""),
             user: rawUser,
@@ -1013,17 +1021,18 @@ export function createMatadorInteractionFacade(raw, route, client) {
         },
         guildId: guildId || null,
         channelId: channelId || null,
-        guild: guildId ? {
-            ...guildData,
-            id: guildId,
-            name: String(guildData.name || raw?.server_name || "Servidor Matador"),
-            ownerId: String(guildData.owner_id || guildData.ownerId || ""),
-            memberCount: Number(guildData.member_count || guildData.memberCount || 0),
-            members: { cache: new Map() },
-            channels: { cache: new Map() },
-            roles: { cache: new Map() }
-        } : null,
-        channel: channelId ? { id: channelId, name: String(raw?.channel?.name || "") } : null,
+        guild: guildFacade,
+        channel: channelId ? (guildFacade?.channels?.cache?.get?.(channelId) || {
+            id: channelId,
+            name: String(raw?.channel?.name || ""),
+            send: async payload => {
+                const result = await client.request("channels/" + encodeURIComponent(channelId) + "/messages", {
+                    method: "POST",
+                    body: toMatadorPayload(payload)
+                });
+                return createMatadorMessage(channelId, result || {}, client);
+            }
+        }) : null,
         client: { user: client.bot || null },
         options,
         fields,
