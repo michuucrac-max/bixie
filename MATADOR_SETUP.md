@@ -61,15 +61,21 @@ La fachada no inventa APIs de Discord que Matador no expone. Las operaciones que
 
 ## Estructura del servidor y publicaciones
 
-La sincronización usa rutas de la API HTTP de Matador para:
-- Consultar y limpiar comandos globales antiguos de la app Bixie.
-- Crear roles con `permissions: "0"` y limpiar sus nombres.
-- Crear categorías y canales, reutilizando los que ya coinciden por nombre normalizado.
-- Publicar mensajes de Bixie en canales Matador correspondientes.
+La sincronización lee el servidor oficial actual directamente de Discord usando `BIXIE_HOME_GUILD_ID`. No usa el antiguo `BIXIE_SERVER_SETUP_PLAN`. En cada inicio consulta roles y canales en vivo y actualiza o crea:
+- Roles no administrados, incluyendo nombre limpio, color, posición, hoist y mentionable.
+- Categorías y canales de texto, anuncios, voz, escenario y foro que Matador pueda representar.
+- Descripciones/topic y relación con categoría cuando la API acepta esos campos.
+- Reglas de acceso por rol cuando existe una traducción de bits válida.
 
-La estructura se sincroniza de forma idempotente: no borra roles/canales, no toca mensajes existentes y no duplica elementos que ya reconoce. Se crean las categorías del plan oficial, pero por ahora solo se crean canales bajo categorías públicas. Las categorías verificadas y de equipo permanecen como espacios vacíos: no se replican canales de seguridad, tickets ni conversaciones privadas. Los roles se crean sin permisos para no conceder privilegios por una equivalencia no validada.
+La sincronización es idempotente y no borra roles, canales ni mensajes existentes. Los elementos se relacionan por nombre normalizado, pero las publicaciones se mapean por ID de canal actual de Discord.
 
-El canal marcado como solo lectura se solicita como tipo `announcement`; Matador debe confirmar su comportamiento. La relación de canal con categoría mediante `parent_id` se intenta y tiene fallback al formato mínimo de creación. No se considera garantizado hasta comprobarlo en el servidor en vivo.
+### Permisos privados y roles elegidos
+
+Matador recibe `allow` y `deny` como bitfields propios. La referencia comunitaria de API consultada no publica una equivalencia oficial con los bits de `PermissionFlagsBits` de Discord. Para no exponer tickets, equipo o seguridad, Bixie **no crea una categoría privada hasta que todas sus reglas por rol se puedan traducir**; tampoco crea sus canales hijos si la categoría no quedó asegurada. Los canales privados independientes se omiten porque la API consultada no documenta creación atómica con sus permisos.
+
+Cuando Altare confirme los valores de Matador, configura `MATADOR_PERMISSION_MAP` con un objeto JSON cuyas claves sean nombres de permisos de Discord y cuyos valores sean los bits correspondientes de Matador. Por ejemplo, la forma sería `{"ViewChannel":"<bit_matador>","SendMessages":"<bit_matador>"}`; los marcadores no son valores válidos. No copies números de Discord a ciegas. Las reglas se aplican al rol equivalente por ID sincronizado, incluyendo `@everyone`; los overwrites individuales de miembros no se copian.
+
+Los roles se crean con permisos globales en cero cuando falta una traducción completa. Así se conserva su decoración sin conceder privilegios por accidente. El color, la posición, hoist y mentionable se envían como campos de estilo; los iconos personalizados de rol aún no tienen un contrato de Matador verificado.
 
 El espejo de mensajes solo envía publicaciones creadas por la propia cuenta de Bixie en el servidor oficial de Discord y en los canales públicos provisionados. No copia mensajes de miembros, conversaciones de equipo, tickets ni registros privados. La conversión elimina emojis Unicode, emojis personalizados de Discord y etiquetas tipo `:nombre:` de todos los cuerpos que Bixie envía a Matador.
 
@@ -86,12 +92,13 @@ El inicio de sesión real de una cuenta Matador todavía no está integrado. Req
 
 ## Límites
 
-La sincronización no copia miembros, asignaciones de roles, permisos de Discord, contenido histórico de canales, reacciones, hilos ni mensajes de personas. Las acciones administrativas de Discord que dependan de roles/permisos reales no se habilitan automáticamente en Matador. Hasta validar la tabla de permisos de Matador, la estructura migrada mantiene todos los roles sin privilegios y no crea canales verificados o privados.
+La sincronización no copia listas completas de miembros, asignaciones históricas de roles, contenido histórico de canales, reacciones, hilos ni mensajes de personas. El Gateway puede entregar solo una parte de los miembros; los comandos que requieran recuperar a alguien fuera del snapshot no se pueden garantizar. Las categorías privadas quedan pendientes hasta que `MATADOR_PERMISSION_MAP` incluya todos los bits usados por sus reglas.
 
 ## Archivos
 
 - `matadorAdapter.js`: API HTTP, respuestas de interacción y Gateway WebSocket.
-- `matadorCommandBridge.js`: conversión del catálogo, opciones y payloads.
+- `matadorCommandBridge.js`: conversión del catálogo, opciones, payloads y fachada de roles/canales/miembros.
+- `matadorServerSync.js`: lectura del servidor vivo de Discord y sincronización idempotente de roles, categorías, canales y permisos por rol.
 - `matadorCommandDispatcher.js`: despacho a los controladores existentes y compatibilidad limitada.
 - `matadorRuntime.js`: conexión, reconexión y sincronización del catálogo.
 - `matador.js`: punto de entrada alternativo para una instancia Matador independiente.
@@ -105,7 +112,7 @@ Ejecuta:
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión y límites, sincronización del catálogo, el máximo de 100 comandos, conversión de subcomandos, respuestas, tarjetas, botones, menús y reducción de logs de rate limit.
+Las pruebas cubren autenticación, Gateway, reconexión, cobertura del catálogo completo mediante `/bixie-more`, autocompletado, sincronización desde el servidor vivo, decoración de roles, idempotencia y protección de categorías privadas.
 
 Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
 
