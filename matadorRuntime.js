@@ -28,10 +28,6 @@ export function createMatadorRuntime({
     const appId = String(env.MATADOR_APP_ID || "").trim();
     const registerPing = String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true";
 
-    if (registerPing && !appId) {
-        throw new Error("MATADOR_REGISTER_PING=true requiere MATADOR_APP_ID.");
-    }
-
     const client = clientFactory({
         token,
         baseUrl: env.MATADOR_URL,
@@ -76,6 +72,10 @@ export function createMatadorRuntime({
     });
 
     async function start() {
+        if (registerPing && !appId) {
+            throw new Error("MATADOR_REGISTER_PING=true requiere MATADOR_APP_ID.");
+        }
+
         await client.start();
         logger.info("[BIXIE][MATADOR] Autenticación HTTP correcta. Esperando eventos del Gateway.");
 
