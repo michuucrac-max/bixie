@@ -52,7 +52,7 @@ test("groups Discord subcommands under one Matador category and preserves intern
     const route = catalog.routes.get("security");
 
     assert.ok(category);
-    assert.equal(category.kind, "chat");
+    assert.equal(category.kind, undefined, "normal command categories must omit kind");
     assert.deepEqual(category.options.map(option => option.name), ["action", "arguments"]);
     assert.ok(route.categoryRouter);
     assert.ok(route.categoryRoutes.has("mod-warn"), "security actions: " + [...route.categoryRoutes.keys()].join(", "));
