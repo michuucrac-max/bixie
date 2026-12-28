@@ -380,6 +380,7 @@ export function createMatadorRuntime({
             count: catalog.commands.length,
             routes: commandRoutes.size,
             covered: coveredCommandCount,
+            direct: Number(catalog.directCount) || 0,
             overflow: overflowCommandCount,
             scope: testServerId ? "server" : "global",
             serverIds: registrationResults,
