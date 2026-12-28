@@ -861,7 +861,7 @@ test("maps the SDK private flag to Matador's private message field", () => {
     );
 });
 
-test("exposes Theo's native Interaction fields and response helpers", async () => {
+test("exposes the documented native Interaction fields and response helpers", async () => {
     const calls = [];
     const client = {
         bot: { id: "matador-bot" },
@@ -942,6 +942,42 @@ test("exposes Theo's native Interaction fields and response helpers", async () =
 
     await interaction.delete();
     assert.equal(calls[4].method, "DELETE");
+});
+
+test("automatically sends wait before the Matador five-second interaction deadline", async () => {
+    const calls = [];
+    const client = {
+        interactionAckTimeoutMs: 10,
+        async replyInteraction(id, token, payload) {
+            calls.push({ method: "POST", id, token, payload });
+            return { ok: true, id: "deferred-reply" };
+        },
+        async editInteraction(id, token, payload) {
+            calls.push({ method: "PATCH", id, token, payload });
+            return { ok: true, id: "deferred-reply" };
+        },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "slow-interaction",
+        token: "slow-token",
+        kind: "chat",
+        name: "slow-command",
+        channel_id: "channel-1",
+        user: { id: "user-1" }
+    }, {}, client);
+
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].payload, {
+        content: "Bixie está procesando tu solicitud…",
+        wait: true
+    });
+    assert.equal(interaction.deferred, true);
+
+    await interaction.edit("Operación terminada.");
+    assert.equal(calls[1].method, "PATCH");
+    assert.deepEqual(calls[1].payload, { content: "Operación terminada." });
 });
 
 test("followUp sends a separate channel message instead of editing the interaction reply", async () => {
