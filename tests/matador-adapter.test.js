@@ -47,7 +47,7 @@ test("registerCommands sends one complete list with PUT and optional server scop
         token: "unit-test-token",
         appId: "130655162413875200"
     });
-    const commands = [{ name: "ping", about: "Comprueba Bixie", kind: "chat", options: [] }];
+    const commands = [{ name: "ping", about: "Comprueba Bixie", options: [] }];
 
     const result = await client.registerCommands(commands, { serverId: "server-test" });
 
@@ -72,9 +72,9 @@ test("registerCommands removes duplicate names and enforces the application limi
 
     const client = new MatadorClient({ token: "unit-test-token", appId: "app-1" });
     const result = await client.registerCommands([
-        { name: "ping", kind: "chat", options: [] },
-        { name: "ping", kind: "chat", options: [{ name: "duplicate" }] },
-        { name: "help", kind: "chat", options: [] }
+        { name: "ping", options: [] },
+        { name: "ping", options: [{ name: "duplicate" }] },
+        { name: "help", options: [] }
     ]);
 
     assert.deepEqual(result, { ok: true });
