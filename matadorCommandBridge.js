@@ -1856,6 +1856,14 @@ export function createMatadorInteractionFacade(raw, route, client) {
     let replied = false;
     let deferred = false;
     let firstResponse = null;
+    const normalizeInteractionPayload = (content = null, fields = {}) => {
+        if (content && typeof content === "object" && !Array.isArray(content)) {
+            return { ...content, ...(fields && typeof fields === "object" ? fields : {}) };
+        }
+        const payload = { ...(fields && typeof fields === "object" ? fields : {}) };
+        if (content !== null && content !== undefined) payload.content = content;
+        return payload;
+    };
     const send = async (payload, method = "POST") => {
         const body = toMatadorPayload(payload);
         let response;
@@ -1867,6 +1875,22 @@ export function createMatadorInteractionFacade(raw, route, client) {
             response = await client.replyInteraction(interactionId, interactionToken, body);
             replied = true;
         }
+        firstResponse = response;
+        return response;
+    };
+    const sendSuggestions = async choices => {
+        const body = {
+            choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => {
+                const rawName = choice?.name ?? choice?.label ?? choice?.value ?? "";
+                const rawValue = choice?.value ?? choice?.name ?? choice?.label ?? "";
+                return {
+                    name: stripMatadorEmojis(String(rawName)).slice(0, 100),
+                    value: typeof rawValue === "string" ? stripMatadorEmojis(rawValue) : rawValue
+                };
+            })
+        };
+        const response = await client.replyInteraction(interactionId, interactionToken, body);
+        replied = true;
         firstResponse = response;
         return response;
     };
@@ -1904,9 +1928,20 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getField: name => optionScalar(name) == null ? null : { value: String(optionScalar(name)) }
     };
 
+    const nativeInteractionName = String(firstValue(
+        raw?.name, data?.name, raw?.command_name, data?.command_name,
+        data?.command?.name, route?.matadorName, route?.commandName
+    ) || "");
+    const componentArgument = componentKey.includes(":") ? componentKey.slice(componentKey.indexOf(":") + 1) : "";
     const interaction = {
         id: interactionId,
         token: interactionToken,
+        kind: interactionKind || "chat",
+        name: nativeInteractionName,
+        argument: componentArgument,
+        channel_id: channelId || null,
+        data: raw?.data ?? raw ?? {},
+        bot: client,
         type: interactionKind || "chat",
         commandName: route?.commandName || raw?.name || raw?.command_name || data?.name || data?.command_name || data?.command?.name || "",
         customId: componentKey,
@@ -1966,45 +2001,67 @@ export function createMatadorInteractionFacade(raw, route, client) {
         isModalSubmit: () => interactionKind === "form",
         isAutocomplete: () => ["suggest", "autocomplete"].includes(interactionKind),
         isRepliable: () => true,
-        respond: async choices => client.replyInteraction(interactionId, interactionToken, {
-            choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
-                name: stripMatadorEmojis(choice.name ?? choice.label ?? choice.value ?? "").slice(0, 100),
-                value: stripMatadorEmojis(choice.value ?? choice.name ?? choice.label)
-            }))
-        }),
-        reply: async payload => send(payload, "POST"),
+        respond: sendSuggestions,
+        suggest: async choices => sendSuggestions(choices),
+        answer: async fields => send(normalizeInteractionPayload(fields), "POST"),
+        reply: async (content = null, fields = {}) => send(normalizeInteractionPayload(content, fields), "POST"),
+        wait: async fields => {
+            const body = toMatadorPayload({ ...(fields || {}), wait: true });
+            const response = await client.replyInteraction(interactionId, interactionToken, body);
+            replied = true;
+            deferred = true;
+            firstResponse = response;
+            interaction.deferred = true;
+            return response;
+        },
         deferReply: async options => {
-            const body = { wait: true };
-            if (options?.ephemeral) body.private = true;
-            const result = await client.replyInteraction(interactionId, interactionToken, body);
-            deferred = true;
-            interaction.deferred = true;
-            return result;
+            const fields = { ...(options && typeof options === "object" ? options : {}) };
+            if (fields.ephemeral === true) fields.private = true;
+            delete fields.ephemeral;
+            return interaction.wait(fields);
         },
+        edit: async (content = null, fields = {}) => send(normalizeInteractionPayload(content, fields), "PATCH"),
         editReply: async payload => send(payload, "PATCH"),
-        followUp: async payload => send(payload, "PATCH"),
-        update: async payload => send({ ...payload, update: true }, "POST"),
-        deferUpdate: async () => {
-            const result = await client.replyInteraction(interactionId, interactionToken, { wait: true, update: true });
-            deferred = true;
-            interaction.deferred = true;
-            return result;
+        followUp: async payload => {
+            const body = toMatadorPayload(normalizeInteractionPayload(payload));
+            if (body.private === true) {
+                throw new Error("Matador no documenta respuestas privadas adicionales; usa edit() para actualizar la respuesta privada original.");
+            }
+            if (!channelId) {
+                throw new Error("No se puede enviar un mensaje adicional sin channel_id en la interacción Matador.");
+            }
+            const response = await client.request("channels/" + encodeURIComponent(channelId) + "/messages", {
+                method: "POST",
+                body
+            });
+            return createMatadorMessage(channelId, response || {}, client);
         },
+        update: async (content = null, fields = {}) =>
+            send({ ...normalizeInteractionPayload(content, fields), update: true }, "POST"),
+        deferUpdate: async () => interaction.wait({ update: true }),
+        delete: async () => client.retractInteraction(interactionId, interactionToken),
         deleteReply: async () => client.retractInteraction(interactionId, interactionToken),
+        show_form: async (id, title, fields) => send({
+            form: {
+                id: String(id || "bixie-form").slice(0, 100),
+                title: stripMatadorEmojis(String(title || "Bixie")).slice(0, 45),
+                fields: Array.isArray(fields) ? fields : []
+            }
+        }, "POST"),
         showModal: async modal => {
-            const data = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
-            const fields = (data?.components || []).flatMap(row => row.components || []).map(component => ({
+            const form = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
+            const fields = (form?.components || []).flatMap(row => row.components || []).map(component => ({
                 id: String(component.custom_id || component.customId || "field"),
                 label: String(component.label || component.custom_id || "Campo").slice(0, 100),
                 long: Number(component.style) === 2,
                 required: component.required !== false,
                 placeholder: component.placeholder || ""
             }));
-            return send({ form: {
-                id: String(data?.custom_id || data?.customId || "bixie-form"),
-                title: String(data?.title || "Bixie").slice(0, 45),
+            return interaction.show_form(
+                form?.custom_id || form?.customId || "bixie-form",
+                form?.title || "Bixie",
                 fields
-            } }, "POST");
+            );
         }
     };
 
