@@ -395,7 +395,23 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getChannel: name => optionValues[name] || null,
         getRole: name => optionValues[name] || null,
         getMentionable: name => optionValues[name] || null,
-        get: name => optionValues[name] == null ? null : { name, value: optionValues[name] }
+        get: name => optionValues[name] == null ? null : { name, value: optionValues[name] },
+        getFocused: () => {
+            const focused = Object.entries(optionValues).find(([, value]) =>
+                value && typeof value === "object" && value.focused === true
+            );
+            return focused ? { name: focused[0], value: focused[1].value ?? "" } : { name: "", value: "" };
+        }
+    };
+    const fields = {
+        getTextInputValue: name => optionValues[name] == null ? "" : String(
+            typeof optionValues[name] === "object" ? optionValues[name].value ?? "" : optionValues[name]
+        ),
+        getField: name => {
+            const value = optionValues[name];
+            if (value == null) return null;
+            return { value: String(typeof value === "object" ? value.value ?? "" : value) };
+        }
     };
 
     const interaction = {
@@ -426,6 +442,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         channel: channelId ? { id: channelId, name: String(raw?.channel?.name || "") } : null,
         client: { user: client.bot || null },
         options,
+        fields,
         memberPermissions: {
             has(permission) {
                 return permissionNames.has(String(permission));
@@ -438,8 +455,14 @@ export function createMatadorInteractionFacade(raw, route, client) {
         isButton: () => String(raw?.type || "").toLowerCase() === "button",
         isStringSelectMenu: () => String(raw?.type || "").toLowerCase() === "menu",
         isModalSubmit: () => String(raw?.type || "").toLowerCase() === "form",
-        isAutocomplete: () => false,
+        isAutocomplete: () => ["suggest", "autocomplete"].includes(String(raw?.type || "").toLowerCase()),
         isRepliable: () => true,
+        respond: async choices => client.replyInteraction(raw.id, raw.token, {
+            choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
+                name: String(choice.name ?? choice.label ?? choice.value ?? "").slice(0, 100),
+                value: choice.value ?? choice.name ?? choice.label
+            }))
+        }),
         reply: async payload => send(payload, "POST"),
         deferReply: async options => {
             const body = { wait: true };
