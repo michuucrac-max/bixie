@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PermissionFlagsBits } from "discord.js";
 import {
     buildMatadorCommandCatalog,
     createMatadorInteractionFacade,
+    createMatadorPermissionView,
+    loadMatadorCommandCatalog,
     toMatadorPayload
 } from "../matadorCommandBridge.js";
 
@@ -206,4 +209,88 @@ test("never accepts a Matador command cap greater than the platform maximum", ()
     }));
     const catalog = buildMatadorCommandCatalog([commands], { maxCommands: 500 });
     assert.equal(catalog.commands.length, 100);
+});
+
+
+test("maps Matador permission aliases to Discord permission flags without escalating staff", () => {
+    const permissions = createMatadorPermissionView(["manage_messages", "kick_users", "timeout_members"]);
+
+    assert.equal(permissions.has(PermissionFlagsBits.ManageMessages), true);
+    assert.equal(permissions.has(PermissionFlagsBits.KickMembers), true);
+    assert.equal(permissions.has(PermissionFlagsBits.ModerateMembers), true);
+    assert.equal(permissions.has(PermissionFlagsBits.ManageGuild), false);
+    assert.equal(permissions.has(PermissionFlagsBits.Administrator), false);
+    assert.equal(permissions.has([
+        PermissionFlagsBits.ManageMessages,
+        PermissionFlagsBits.KickMembers
+    ]), true);
+    assert.equal(permissions.has([
+        PermissionFlagsBits.ManageMessages,
+        PermissionFlagsBits.ManageGuild
+    ]), false);
+});
+
+test("reads Matador decimal permission bitfields and nested permission objects", () => {
+    const expected = PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageMessages;
+    const permissions = createMatadorPermissionView({
+        effective_permissions: expected.toString()
+    });
+
+    assert.equal(permissions.has(PermissionFlagsBits.ManageGuild), true);
+    assert.equal(permissions.has(PermissionFlagsBits.ManageMessages), true);
+    assert.equal(permissions.has(PermissionFlagsBits.Administrator), false);
+});
+
+test("loads administrative commands only from the configured official Discord server", async () => {
+    const requested = [];
+    const officialCommands = new Map([
+        ["official-admin", {
+            name: "official-admin",
+            description: "Comando administrativo oficial.",
+            type: 1,
+            options: []
+        }]
+    ]);
+    const otherGuild = {
+        id: "other-guild",
+        commands: { fetch: async () => new Map([["wrong", { name: "wrong", description: "No", type: 1, options: [] }]]) }
+    };
+    const officialGuild = {
+        id: "official-guild",
+        commands: { fetch: async () => officialCommands }
+    };
+    const discordClient = {
+        application: { commands: { fetch: async () => new Map() } },
+        guilds: {
+            cache: {
+                get: id => id === "official-guild" ? officialGuild : null,
+                first: () => otherGuild
+            },
+            fetch: async id => {
+                requested.push(id);
+                return id === "official-guild" ? officialGuild : null;
+            }
+        }
+    };
+
+    const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" });
+
+    assert.deepEqual(requested, []);
+    assert.ok(catalog.routes.has("official-admin"));
+    assert.equal(catalog.routes.has("wrong"), false);
+});
+
+test("refuses to substitute another Discord guild when the official source is unavailable", async () => {
+    const discordClient = {
+        application: { commands: { fetch: async () => new Map() } },
+        guilds: {
+            cache: { get: () => null, first: () => ({ commands: { fetch: async () => new Map() } }) },
+            fetch: async () => { throw new Error("Missing Access"); }
+        }
+    };
+
+    await assert.rejects(
+        loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" }),
+        /No se pudo consultar el servidor oficial/
+    );
 });
