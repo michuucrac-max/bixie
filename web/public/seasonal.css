@@ -1036,7 +1036,7 @@ html[data-background="seasonal"] body:not(.babel-page){
 html[data-background="seasonal"] body:not(.babel-page)::before{
   display:block!important;
   content:""!important;
-  position:fixed!important;
+  position:absolute!important;
   inset:0!important;
   z-index:0!important;
   pointer-events:none!important;
