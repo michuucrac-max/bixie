@@ -49,6 +49,7 @@ export class MatadorClient extends EventEmitter {
         this.token = String(options.token ?? process.env.MATADOR_TOKEN ?? "").trim();
         this.baseUrl = normalizeBaseUrl(options.baseUrl ?? process.env.MATADOR_URL);
         this.appId = String(options.appId ?? process.env.MATADOR_APP_ID ?? "").trim();
+        this.permissionMap = options.permissionMap ?? process.env.MATADOR_PERMISSION_MAP ?? "";
 
         this.apiBase = new URL("/api/v1/", this.baseUrl);
         this.gatewayUrl = new URL("/api/v1/gateway", this.baseUrl);
