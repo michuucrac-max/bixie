@@ -724,7 +724,7 @@ test("uses Matador native member, ban, DM, channel-message and slowmode routes",
         async request(path, options = {}) {
             calls.push({ path, method: options.method || "GET", body: options.body });
             if (path === "dms") return { id: "dm-channel-1" };
-            if (path === "channels/channel-1/messages" && (options.method || "GET") === "GET") {
+            if (path.startsWith("channels/channel-1/messages") && (options.method || "GET") === "GET") {
                 return [{ id: "message-1", content: "Latest" }];
             }
             if (path.endsWith("/messages")) return { id: "message-2" };
@@ -757,7 +757,7 @@ test("uses Matador native member, ban, DM, channel-message and slowmode routes",
     assert.ok(calls.some(call => call.path === "servers/server-1/bans/target-2" && call.method === "DELETE"));
     assert.ok(calls.some(call => call.path === "dms" && call.method === "POST"));
     assert.ok(calls.some(call => call.path === "channels/dm-channel-1/messages" && call.method === "POST"));
-    assert.ok(calls.some(call => call.path === "channels/channel-1/messages" && call.method === "GET"));
+    assert.ok(calls.some(call => call.path === "channels/channel-1/messages?limit=10" && call.method === "GET"));
     assert.ok(calls.some(call => call.path === "channels/channel-1" && call.body.rate_limit_per_user === 30));
     assert.ok(calls.some(call => call.path === "channels/channel-1/overwrites/everyone" && call.method === "PUT"));
 });
