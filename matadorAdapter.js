@@ -128,7 +128,8 @@ export class MatadorClient extends EventEmitter {
             init.body = options.raw;
         } else if (options.body !== undefined) {
             headers["Content-Type"] = "application/json";
-            init.body = JSON.stringify(sanitizeMatadorBody(options.body));
+            const preparedBody = await this.prepareMediaPayload(options.body);
+            init.body = JSON.stringify(sanitizeMatadorBody(preparedBody));
         }
 
         // Matador indica esperar un segundo tras slow_down (HTTP 429).
@@ -253,31 +254,8 @@ export class MatadorClient extends EventEmitter {
             : "";
         const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
 
-        // Remove stale entries by ID before replacing the catalogue. This
-        // prevents old server-scoped or pre-migration definitions from
-        // surviving on API implementations that merge PUT requests.
-        let clearedCommands = 0;
-        try {
-            const existingResponse = await this.request(collectionPath);
-            const existingCommands = Array.isArray(existingResponse)
-                ? existingResponse
-                : Array.isArray(existingResponse?.commands) ? existingResponse.commands
-                : Array.isArray(existingResponse?.data) ? existingResponse.data
-                : Array.isArray(existingResponse?.items) ? existingResponse.items
-                : [];
-            for (const existing of existingCommands) {
-                const id = String(existing?.id || existing?.command_id || existing?.commandId || "").trim();
-                if (!id) continue;
-                await this.request(collectionPath + "/" + encodeURIComponent(id), { method: "DELETE" });
-                clearedCommands += 1;
-            }
-        } catch (error) {
-            // Some Matador deployments expose PUT but not command listing.
-            // The authoritative replacement still runs; only cleanup is skipped.
-            this.emit("gatewayWarning", "No se pudo consultar la lista antigua de comandos de Matador; se continuará con el reemplazo completo: " + (error?.message || error));
-        }
+        const collectionPath = `apps/${encodeURIComponent(appId)}/commands${query}`;
 
-        this.lastCommandCleanupCount = clearedCommands;
         return this.request(collectionPath, {
             method: "PUT",
             body: uniqueCommands
