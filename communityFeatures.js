@@ -6008,7 +6008,12 @@ export async function handleVerificationInteraction(interaction) {
       const actorMember = await guild.members.fetch(interaction.user.id).catch(() => null);
       const isOwner = guild.ownerId === interaction.user.id;
       const isAdministrator = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-      if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      // Discord can compute the bot's effective permissions locally. Matador's
+      // READY/member snapshot can omit bot role permissions; do not reject a
+      // legitimate server operation on that incomplete local view. Matador
+      // validates the role assignment itself and returns the authoritative API
+      // error if the bot is not allowed to perform it.
+      if (interaction.__matador !== true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
         await interaction.editReply({ content: "Bixie necesita el permiso Gestionar roles para asignar los roles de verificación.", embeds: [] });
         return true;
       }
@@ -8289,7 +8294,11 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const roleIds=[...new Set((interaction.values||[]).map(String))];
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-    if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
+    // Matador's READY snapshot is not guaranteed to contain the bot's
+    // effective role permissions. Let its native member-role endpoint enforce
+    // the bot's actual permission and hierarchy; never infer a denial from
+    // missing snapshot fields. Discord keeps the strict local preflight.
+    if(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
       await interaction.followUp({content:"Bixie necesita el permiso Gestionar roles para configurar estas asignaciones.",ephemeral:true});
       return true;
     }
