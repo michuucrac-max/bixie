@@ -408,6 +408,17 @@ export async function syncMatadorServerStructure({
     results.sourceCategories = categories.length;
     results.sourceChannels = channels.length;
 
+    const sourceChannelCountsByKindAndName = new Map();
+    for (const sourceChannel of sourceChannels) {
+        const kind = channelKind(sourceChannel);
+        const key = kind + ":" + nameKey(sourceChannel?.name);
+        sourceChannelCountsByKindAndName.set(key, (sourceChannelCountsByKindAndName.get(key) || 0) + 1);
+    }
+    const claimedChannelIds = new Set();
+    const targetKind = channel => {
+        const rawKind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
+        return rawKind === "4" || rawKind === "guildcategory" ? "category" : rawKind;
+    };
     const targetChannelByKindAndName = new Map();
     for (const channel of existingChannels) {
         const rawKind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
@@ -484,10 +495,12 @@ export async function syncMatadorServerStructure({
         }
 
         let targetChannel = targetChannelByKindAndName.get(key) || null;
-        if (!targetChannel) {
+        if (targetChannel && claimedChannelIds.has(idOf(targetChannel))) targetChannel = null;
+        if (!targetChannel && sourceChannelCountsByKindAndName.get(kind + ":" + nameKey(name)) === 1) {
             const sameName = existingChannels.filter(item =>
-                String(item?.kind || item?.type || "").toLowerCase() === kind &&
-                nameKey(item?.name) === nameKey(name)
+                targetKind(item) === kind &&
+                nameKey(item?.name) === nameKey(name) &&
+                !claimedChannelIds.has(idOf(item))
             );
             if (sameName.length) {
                 sameName.sort((a, b) =>
@@ -599,6 +612,7 @@ export async function syncMatadorServerStructure({
 
         const id = idOf(targetChannel);
         if (!id) return null;
+        claimedChannelIds.add(id);
         channelIdMap.set(String(sourceChannel.id), id);
         if (!needsRestrictedView && kind !== "category") publicChannelIdMap.set(String(sourceChannel.id), id);
 
