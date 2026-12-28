@@ -1,72 +1,82 @@
 # Bixie en Matador
 
-Bixie puede conectarse a Discord y Matador desde el mismo proceso de Node.js. La integración Matador es opcional y solo se inicia cuando existe `MATADOR_TOKEN`.
+Bixie puede conectarse a Discord y Matador desde el mismo proceso Node.js. Discord conserva su comportamiento actual; Matador usa una conexión paralela con su propio token.
 
-## Configuración para la instancia actual de Altare
+## Variables de Altare
 
-No cambies el comando de inicio de tu instancia actual. Conserva:
+En Altare → Bixie → Inicio / Variables configura:
+
+- `MATADOR_TOKEN`: token del bot de Matador.
+- `MATADOR_URL`: `https://matador.chat`.
+- `MATADOR_APP_ID`: ID de la aplicación Matador.
+- `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo completo desde Discord (predeterminado).
+
+No reutilices `TOKEN` de Discord como token Matador. No guardes tokens en Git, archivos del repositorio, capturas ni mensajes.
+
+`MATADOR_REGISTER_PING` está obsoleto. Ya no debe usarse: antes registraba únicamente `/ping` y reemplazaba cualquier otro comando de Matador. La integración nueva sincroniza el catálogo completo.
+
+## Inicio en la instancia actual
+
+Conserva el proceso principal con:
 
 ```bash
-npm start
+git pull --ff-only origin main && npm start
 ```
 
-En Altare → Bixie → Inicio / Variables, añade:
-
-- `MATADOR_TOKEN`: token del bot de Matador. Es obligatorio para la conexión nueva.
-- `MATADOR_URL`: opcional; por defecto es `https://matador.chat`.
-- `MATADOR_APP_ID`: ID de la aplicación Matador; necesario para registrar comandos.
-- `MATADOR_REGISTER_PING`: déjalo en `false` o sin configurar inicialmente.
-
-No reutilices `TOKEN` de Discord como token Matador. No guardes ningún token en Git, archivos del repositorio, capturas ni mensajes.
+No dejes verificaciones del juego retirado en el comando de inicio, como `npm run test:adventure-web`, `node --check web/adventureRoutes.js` o `node --check web/public/adventure.js`: esos archivos fueron eliminados.
 
 Al iniciar `npm start`:
 
-1. Bixie conecta a Discord usando la variable actual `TOKEN`.
+1. Bixie inicia Discord con la variable existente `TOKEN`.
 2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
-3. Abre el Gateway `/api/v1/gateway` por WebSocket con el mismo encabezado.
-4. Espera `READY` y escucha eventos de Matador.
-5. Mantiene la conexión con reconexión progresiva y espera un segundo ante `429 slow_down`.
+3. Abre el Gateway `/api/v1/gateway` por WebSocket.
+4. Después de que Discord complete su inicio y publique el catálogo de comandos, Bixie obtiene los comandos globales y el catálogo administrativo de un servidor.
+5. Convierte las opciones y subcomandos de Discord al formato plano de Matador y reemplaza la lista de comandos de la aplicación con un único `PUT /api/v1/apps/{app}/commands`.
+6. Conserva un mapa interno de rutas para despachar cada comando Matador al controlador original de Bixie.
 
-Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión de Matador se registra sin cancelar el inicio de Discord.
+Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
-## Primera prueba con /ping
+## Importante: el registro reemplaza la lista completa
 
-El registro de comandos de Matador reemplaza toda la lista con una sola solicitud `PUT /api/v1/apps/{app}/commands`.
+Matador documenta que `PUT /api/v1/apps/{app}/commands` reemplaza toda la lista. Utiliza una aplicación dedicada a Bixie. Cuando `MATADOR_SYNC_COMMANDS=true`, las definiciones registradas manualmente en el portal se sustituyen por el catálogo que Bixie obtiene de Discord.
 
-Solo si tu aplicación Matador es nueva o de pruebas y puedes reemplazar su lista de comandos:
+Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
 
-1. Configura `MATADOR_APP_ID`.
-2. Establece temporalmente `MATADOR_REGISTER_PING=true`.
-3. Reinicia Bixie.
-4. Ejecuta `/ping` en Matador y comprueba la respuesta de Bixie.
-5. Después de la prueba, vuelve a dejar `MATADOR_REGISTER_PING=false`.
+## Qué está conectado
 
-Esta opción registra únicamente `/ping`; no la actives si tienes comandos Matador que deseas conservar.
+- Catálogo de comandos Slash de Discord convertido a comandos Matador.
+- Subcomandos convertidos a comandos planos (por ejemplo, `/mod warn` pasa a `/mod-warn`).
+- Traducción de opciones string, integer/number, boolean, user, channel y role.
+- Despacho hacia los controladores slash existentes de Bixie cuando son compatibles con la fachada de interacción.
+- Conversión de respuestas de Discord a texto, tarjetas, botones, menús y formularios de Matador.
+- Respuestas diferidas mediante `wait` y edición mediante `PATCH`.
+- Rutas iniciales para eventos de botones, menús y formularios; los controladores de componentes aún requieren adaptación específica por módulo.
 
-## Proceso Matador independiente (opcional)
+## Límites de la API documentada
 
-Si más adelante alojas Matador en otra instancia separada, puedes usar:
+La documentación proporcionada describe autenticación del bot, Gateway, registro de comandos, respuestas de interacción, tarjetas, botones, menús, formularios, webhooks y OAuth. Todavía no incluye los endpoints necesarios para consultar o modificar servidores, canales, miembros, roles y permisos.
+
+Por esa razón, el puente no simula esas operaciones ni concede permisos administrativos. Los comandos que dependan de objetos o acciones específicas de Discord pueden mostrar que necesitan adaptación. No se deben considerar migrados todos los módulos hasta implementar y probar las operaciones equivalentes que Matador realmente exponga.
+
+OAuth es independiente del token del bot. El fallo de `/authorize` no debería bloquear la conexión directa del bot, pero sí las funciones que dependan de identificar o autorizar cuentas humanas.
+
+## Archivos
+
+- `matadorAdapter.js`: API HTTP, respuestas de interacción y Gateway WebSocket.
+- `matadorCommandBridge.js`: conversión del catálogo, opciones y payloads.
+- `matadorCommandDispatcher.js`: despacho a los controladores existentes y compatibilidad limitada.
+- `matadorRuntime.js`: conexión, reconexión y sincronización del catálogo.
+- `matador.js`: punto de entrada alternativo para una instancia Matador independiente.
+- `index.js`: proceso principal de Discord y Matador.
+
+## Pruebas
+
+Ejecuta:
 
 ```bash
-npm run start:matador
+npm run test:matador
 ```
 
-No ejecutes simultáneamente `npm start` y `npm run start:matador` con el mismo token Matador: ambos abrirían dos conexiones para el mismo bot.
+Las pruebas cubren autenticación, Gateway, reconexión y límites, sincronización del catálogo, conversión de subcomandos, respuestas, tarjetas, botones y menús.
 
-## Arquitectura y estado
-
-- `matadorAdapter.js`: API HTTP, respuestas a interacciones y Gateway WebSocket.
-- `matadorRuntime.js`: conexión opcional a Matador desde el proceso principal de Bixie; maneja eventos y el comando de prueba.
-- `matador.js`: punto de entrada alternativo para una instancia Matador independiente.
-- `index.js`: proceso principal de Discord; Matador no reemplaza Discord.
-
-La autenticación HTTP, el Gateway, la reconexión, el manejo acotado de `slow_down`, el registro explícito de comandos y las respuestas a interacciones tienen pruebas automatizadas. Las pruebas están en `tests/matador-adapter.test.js` y `tests/matador-runtime.test.js`.
-
-Aún falta adaptar los módulos funcionales de Bixie a Matador. Los controladores de Discord utilizan objetos y componentes de Discord.js; Matador utiliza eventos, tarjetas, botones, menús y formularios propios. Se migrarán por módulos, manteniendo la misma lógica de negocio y adaptando cada interfaz a las capacidades reales de Matador.
-
-## Límites y seguridad
-
-- No registres el token ni el contenido privado de las interacciones en la consola.
-- Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos.
-- Las interacciones deben responderse en cinco segundos. Para tareas largas, utiliza `wait` y completa la respuesta dentro del plazo documentado.
-- OAuth es independiente del token del bot. Un problema de `/authorize` no debería bloquear la autenticación directa de Matador, aunque sí limita funciones que necesiten identificar cuentas humanas.
+Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
