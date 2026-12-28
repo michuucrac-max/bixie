@@ -56,7 +56,9 @@ Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_C
 - Subcomandos convertidos a nombres compatibles, por ejemplo `/mod warn` a `/mod-warn`.
 - Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
-- Componentes `button`, `menu`, `form` y `suggest` leídos desde `kind`, con respuestas privadas, actualizaciones y formularios.
+- Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie.
+- Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
+- Los comandos de menú contextual de usuario/mensaje se omiten del catálogo hasta que Matador exponga un objetivo verificable para esas interacciones; no se publican acciones que solo mostrarían un error.
 - Tarjetas conservan las URL de imágenes y GIF; los adjuntos de imagen se añaden como imágenes de tarjeta cuando Matador acepta esos campos.
 - Sincronización de estructura únicamente en el servidor oficial de Bixie en Matador; los demás servidores administran sus propios canales y roles con los comandos globales de Bixie.
 
