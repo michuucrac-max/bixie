@@ -580,6 +580,82 @@ test("reuses Matador READY categories delivered separately from channels", async
     assert.equal(server.channels.find(channel => channel.name === "general").parent_id, "mat-category-1");
 });
 
+test("does not reuse one Matador channel for same-named channels in different categories", async () => {
+    const client = new FakeMatadorClient();
+    const server = {
+        id: "130869014535602177",
+        roles: [],
+        channels: [
+            { id: "target-category-a", name: "COMMUNITY A", kind: "category", position: 0 },
+            { id: "target-category-b", name: "COMMUNITY B", kind: "category", position: 1 },
+            { id: "target-general-a", name: "general", kind: "text", parent_id: "target-category-a", position: 0 }
+        ]
+    };
+    client.readyData = { servers: [server] };
+    const emptyOverwrites = { cache: new Map() };
+    const sourceChannels = new Map([
+        ["source-category-a", {
+            id: "source-category-a",
+            name: "community-a",
+            type: ChannelType.GuildCategory,
+            position: 0,
+            permissionOverwrites: emptyOverwrites
+        }],
+        ["source-category-b", {
+            id: "source-category-b",
+            name: "community-b",
+            type: ChannelType.GuildCategory,
+            position: 1,
+            permissionOverwrites: emptyOverwrites
+        }],
+        ["source-general-a", {
+            id: "source-general-a",
+            name: "general",
+            type: ChannelType.GuildText,
+            parentId: "source-category-a",
+            position: 0,
+            permissionOverwrites: emptyOverwrites
+        }],
+        ["source-general-b", {
+            id: "source-general-b",
+            name: "general",
+            type: ChannelType.GuildText,
+            parentId: "source-category-b",
+            position: 0,
+            permissionOverwrites: emptyOverwrites
+        }]
+    ]);
+    const sourceGuild = {
+        id: "official-guild",
+        name: "Bixie Official",
+        roles: { cache: new Map() },
+        channels: { cache: sourceChannels }
+    };
+    const discordClient = {
+        guilds: {
+            cache: { get: id => id === sourceGuild.id ? sourceGuild : null },
+            fetch: async id => id === sourceGuild.id ? sourceGuild : null
+        }
+    };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_SERVER_ID: "130869014535602177",
+            BIXIE_HOME_GUILD_ID: "official-guild"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+
+    const result = await runtime.syncOfficialServerStructure(discordClient);
+    const generalChannels = server.channels.filter(channel => channel.name === "general");
+    assert.equal(result.primary.createdChannels, 1);
+    assert.equal(generalChannels.length, 2);
+    assert.equal(new Set(generalChannels.map(channel => channel.id)).size, 2);
+    assert.equal(generalChannels.find(channel => channel.id === "target-general-a").parent_id, "target-category-a");
+    assert.equal(generalChannels.some(channel => channel.parent_id === "target-category-b"), true);
+});
+
 test("keeps automatic structure sync exclusive to Bixie's official Matador server", async () => {
     const client = new FakeMatadorClient();
     client.readyData = { servers: [
