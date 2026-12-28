@@ -207,23 +207,28 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(client.apiCalls.some(call => call.method === "DELETE"), false, "global or other-server commands are never deleted as cleanup");
     assert.equal(result.serverId, "130869014535602177");
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
-    assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn", "official-admin"]);
+    assert.deepEqual(new Set(client.registerCalls[0].commands.map(command => command.name)), new Set(["ping", "security", "tools"]));
+    assert.equal(client.registerCalls[0].commands.some(command => command.name === "mod-warn"), false);
+    assert.ok(client.registerCalls[0].commands.find(command => command.name === "security").options.some(option => option.name === "action"));
 
     const fakeInteraction = {
         type: "chat",
-        name: "mod-warn",
+        name: "security",
         id: "interaction-456",
-        token: "interaction-secret"
+        token: "interaction-secret",
+        options: [{ name: "action", value: "mod-warn" }]
     };
     client.emit("INTERACTION", fakeInteraction);
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(dispatched.length, 1);
-    assert.equal(dispatched[0].route.commandName, "mod");
-    assert.equal(dispatched[0].route.subcommand, "warn");
+    assert.equal(dispatched[0].route.categoryRouter, true);
+    assert.equal(dispatched[0].route.categoryId, "security");
+    assert.equal(dispatched[0].route.categoryRoutes.get("mod-warn").commandName, "mod");
+    assert.equal(dispatched[0].route.categoryRoutes.get("mod-warn").subcommand, "warn");
 });
 
-test("all Bixie routes beyond Matador's native command cap remain searchable through /bixie-more", async () => {
+test("large Discord catalogs become category commands with working action autocomplete", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
         env: {
@@ -245,19 +250,19 @@ test("all Bixie routes beyond Matador's native command cap remain searchable thr
     };
 
     const result = await runtime.registerDiscordCommands(discordClient);
-    assert.equal(result.count, 100);
-    assert.equal(result.covered, result.count + result.overflow - 1);
-    assert.ok(result.overflow > 0);
-    const router = client.registerCalls[0].commands.find(command => command.name === "bixie-more");
+    assert.ok(result.count <= 12);
+    assert.equal(result.overflow, 0);
+    const router = client.registerCalls[0].commands.find(command => command.name === "tools");
     assert.ok(router);
-    assert.equal(router.options.find(option => option.name === "command").suggest, true);
+    assert.equal(router.options.find(option => option.name === "action").suggest, true);
+    assert.equal(client.registerCalls[0].commands.some(command => command.name === "bixie-more"), false);
 
     client.emit("INTERACTION", {
         kind: "suggest",
-        name: "bixie-more",
+        name: "tools",
         id: "suggestion-1",
         token: "suggestion-token",
-        options: [{ name: "command", value: "extra-10", focused: true }]
+        options: [{ name: "action", value: "extra-10", focused: true }]
     });
     await new Promise(resolve => setImmediate(resolve));
 
@@ -265,6 +270,33 @@ test("all Bixie routes beyond Matador's native command cap remain searchable thr
     assert.ok(client.replies[0].payload.choices.some(choice => choice.value.startsWith("extra-10")));
 });
  
+test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", async () => {
+    const client = new FakeMatadorClient();
+    const messages = [];
+    const components = [];
+    createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token" },
+        logger: createLogger(),
+        clientFactory: () => client,
+        onMessageCreate: async raw => messages.push(raw),
+        onComponentInteraction: async raw => components.push(raw)
+    });
+
+    const message = { id: "message-1", channel_id: "channel-1", content: "b;ping" };
+    const component = {
+        id: "component-1",
+        token: "component-token",
+        type: "component",
+        data: { kind: "button", custom_id: "dashboard:open", component_type: 2 }
+    };
+    client.emit("MESSAGE_CREATE", message);
+    client.emit("INTERACTION_CREATE", component);
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.deepEqual(messages, [message]);
+    assert.deepEqual(components, [component]);
+});
+
 test("routes nested Matador component events to the component dispatcher", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
