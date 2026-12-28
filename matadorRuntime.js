@@ -149,11 +149,12 @@ export function createMatadorRuntime({
             const seenSuggestionRoutes = new Set();
             const choices = [...suggestionRoutes.entries()]
                 .filter(([actionName, actionRoute]) => {
-                    if (seenSuggestionRoutes.has(actionRoute)) return false;
-                    seenSuggestionRoutes.add(actionRoute);
                     const label = String(actionRoute.actionName || actionName);
-                    return !query || actionName.includes(query) || label.toLowerCase().includes(query) ||
+                    const matches = !query || actionName.includes(query) || label.toLowerCase().includes(query) ||
                         String(actionRoute.commandName || "").toLowerCase().includes(query);
+                    if (!matches || seenSuggestionRoutes.has(actionRoute)) return false;
+                    seenSuggestionRoutes.add(actionRoute);
+                    return true;
                 })
                 .slice(0, 25)
                 .map(([value, actionRoute]) => ({
