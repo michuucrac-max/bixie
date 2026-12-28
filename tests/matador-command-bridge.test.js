@@ -134,3 +134,43 @@ test("builds a Discord-shaped interaction facade and sends replies through Matad
     assert.equal(calls[1].method, "PATCH");
     assert.deepEqual(calls[1].payload, { content: "Respuesta actualizada" });
 });
+
+test("exposes Matador form values through the Discord modal fields facade", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "form-1",
+        token: "form-token",
+        type: "form",
+        options: [{ name: "reason", value: "Se necesita ayuda." }]
+    }, {}, client);
+
+    assert.equal(interaction.isModalSubmit(), true);
+    assert.equal(interaction.fields.getTextInputValue("reason"), "Se necesita ayuda.");
+    assert.deepEqual(interaction.fields.getField("reason"), { value: "Se necesita ayuda." });
+});
+
+test("responds to Matador suggestion interactions using the choices field", async () => {
+    const calls = [];
+    const client = {
+        replyInteraction: async (id, token, payload) => {
+            calls.push({ id, token, payload });
+            return { ok: true };
+        },
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "suggest-1",
+        token: "suggest-token",
+        type: "suggest",
+        options: [{ name: "mode", value: "pi" }]
+    }, {}, client);
+
+    assert.equal(interaction.isAutocomplete(), true);
+    await interaction.respond([{ name: "pink", value: "pink" }]);
+    assert.deepEqual(calls[0].payload, { choices: [{ name: "pink", value: "pink" }] });
+});
