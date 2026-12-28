@@ -1,4 +1,4 @@
-import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection } from "./matadorCommandBridge.js";
+import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection, resolveMatadorOverflowSelection, validateMatadorRouteArguments } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
 import { handleCommand, handleSlashCommand, handleButton, handleEmbedModalSubmit, openEmbedBuilderFromDashboard } from "./logic.js";
@@ -169,27 +169,37 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
     }
     if (route?.overflow === true) {
         const selector = createMatadorInteractionFacade(raw, route, matadorClient);
-        const selectedName = String(selector.options.getString("command") || "").trim().toLowerCase();
-        const targetRoute = route.overflowRoutes?.get?.(selectedName);
-        if (!targetRoute) {
+        const selection = resolveMatadorOverflowSelection(raw, route.overflowRoutes);
+        if (!selection.targetRoute) {
             await selector.reply({ content: "No encontré ese comando. Escribe parte de su nombre y selecciona uno de los resultados sugeridos." });
             return false;
         }
-        const rawArguments = String(selector.options.getString("arguments") || "").trim();
-        let argumentValues = {};
-        if (rawArguments) {
-            try {
-                argumentValues = JSON.parse(rawArguments);
-            } catch {
-                await selector.reply({ content: "Las opciones deben ser JSON válido, por ejemplo: {\"user\":\"ID\",\"reason\":\"Motivo\"}." });
-                return false;
-            }
-            if (!argumentValues || typeof argumentValues !== "object" || Array.isArray(argumentValues)) {
-                await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
-                return false;
-            }
+        if (selection.error === "invalid_json") {
+            await selector.reply({ content: "Las opciones deben ser JSON válido, por ejemplo: {\\"channel\\":\\"ID\\",\\"reason\\":\\"Motivo\\"}." });
+            return false;
         }
-        return dispatchMatadorSlashInteraction({ ...raw, options: argumentValues }, targetRoute, matadorClient, logger);
+        if (selection.error === "invalid_shape") {
+            await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
+            return false;
+        }
+        const validationError = validateMatadorRouteArguments(selection.targetRoute, selection.argumentValues);
+        if (validationError?.code === "unknown_options") {
+            await selector.reply({ content: "Campos no reconocidos: " + validationError.fields.join(", ") + ". Usa solo: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "." });
+            return false;
+        }
+        if (validationError?.code === "missing_required") {
+            await selector.reply({ content: "Falta el campo obligatorio " + validationError.field + " para esta acción." });
+            return false;
+        }
+        if (validationError?.code === "invalid_type") {
+            await selector.reply({ content: "El campo " + validationError.field + " debe tener el tipo " + validationError.expected + "." });
+            return false;
+        }
+        if (validationError?.code === "invalid_choice") {
+            await selector.reply({ content: "El campo " + validationError.field + " solo admite: " + validationError.choices.join(", ") + "." });
+            return false;
+        }
+        return dispatchMatadorSlashInteraction({ ...raw, options: selection.argumentValues }, selection.targetRoute, matadorClient, logger);
     }
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const commandName = String(route?.commandName || "").toLowerCase();
