@@ -85,7 +85,10 @@ export class MatadorClient extends EventEmitter {
             signal: options.signal
         };
 
-        if (options.body !== undefined) {
+        if (options.raw !== undefined) {
+            headers["Content-Type"] = String(options.contentType || "application/octet-stream");
+            init.body = options.raw;
+        } else if (options.body !== undefined) {
             headers["Content-Type"] = "application/json";
             init.body = JSON.stringify(sanitizeMatadorBody(options.body));
         }
@@ -120,6 +123,17 @@ export class MatadorClient extends EventEmitter {
     async getBot() {
         this.bot = await this.request("bot");
         return this.bot;
+    }
+
+    async uploadMedia(data, contentType = "application/octet-stream") {
+        if (!data || !(Buffer.isBuffer(data) || data instanceof Uint8Array)) {
+            throw new TypeError("uploadMedia requiere bytes de imagen.");
+        }
+        return this.request("media", {
+            method: "POST",
+            raw: data,
+            contentType
+        });
     }
 
     /**
