@@ -130,7 +130,7 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
             return false;
         }
         if (selection.error === "invalid_json") {
-            await selector.reply({ content: "Las opciones deben ser JSON válido, por ejemplo: {\"user\":\"ID\",\"reason\":\"Motivo\"}." });
+            await selector.reply({ content: "Las opciones deben ser un objeto JSON válido. Revisa los nombres de los campos requeridos para este comando." });
             return false;
         }
         if (selection.error === "invalid_shape") {
