@@ -1,7 +1,7 @@
 import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
-import { handleCommand, handleSlashCommand, handleButton, openEmbedBuilderFromDashboard } from "./logic.js";
+import { handleCommand, handleSlashCommand, handleButton, handleEmbedModalSubmit, openEmbedBuilderFromDashboard } from "./logic.js";
 import { handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction } from "./economyFeatures.js";
 import { handleBirthdaySlash, handleBirthdayInteraction } from "./birthdayFeatures.js";
 import { handleTtsPrefix, handleTtsSlash, handleTtsInteraction } from "./ttsFeatures.js";
@@ -20,6 +20,8 @@ import { handleEngagementInteraction, handleEngagementDashboardInteraction } fro
 import { handleModerationSlash, handleModerationComponent } from "./moderationFeatures.js";
 import { handleInteractionFeatures, handleInteractionFeatureButton, handleInteractionPrefix } from "./interactionFeatures.js";
 import { handleServerToolsPrefix, handleServerToolsSlash, handleServerToolsDashboardInteraction } from "./serverToolsFeatures.js";
+import { handleInteractiveButtons } from "./interactiveButtons.js";
+import { handleChannelCreatorInteraction } from "./channelCreatorFeatures.js";
 import { handleMultiServerInteraction, handleMultiServerPrefix } from "./multiServerFeatures.js";
 import { handleBotProfileSlash, handleBotProfileInteraction } from "./botProfileFeatures.js";
 import { handleAvatarPrefix } from "./avatarFeatures.js";
@@ -295,13 +297,17 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
             ["interaction-buttons", handleInteractionFeatureButton],
             ["moderation-components", handleModerationComponent],
             ["server-tools", handleServerToolsDashboardInteraction],
+            ["interactive-buttons", handleInteractiveButtons],
             ["temporary-voice", handleTemporaryVoiceInteraction],
+            ["channel-creator", handleChannelCreatorInteraction],
             ["babel-tower", handleBabelTowerInteraction],
             ["bot-profile", handleBotProfileInteraction],
             ["multiserver", handleMultiServerInteraction],
+            ["engagement", handleEngagementInteraction],
             ["engagement-dashboard", handleEngagementDashboardInteraction],
             ["economy-dashboard", handleEconomyDashboardInteraction],
             ["social", handleSocialInteraction],
+            ["embed-modal", handleEmbedModalSubmit],
             ["verification", handleVerificationInteraction],
             ["tickets", handleTicketsInteraction],
             ["race", handleRaceInteraction],
