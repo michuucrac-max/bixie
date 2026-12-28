@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import WebSocket from "ws";
-import { stripMatadorEmojis } from "./matadorCommandBridge.js";
+import { MATADOR_ATTACHMENT_FILES, stripMatadorEmojis } from "./matadorCommandBridge.js";
 
 function normalizeBaseUrl(value) {
     const parsed = new URL(value || "https://matador.chat");
@@ -24,6 +24,44 @@ function sanitizeMatadorBody(value) {
     }
     return value;
 }
+function fileNameOf(file, index = 0) {
+    return String(file?.name || file?.data?.name || file?.filename || file?.fileName || "bixie-media-" + index + ".bin");
+}
+
+function fileBytesOf(file) {
+    const value = file?.attachment ?? file?.data?.attachment ?? file?.buffer ?? file?.data ?? file;
+    if (Buffer.isBuffer(value)) return value;
+    if (value instanceof Uint8Array) return Buffer.from(value);
+    if (value instanceof ArrayBuffer) return Buffer.from(value);
+    return null;
+}
+
+function mediaUrlOf(response) {
+    const candidates = [
+        response?.url, response?.media_url, response?.mediaUrl, response?.cdn_url,
+        response?.attachment_url, response?.attachmentUrl,
+        response?.media?.url, response?.file?.url, response?.data?.url,
+        response?.data?.media_url, response?.data?.media?.url
+    ];
+    return String(candidates.find(value => typeof value === "string" && /^https:\/\//i.test(value)) || "");
+}
+
+function replaceAttachmentReferences(value, urls) {
+    if (typeof value === "string") {
+        return value.replace(/attachment:\/\/([^\\/?#]+)/gi, (full, name) => {
+            const url = urls.get(String(name).toLowerCase());
+            return url || full;
+        });
+    }
+    if (Array.isArray(value)) return value.map(item => replaceAttachmentReferences(item, urls));
+    if (value && typeof value === "object" && !ArrayBuffer.isView(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+            key, replaceAttachmentReferences(entry, urls)
+        ]));
+    }
+    return value;
+}
+
 function parseResponseBody(raw) {
     if (!raw) return null;
 
@@ -118,6 +156,52 @@ export class MatadorClient extends EventEmitter {
         }
 
         throw new Error("Matador API no respondió después de los reintentos permitidos.");
+    }
+
+    async prepareMediaPayload(body) {
+        if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+        const files = body[MATADOR_ATTACHMENT_FILES] || body.files;
+        if (!Array.isArray(files) || !files.length) return body;
+
+        const cleanBody = { ...body };
+        delete cleanBody[MATADOR_ATTACHMENT_FILES];
+        delete cleanBody.files;
+        const uploadedUrls = new Map();
+
+        for (let index = 0; index < files.length; index += 1) {
+            const file = files[index];
+            const name = fileNameOf(file, index);
+            const bytes = fileBytesOf(file);
+            if (!bytes?.length) {
+                throw new Error("Matador no pudo leer el archivo adjunto «" + name + "» para subirlo como medio.");
+            }
+            const extension = name.split(".").pop()?.toLowerCase() || "bin";
+            const contentType = String(file?.contentType || file?.content_type || file?.data?.contentType ||
+                (extension === "gif" ? "image/gif" : extension === "png" ? "image/png" :
+                extension === "jpg" || extension === "jpeg" ? "image/jpeg" :
+                extension === "webp" ? "image/webp" : "application/octet-stream"));
+            const uploaded = await this.uploadMedia(bytes, contentType);
+            const url = mediaUrlOf(uploaded);
+            if (!url) {
+                throw new Error("Matador recibió «" + name + "», pero no devolvió una URL pública para mostrarlo.");
+            }
+            uploadedUrls.set(name.toLowerCase(), url);
+        }
+
+        const resolved = replaceAttachmentReferences(cleanBody, uploadedUrls);
+        const unresolved = [];
+        const inspect = value => {
+            if (typeof value === "string") {
+                const matches = value.match(/attachment:\/\/[^\\/?#]+/gi) || [];
+                unresolved.push(...matches);
+            } else if (Array.isArray(value)) value.forEach(inspect);
+            else if (value && typeof value === "object") Object.values(value).forEach(inspect);
+        };
+        inspect(resolved);
+        if (unresolved.length) {
+            throw new Error("No se pudieron resolver referencias de medios: " + [...new Set(unresolved)].join(", "));
+        }
+        return resolved;
     }
 
     async getBot() {
