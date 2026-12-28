@@ -174,3 +174,36 @@ test("responds to Matador suggestion interactions using the choices field", asyn
     await interaction.respond([{ name: "pink", value: "pink" }]);
     assert.deepEqual(calls[0].payload, { choices: [{ name: "pink", value: "pink" }] });
 });
+
+test("keeps the Matador catalog at or below 100 commands and prioritizes essential commands", () => {
+    const manyCommands = Array.from({ length: 110 }, (_, index) => ({
+        name: "extra-" + String(index).padStart(3, "0"),
+        description: "Comando adicional " + index,
+        type: 1,
+        options: []
+    }));
+    const coreCommands = [
+        { name: "dashboard", description: "Panel", type: 1, options: [] },
+        { name: "ping", description: "Estado", type: 1, options: [] },
+        { name: "help", description: "Ayuda", type: 1, options: [] }
+    ];
+    const catalog = buildMatadorCommandCatalog([manyCommands.concat(coreCommands)]);
+
+    assert.equal(catalog.commands.length, 100);
+    assert.equal(catalog.availableCount, 113);
+    assert.equal(catalog.omittedCount, 13);
+    assert.ok(catalog.routes.has("ping"));
+    assert.ok(catalog.routes.has("help"));
+    assert.ok(catalog.routes.has("dashboard"));
+});
+
+test("never accepts a Matador command cap greater than the platform maximum", () => {
+    const commands = Array.from({ length: 105 }, (_, index) => ({
+        name: "item-" + index,
+        description: "Elemento",
+        type: 1,
+        options: []
+    }));
+    const catalog = buildMatadorCommandCatalog([commands], { maxCommands: 500 });
+    assert.equal(catalog.commands.length, 100);
+});
