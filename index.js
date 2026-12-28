@@ -1,6 +1,7 @@
 import "./buttonStyle.js";
 import { installBixieDeferredReplyFeedback, buildBixieEmbed, BIXIE_COLORS } from "./bixiePresentation.js";
 import "dotenv/config";
+import { createMatadorRuntime } from "./matadorRuntime.js";
 
 // =========================================================
 // BIXIE · MAIN ENTRY POINT
@@ -297,6 +298,15 @@ const client = new Client({
     partials: [Partials.Message, Partials.Channel, Partials.Reaction]
 
 });
+
+// Matador is an optional second platform. When MATADOR_TOKEN is absent,
+// the existing Discord process starts exactly as before.
+let matadorRuntime = null;
+try {
+    matadorRuntime = createMatadorRuntime();
+} catch (error) {
+    console.error("[BIXIE][MATADOR] No se pudo preparar la integración:", error.message);
+}
 
 // Diagnóstico seguro de solicitudes REST, con foco en la ruta de emojis.
 attachDiscordRestDiagnostics(client.rest);
@@ -1441,6 +1451,9 @@ let shutdownStarted = false;
 async function gracefulShutdown(signal) {
     if (shutdownStarted) return;
     shutdownStarted = true;
+    try { matadorRuntime?.stop(); } catch (error) {
+        console.error("[BIXIE][MATADOR] Error cerrando la conexión:", error.message);
+    }
     if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
     if (officialBixieStatusInterval) { clearInterval(officialBixieStatusInterval); officialBixieStatusInterval = null; }
     if (voiceXpInterval) clearInterval(voiceXpInterval);
@@ -1501,6 +1514,13 @@ process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.once("SIGINT", () => gracefulShutdown("SIGINT"));
 
 client.login(TOKEN);
+
+if (matadorRuntime) {
+    matadorRuntime.start().catch(error => {
+        console.error("[BIXIE][MATADOR] La conexión no pudo iniciarse:", error.message);
+        matadorRuntime.stop();
+    });
+}
 
 
 // =========================================================
