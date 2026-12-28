@@ -188,6 +188,11 @@ function isAnimationUrl(rawUrl){
   return /\.(?:gif|gifv|mp4|webm)(?:$|[?#/])/i.test(url.href);
  }catch{return false;}
 }
+function interactionGifCounts(){
+ return Object.fromEntries(Object.keys(GIF_LIBRARY_DEFINITIONS).map(action=>[
+  action,(catalog.actions?.[action]?.links||[]).filter(validUrl).length
+ ]));
+}
 function getMessageGifUrls(message){
  const attachments=[...(message.attachments?.values?.()||[])];
  const attachmentGifs=attachments
@@ -354,7 +359,7 @@ export async function backfillInteractionLibrary(channel){
   // An empty channel was already scanned. Avoid repeating an empty full-history
   // traversal, but detect its first message if the channel was used later.
   const latest=await channel.messages.fetch({limit:1});
-  if(!latest.size)return {scanned:0,added:0};
+  if(!latest.size)return {scanned:0,added:0,counts:interactionGifCounts()};
   // A message appeared after the empty baseline; perform one complete scan.
   let before;
   while(true){
@@ -418,7 +423,7 @@ export async function backfillInteractionLibrary(channel){
  }
  // Persist the entire historical pass once, and do nothing on an unchanged restart.
  if(changed)await saveCatalog();
- return {scanned,added};
+ return {scanned,added,counts:interactionGifCounts()};
 }
 const marriage=new SlashCommandBuilder().setName("wedding").setDescription("💍 Administra las bodas de la comunidad.")
  .setIntegrationTypes(0, 1).setContexts(0, 1, 2)
