@@ -125,6 +125,42 @@ test("uploads generated GIF attachments and replaces attachment URLs before send
     assert.equal(sent.cards[0].image, "https://cdn.matador.test/interaction.gif");
 });
 
+test("emoji sanitization preserves component IDs and option values containing colon segments", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+
+    let body;
+    globalThis.fetch = async (_url, init) => {
+        body = JSON.parse(init.body);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    await client.replyInteraction("interaction-1", "interaction-token", {
+        content: "✨ Seguridad",
+        menus: [{
+            id: "molly_dash_security_subtarget:captcha:default",
+            hint: "🌷 Selecciona una opción",
+            choices: [{
+                value: "captcha:default:verification_roles",
+                label: "✅ Roles de verificación"
+            }]
+        }],
+        buttons: [{
+            id: "molly_embed_page:123456789012345678:next:0",
+            label: "➡️ Siguiente"
+        }]
+    });
+
+    assert.equal(body.content, "Seguridad");
+    assert.equal(body.menus[0].id, "molly_dash_security_subtarget:captcha:default");
+    assert.equal(body.menus[0].choices[0].value, "captcha:default:verification_roles");
+    assert.equal(body.menus[0].hint, "Selecciona una opción");
+    assert.equal(body.menus[0].choices[0].label, "Roles de verificación");
+    assert.equal(body.buttons[0].id, "molly_embed_page:123456789012345678:next:0");
+    assert.equal(body.buttons[0].label.replace(/^\\u2800/, ""), "Siguiente");
+});
+
 test("interaction replies POST the response to the interaction token endpoint", async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
