@@ -512,16 +512,16 @@ test("syncs live roles and channels, including private channel overwrites, witho
     assert.equal(firstSync.sourceRoles, 2);
     assert.equal(firstSync.createdRoles, 2);
     assert.equal(firstSync.createdCategories, 2, "Matador categories are normal containers, not private categories");
-    assert.equal(firstSync.createdChannels, 1, "public channel is created; the private channel waits for permission mapping");
-    assert.equal(firstSync.restrictedChannelsSkipped, 1);
-    assert.equal(firstSync.permissionMapConfigured, false);
+    assert.equal(firstSync.createdChannels, 2, "the public channel and private channel are created with the built-in Matador permission masks");
+    assert.equal(firstSync.restrictedChannelsSkipped, 0);
+    assert.equal(firstSync.permissionMapConfigured, true);
     assert.ok(server.roles.some(role => role.name === "Staff" && role.color === "#aa55cc" && role.hoist === true));
     assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"), "category is kept as a normal container");
 
     client.readyData.permission_map = { "View channels": "4", "Send messages": "8" };
     const second = await runtime.syncOfficialServerStructure(discordClient);
     assert.equal(second.primary.createdCategories, 0);
-    assert.equal(second.primary.createdChannels, 1, "one private child channel is created");
+    assert.equal(second.primary.createdChannels, 0, "the private child channel already exists after the first native-mask sync");
     assert.ok(second.primary.appliedRoleOverwrites >= 2);
     assert.equal(second.primary.permissionMapConfigured, true);
     const staffCategory = server.channels.find(channel => channel.name === "CURRENT STAFF");
@@ -581,7 +581,7 @@ test("syncs live roles and channels, including private channel overwrites, witho
     assert.ok(runtime.getStatus().coveredCommands >= 0);
 });
 
-test("preserves existing Matador role permissions when no permission map is available", async () => {
+test("uses native Matador role permission masks without a configured map", async () => {
     const client = new FakeMatadorClient();
     const existingRole = {
         id: "matador-staff",
@@ -637,11 +637,11 @@ test("preserves existing Matador role permissions when no permission map is avai
         call.method === "PATCH" && call.path === "servers/official-matador/roles/matador-staff"
     );
 
-    assert.equal(result.primary.permissionMapConfigured, false);
+    assert.equal(result.primary.permissionMapConfigured, true);
     assert.ok(rolePatch);
-    assert.equal(Object.hasOwn(rolePatch.body, "permissions"), false,
-        "missing Matador bit mappings must not replace a role's permissions with zero");
-    assert.equal(existingRole.permissions, "12345");
+    assert.equal(rolePatch.body.permissions, "4",
+        "Manage roles maps to Matador native bit 2 when no external permission map exists");
+    assert.equal(existingRole.permissions, "4");
 });
 
 test("registers a single global command catalogue for every Matador server", async () => {
@@ -1014,7 +1014,7 @@ test("keeps automatic structure sync exclusive to Bixie's official Matador serve
 });
 
 
-test("translates supported Matador role permission labels while omitting unsupported Discord-only flags", async () => {
+test("preserves existing Matador role permissions when Discord roles contain unsupported flags", async () => {
     const client = new FakeMatadorClient();
     const existingRole = {
         id: "staff-target",
@@ -1073,6 +1073,7 @@ test("translates supported Matador role permission labels while omitting unsuppo
         call.method === "PATCH" && call.path === "servers/official-matador/roles/staff-target"
     );
     assert.ok(patch);
-    assert.equal(patch.body.permissions, "4",
-        "the mapped View channels permission is retained while unsupported ManageThreads is omitted");
+    assert.equal(Object.hasOwn(patch.body, "permissions"), false,
+        "a partial translation must not overwrite the existing role permissions when ManageThreads is unsupported");
+    assert.equal(existingRole.permissions, "99");
 });
