@@ -212,7 +212,7 @@ export async function syncMatadorServerStructure({
     const guild = await fetchOfficialGuild(discordClient, sourceGuildId);
     const ready = matadorClient?.readyData;
     const server = values(ready?.servers).find(item =>
-        String(item?.id || item?.server_id || "") === String(matadorServerId)
+        String(item?.id || item?.server_id || item?.serverId || "") === String(matadorServerId)
     );
     if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
 
