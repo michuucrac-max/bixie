@@ -379,7 +379,15 @@ export function createMatadorRuntime({
             sourceGuildId,
             matadorServerId: targetId,
             logger,
-            permissionMap: env.MATADOR_PERMISSION_MAP || null,
+            permissionMap: env.MATADOR_PERMISSION_MAP ||
+                serverFromReady(client.readyData, targetId)?.permission_map ||
+                serverFromReady(client.readyData, targetId)?.permissionMap ||
+                serverFromReady(client.readyData, targetId)?.permissions_map ||
+                client.readyData?.permission_map ||
+                client.readyData?.permissionMap ||
+                client.readyData?.permissions_map ||
+                client.bot?.permission_map ||
+                null,
             deduplicate: String(env.MATADOR_DEDUPLICATE ?? "true").trim().toLowerCase() !== "false"
         });
 
