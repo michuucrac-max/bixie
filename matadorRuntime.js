@@ -217,6 +217,228 @@ export function createMatadorRuntime({
         return { count: catalog.commands.length, routes: commandRoutes.size, serverId: matadorServerId, clearedGlobalCommands };
     }
 
+
+    async function waitForGatewayReady(timeoutMs = 20000) {
+        if (client.readyData?.servers) return client.readyData;
+        return new Promise((resolve, reject) => {
+            let timer;
+            const onReady = ready => {
+                clearTimeout(timer);
+                resolve(ready);
+            };
+            client.once("ready", onReady);
+            timer = setTimeout(() => {
+                client.off("ready", onReady);
+                reject(new Error("Matador no entregó READY dentro del tiempo permitido."));
+            }, timeoutMs);
+            timer.unref?.();
+        });
+    }
+
+    async function syncOfficialServerStructure(options = {}) {
+        const ready = await waitForGatewayReady(Number(options.timeoutMs) || 20000);
+        const server = serverFromReady(ready, matadorServerId);
+        if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
+
+        const existingChannels = listFrom(server.channels);
+        const existingRoles = listFrom(server.roles);
+        const results = {
+            serverId: matadorServerId,
+            createdRoles: 0,
+            reusedRoles: 0,
+            createdCategories: 0,
+            reusedCategories: 0,
+            createdChannels: 0,
+            reusedChannels: 0,
+            skippedRestrictedChannels: 0,
+            warnings: []
+        };
+
+        const roleByName = new Map();
+        for (const role of existingRoles) {
+            const key = matadorNameKey(role?.name);
+            if (key && !roleByName.has(key)) roleByName.set(key, role);
+        }
+        for (const definition of BIXIE_SERVER_SETUP_PLAN.roles || []) {
+            const name = normalizeMatadorDisplayName(definition.name);
+            const key = matadorNameKey(name);
+            if (!name || !key) continue;
+            let role = roleByName.get(key);
+            if (role) {
+                results.reusedRoles += 1;
+                const id = returnedId(role);
+                if (id && String(role.name || "") !== name) {
+                    try {
+                        await client.request("servers/" + matadorServerId + "/roles/" + encodeURIComponent(id), {
+                            method: "PATCH",
+                            body: { name }
+                        });
+                        role.name = name;
+                    } catch (error) {
+                        results.warnings.push("No se pudo limpiar el nombre del rol " + name + ": " + (error?.message || error));
+                    }
+                }
+                continue;
+            }
+            try {
+                const created = await client.request("servers/" + matadorServerId + "/roles", {
+                    method: "POST",
+                    body: { name, permissions: "0" }
+                });
+                const id = returnedId(created);
+                if (!id) {
+                    results.warnings.push("Matador creó el rol " + name + " pero no devolvió su ID.");
+                    continue;
+                }
+                role = { ...created, id, name, permissions: "0" };
+                existingRoles.push(role);
+                roleByName.set(key, role);
+                results.createdRoles += 1;
+            } catch (error) {
+                results.warnings.push("No se pudo crear el rol " + name + ": " + (error?.message || error));
+            }
+        }
+
+        const categoryByName = new Map();
+        for (const channel of existingChannels) {
+            const kind = String(channel?.kind || channel?.type || "").toLowerCase();
+            if (kind !== "category") continue;
+            const key = matadorNameKey(channel?.name);
+            if (key && !categoryByName.has(key)) categoryByName.set(key, channel);
+        }
+        const categoriesByKey = new Map();
+        for (const definition of BIXIE_SERVER_SETUP_PLAN.categories || []) {
+            const name = normalizeMatadorDisplayName(definition.name);
+            const key = matadorNameKey(name);
+            if (!name || !key) continue;
+            let category = categoryByName.get(key);
+            if (category) {
+                results.reusedCategories += 1;
+                const id = returnedId(category);
+                if (id && String(category.name || "") !== name) {
+                    try {
+                        await client.request("channels/" + encodeURIComponent(id), {
+                            method: "PATCH",
+                            body: { name }
+                        });
+                        category.name = name;
+                    } catch (error) {
+                        results.warnings.push("No se pudo limpiar el nombre de la categoría " + name + ": " + (error?.message || error));
+                    }
+                }
+            } else {
+                try {
+                    const created = await client.request("servers/" + matadorServerId + "/channels", {
+                        method: "POST",
+                        body: { name, kind: "category" }
+                    });
+                    const id = returnedId(created);
+                    if (!id) {
+                        results.warnings.push("Matador creó la categoría " + name + " pero no devolvió su ID.");
+                        continue;
+                    }
+                    category = { ...created, id, name, kind: "category" };
+                    existingChannels.push(category);
+                    categoryByName.set(key, category);
+                    results.createdCategories += 1;
+                } catch (error) {
+                    results.warnings.push("No se pudo crear la categoría " + name + ": " + (error?.message || error));
+                    continue;
+                }
+            }
+            categoriesByKey.set(definition.key, category);
+        }
+
+        // Do not expose verified or staff-only areas without a verified Matador
+        // permission mapping. Public category channels can be created safely.
+        for (const categoryDefinition of BIXIE_SERVER_SETUP_PLAN.categories || []) {
+            const category = categoriesByKey.get(categoryDefinition.key);
+            if (!category) continue;
+            if (categoryDefinition.access !== "public") {
+                results.skippedRestrictedChannels += listFrom(categoryDefinition.channels).length;
+                continue;
+            }
+            const categoryId = returnedId(category);
+            for (const definition of categoryDefinition.channels || []) {
+                if (!["public", "read-only"].includes(String(definition.access || ""))) {
+                    results.skippedRestrictedChannels += 1;
+                    continue;
+                }
+                const name = normalizeMatadorDisplayName(definition.name);
+                const key = matadorNameKey(name);
+                if (!name || !key) continue;
+                let channel = existingChannels.find(item =>
+                    String(item?.kind || item?.type || "").toLowerCase() !== "category" &&
+                    matadorNameKey(item?.name) === key
+                );
+                if (channel) {
+                    results.reusedChannels += 1;
+                    const id = returnedId(channel);
+                    if (id && String(channel.name || "") !== name) {
+                        try {
+                            await client.request("channels/" + encodeURIComponent(id), {
+                                method: "PATCH",
+                                body: { name }
+                            });
+                            channel.name = name;
+                        } catch (error) {
+                            results.warnings.push("No se pudo limpiar el nombre del canal " + name + ": " + (error?.message || error));
+                        }
+                    }
+                } else {
+                    const kind = definition.access === "read-only" ? "announcement" : "text";
+                    let created;
+                    try {
+                        created = await client.request("servers/" + matadorServerId + "/channels", {
+                            method: "POST",
+                            body: { name, kind, ...(categoryId ? { parent_id: categoryId } : {}) }
+                        });
+                    } catch (parentError) {
+                        try {
+                            created = await client.request("servers/" + matadorServerId + "/channels", {
+                                method: "POST",
+                                body: { name, kind }
+                            });
+                            results.warnings.push("Matador no confirmó la asociación de " + name + " con su categoría; se creó sin parent_id.");
+                        } catch (error) {
+                            results.warnings.push("No se pudo crear el canal " + name + ": " + (error?.message || error));
+                            continue;
+                        }
+                    }
+                    const id = returnedId(created);
+                    if (!id) {
+                        results.warnings.push("Matador creó el canal " + name + " pero no devolvió su ID.");
+                        continue;
+                    }
+                    channel = { ...created, id, name, kind, ...(categoryId ? { parent_id: categoryId } : {}) };
+                    existingChannels.push(channel);
+                    results.createdChannels += 1;
+                }
+
+                const id = returnedId(channel);
+                if (id) {
+                    for (const sourceName of [definition.name, ...(definition.legacyNames || [])]) {
+                        discordChannelToMatador.set(matadorNameKey(sourceName), id);
+                    }
+                }
+                if (definition.access === "read-only") {
+                    results.warnings.push("El canal " + name + " se publica como announcement; el bloqueo de escritura no está verificado en Matador.");
+                }
+            }
+        }
+
+        lastStructureSync = new Date().toISOString();
+        structureSyncSummary = results;
+        logger.info("[BIXIE][MATADOR] Estructura sincronizada: " +
+            results.createdRoles + " roles, " + results.createdCategories + " categorías y " +
+            results.createdChannels + " canales nuevos; " + results.skippedRestrictedChannels +
+            " canales privados o verificados pendientes.");
+        if (results.warnings.length) {
+            logger.warn("[BIXIE][MATADOR] Avisos de estructura: " + results.warnings.length + ".");
+        }
+        return results;
+    }
+
     return Object.freeze({
         client,
         start,
