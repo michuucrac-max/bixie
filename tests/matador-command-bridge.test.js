@@ -584,6 +584,34 @@ test("Matador interaction replies populate Discord entity selectors from its own
     assert.deepEqual(sentPayload.menus[0].choices, [{ value: "matador-channel", label: "# anuncios" }]);
 });
 
+test("restores legacy Matador CAPTCHA and embed pagination component IDs", () => {
+    const client = {
+        replyInteraction: async () => ({ ok: true }),
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+
+    const captcha = createMatadorInteractionFacade({
+        id: "captcha-menu",
+        token: "captcha-token",
+        kind: "menu",
+        custom_id: "molly_dash_security_subtargetdefault",
+        user: { id: "member-1", username: "moderator" }
+    }, {}, client);
+    assert.equal(captcha.customId, "molly_dash_security_subtarget:captcha:default");
+    assert.equal(captcha.isStringSelectMenu(), true);
+
+    const page = createMatadorInteractionFacade({
+        id: "embed-page",
+        token: "embed-token",
+        kind: "button",
+        custom_id: "molly_embed_pagenext:0",
+        user: { id: "member-1", username: "moderator" }
+    }, {}, client);
+    assert.equal(page.customId, "molly_embed_page:member-1:next:0");
+    assert.equal(page.isButton(), true);
+});
+
 test("responds to Matador suggestion interactions using the choices field", async () => {
     const calls = [];
     const client = {
