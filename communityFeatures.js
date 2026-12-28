@@ -5787,7 +5787,7 @@ function scheduleVerificationWordHide(message, challengeKey, nonce) {
 
 async function applyVerificationRoleRewards(guild,member,settings,verifierId="default",reason="Verificación CAPTCHA completada"){
   const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!botMember||!botMember.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
+  if(!botMember||(guild.client?.matadorNative !== true&&!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
   const rewards=Array.isArray(settings.rewardRoles)&&settings.rewardRoles.length
     ? settings.rewardRoles
     : (settings.roleId?[{roleId:settings.roleId,durationMinutes:0,replacementRoleId:""}]:[]);
