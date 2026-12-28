@@ -1644,6 +1644,21 @@ export function getMatadorInteractionKind(raw = {}) {
     if ([3, 5, 6, 7, 8].includes(componentType)) return "menu";
 
     if (raw.form || data.form || raw.fields || data.fields) return "form";
+
+    // Some Matador Gateway packets omit kind/component_type but keep the
+    // component custom_id. Treat that envelope as a component event instead
+    // of accidentally routing the custom ID as an application command name.
+    const customId = firstValue(
+        raw.custom_id, raw.customId, raw.component_id, raw.componentId,
+        data.custom_id, data.customId, data.component_id, data.componentId,
+        component.custom_id, component.customId, component.id
+    );
+    const hasComponentEnvelope = candidates.includes("component") ||
+        Boolean(raw.component || data.component || data.component_data);
+    if (customId && (hasComponentEnvelope || !candidates.some(value => ["chat", "suggest"].includes(value)))) {
+        return "button";
+    }
+
     return candidates[0] || "";
 }
 
