@@ -758,7 +758,7 @@ client.once(
                 console.error("[BIXIE][MATADOR] No se pudo sincronizar el catálogo de comandos:", error?.message || error);
             }
             try {
-                await matadorRuntime.syncOfficialServerStructure();
+                await matadorRuntime.syncOfficialServerStructure(readyClient);
             } catch (error) {
                 console.error("[BIXIE][MATADOR] No se pudo sincronizar la estructura del servidor:", error?.message || error);
             }
