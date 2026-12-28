@@ -1,0 +1,479 @@
+/**
+ * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
+ *
+ * Matador no admite grupos/subcomandos de Discord como estructura anidada,
+ * por lo que cada subcomando se publica como un comando plano (por ejemplo,
+ * /mod-warn) y conserva su ruta original para el despachador.
+ */
+const OPTION_KIND = new Map([
+    [3, "text"],       // STRING
+    [4, "number"],     // INTEGER
+    [5, "flag"],       // BOOLEAN
+    [6, "person"],     // USER
+    [7, "channel"],    // CHANNEL
+    [8, "role"],       // ROLE
+    [9, "person"],     // MENTIONABLE (best available Matador selector)
+    [10, "number"],    // NUMBER
+    [11, "text"]       // ATTACHMENT (fallback; URL/ID accepted as text)
+]);
+
+function commandJson(command) {
+    if (command && typeof command.toJSON === "function") return command.toJSON();
+    return command && typeof command === "object" ? command : {};
+}
+
+function cleanName(value) {
+    return String(value || "")
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^[-_]+|[-_]+$/g, "") || "command";
+}
+
+function shortUniqueName(value, used) {
+    const base = cleanName(value);
+    let candidate = base.length <= 32 ? base : base.slice(0, 25) + "-" + hashName(base);
+    let suffix = 2;
+    while (used.has(candidate)) {
+        const ending = "-" + suffix++;
+        candidate = base.slice(0, Math.max(1, 32 - ending.length)) + ending;
+    }
+    used.add(candidate);
+    return candidate;
+}
+
+function hashName(value) {
+    let hash = 2166136261;
+    for (const char of value) {
+        hash ^= char.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36).slice(0, 6);
+}
+
+function mapOption(option) {
+    const kind = OPTION_KIND.get(Number(option?.type)) || "text";
+    const mapped = {
+        name: cleanName(option?.name).slice(0, 32),
+        about: String(option?.description || option?.name || "Opción").slice(0, 100),
+        kind
+    };
+    if (option?.required === true) mapped.required = true;
+    if (option?.autocomplete === true) mapped.suggest = true;
+
+    // The documented Matador choice shape is a string array.
+    if (kind === "text" && Array.isArray(option?.choices)) {
+        const choices = option.choices
+            .map(choice => String(choice?.value ?? choice?.name ?? ""))
+            .filter(Boolean)
+            .slice(0, 25);
+        if (choices.length) mapped.choices = choices;
+    }
+    return mapped;
+}
+
+function isSubcommand(option) {
+    return Number(option?.type) === 1;
+}
+
+function isSubcommandGroup(option) {
+    return Number(option?.type) === 2;
+}
+
+/**
+ * @param {Array<Iterable<object>>} collections Discord command collections.
+ * @returns {{commands: object[], routes: Map<string, object>}}
+ */
+export function buildMatadorCommandCatalog(collections = []) {
+    const commands = [];
+    const routes = new Map();
+    const usedNames = new Set();
+    const seenSourceRoutes = new Set();
+
+    const add = (source, descriptor, route) => {
+        const routeKey = [route.commandName, route.subcommandGroup || "", route.subcommand || "", route.contextKind || ""].join(":");
+        if (seenSourceRoutes.has(routeKey)) return;
+        seenSourceRoutes.add(routeKey);
+
+        const name = shortUniqueName(descriptor.name, usedNames);
+        const command = {
+            name,
+            about: String(descriptor.about || "Comando de Bixie.").slice(0, 100),
+            kind: descriptor.kind || "chat",
+            options: Array.isArray(descriptor.options) ? descriptor.options.slice(0, 25) : []
+        };
+        commands.push(command);
+        routes.set(name, { ...route, matadorName: name });
+    };
+
+    for (const collection of collections) {
+        const values = collection && typeof collection.values === "function"
+            ? [...collection.values()]
+            : Array.isArray(collection) ? collection : [];
+
+        for (const item of values) {
+            const source = commandJson(item);
+            const commandName = cleanName(source.name);
+            if (!commandName) continue;
+
+            const commandType = Number(source.type || 1);
+            if (commandType === 2 || commandType === 3) {
+                add(source, {
+                    name: commandName,
+                    about: source.description || (commandType === 2 ? "Acción sobre una persona." : "Acción sobre un mensaje."),
+                    kind: "message",
+                    options: []
+                }, {
+                    commandName: source.name,
+                    contextKind: commandType === 2 ? "user" : "message"
+                });
+                continue;
+            }
+
+            const options = Array.isArray(source.options) ? source.options : [];
+            const nested = options.some(option => isSubcommand(option) || isSubcommandGroup(option));
+
+            if (!nested) {
+                add(source, {
+                    name: commandName,
+                    about: source.description || "Comando de Bixie.",
+                    kind: "chat",
+                    options: options.map(mapOption)
+                }, { commandName: source.name });
+                continue;
+            }
+
+            for (const option of options) {
+                if (isSubcommand(option)) {
+                    add(source, {
+                        name: commandName + "-" + option.name,
+                        about: option.description || source.description || "Comando de Bixie.",
+                        kind: "chat",
+                        options: (option.options || []).map(mapOption)
+                    }, {
+                        commandName: source.name,
+                        subcommand: option.name
+                    });
+                    continue;
+                }
+                if (isSubcommandGroup(option)) {
+                    for (const child of option.options || []) {
+                        if (!isSubcommand(child)) continue;
+                        add(source, {
+                            name: commandName + "-" + option.name + "-" + child.name,
+                            about: child.description || source.description || "Comando de Bixie.",
+                            kind: "chat",
+                            options: (child.options || []).map(mapOption)
+                        }, {
+                            commandName: source.name,
+                            subcommandGroup: option.name,
+                            subcommand: child.name
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    // Keep a predictable health-check command even if Discord's catalog does
+    // not expose /ping (for example, during first-time installation).
+    if (!routes.has("ping")) {
+        add({}, {
+            name: "ping",
+            about: "Comprueba si Bixie está conectada a Matador.",
+            kind: "chat",
+            options: []
+        }, { commandName: "ping", synthetic: true });
+    }
+
+    return { commands, routes };
+}
+
+function valuesFromCollection(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value.values === "function") return [...value.values()];
+    return [];
+}
+
+/**
+ * Fetches the global command catalog and one guild-scoped catalog (the bot
+ * publishes the same administrative catalog to every guild during setup).
+ */
+export async function loadMatadorCommandCatalog(discordClient) {
+    if (!discordClient?.application?.commands?.fetch) {
+        throw new Error("El catálogo de comandos de Discord todavía no está disponible.");
+    }
+
+    const collections = [];
+    const globalCommands = await discordClient.application.commands.fetch();
+    collections.push(valuesFromCollection(globalCommands));
+
+    const sampleGuild = discordClient.guilds?.cache?.first?.();
+    if (sampleGuild?.commands?.fetch) {
+        try {
+            const guildCommands = await sampleGuild.commands.fetch();
+            collections.push(valuesFromCollection(guildCommands));
+        } catch (error) {
+            console.warn("[BIXIE][MATADOR] No se pudo consultar el catálogo de un servidor:", error?.message || error);
+        }
+    }
+
+    return buildMatadorCommandCatalog(collections);
+}
+
+function collectOptionValues(input, result = {}) {
+    if (Array.isArray(input)) {
+        for (const entry of input) {
+            if (!entry || typeof entry !== "object") continue;
+            if (Array.isArray(entry.options)) {
+                collectOptionValues(entry.options, result);
+                continue;
+            }
+            if (typeof entry.name === "string" && Object.prototype.hasOwnProperty.call(entry, "value")) {
+                result[entry.name] = entry.value;
+            } else if (typeof entry.name === "string" && entry.value === undefined) {
+                result[entry.name] = entry;
+            }
+        }
+        return result;
+    }
+    if (input && typeof input === "object") {
+        for (const [key, value] of Object.entries(input)) {
+            if (key === "options" && (Array.isArray(value) || (value && typeof value === "object"))) {
+                collectOptionValues(value, result);
+            } else if (value && typeof value === "object" && !Array.isArray(value) && Object.prototype.hasOwnProperty.call(value, "value")) {
+                result[key] = value.value;
+            } else {
+                result[key] = value;
+            }
+        }
+    }
+    return result;
+}
+
+function userFrom(value) {
+    if (!value) return null;
+    if (typeof value === "string" || typeof value === "number") {
+        return { id: String(value), username: "Usuario Matador", bot: false };
+    }
+    const id = value.id ?? value.user_id ?? value.user?.id;
+    if (!id) return value;
+    return {
+        ...value,
+        id: String(id),
+        username: String(value.username || value.name || value.global_name || "Usuario Matador"),
+        globalName: String(value.global_name || value.globalName || value.username || value.name || "Usuario Matador"),
+        bot: Boolean(value.bot),
+        displayAvatarURL: () => value.avatar_url || value.avatar || null
+    };
+}
+
+function embedToCard(embed) {
+    const data = typeof embed?.toJSON === "function" ? embed.toJSON() : (embed || {});
+    const card = {};
+    if (data.title) card.title = String(data.title).slice(0, 256);
+    if (data.description) card.text = String(data.description).slice(0, 4000);
+    if (Number.isFinite(data.color)) card.color = "#" + data.color.toString(16).padStart(6, "0").slice(-6);
+    if (Array.isArray(data.fields)) {
+        card.fields = data.fields.slice(0, 25).map(field => ({
+            name: String(field.name || " "),
+            value: String(field.value || " ").slice(0, 1024)
+        }));
+    }
+    if (data.footer?.text) card.footer = String(data.footer.text).slice(0, 2048);
+    if (data.url) card.url = String(data.url);
+    if (data.thumbnail?.url) card.thumbnail = String(data.thumbnail.url);
+    if (data.image?.url) card.image = String(data.image.url);
+    return card;
+}
+
+function buttonAndMenuFromRows(rows) {
+    const buttons = [];
+    const menus = [];
+    for (const row of rows || []) {
+        const data = typeof row?.toJSON === "function" ? row.toJSON() : row;
+        for (const raw of data?.components || []) {
+            const component = typeof raw?.toJSON === "function" ? raw.toJSON() : raw;
+            const type = Number(component?.type);
+            if (type === 2 || component?.custom_id || component?.customId || component?.url) {
+                const entry = {
+                    label: String(component.label || "Abrir").slice(0, 80)
+                };
+                if (component.url) entry.url = String(component.url);
+                else {
+                    entry.id = String(component.custom_id || component.customId || "bixie:action").slice(0, 100);
+                    if (Number(component.style) === 1 || Number(component.style) === 3) entry.main = true;
+                }
+                buttons.push(entry);
+            } else if (type === 3) {
+                menus.push({
+                    id: String(component.custom_id || "bixie:menu").slice(0, 100),
+                    hint: String(component.placeholder || "Selecciona una opción").slice(0, 100),
+                    choices: (component.options || []).slice(0, 25).map(choice => ({
+                        value: String(choice.value),
+                        label: String(choice.label || choice.value).slice(0, 100)
+                    }))
+                });
+            }
+        }
+    }
+    return { buttons: buttons.slice(0, 25), menus: menus.slice(0, 5) };
+}
+
+export function toMatadorPayload(payload = {}) {
+    if (typeof payload === "string") return { content: payload };
+    if (Array.isArray(payload)) return { content: payload.map(String).join("\n") };
+    const source = payload && typeof payload === "object" ? payload : { content: String(payload ?? "") };
+    const result = {};
+    if (source.content !== undefined && source.content !== null) result.content = String(source.content).slice(0, 1900);
+    const embeds = Array.isArray(source.embeds) ? source.embeds : source.embed ? [source.embed] : [];
+    if (embeds.length) result.cards = embeds.slice(0, 10).map(embedToCard);
+    const converted = buttonAndMenuFromRows(source.components);
+    if (converted.buttons.length) result.buttons = converted.buttons;
+    if (converted.menus.length) result.menus = converted.menus;
+    if (source.ephemeral === true || (Number(source.flags) & 64) === 64) result.private = true;
+    if (source.wait === true) result.wait = true;
+    if (source.update === true) result.update = true;
+    return result;
+}
+
+/**
+ * Creates a small Discord.js-compatible interaction facade for handlers that
+ * only need interaction options/replies. Guild mutation APIs are deliberately
+ * not simulated: Matador endpoints for those operations have to be documented
+ * before administrative actions can be safely enabled.
+ */
+export function createMatadorInteractionFacade(raw, route, client) {
+    const rawOptions = raw?.options ?? raw?.data?.options ?? {};
+    const optionValues = collectOptionValues(rawOptions);
+    const rawUser = userFrom(raw?.user || raw?.author || raw?.member?.user || raw?.member || raw?.actor);
+    const guildId = String(raw?.server_id || raw?.serverId || raw?.guild_id || raw?.guildId || raw?.server?.id || raw?.guild?.id || "");
+    const channelId = String(raw?.channel_id || raw?.channelId || raw?.channel?.id || "");
+    const guildData = raw?.server || raw?.guild || {};
+    const memberData = raw?.member || {};
+    const permissionNames = new Set(
+        Array.isArray(memberData.permissions) ? memberData.permissions.map(String) :
+        Array.isArray(raw?.permissions) ? raw.permissions.map(String) : []
+    );
+
+    let replied = false;
+    let deferred = false;
+    let firstResponse = null;
+    const send = async (payload, method = "POST") => {
+        const body = toMatadorPayload(payload);
+        let response;
+        if (method === "PATCH" || replied || deferred) {
+            response = await client.editInteraction(raw.id, raw.token, body);
+            replied = true;
+            deferred = false;
+        } else {
+            response = await client.replyInteraction(raw.id, raw.token, body);
+            replied = true;
+        }
+        firstResponse = response;
+        return response;
+    };
+
+    const options = {
+        data: Object.entries(optionValues).map(([name, value]) => ({ name, value })),
+        getSubcommand: () => route?.subcommand || null,
+        getSubcommandGroup: () => route?.subcommandGroup || null,
+        getString: name => optionValues[name] == null ? null : String(optionValues[name]),
+        getInteger: name => optionValues[name] == null ? null : Number.parseInt(optionValues[name], 10),
+        getNumber: name => optionValues[name] == null ? null : Number(optionValues[name]),
+        getBoolean: name => optionValues[name] == null ? null : Boolean(optionValues[name]),
+        getUser: name => userFrom(optionValues[name]),
+        getMember: name => optionValues[name] || null,
+        getChannel: name => optionValues[name] || null,
+        getRole: name => optionValues[name] || null,
+        getMentionable: name => optionValues[name] || null,
+        get: name => optionValues[name] == null ? null : { name, value: optionValues[name] }
+    };
+
+    const interaction = {
+        id: String(raw?.id || ""),
+        token: String(raw?.token || ""),
+        type: raw?.type || "chat",
+        commandName: route?.commandName || raw?.name || raw?.command_name || "",
+        customId: String(raw?.name || raw?.custom_id || raw?.customId || ""),
+        values: Array.isArray(raw?.values) ? raw.values.map(String) : [],
+        user: rawUser,
+        member: {
+            ...memberData,
+            id: String(memberData.id || rawUser?.id || ""),
+            user: rawUser
+        },
+        guildId: guildId || null,
+        channelId: channelId || null,
+        guild: guildId ? {
+            ...guildData,
+            id: guildId,
+            name: String(guildData.name || raw?.server_name || "Servidor Matador"),
+            ownerId: String(guildData.owner_id || guildData.ownerId || ""),
+            memberCount: Number(guildData.member_count || guildData.memberCount || 0),
+            members: { cache: new Map() },
+            channels: { cache: new Map() },
+            roles: { cache: new Map() }
+        } : null,
+        channel: channelId ? { id: channelId, name: String(raw?.channel?.name || "") } : null,
+        client: { user: client.bot || null },
+        options,
+        memberPermissions: {
+            has(permission) {
+                return permissionNames.has(String(permission));
+            }
+        },
+        replied: false,
+        deferred: false,
+        __matador: true,
+        isChatInputCommand: () => route?.contextKind ? false : true,
+        isButton: () => String(raw?.type || "").toLowerCase() === "button",
+        isStringSelectMenu: () => String(raw?.type || "").toLowerCase() === "menu",
+        isModalSubmit: () => String(raw?.type || "").toLowerCase() === "form",
+        isAutocomplete: () => false,
+        isRepliable: () => true,
+        reply: async payload => send(payload, "POST"),
+        deferReply: async options => {
+            const body = { wait: true };
+            if (options?.ephemeral) body.private = true;
+            const result = await client.replyInteraction(raw.id, raw.token, body);
+            deferred = true;
+            interaction.deferred = true;
+            return result;
+        },
+        editReply: async payload => send(payload, "PATCH"),
+        followUp: async payload => send(payload, "PATCH"),
+        update: async payload => send({ ...payload, update: true }, "POST"),
+        deferUpdate: async () => {
+            const result = await client.replyInteraction(raw.id, raw.token, { wait: true, update: true });
+            deferred = true;
+            interaction.deferred = true;
+            return result;
+        },
+        deleteReply: async () => client.retractInteraction(raw.id, raw.token),
+        showModal: async modal => {
+            const data = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
+            const fields = (data?.components || []).flatMap(row => row.components || []).map(component => ({
+                id: String(component.custom_id || component.customId || "field"),
+                label: String(component.label || component.custom_id || "Campo").slice(0, 100),
+                long: Number(component.style) === 2,
+                required: component.required !== false,
+                placeholder: component.placeholder || ""
+            }));
+            return send({ form: {
+                id: String(data?.custom_id || data?.customId || "bixie-form"),
+                title: String(data?.title || "Bixie").slice(0, 45),
+                fields
+            } }, "POST");
+        }
+    };
+
+    Object.defineProperties(interaction, {
+        replied: { get: () => replied, set: value => { replied = Boolean(value); } },
+        deferred: { get: () => deferred, set: value => { deferred = Boolean(value); } },
+        response: { get: () => firstResponse }
+    });
+    return interaction;
+}
