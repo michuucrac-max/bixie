@@ -689,6 +689,11 @@ client.once(
                 console.warn("[BIXIE][GIF] Faltan permieres en el canal de biblioteca:", missingPermissions.join(", "));
             }
             const result = await backfillInteractionLibrary(gifLibraryChannel);
+            console.info("[BIXIE][GIF] Revisión de biblioteca completada:", {
+                scannedMessages: result.scanned,
+                addedGifs: result.added,
+                actions: result.counts || {}
+            });
             if (result.added > 0) {
                 console.info("[BIXIE][GIF] Se incorporaron " + result.added + " GIF nuevos a la biblioteca.");
             }
