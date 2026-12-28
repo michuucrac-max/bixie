@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import WebSocket from "ws";
 import { MATADOR_ATTACHMENT_FILES, stripMatadorEmojis } from "./matadorCommandBridge.js";
+import { refreshDiscordAttachmentUrls } from "./discordImageAssets.js";
 
 function normalizeBaseUrl(value) {
     const parsed = new URL(value || "https://matador.chat");
@@ -165,7 +166,9 @@ export class MatadorClient extends EventEmitter {
     async prepareMediaPayload(body) {
         if (!body || typeof body !== "object" || Array.isArray(body)) return body;
         const files = body[MATADOR_ATTACHMENT_FILES] || body.files;
-        if (!Array.isArray(files) || !files.length) return body;
+        if (!Array.isArray(files) || !files.length) {
+            return refreshDiscordAttachmentUrls(this.discordClient, body, { maxPages: 5 });
+        }
 
         const cleanBody = { ...body };
         delete cleanBody[MATADOR_ATTACHMENT_FILES];
@@ -205,7 +208,7 @@ export class MatadorClient extends EventEmitter {
         if (unresolved.length) {
             throw new Error("No se pudieron resolver referencias de medios: " + [...new Set(unresolved)].join(", "));
         }
-        return resolved;
+        return refreshDiscordAttachmentUrls(this.discordClient, resolved, { maxPages: 5 });
     }
 
     async getBot() {
