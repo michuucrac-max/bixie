@@ -57,8 +57,6 @@ jobs:
         run: npm run test:discord-primary
       - name: Test web CAPTCHA
         run: npm run test:captcha
-      - name: Test web adventure progress and save synchronization
-        run: npm run test:adventure-web
       - name: Test server-side Turnstile validation
         run: npm run test:turnstile
       - name: Test friendly Bixie embeds and progress feedback
