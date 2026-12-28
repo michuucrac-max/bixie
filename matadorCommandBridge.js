@@ -857,7 +857,10 @@ function createMatadorMessage(channelId, data, client) {
     // Feature handlers are written against Discord.js message.components and
     // message.embeds. Matador returns buttons/menus and cards instead, so expose
     // a lossless-enough facade rather than passing incompatible raw objects.
-    if (!Array.isArray(message.components)) {
+    if (!Array.isArray(message.components) || (
+        message.components.length === 0 &&
+        (valuesFromCollection(data?.buttons).length > 0 || valuesFromCollection(data?.menus).length > 0)
+    )) {
         const rows = [];
         const buttons = valuesFromCollection(data?.buttons);
         for (let index = 0; index < buttons.length; index += 5) {
@@ -1458,7 +1461,10 @@ export function createMatadorInteractionFacade(raw, route, client) {
         formData.fields, componentData.fields
     ) ?? {};
     const optionValues = collectOptionValues(rawOptions);
-    const memberData = firstObject(raw?.member, data.member, raw?.actor?.member);
+    const interactionId = String(firstValue(raw?.id, data.id, raw?.interaction_id, data.interaction_id) || "");
+    const interactionToken = String(firstValue(raw?.token, data.token, raw?.interaction_token, data.interaction_token) || "");
+    const rawMember = firstObject(raw?.member, data.member, raw?.actor?.member);
+    const memberData = rawMember;
     const rawUser = userFrom(firstValue(
         raw?.user, raw?.author, memberData.user, data.user,
         data.author, raw?.actor, data.actor
@@ -1515,11 +1521,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
         const body = toMatadorPayload(payload);
         let response;
         if (method === "PATCH" || replied || deferred) {
-            response = await client.editInteraction(raw.id, raw.token, body);
+            response = await client.editInteraction(interactionId, interactionToken, body);
             replied = true;
             deferred = false;
         } else {
-            response = await client.replyInteraction(raw.id, raw.token, body);
+            response = await client.replyInteraction(interactionId, interactionToken, body);
             replied = true;
         }
         firstResponse = response;
@@ -1560,8 +1566,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
     };
 
     const interaction = {
-        id: String(raw?.id || ""),
-        token: String(raw?.token || ""),
+        id: interactionId,
+        token: interactionToken,
         type: interactionKind || "chat",
         commandName: route?.commandName || raw?.name || raw?.command_name || data?.name || data?.command_name || data?.command?.name || "",
         customId: componentKey,
