@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import WebSocket from "ws";
+import { stripMatadorEmojis } from "./matadorCommandBridge.js";
 
 function normalizeBaseUrl(value) {
     const parsed = new URL(value || "https://matador.chat");
@@ -15,6 +16,14 @@ function normalizeBaseUrl(value) {
     return parsed.origin;
 }
 
+function sanitizeMatadorBody(value) {
+    if (typeof value === "string") return stripMatadorEmojis(value);
+    if (Array.isArray(value)) return value.map(sanitizeMatadorBody);
+    if (value && typeof value === "object" && !ArrayBuffer.isView(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, sanitizeMatadorBody(entry)]));
+    }
+    return value;
+}
 function parseResponseBody(raw) {
     if (!raw) return null;
 
@@ -77,7 +86,7 @@ export class MatadorClient extends EventEmitter {
 
         if (options.body !== undefined) {
             headers["Content-Type"] = "application/json";
-            init.body = JSON.stringify(options.body);
+            init.body = JSON.stringify(sanitizeMatadorBody(options.body));
         }
 
         // Matador indica esperar un segundo tras slow_down (HTTP 429).
@@ -224,7 +233,10 @@ export class MatadorClient extends EventEmitter {
         });
 
         socket.on("close", (code, reason) => {
-            if (this.socket === socket) this.socket = null;
+            if (this.socket === socket) {
+                this.socket = null;
+                this.readyData = null;
+            }
 
             this.emit("gatewayClose", {
                 code,
