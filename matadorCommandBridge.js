@@ -666,7 +666,7 @@ function choicesForDiscordSelector(component, options = {}) {
     } else if (type === 5) {
         candidates = collectionItems(options.members)
             .filter(member => member?.id && !member.user?.bot)
-            .map(member => ({ value: String(member.id), label: selectorChoiceLabel(member.user || member, member.id) }));
+            .map(member => ({ value: String(member.id), label: selectorChoiceLabel(member, member.id) }));
     } else if (type === 7) {
         const roles = collectionItems(options.roles)
             .filter(role => role?.id)
