@@ -1117,6 +1117,9 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                     if (options?.before) query.set("before", safeId(options.before));
                     if (options?.after) query.set("after", safeId(options.after));
                     if (options?.around) query.set("around", safeId(options.around));
+                    if (Number.isFinite(Number(options?.limit)) && Number(options.limit) > 0) {
+                        query.set("limit", String(Math.min(100, Math.floor(Number(options.limit)))));
+                    }
                     const suffix = query.size ? "?" + query.toString() : "";
                     const response = await client.request("channels/" + encodeURIComponent(id) + "/messages" + suffix);
                     const rows = Array.isArray(response) ? response : valuesFromCollection(response?.messages || response?.items || response?.data || []);
@@ -1129,6 +1132,34 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                     body: toMatadorPayload(payload)
                 });
                 return createMatadorMessage(id, result || {}, client);
+            },
+            async bulkDelete(messages, filterOld = false) {
+                let items;
+                if (typeof messages === "number") {
+                    const fetched = await channel.messages.fetch({ limit: Math.min(100, Math.max(1, Math.floor(messages))) });
+                    items = [...fetched.values()];
+                } else if (Array.isArray(messages)) {
+                    items = messages;
+                } else {
+                    items = valuesFromCollection(messages);
+                }
+                const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+                const eligible = items.filter(message => {
+                    if (!message || typeof message.delete !== "function" || !message.id) return false;
+                    if (!filterOld) return true;
+                    const timestamp = Number(message.createdTimestamp || (message.createdAt ? new Date(message.createdAt).getTime() : 0));
+                    return timestamp > cutoff;
+                });
+                const deleted = [];
+                for (let offset = 0; offset < eligible.length; offset += 10) {
+                    const batch = eligible.slice(offset, offset + 10);
+                    const results = await Promise.all(batch.map(async message => {
+                        await message.delete();
+                        return message;
+                    }));
+                    deleted.push(...results);
+                }
+                return makeMatadorCollection(deleted);
             },
             async edit(changes = {}) {
                 const body = {};
@@ -1976,6 +2007,9 @@ export function createMatadorMessageFacade(raw = {}, client) {
                 if (options?.before) query.set("before", safeId(options.before));
                 if (options?.after) query.set("after", safeId(options.after));
                 if (options?.around) query.set("around", safeId(options.around));
+                if (Number.isFinite(Number(options?.limit)) && Number(options.limit) > 0) {
+                    query.set("limit", String(Math.min(100, Math.floor(Number(options.limit)))));
+                }
                 const suffix = query.size ? "?" + query.toString() : "";
                 const response = await client.request("channels/" + encodeURIComponent(channelId) + "/messages" + suffix);
                 const rows = Array.isArray(response)
@@ -1990,6 +2024,18 @@ export function createMatadorMessageFacade(raw = {}, client) {
                 body: toMatadorPayload(payload)
             });
             return createMatadorMessage(channelId, response || {}, client);
+        },
+        bulkDelete: async messages => {
+            const items = Array.isArray(messages) ? messages : valuesFromCollection(messages);
+            const deleted = [];
+            for (let offset = 0; offset < items.length; offset += 10) {
+                const results = await Promise.all(items.slice(offset, offset + 10).map(async item => {
+                    await item.delete();
+                    return item;
+                }));
+                deleted.push(...results);
+            }
+            return makeMatadorCollection(deleted);
         }
     };
 
