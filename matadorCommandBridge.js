@@ -626,14 +626,46 @@ function buttonAndMenuFromRows(rows) {
     return { buttons: buttons.slice(0, 25), menus: menus.slice(0, 5) };
 }
 
-export function toMatadorPayload(payload = {}) {
+function resolveAttachmentUrl(value, attachments = []) {
+    const raw = String(value || "");
+    if (!raw.startsWith("attachment://")) return raw;
+    const requested = decodeURIComponent(raw.slice("attachment://".length)).toLowerCase();
+    const match = attachments.find(item => String(item?.name || item?.filename || "").toLowerCase() === requested);
+    return match?.url || match?.proxyURL || match?.proxy_url || "";
+}
+
+function embedToMatadorCard(embed, attachments = []) {
+    const card = embedToCard(embed);
+    if (card.image) card.image = resolveAttachmentUrl(card.image, attachments);
+    if (card.thumbnail) card.thumbnail = resolveAttachmentUrl(card.thumbnail, attachments);
+    if (!card.image) delete card.image;
+    if (!card.thumbnail) delete card.thumbnail;
+    return card;
+}
+
+export function toMatadorPayload(payload = {}, options = {}) {
     if (typeof payload === "string") return { content: stripMatadorEmojis(payload) };
     if (Array.isArray(payload)) return { content: payload.map(String).join("\n") };
     const source = payload && typeof payload === "object" ? payload : { content: String(payload ?? "") };
     const result = {};
     if (source.content !== undefined && source.content !== null) result.content = stripMatadorEmojis(source.content).slice(0, 1900);
     const embeds = Array.isArray(source.embeds) ? source.embeds : source.embed ? [source.embed] : [];
-    if (embeds.length) result.cards = embeds.slice(0, 10).map(embedToCard);
+    const attachments = Array.isArray(options.attachments) ? options.attachments : [];
+    if (embeds.length) result.cards = embeds.slice(0, 10).map(embed => embedToMatadorCard(embed, attachments));
+    if (source.form && typeof source.form === "object") {
+        const form = source.form;
+        result.form = {
+            id: String(form.id || "bixie-form").slice(0, 100),
+            title: stripMatadorEmojis(form.title || "Bixie").slice(0, 45),
+            fields: (Array.isArray(form.fields) ? form.fields : []).slice(0, 25).map(field => ({
+                id: String(field.id || field.name || "field").slice(0, 100),
+                label: stripMatadorEmojis(field.label || field.id || field.name || "Campo").slice(0, 100),
+                long: Boolean(field.long),
+                required: field.required !== false,
+                placeholder: stripMatadorEmojis(field.placeholder || "").slice(0, 100)
+            }))
+        };
+    }
     const converted = buttonAndMenuFromRows(source.components);
     if (converted.buttons.length) result.buttons = converted.buttons;
     if (converted.menus.length) result.menus = converted.menus;
@@ -1169,7 +1201,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const interaction = {
         id: String(raw?.id || ""),
         token: String(raw?.token || ""),
-        type: raw?.type || "chat",
+        type: raw?.kind || raw?.type || "chat",
         commandName: route?.commandName || raw?.name || raw?.command_name || "",
         customId: String(raw?.custom_id || raw?.customId || raw?.component_id || raw?.name || ""),
         values: Array.isArray(raw?.values) ? raw.values.map(String) : Array.isArray(raw?.selected_values) ? raw.selected_values.map(String) : [],
@@ -1202,11 +1234,11 @@ export function createMatadorInteractionFacade(raw, route, client) {
         replied: false,
         deferred: false,
         __matador: true,
-        isChatInputCommand: () => route?.contextKind ? false : true,
-        isButton: () => ["button", "component_button"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
-        isStringSelectMenu: () => ["menu", "select", "string_select"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
-        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(String(raw?.type || raw?.kind || "").toLowerCase()),
-        isAutocomplete: () => ["suggest", "autocomplete"].includes(String(raw?.type || "").toLowerCase()),
+        isChatInputCommand: () => !["button", "menu", "form", "suggest", "autocomplete"].includes(String(raw?.kind || raw?.type || "").toLowerCase()) && !route?.contextKind,
+        isButton: () => ["button", "component_button"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
+        isStringSelectMenu: () => ["menu", "select", "string_select"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
+        isModalSubmit: () => ["form", "modal", "modal_submit"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
+        isAutocomplete: () => ["suggest", "autocomplete"].includes(String(raw?.kind || raw?.type || "").toLowerCase()),
         isRepliable: () => true,
         respond: async choices => client.replyInteraction(raw.id, raw.token, {
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => ({
