@@ -13,8 +13,8 @@ En Altare → Bixie → Inicio / Variables configura:
 - `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, servidor principal de Discord que aporta el catálogo base y la estructura que se sincroniza.
 - `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo de la aplicación.
 - `MATADOR_TEST_SERVER_ID`: vacío en producción; solo restringe el registro durante pruebas.
-- `MATADOR_SERVER_MAP`: JSON con pares `ID Matador: ID Discord`; admite tantos servidores como se necesiten.
-- `MATADOR_DEDUPLICATE`: activa la detección de duplicados; no borra recursos sin demostrar que pertenecen a Bixie.
+- `MATADOR_DEDUPLICATE`: activa la detección de duplicados en el servidor oficial; no borra recursos sin demostrar que pertenecen a Bixie.
+- `MATADOR_SERVER_ID`: servidor oficial de Bixie en Matador; es el único destino de sincronización automática de estructura.
 - `MATADOR_PERMISSION_MAP`: equivalencias de permisos Discord a bits propios de Matador para los overwrites por canal.
 
 No reutilices `TOKEN` de Discord como token Matador. No guardes tokens en Git, archivos del repositorio, capturas ni mensajes.
@@ -40,7 +40,7 @@ Al iniciar `npm start`:
 5. Convierte las opciones y subcomandos al formato de Matador y conserva el mapa de rutas para cada ejecución.
 6. Si el catálogo supera 100 rutas, registra hasta 99 comandos directos y reserva `/bixie-more` para las restantes, con búsqueda y argumentos JSON.
 7. En producción reemplaza una sola vez el catálogo global de la aplicación con `PUT /api/v1/apps/{app}/commands`. Ese catálogo sirve a todos los servidores donde esté instalada la app. Solo `MATADOR_TEST_SERVER_ID` añade `?server=` para pruebas aisladas.
-8. Sincroniza la estructura por cada vínculo de `MATADOR_SERVER_MAP`: la clave es el ID Matador y el valor el ID Discord que aporta esa estructura. El vínculo principal predeterminado es `130869014535602177 → BIXIE_HOME_GUILD_ID`.
+8. Sincroniza automáticamente la estructura solo en el servidor oficial de Bixie en Matador (`130869014535602177`), tomando roles y canales del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`).
 
 Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
 
@@ -58,15 +58,15 @@ Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_C
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
 - Componentes `button`, `menu`, `form` y `suggest` leídos desde `kind`, con respuestas privadas, actualizaciones y formularios.
 - Tarjetas conservan las URL de imágenes y GIF; los adjuntos de imagen se añaden como imágenes de tarjeta cuando Matador acepta esos campos.
-- Sincronización independiente por vínculo definido en `MATADOR_SERVER_MAP`.
+- Sincronización de estructura únicamente en el servidor oficial de Bixie en Matador; los demás servidores administran sus propios canales y roles con los comandos globales de Bixie.
 
 La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY` y los eventos; si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
 
 ## Estructura del servidor y publicaciones
 
-La sincronización obtiene la estructura viva de cada servidor Discord indicado en `MATADOR_SERVER_MAP` y la aplica solo al servidor Matador correspondiente. El ID `130869014535602177` es el servidor principal de Bixie en Matador, no una lista permitida ni el único destino. Los comandos son globales y no dependen de ese mapa.
+La sincronización obtiene la estructura viva del servidor oficial de Discord indicado por `BIXIE_HOME_GUILD_ID` y la aplica exclusivamente al servidor oficial de Bixie en Matador (`130869014535602177`). Ningún otro servidor Matador recibe una copia de roles ni canales. El catálogo de comandos sí es global y funciona en todos los servidores donde esté instalada la app de Bixie. Los administradores de las demás comunidades organizan su propio servidor con los comandos y paneles de administración de Bixie.
 
-En cada servidor vinculado se reconcilian:
+En el servidor oficial de Bixie en Matador se reconcilian:
 - Roles por nombre, con color, posición, hoist y mentionable.
 - Categorías como contenedores normales cuando Matador las acepta y canales de texto, anuncios, voz, escenario y foro.
 - Topic, posición y padre mediante PATCH cuando Matador acepta esos campos.
@@ -118,7 +118,7 @@ Ejecuta:
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión, cobertura del catálogo completo mediante `/bixie-more`, autocompletado, sincronización desde el servidor vivo, decoración de roles, idempotencia y protección de categorías privadas.
+Las pruebas cubren autenticación, Gateway, reconexión, catálogo global, cobertura mediante `/bixie-more`, autocompletado, estructura viva solo en el servidor oficial, aislamiento de los demás servidores, decoración de roles, idempotencia y permisos por canal.
 
 Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
 
@@ -126,4 +126,4 @@ Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes 
 
 Bixie convierte los nombres de permiso de Matador a los equivalentes que esperan sus controladores. Por ejemplo, `manage_server` se interpreta como `ManageGuild`, `manage_messages` como `ManageMessages`, `moderate_members` o `timeout_members` como `ModerateMembers`, y `kick_users` / `ban_users` como sus permisos equivalentes. También acepta bitfields numéricos cuando Matador los devuelve. Esto no convierte al personal en administrador: cada acción conserva su comprobación específica. En el panel de moderación, el equipo puede abrir la vista de acciones con permisos reales de moderación; la configuración de seguridad y los registros continúan reservados a quienes pueden gestionar el servidor.
 
-La sincronización actual sí replica la estructura pública del servidor vivo de Discord y las decoraciones de los roles compatibles. Los canales privados solo se añaden cuando ya existe una categoría de Matador con el bloqueo del rol predeterminado confirmado y `MATADOR_PERMISSION_MAP` traduce todas las reglas; la API consultada no permite confirmar una creación privada atómica, así que Bixie no crea una categoría privada nueva como pública para luego cerrarla. No se copian miembros completos, mensajes históricos ni conversaciones privadas.
+La sincronización estructural automática replica únicamente el servidor oficial de Bixie. Los demás servidores Matador conservan sus propias categorías, canales, roles y permisos; pueden administrarse mediante los comandos globales de Bixie. No se copian miembros completos, mensajes históricos ni conversaciones privadas.
