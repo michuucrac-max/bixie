@@ -486,7 +486,7 @@ export function createMatadorPermissionView(...sources) {
             if (names.has("administrator")) return true;
             if (bitfield !== 0n && (bitfield & numeric) === numeric) return true;
             const namedFlag = [...DISCORD_PERMISSION_BY_NAME].find(([, flag]) => flag === numeric)?.[0];
-            return Boolean(namedFlag && names.has(namedFlag));
+            return Boolean(namedFlag && names.has(permissionName(namedFlag)));
         }
 
         const name = permissionName(required);
