@@ -88,6 +88,7 @@
         '<a href="/babel" data-section="babel" title="Torre de Babel">Torre</a>',
         '<a href="/dashboard" data-section="dashboard" title="Configura Bixie">Dashboard</a>',
         '<a href="/help" data-section="help" title="Manual y comandos">Documentación</a>',
+        '<a href="/matador-docs" data-section="matador-docs" title="Guía para desarrollar bots en Matador">Guía Matador</a>',
       '</div>',
       '<div class="molly-profile">',
         '<button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu">',
@@ -122,6 +123,7 @@
     : currentPath.startsWith("/dashboard") ? "dashboard"
     : currentPath.startsWith("/servers") ? "servers"
     : currentPath.startsWith("/bots") ? "bots"
+    : currentPath.startsWith("/matador-docs") ? "matador-docs"
     : currentPath.startsWith("/matador") ? "matador"
     : currentPath.startsWith("/babel") ? "babel"
     : currentPath.startsWith("/help") ? "help"
