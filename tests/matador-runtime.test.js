@@ -228,6 +228,55 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(dispatched[0].route.categoryRoutes.get("mod-warn").subcommand, "warn");
 });
 
+test("routes a stale legacy Matador /dashboard command through the current tools category", async () => {
+    const client = new FakeMatadorClient();
+    const dispatched = [];
+    const logger = createLogger();
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "matador-app-1",
+            MATADOR_SERVER_ID: "home-matador",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger,
+        clientFactory: () => client,
+        onInteraction: async (interaction, route) => dispatched.push({ interaction, route })
+    });
+    const discordClient = {
+        application: {
+            commands: {
+                fetch: async () => new Map([
+                    ["dashboard", { name: "dashboard", type: 1, description: "Abre el panel", options: [] }]
+                ])
+            }
+        },
+        guilds: {
+            cache: {
+                get: id => id === "official-discord"
+                    ? { commands: { fetch: async () => new Map() } }
+                    : null
+            }
+        }
+    };
+    await runtime.registerDiscordCommands(discordClient);
+    assert.equal(client.registerCalls[0].commands.some(command => command.name === "dashboard"), false);
+
+    client.emit("INTERACTION", {
+        type: "chat",
+        name: "dashboard",
+        id: "legacy-dashboard-id",
+        token: "legacy-dashboard-token"
+    });
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(dispatched.length, 1);
+    assert.equal(dispatched[0].route.categoryRouter, true);
+    assert.equal(dispatched[0].route.compatibilityAlias, true);
+    assert.equal(dispatched[0].route.defaultRoute.commandName, "dashboard");
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("ruta actual de /tools")));
+});
+
 test("large Discord catalogs become category commands with working action autocomplete", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
