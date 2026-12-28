@@ -90,12 +90,19 @@ function mapOption(option) {
     if (option?.required === true) mapped.required = true;
     if (option?.autocomplete === true) mapped.suggest = true;
 
-    // The documented Matador choice shape is a string array.
-    if (kind === "text" && Array.isArray(option?.choices)) {
+    // Matador accepts a list of choices. Preserve native values so numeric
+    // options keep numeric choices instead of becoming strings.
+    if (Array.isArray(option?.choices)) {
         const choices = option.choices
-            .map(choice => stripMatadorEmojis(choice?.value ?? choice?.name ?? ""))
-            .filter(Boolean)
-            .slice(0, 25);
+            .slice(0, 25)
+            .map(choice => {
+                const value = choice && typeof choice === "object"
+                    ? (choice.value ?? choice.name)
+                    : choice;
+                if (value === undefined || value === null || value === "") return null;
+                return typeof value === "string" ? stripMatadorEmojis(value) : value;
+            })
+            .filter(value => value !== null && value !== "");
         if (choices.length) mapped.choices = choices;
     }
     return mapped;
@@ -807,7 +814,7 @@ export function toMatadorPayload(payload = {}, options = {}) {
     const menus = converted.menus.length ? converted.menus : nativeMenus;
     if (buttons.length) result.buttons = buttons.slice(0, 25);
     if (menus.length) result.menus = menus.slice(0, 5);
-    if (source.ephemeral === true || (Number(source.flags) & 64) === 64) result.private = true;
+    if (source.private === true || source.ephemeral === true || (Number(source.flags) & 64) === 64) result.private = true;
     if (source.wait === true) result.wait = true;
     if (source.update === true) result.update = true;
     return result;
@@ -1735,7 +1742,7 @@ export function validateMatadorRouteArguments(route = {}, values = {}) {
         }
         if (!valid) return { code: "invalid_type", field: name, expected: kind };
         if (Array.isArray(option.choices) && option.choices.length &&
-            !option.choices.includes(String(value))) {
+            !option.choices.some(choice => Object.is(choice, value))) {
             return { code: "invalid_choice", field: name, choices: option.choices };
         }
     }
