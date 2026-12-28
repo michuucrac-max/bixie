@@ -1,4 +1,5 @@
 import { MatadorClient } from "./matadorAdapter.js";
+import { loadMatadorCommandCatalog } from "./matadorCommandBridge.js";
 
 function getInteractionCommandName(interaction) {
     const candidates = [
@@ -7,32 +8,34 @@ function getInteractionCommandName(interaction) {
         interaction?.command?.name,
         interaction?.data?.name
     ];
-
     return String(candidates.find(value => typeof value === "string" && value.trim()) || "")
         .trim()
         .toLowerCase();
 }
 
 /**
- * Creates the optional Matador sidecar used by the normal Bixie process.
- * When MATADOR_TOKEN is absent, Discord startup remains completely unchanged.
+ * Matador sidecar for the normal Bixie process.
+ * Discord remains the source of truth for Bixie's command definitions; the
+ * catalog is translated and synchronized to Matador after Discord is ready.
  */
 export function createMatadorRuntime({
     env = process.env,
     logger = console,
-    clientFactory = options => new MatadorClient(options)
+    clientFactory = options => new MatadorClient(options),
+    onInteraction = null
 } = {}) {
     const token = String(env.MATADOR_TOKEN || "").trim();
     if (!token) return null;
 
     const appId = String(env.MATADOR_APP_ID || "").trim();
-    const registerPing = String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true";
-
+    const syncCommands = String(env.MATADOR_SYNC_COMMANDS ?? "true").trim().toLowerCase() !== "false";
     const client = clientFactory({
         token,
         baseUrl: env.MATADOR_URL,
         appId
     });
+    const commandRoutes = new Map();
+    let started = false;
 
     client.on("gatewayOpen", () => {
         logger.info("[BIXIE][MATADOR] Gateway WebSocket conectado.");
@@ -60,43 +63,96 @@ export function createMatadorRuntime({
     });
 
     client.on("INTERACTION", async interaction => {
-        if (getInteractionCommandName(interaction) !== "ping") return;
+        const name = getInteractionCommandName(interaction);
+        if (!name) return;
+
+        if (name === "ping" && !commandRoutes.has(name)) {
+            try {
+                await client.replyInteraction(interaction?.id, interaction?.token, {
+                    content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador."
+                });
+            } catch (error) {
+                logger.error("[BIXIE][MATADOR] No se pudo responder a /ping:", error?.message || error);
+            }
+            return;
+        }
+
+        const route = commandRoutes.get(name);
+        if (!route) {
+            logger.warn("[BIXIE][MATADOR] Se recibió un comando sin ruta registrada:", name);
+            try {
+                await client.replyInteraction(interaction?.id, interaction?.token, {
+                    content: "Este comando todavía no está sincronizado. Reinicia Bixie para actualizar el catálogo."
+                });
+            } catch (error) {
+                logger.error("[BIXIE][MATADOR] No se pudo responder al comando no sincronizado:", error?.message || error);
+            }
+            return;
+        }
+
+        if (typeof onInteraction !== "function") {
+            logger.warn("[BIXIE][MATADOR] No hay despachador disponible para:", name);
+            return;
+        }
 
         try {
-            await client.replyInteraction(interaction?.id, interaction?.token, {
-                content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador."
-            });
+            await onInteraction(interaction, route, client);
         } catch (error) {
-            logger.error("[BIXIE][MATADOR] No se pudo responder a /ping:", error?.message || error);
+            logger.error("[BIXIE][MATADOR] Error despachando /" + name + ":", error?.stack || error?.message || error);
+            try {
+                await client.replyInteraction(interaction?.id, interaction?.token, {
+                    content: "No pude completar este comando. El error quedó registrado para revisión."
+                });
+            } catch {}
         }
     });
 
     async function start() {
-        if (registerPing && !appId) {
-            throw new Error("MATADOR_REGISTER_PING=true requiere MATADOR_APP_ID.");
-        }
-
+        if (started) return client.bot;
         await client.start();
+        started = true;
         logger.info("[BIXIE][MATADOR] Autenticación HTTP correcta. Esperando eventos del Gateway.");
 
-        if (registerPing) {
-            // Matador replaces the entire command list. This is intentionally opt-in
-            // and only registers /ping for a fresh or dedicated test application.
-            await client.registerCommands([{
-                name: "ping",
-                about: "Comprueba si Bixie está conectada a Matador.",
-                kind: "chat",
-                options: []
-            }], { appId });
-
-            logger.info("[BIXIE][MATADOR] Comando /ping registrado.");
+        if (String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true") {
+            logger.warn("[BIXIE][MATADOR] MATADOR_REGISTER_PING ya no se utiliza: el catálogo completo se sincroniza desde Discord.");
         }
+        return client.bot;
+    }
+
+    async function registerDiscordCommands(discordClient) {
+        if (!syncCommands) {
+            logger.info("[BIXIE][MATADOR] Sincronización automática de comandos desactivada por MATADOR_SYNC_COMMANDS=false.");
+            return { skipped: true, count: commandRoutes.size };
+        }
+        if (!appId) {
+            throw new Error("Falta MATADOR_APP_ID. No se puede registrar el catálogo completo de Matador.");
+        }
+
+        const catalog = await loadMatadorCommandCatalog(discordClient);
+        if (!catalog.commands.length) {
+            throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
+        }
+
+        // Matador's PUT replaces the entire command list. This Bixie app is
+        // expected to be dedicated to Bixie; routes are swapped only on success.
+        await client.registerCommands(catalog.commands, { appId });
+        commandRoutes.clear();
+        for (const [name, route] of catalog.routes) commandRoutes.set(name, route);
+
+        logger.info("[BIXIE][MATADOR] Catálogo completo sincronizado:", {
+            commands: catalog.commands.length,
+            routes: commandRoutes.size
+        });
+        return { count: catalog.commands.length, routes: commandRoutes.size };
     }
 
     return Object.freeze({
         client,
         start,
+        registerDiscordCommands,
+        get commandCount() { return commandRoutes.size; },
         stop() {
+            started = false;
             client.stop();
         }
     });
