@@ -536,8 +536,10 @@ function findAction(raw){
 async function getActionGifUrls(client,action){
  let urls=(catalog.actions?.[action]?.links||[]).filter(validUrl);
  if(urls.length)return urls;
+ const sourceClient=client?.matadorNative ? (client.discordClient || null) : client;
+ if(!sourceClient?.channels?.fetch)return [];
  try{
-  const channel=await client.channels.fetch(INTERACTION_LIBRARY_CHANNEL_ID);
+  const channel=await sourceClient.channels.fetch(INTERACTION_LIBRARY_CHANNEL_ID);
   if(channel)await backfillInteractionLibrary(channel);
  }catch(error){
   console.warn("[BIXIE][GIF] No se pudo recuperar el historial de la biblioteca:",error.message);
