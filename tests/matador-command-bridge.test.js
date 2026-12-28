@@ -212,7 +212,7 @@ test("exposes Matador form values through the Discord modal fields facade", () =
     assert.deepEqual(interaction.fields.getField("reason"), { value: "Se necesita ayuda." });
 });
 
-test("normalizes Matador's nested button, select-menu and form interaction envelopes", () => {
+test("normalizes Matador's nested button, select-menu and form interaction envelopes", async () => {
     const interactionCalls = [];
     const client = {
         bot: { id: "matador-bot" },
@@ -285,8 +285,6 @@ test("normalizes Matador's nested button, select-menu and form interaction envel
     assert.equal(form.customId, "bixie_ticket_description:123");
     assert.equal(form.fields.getTextInputValue("description"), "Necesito ayuda.");
 
-    const replies = [];
-    form.__matador = true;
     await form.reply({ content: "Recibido" });
     assert.equal(form.replied, true);
     assert.equal(interactionCalls[0].id, "form-1");
