@@ -1,3 +1,4 @@
+import { handleMatadorDashboardTextForm } from "./matadorDashboardInput.js";
 import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection, resolveMatadorOverflowSelection, validateMatadorRouteArguments } from "./matadorCommandBridge.js";
 import { recordCommandExecution } from "./commandStats.js";
 
@@ -295,6 +296,10 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
     const interaction = createMatadorInteractionFacade(raw, route, matadorClient);
     const type = getMatadorInteractionKind(raw);
     const customId = String(interaction.customId || "");
+
+    if (type === "form" && await handleMatadorDashboardTextForm(interaction, logger)) {
+        return true;
+    }
 
     const handlers = type === "button" || type === "menu" || type === "form"
         ? [
