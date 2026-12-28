@@ -543,7 +543,7 @@ Cuando necesites conocer una operación concreta, inspecciona el objeto instalad
 import inspect
 
 def show_public_api(resource):
-    print("\\nRecurso:", type(resource).__name__)
+    print("Recurso:", type(resource).__name__)
 
     for name in sorted(dir(resource)):
         if name.startswith("_"):
