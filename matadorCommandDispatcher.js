@@ -189,8 +189,16 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
         }
     }
 
+    logger.warn("[BIXIE][MATADOR] Control sin ruta compatible:", {
+        kind: type,
+        customId,
+        serverId: interaction.guildId,
+        channelId: interaction.channelId
+    });
     try {
-        await interaction.reply({ content: "Esta acción todavía necesita una adaptación específica para los componentes de Matador." });
+        await interaction.reply({
+            content: "No pude asociar este botón, menú o formulario con una acción de Bixie. Vuelve a publicar el panel desde su comando para regenerar los controles."
+        });
     } catch (error) {
         logger.error("[BIXIE][MATADOR] No se pudo responder al componente:", error?.message || error);
     }
