@@ -1079,7 +1079,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "bixie_oauth_state");
     const savedNext = cookieValue(req, "bixie_oauth_next");
-    const oauthNext=["/servers","/bots","/dashboard","/babel","/donate"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
+    const oauthNext=["/servers","/bots","/dashboard","/babel","/donate","/matador"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
     res.append("Set-Cookie", "bixie_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     res.append("Set-Cookie", "bixie_oauth_next=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     if (error || !code || !state || !expectedState || String(state) !== expectedState) {
