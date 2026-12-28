@@ -166,7 +166,7 @@ async def inspect_message(interaction):
     await interaction.reply("Solicitud recibida.", private=True)
 ~~~
 
-La página de referencia confirma el tipo de contexto, pero no especifica en ese apartado el esquema completo del mensaje o persona objetivo. Inspecciona el objeto recibido antes de implementar una función que dependa de esos datos.
+La referencia compartida por soporte confirma el tipo de contexto, pero no especifica en ese apartado el esquema completo del mensaje o persona objetivo. Inspecciona el objeto recibido antes de implementar una función que dependa de esos datos.
 
 ## 5. La clase Interaction
 
