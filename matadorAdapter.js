@@ -238,17 +238,21 @@ export class MatadorClient extends EventEmitter {
             throw new TypeError("commands debe ser una lista.");
         }
 
-        // Matador stores one application-wide catalogue. Normalize duplicate
-        // names here as a final guard even if a caller bypasses the bridge.
+        // Matador replaces the whole application catalogue. Reject duplicates
+        // rather than silently dropping commands and leaving features unreachable.
         const seenNames = new Set();
-        const uniqueCommands = [];
+        const duplicateNames = new Set();
         for (const command of commands) {
             const name = String(command?.name || "").trim().toLowerCase();
-            if (!name || seenNames.has(name)) continue;
+            if (!name) throw new TypeError("Cada comando Matador debe tener un nombre.");
+            if (name.length > 32) throw new RangeError("El nombre del comando Matador excede 32 caracteres: " + name);
+            if (seenNames.has(name)) duplicateNames.add(name);
             seenNames.add(name);
-            uniqueCommands.push(command);
         }
-        if (uniqueCommands.length > 100) {
+        if (duplicateNames.size) {
+            throw new Error("El catálogo contiene nombres de comandos duplicados: " + [...duplicateNames].join(", "));
+        }
+        if (commands.length > 100) {
             throw new RangeError("Matador admite como máximo 100 comandos por aplicación.");
         }
 
