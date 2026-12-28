@@ -1,5 +1,4 @@
 import { PermissionFlagsBits, ChannelType } from "discord.js";
-import { COMMAND_SECTIONS } from "./commands/registry.js";
 
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
@@ -122,30 +121,28 @@ function isSubcommandGroup(option) {
  */
 const MATADOR_COMMAND_LIMIT = 100;
 const MATADOR_COMMAND_PRIORITY = new Map([
-    ["ping", 200], ["help", 195], ["dashboard", 190], ["profile", 185],
-    ["balance", 180], ["daily", 178], ["rank", 176], ["leaderboard", 174],
-    ["invite", 172], ["inventory", 170], ["shop", 168], ["work", 166],
-    ["missions", 164], ["tickets", 160], ["mod", 158], ["verification", 156],
-    ["security", 154], ["security-config", 152], ["rankup", 150],
-    ["autoreact", 148], ["roles", 146], ["register", 144], ["bump", 142],
-    ["voice", 140], ["race", 138], ["avatar", 136], ["social", 134],
-    ["tts", 132], ["birthday", 130], ["economy", 128], ["giveaway", 126],
-    ["babel", 124], ["emoji", 122], ["prefix", 120], ["server-info", 118]
+    ["ping", 220], ["embed", 215], ["help", 210], ["dashboard", 205],
+    ["profile", 190], ["balance", 188], ["daily", 186], ["rank", 184],
+    ["leaderboard", 182], ["invite", 180], ["inventory", 178], ["shop", 176],
+    ["work", 174], ["missions", 172], ["tickets", 170], ["mod", 168],
+    ["verification", 166], ["security", 164], ["roles", 162],
+    ["autoreact", 160], ["register", 158], ["bump", 156], ["voice", 154],
+    ["race", 152], ["avatar", 150], ["social", 148], ["tts", 146],
+    ["birthday", 144], ["economy", 142], ["giveaway", 140], ["babel", 138],
+    ["emoji", 136], ["prefix", 134], ["server-info", 132], ["tools", 130]
 ]);
 
 function commandPriority(candidate) {
     const root = String(candidate.route.commandName || "").toLowerCase();
     const base = MATADOR_COMMAND_PRIORITY.get(root);
     if (base !== undefined) return base + (candidate.sourceIndex === 0 ? 20 : 0);
-    // Prefer Discord's global/user-facing commands first. Administrative
-    // guild commands fill the remaining slots in a stable order.
     return candidate.sourceIndex === 0 ? 110 : 70;
 }
 
 /**
- * @param {Array<Iterable<object>>} collections Discord command collections.
- * @param {{maxCommands?: number}} options Matador has a hard 100-command cap.
- * @returns {{commands: object[], routes: Map<string, object>, omittedCount: number, availableCount: number}}
+ * Matador accepts at most 100 application commands. Publish native commands
+ * individually so their person/channel/role options become real selectors.
+ * A single /bixie-more autocomplete command covers the remaining routes.
  */
 export function buildMatadorCommandCatalog(collections = [], options = {}) {
     const maxCommands = Math.max(1, Math.min(MATADOR_COMMAND_LIMIT, Number(options.maxCommands) || MATADOR_COMMAND_LIMIT));
@@ -169,7 +166,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         candidates.push({ descriptor, route, sourceIndex });
     };
 
-    for (let sourceIndex = 0; sourceIndex < collections.length; sourceIndex++) {
+    for (let sourceIndex = 0; sourceIndex < collections.length; sourceIndex += 1) {
         const collection = collections[sourceIndex];
         const values = collection && typeof collection.values === "function"
             ? [...collection.values()]
@@ -182,20 +179,17 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
 
             const commandType = Number(source.type || 1);
             if (commandType === 2 || commandType === 3) {
-                // Matador's current bot interaction events do not expose a
-                // confirmed user/message context-menu target shape. Do not
-                // publish commands that the dispatcher cannot execute.
+                // Context-menu target payloads are not yet verified for Matador.
                 unsupportedContextCount += 1;
                 continue;
             }
 
             const commandOptions = Array.isArray(source.options) ? source.options : [];
             const nested = commandOptions.some(option => isSubcommand(option) || isSubcommandGroup(option));
-
             if (!nested) {
                 add(source, {
                     name: commandName,
-                    about: stripMatadorEmojis(source.description || "Comando de Bixie."),
+                    about: stripMatadorEmojis(source.description || "Comando de Bixie.").slice(0, 100),
                     options: commandOptions.map(mapOption)
                 }, { commandName: source.name }, sourceIndex);
                 continue;
@@ -205,8 +199,8 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                 if (isSubcommand(option)) {
                     add(source, {
                         name: commandName + "-" + option.name,
-                        about: stripMatadorEmojis(option.description || source.description || "Comando de Bixie."),
-                            options: (option.options || []).map(mapOption)
+                        about: stripMatadorEmojis(option.description || source.description || "Comando de Bixie.").slice(0, 100),
+                        options: (option.options || []).map(mapOption)
                     }, {
                         commandName: source.name,
                         subcommand: option.name
@@ -218,8 +212,8 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                         if (!isSubcommand(child)) continue;
                         add(source, {
                             name: commandName + "-" + option.name + "-" + child.name,
-                            about: stripMatadorEmojis(child.description || source.description || "Comando de Bixie."),
-                                    options: (child.options || []).map(mapOption)
+                            about: stripMatadorEmojis(child.description || source.description || "Comando de Bixie.").slice(0, 100),
+                            options: (child.options || []).map(mapOption)
                         }, {
                             commandName: source.name,
                             subcommandGroup: option.name,
@@ -231,7 +225,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         }
     }
 
-    if (!candidates.some(candidate => candidate.descriptor.name === "ping")) {
+    if (!candidates.some(candidate => cleanName(candidate.descriptor.name) === "ping")) {
         candidates.push({
             descriptor: {
                 name: "ping",
@@ -262,367 +256,95 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         uniqueCandidates.push(candidate);
     }
 
+    const needsOverflow = uniqueCandidates.length > maxCommands;
+    const directLimit = needsOverflow ? Math.max(0, maxCommands - 1) : uniqueCandidates.length;
+    const directCandidates = uniqueCandidates.slice(0, directLimit);
+    const overflowCandidates = uniqueCandidates.slice(directLimit);
     const commands = [];
     const routes = new Map();
     const usedNames = new Set();
 
-    // Matador gets one entry point per Bixie category. Actual slash commands
-    // remain internal routes selected through the category's action suggester.
-    const categoryByCommand = new Map();
-    for (const section of COMMAND_SECTIONS) {
-        for (const commandName of [
-            ...(section.commands.dashboardRoutes || []),
-            ...(section.commands.standalone || []),
-            ...(section.commands.personalModules || [])
-        ]) {
-            const key = cleanName(commandName);
-            if (key && !categoryByCommand.has(key)) categoryByCommand.set(key, section.id);
-        }
-    }
-
-    const categoryData = new Map(COMMAND_SECTIONS.map(section => [section.id, {
-        section,
-        candidates: [],
-        routeMap: new Map(),
-        defaultRoute: null
-    }]));
-
-    const actionKeyFor = (candidate, categoryId) => {
-        const route = candidate.route;
-        const root = cleanName(matadorName(route.commandName));
-        const group = cleanName(matadorName(route.subcommandGroup || ""));
-        const sub = cleanName(matadorName(route.subcommand || ""));
-        if (group && sub) return root === cleanName(categoryId) ? group + " " + sub : root + " " + group + " " + sub;
-        if (sub) return root === cleanName(categoryId) ? sub : root + " " + sub;
-        return candidate.descriptor.name;
-    };
-
-    for (const candidate of uniqueCandidates) {
-        const root = cleanName(matadorName(candidate.route.commandName));
-        const categoryId = categoryByCommand.get(root) || "tools";
-        const target = categoryData.get(categoryId) || categoryData.get("tools");
-        if (!target) continue;
-
-        const key = actionKeyFor(candidate, categoryId);
-        const compactKey = cleanName(key);
-        const routeAlias = cleanName([
-            candidate.route.commandName,
-            candidate.route.subcommandGroup,
-            candidate.route.subcommand
-        ].filter(Boolean).join("-"));
-        if (!compactKey) continue;
-        const mappedRoute = {
-            ...candidate.route,
-            actionName: key,
-            options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
-            about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie.")
+    for (const candidate of directCandidates) {
+        const name = shortUniqueName(candidate.descriptor.name, usedNames);
+        const descriptor = {
+            ...candidate.descriptor,
+            name,
+            about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.").slice(0, 100),
+            options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : []
         };
-        const subcommandAlias = cleanName(candidate.route.subcommand || "");
-        if (subcommandAlias && !target.routeMap.has(subcommandAlias)) {
-            target.routeMap.set(subcommandAlias, mappedRoute);
-        }
-        target.routeMap.set(compactKey, mappedRoute);
-        if (routeAlias && !target.routeMap.has(routeAlias)) {
-            target.routeMap.set(routeAlias, mappedRoute);
-        }
-        if (!candidate.route.subcommand && !candidate.route.subcommandGroup &&
-            (root === cleanName(target.section.id) ||
-            (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root))) {
-            if (!target.defaultRoute || candidate.sourceIndex < target.defaultRoute.sourceIndex) {
-                target.defaultRoute = {
-                    ...candidate.route,
-                    actionName: key,
-                    options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
-                    about: stripMatadorEmojis(candidate.descriptor.about || "Acción de Bixie."),
-                    sourceIndex: candidate.sourceIndex
-                };
-            }
-        }
-        target.candidates.push(candidate);
+        commands.push(descriptor);
+        routes.set(name, {
+            ...candidate.route,
+            matadorName: name,
+            options: descriptor.options,
+            about: descriptor.about
+        });
     }
 
-    let coveredCount = 0;
-    let duplicateActionCount = 0;
-    for (const [categoryId, target] of categoryData) {
-        if (!target.routeMap.size) continue;
-        coveredCount += new Set(target.routeMap.values()).size;
-        const section = target.section;
-        const commandName = shortUniqueName(categoryId, usedNames);
-        const optionsForCategory = [
-            {
-                name: "action",
-                about: "Acción de " + String(section.title || categoryId).slice(0, 65),
-                kind: "text",
-                required: false,
-                suggest: true
-            },
-            {
-                name: "arguments",
-                about: "Opciones de la acción en formato JSON",
-                kind: "text",
-                required: false
+    let overflowCommandName = null;
+    if (overflowCandidates.length) {
+        overflowCommandName = shortUniqueName("bixie-more", usedNames);
+        const overflowRoutes = new Map();
+        for (const candidate of overflowCandidates) {
+            const key = cleanName(candidate.descriptor.name);
+            if (!key || overflowRoutes.has(key)) {
+                duplicateCount += 1;
+                continue;
             }
-        ];
+            overflowRoutes.set(key, {
+                ...candidate.route,
+                actionName: candidate.descriptor.name,
+                options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
+                about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.").slice(0, 100)
+            });
+        }
         commands.push({
-            name: commandName,
-            about: stripMatadorEmojis(section.description || ("Comandos de " + (section.title || categoryId) + ".")).slice(0, 100),
-            options: optionsForCategory
+            name: overflowCommandName,
+            about: "Busca y ejecuta otras acciones de Bixie.",
+            options: [
+                {
+                    name: "command",
+                    about: "Comando que quieres ejecutar",
+                    kind: "text",
+                    required: true,
+                    suggest: true
+                },
+                {
+                    name: "arguments",
+                    about: "Opciones adicionales en formato JSON",
+                    kind: "text",
+                    required: false
+                }
+            ]
         });
-        routes.set(commandName, {
-            commandName: categoryId,
-            matadorName: commandName,
-            categoryRouter: true,
-            categoryId,
-            categoryRoutes: target.routeMap,
-            defaultRoute: target.defaultRoute || null
+        routes.set(overflowCommandName, {
+            commandName: overflowCommandName,
+            matadorName: overflowCommandName,
+            overflow: true,
+            overflowRoutes
         });
-        duplicateActionCount += Math.max(0, target.candidates.length - new Set(target.routeMap.values()).size);
-    }
-
-    // Keep a single health-check command outside the categories.
-    if (!routes.has("ping")) {
-        const pingName = shortUniqueName("ping", usedNames);
-        commands.push({
-            name: pingName,
-            about: "Comprueba si Bixie está conectada a Matador.",
-            options: []
-        });
-        routes.set(pingName, { commandName: "ping", matadorName: pingName, synthetic: true });
     }
 
     if (commands.length > maxCommands) {
-        throw new Error("El catálogo de categorías excede el límite de Matador: " + commands.length + "/" + maxCommands);
+        throw new Error("El catálogo de Matador excede el límite de la aplicación: " + commands.length + "/" + maxCommands);
     }
 
     return {
         commands,
         routes,
         availableCount: uniqueCandidates.length,
-        duplicateCount: duplicateCount + duplicateActionCount,
+        directCount: directCandidates.length,
+        duplicateCount,
         unsupportedContextCount,
-        overflowCount: 0,
-        overflowCommandName: null,
+        overflowCount: overflowRoutesCount(overflowCandidates),
+        overflowCommandName,
         omittedCount: 0,
-        categoryCount: commands.length - (routes.has("ping") ? 1 : 0)
+        categoryCount: 0
     };
 }
 
-
-const DISCORD_PERMISSION_BY_NAME = new Map(
-    Object.entries(PermissionFlagsBits)
-        .filter(([, value]) => typeof value === "bigint")
-        .map(([name, value]) => [normalizePermissionKey(name), value])
-);
-const MATADOR_PERMISSION_ALIASES = new Map([
-    ["manageserver", "manageguild"],
-    ["manageservers", "manageguild"],
-    ["manageserverconfig", "manageguild"],
-    ["manageguildsettings", "manageguild"],
-    ["managechannels", "managechannels"],
-    ["manageroles", "manageroles"],
-    ["managemessages", "managemessages"],
-    ["manageemojis", "manageguildexpressions"],
-    ["manageexpressions", "manageguildexpressions"],
-    ["manageguildemojis", "manageguildexpressions"],
-    ["kickusers", "kickmembers"],
-    ["kickmembers", "kickmembers"],
-    ["banusers", "banmembers"],
-    ["banmembers", "banmembers"],
-    ["timeoutusers", "moderatemembers"],
-    ["timeoutmembers", "moderatemembers"],
-    ["moderateusers", "moderatemembers"],
-    ["moderatemembers", "moderatemembers"],
-    ["managenicknames", "managenicknames"],
-    ["administrator", "administrator"],
-    ["admin", "administrator"],
-    ["viewchannels", "viewchannel"],
-    ["readmessages", "viewchannel"],
-    ["sendmessages", "sendmessages"]
-]);
-
-function normalizePermissionKey(value) {
-    return String(value ?? "")
-        .trim()
-        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-}
-
-function permissionName(value) {
-    const normalized = normalizePermissionKey(value);
-    return MATADOR_PERMISSION_ALIASES.get(normalized) || normalized;
-}
-
-function parsePermissionBitfield(value) {
-    if (typeof value === "bigint") return value >= 0n ? value : null;
-    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
-    if (typeof value === "string") {
-        const raw = value.trim();
-        if (/^(?:0x[0-9a-f]+|[0-9]+)$/i.test(raw)) {
-            try { return BigInt(raw); } catch { return null; }
-        }
-    }
-    return null;
-}
-
-function collectMatadorPermissions(source, names, bitfields, depth = 0, context = null) {
-    if (source == null || depth > 5) return;
-    const bitfield = parsePermissionBitfield(source);
-    if (bitfield !== null) {
-        if (context?.matadorNative === true) {
-            for (const [name, mask] of context.bitMap || []) {
-                if (mask !== 0n && (bitfield & mask) === mask) names.add(permissionName(name));
-            }
-        } else {
-            bitfields.push(bitfield);
-        }
-        return;
-    }
-    if (typeof source === "string") {
-        const name = permissionName(source);
-        if (name) names.add(name);
-        return;
-    }
-    if (Array.isArray(source)) {
-        for (const entry of source) collectMatadorPermissions(entry, names, bitfields, depth + 1, context);
-        return;
-    }
-    if (typeof source !== "object") return;
-
-    const explicitName = source.name ?? source.key ?? source.slug ?? source.code ?? source.permission;
-    if (typeof explicitName === "string") {
-        const name = permissionName(explicitName);
-        if (name) names.add(name);
-    }
-
-    const nestedKeys = [
-        "permissions", "permission_names", "permissionNames",
-        "effective_permissions", "effectivePermissions",
-        "flags", "bitfield", "value"
-    ];
-    for (const key of nestedKeys) {
-        if (Object.prototype.hasOwnProperty.call(source, key)) {
-            collectMatadorPermissions(source[key], names, bitfields, depth + 1, context);
-        }
-    }
-
-    for (const [key, enabled] of Object.entries(source)) {
-        if (enabled !== true || nestedKeys.includes(key)) continue;
-        const name = permissionName(key);
-        if (DISCORD_PERMISSION_BY_NAME.has(name) || name === "administrator") names.add(name);
-    }
-}
-
-/**
- * A minimal PermissionsBitField-like surface for Bixie's existing handlers.
- * Permission aliases are translated without escalating a staff member.
- */
-export function createMatadorPermissionView(...sources) {
-    const possibleContext = sources.at(-1);
-    const context = possibleContext?.__matadorPermissionContext === true ? possibleContext : null;
-    if (context) sources.pop();
-    const names = new Set();
-    const bitfields = [];
-    for (const source of sources) collectMatadorPermissions(source, names, bitfields, 0, context);
-
-    let bitfield = 0n;
-    for (const value of bitfields) bitfield |= value;
-
-    const hasOne = required => {
-        const numeric = parsePermissionBitfield(required);
-        if (numeric !== null) {
-            if (names.has("administrator")) return true;
-            if (bitfield !== 0n && (bitfield & numeric) === numeric) return true;
-            const namedFlag = [...DISCORD_PERMISSION_BY_NAME].find(([, flag]) => flag === numeric)?.[0];
-            return Boolean(namedFlag && names.has(namedFlag));
-        }
-
-        const name = permissionName(required);
-        if (!name) return false;
-        if (names.has("administrator")) return true;
-        if (names.has(name)) return true;
-
-        const flag = DISCORD_PERMISSION_BY_NAME.get(name);
-        if (flag !== undefined && bitfield !== 0n) return (bitfield & flag) === flag;
-        return false;
-    };
-
-    return Object.freeze({
-        bitfield,
-        has(required) {
-            return Array.isArray(required) ? required.every(hasOne) : hasOne(required);
-        },
-        any(required) {
-            const list = Array.isArray(required) ? required : [required];
-            return list.some(hasOne);
-        },
-        toArray() {
-            const found = new Set(names);
-            if (bitfield !== 0n) {
-                for (const [name, flag] of DISCORD_PERMISSION_BY_NAME) {
-                    if ((bitfield & flag) === flag) found.add(name);
-                }
-            }
-            return [...found];
-        }
-    });
-}
-
-function valuesFromCollection(value) {
-    if (Array.isArray(value)) return value;
-    if (value && typeof value.values === "function") return [...value.values()];
-    if (value && typeof value === "object") return Object.values(value);
-    return [];
-}
-
-/**
- * Fetches the global command catalog and one guild-scoped catalog (the bot
- * publishes the same administrative catalog to every guild during setup).
- */
-
-export async function loadMatadorCommandCatalog(discordClient, options = {}) {
-    if (!discordClient?.application?.commands?.fetch) {
-        throw new Error("El catálogo de comandos de Discord todavía no está disponible.");
-    }
-
-    const collections = [];
-    const globalCommands = await discordClient.application.commands.fetch();
-    collections.push(valuesFromCollection(globalCommands));
-
-    const sourceGuildId = String(options.sourceGuildId || "").trim();
-    let sourceGuild = null;
-    if (sourceGuildId) {
-        sourceGuild = discordClient.guilds?.cache?.get?.(sourceGuildId) || null;
-        if (!sourceGuild && typeof discordClient.guilds?.fetch === "function") {
-            try {
-                sourceGuild = await discordClient.guilds.fetch(sourceGuildId);
-            } catch (error) {
-                throw new Error("No se pudo consultar el servidor oficial de Discord (" + sourceGuildId + "): " + (error?.message || error));
-            }
-        }
-        if (!sourceGuild) {
-            throw new Error("Bixie no tiene acceso al servidor oficial de Discord configurado (" + sourceGuildId + "). No se usará otro servidor como sustituto.");
-        }
-        if (!sourceGuild.commands?.fetch) {
-            throw new Error("El servidor oficial de Discord no permite consultar su catálogo de comandos administrativos.");
-        }
-    } else {
-        sourceGuild = discordClient.guilds?.cache?.first?.() || null;
-    }
-
-    if (sourceGuild?.commands?.fetch) {
-        try {
-            const guildCommands = await sourceGuild.commands.fetch();
-            collections.push(valuesFromCollection(guildCommands));
-        } catch (error) {
-            if (sourceGuildId) {
-                throw new Error("No se pudo obtener el catálogo administrativo del servidor oficial: " + (error?.message || error));
-            }
-            console.warn("[BIXIE][MATADOR] No se pudo consultar el catálogo de un servidor:", error?.message || error);
-        }
-    }
-
-    return buildMatadorCommandCatalog(collections);
+function overflowRoutesCount(candidates) {
+    return candidates.length;
 }
 
 function collectOptionValues(input, result = {}) {
