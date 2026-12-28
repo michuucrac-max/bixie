@@ -1,6 +1,6 @@
 # Referencia ampliada del SDK Python de Matador
 
-> Esta guía amplía la referencia de Theo: [matador.html](https://matador.bjarnos.dev/matador.html). Está escrita desde la experiencia de adaptar Bixie desde Discord. El objetivo es explicar qué hace cada pieza, cómo conectarla y, sobre todo, qué no debemos asumir.
+> Esta guía amplía la referencia compartida por una persona del equipo de soporte de Matador: [matador.html](https://matador.bjarnos.dev/matador.html). Está escrita desde la experiencia de adaptar Bixie desde Discord. El objetivo es explicar qué hace cada pieza, cómo conectarla y, sobre todo, qué no debemos asumir.
 
 ## 1. Cómo leer esta documentación
 
@@ -17,7 +17,7 @@ La página también enumera recursos heredados de `matador.core.Core`, como `mes
 
 En esta documentación utilizo estas etiquetas:
 
-- **Documentado en la referencia:** firma, propiedad o comportamiento que aparece expresamente en la página de Theo.
+- **Documentado en la referencia:** firma, propiedad o comportamiento que aparece expresamente en la referencia compartida por soporte.
 - **Ejemplo de adaptación:** código que muestra cómo estructuraría un bot, pero que debe probarse con una aplicación de laboratorio.
 - **Implementación de Bixie:** comportamiento que existe en el adaptador propio del repositorio; no significa que sea un SDK oficial de JavaScript ni que todas las aplicaciones deban implementarlo igual.
 
@@ -533,7 +533,7 @@ La clase `Bot` hereda de `matador.core.Core`. La página enumera los siguientes 
 
 La página también enumera `shard`, `request`, `on`, `listen`, `start`, `cancel_handlers`, `run` y `close` como miembros heredados.
 
-**La lista anterior es un inventario de nombres, no una promesa de firmas.** La página de Theo no muestra en ese bloque qué argumentos recibe cada método de `channels`, `servers`, `roles` o `files`, ni qué estructura exacta devuelve. No conviertas el nombre `servers` en una llamada inventada como `servers.get_all()` sin comprobar que ese método existe.
+**La lista anterior es un inventario de nombres, no una promesa de firmas.** La referencia compartida por soporte no muestra en ese bloque qué argumentos recibe cada método de `channels`, `servers`, `roles` o `files`, ni qué estructura exacta devuelve. No conviertas el nombre `servers` en una llamada inventada como `servers.get_all()` sin comprobar que ese método existe.
 
 ### Inspeccionar la versión instalada
 
@@ -612,7 +612,7 @@ El programa exige `MATADOR_TEST_SERVER_ID` para evitar que un ejemplo incompleto
 
 ## 15. JavaScript y otros lenguajes: qué cambia
 
-La página de Theo que usamos como referencia es la documentación del SDK Python. No documenta una clase JavaScript `Bot` con los mismos decoradores.
+La referencia compartida por soporte que usamos como referencia es la documentación del SDK Python. No documenta una clase JavaScript `Bot` con los mismos decoradores.
 
 Por eso el repositorio mantiene dos ejemplos diferentes:
 
@@ -701,7 +701,7 @@ En Bixie, el servidor oficial solo se utiliza para la sincronización estructura
 | Permisos y bitfields | No se proporciona ahí una tabla completa de equivalencias con Discord. |
 | SDK JavaScript | No se documenta en esta referencia Python. |
 
-Esta separación evita que la documentación de Bixie convierta suposiciones del adaptador en reglas oficiales de Matador. Si Theo proporciona después una especificación OpenAPI, un listado de rutas o ejemplos de payloads HTTP, se debe añadir como otra referencia, sin mezclarla con la documentación del SDK Python.
+Esta separación evita que la documentación de Bixie convierta suposiciones del adaptador en reglas oficiales de Matador. Si el equipo de soporte proporciona después una especificación OpenAPI, un listado de rutas o ejemplos de payloads HTTP, se debe añadir como otra referencia, sin mezclarla con la documentación del SDK Python.
 
 ## 19. Pruebas recomendadas antes de producción
 
@@ -726,7 +726,7 @@ Las pruebas de sintaxis solo comprueban que el código puede analizarse. No demu
 
 ## Referencias del proyecto
 
-- [Referencia Python proporcionada por Theo](https://matador.bjarnos.dev/matador.html)
+- [Referencia Python compartida por soporte](https://matador.bjarnos.dev/matador.html)
 - [Guía de desarrollo y adaptación desde Discord](MATADOR_DEVELOPERS.md)
 - [Configuración de Bixie en Matador](MATADOR_SETUP.md)
 - [Ejemplo Python](examples/matador/python-bot.py)
