@@ -1103,3 +1103,31 @@ body:not(.babel-page) a:hover{color:#f0c5e4}
   html[data-background="seasonal"] body:not(.babel-page) .btn,
   html[data-background="seasonal"] body:not(.babel-page) .button{transition:none!important;transform:none!important}
 }
+
+
+/* Bixie minimal site canvas · all regular pages use the current flat theme. */
+html[data-background="solid"],html[data-background="solid"] body:not(.babel-page){
+  background:#111522!important;
+  background-color:#111522!important;
+  background-image:none!important;
+  background-attachment:initial!important;
+}
+html[data-background="solid"] body:not(.babel-page)::before,
+html[data-background="solid"] body:not(.babel-page)::after{
+  display:none!important;
+  content:none!important;
+  background:none!important;
+  background-image:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+html[data-background="solid"] #molly-seasonal-particles,
+html[data-background="solid"] #molly-season-particles,
+html[data-background="solid"] #molly-ocean-events,
+html[data-background="solid"] .molly-season-particle,
+html[data-background="solid"] .molly-underwater-creature,
+html[data-background="solid"] .molly-underwater-ship,
+html[data-background="solid"] .molly-ocean-event{
+  display:none!important;
+  animation:none!important;
+}
