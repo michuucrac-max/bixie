@@ -284,13 +284,14 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         defaultRoute: null
     }]));
 
-    const actionKeyFor = (route, categoryId) => {
+    const actionKeyFor = (candidate, categoryId) => {
+        const route = candidate.route;
         const root = cleanName(matadorName(route.commandName));
         const group = cleanName(matadorName(route.subcommandGroup || ""));
         const sub = cleanName(matadorName(route.subcommand || ""));
         if (group && sub) return group + " " + sub;
-        if (sub) return root === cleanName(categoryId) ? sub : root + " " + sub;
-        return root;
+        if (sub) return root === cleanName(categoryId) ? sub : candidate.descriptor.name;
+        return candidate.descriptor.name;
     };
 
     for (const candidate of uniqueCandidates) {
@@ -299,7 +300,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         const target = categoryData.get(categoryId) || categoryData.get("tools");
         if (!target) continue;
 
-        const key = actionKeyFor(candidate.route, categoryId);
+        const key = actionKeyFor(candidate, categoryId);
         const compactKey = cleanName(key);
         if (!compactKey) continue;
         if (!target.routeMap.has(compactKey)) {
@@ -377,7 +378,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     return {
         commands,
         routes,
-        availableCount: coveredCount,
+        availableCount: uniqueCandidates.length,
         duplicateCount: duplicateCount + duplicateActionCount,
         unsupportedContextCount,
         overflowCount: 0,
