@@ -366,11 +366,17 @@ function parsePermissionBitfield(value) {
     return null;
 }
 
-function collectMatadorPermissions(source, names, bitfields, depth = 0) {
+function collectMatadorPermissions(source, names, bitfields, depth = 0, context = null) {
     if (source == null || depth > 5) return;
     const bitfield = parsePermissionBitfield(source);
     if (bitfield !== null) {
-        bitfields.push(bitfield);
+        if (context?.matadorNative === true) {
+            for (const [name, mask] of context.bitMap || []) {
+                if (mask !== 0n && (bitfield & mask) === mask) names.add(permissionName(name));
+            }
+        } else {
+            bitfields.push(bitfield);
+        }
         return;
     }
     if (typeof source === "string") {
@@ -379,7 +385,7 @@ function collectMatadorPermissions(source, names, bitfields, depth = 0) {
         return;
     }
     if (Array.isArray(source)) {
-        for (const entry of source) collectMatadorPermissions(entry, names, bitfields, depth + 1);
+        for (const entry of source) collectMatadorPermissions(entry, names, bitfields, depth + 1, context);
         return;
     }
     if (typeof source !== "object") return;
@@ -397,7 +403,7 @@ function collectMatadorPermissions(source, names, bitfields, depth = 0) {
     ];
     for (const key of nestedKeys) {
         if (Object.prototype.hasOwnProperty.call(source, key)) {
-            collectMatadorPermissions(source[key], names, bitfields, depth + 1);
+            collectMatadorPermissions(source[key], names, bitfields, depth + 1, context);
         }
     }
 
@@ -413,9 +419,12 @@ function collectMatadorPermissions(source, names, bitfields, depth = 0) {
  * Permission aliases are translated without escalating a staff member.
  */
 export function createMatadorPermissionView(...sources) {
+    const possibleContext = sources.at(-1);
+    const context = possibleContext?.__matadorPermissionContext === true ? possibleContext : null;
+    if (context) sources.pop();
     const names = new Set();
     const bitfields = [];
-    for (const source of sources) collectMatadorPermissions(source, names, bitfields);
+    for (const source of sources) collectMatadorPermissions(source, names, bitfields, 0, context);
 
     let bitfield = 0n;
     for (const value of bitfields) bitfield |= value;
@@ -739,6 +748,14 @@ function matadorPermissionMap(client) {
     }
 }
 
+function matadorPermissionContext(client) {
+    return {
+        __matadorPermissionContext: true,
+        matadorNative: true,
+        bitMap: matadorPermissionMap(client)
+    };
+}
+
 function discordPermissionBitsToMatador(value, client) {
     const map = matadorPermissionMap(client);
     let source;
@@ -829,7 +846,10 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             hoist: Boolean(source.hoist),
             mentionable: Boolean(source.mentionable),
             managed: Boolean(source.managed),
-            permissions: createMatadorPermissionView(source.permissions, source.permission_names),
+            comparePositionTo(other) {
+                return Number(role.position || 0) - Number(other?.position || 0);
+            },
+            permissions: createMatadorPermissionView(source.permissions, source.permission_names, matadorPermissionContext(client)),
             async edit(changes = {}) {
                 const body = {};
                 if (changes.name !== undefined) body.name = stripMatadorEmojis(changes.name).slice(0, 90);
@@ -959,7 +979,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             id,
             user,
             displayName: String(source.nickname || source.display_name || user?.globalName || user?.username || "Usuario"),
-            permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions),
+            permissions: createMatadorPermissionView(source.permissions, source.permission_names, source.effective_permissions, matadorPermissionContext(client)),
             roles: {
                 cache: memberRoleCache,
                 add: async role => {
@@ -1137,7 +1157,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
         raw?.memberPermissions,
         raw?.permissions,
         memberData.permission_names,
-        memberData.effective_permissions
+        memberData.effective_permissions,
+        matadorPermissionContext(client)
     );
     const guildFacade = guildId ? createMatadorGuildFacade({
         guildId,
