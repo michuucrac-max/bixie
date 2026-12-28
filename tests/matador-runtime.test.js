@@ -101,6 +101,8 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
         env: {
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app-1",
+            MATADOR_SERVER_ID: "130868429702823936",
+            BIXIE_HOME_GUILD_ID: "official-guild",
             MATADOR_REGISTER_PING: "true"
         },
         logger: createLogger(),
@@ -125,15 +127,22 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
             }]
         }]
     ]);
+    const officialGuildCommands = new Map([["official-admin", {
+        name: "official-admin", type: 1, description: "Comando del servidor oficial.", options: []
+    }]]);
     const discordClient = {
         application: { commands: { fetch: async () => globalCommands } },
-        guilds: { cache: { first: () => null } }
+        guilds: { cache: {
+            get: id => id === "official-guild" ? { commands: { fetch: async () => officialGuildCommands } } : null,
+            first: () => null
+        } }
     };
 
     const result = await runtime.registerDiscordCommands(discordClient);
-    assert.equal(result.count, 2);
-    assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
-    assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn"]);
+    assert.equal(result.count, 3);
+    assert.equal(result.serverId, "130868429702823936");
+    assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1", serverId: "130868429702823936" });
+    assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn", "official-admin"]);
 
     const fakeInteraction = {
         type: "chat",
