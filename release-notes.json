@@ -1483,5 +1483,9 @@
   "0.59.4": {
     "title": "Matador · permisos nativos, editor de embeds y estructura manual",
     "description": "Las comprobaciones de permisos de Bixie ahora interpretan los bits nativos conocidos de Matador cuando READY no proporciona un permission_map; los bits no documentados y los permisos exclusivos de hilos siguen sin inventarse. El creador de embeds puede resolver canales del snapshot Matador del servidor actual mediante la fachada client.channels.fetch. Se reemplaza el prefijo invisible de los botones para evitar que un renderizador que recorta espacios iniciales elimine la primera letra. Se desactiva la reconciliación automática de roles, categorías, canales, overwrites y duplicados al iniciar: cada servidor conserva su estructura y el catálogo global de comandos sigue sincronizándose por separado."
+  },
+  "0.59.5": {
+    "title": "Plataformas separadas · formularios nativos y permisos Matador",
+    "description": "Se aíslan las entradas, runtimes, adaptadores, despachadores y ciclos de vida de Discord y Matador. Altare conserva el arranque combinado con npm start y añade npm run start:discord y npm run start:matador para depuración independiente. El editor de embeds usa formularios nativos Matador en vez de recolectores de mensajes de Discord. Las operaciones Matador consultan sus endpoints nativos para validar permisos efectivos del bot cuando READY entrega snapshots incompletos, manteniendo las comprobaciones de permisos del operador. Se añade una API de miembros para ban, kick, unban y gestión de roles. Se documenta que la sincronización del catálogo Matador aún usa temporalmente las definiciones de Discord para preservar el catálogo global completo, y que las salas de voz temporales no se habilitan en Matador hasta que su API esté documentada. No se modifica automáticamente la estructura de servidores Matador."
   }
 }
