@@ -486,6 +486,69 @@ test("preserves already-native Matador buttons and menus when updating a message
     }]);
 });
 
+test("converts Discord channel, role and user select components to Matador choice menus", () => {
+    const payload = toMatadorPayload({
+        components: [{
+            components: [
+                { type: 8, custom_id: "admin:channel", placeholder: "Elige un canal", channel_types: [0, 2] },
+                { type: 6, custom_id: "admin:role", placeholder: "Elige un rol" },
+                { type: 5, custom_id: "admin:member", placeholder: "Elige una persona" }
+            ]
+        }]
+    }, {
+        channels: new Map([
+            ["text-1", { id: "text-1", name: "general", type: 0 }],
+            ["voice-1", { id: "voice-1", name: "reunión", type: 2 }],
+            ["category-1", { id: "category-1", name: "Community", type: 4 }]
+        ]),
+        roles: new Map([["role-1", { id: "role-1", name: "Moderación" }]]),
+        members: new Map([["member-1", { id: "member-1", displayName: "Nachi", user: { id: "member-1", username: "nachi" } }]])
+    });
+
+    assert.deepEqual(payload.menus.map(menu => menu.id), ["admin:channel", "admin:role", "admin:member"]);
+    assert.deepEqual(payload.menus[0].choices.map(choice => choice.value), ["text-1", "voice-1"]);
+    assert.deepEqual(payload.menus[0].choices.map(choice => choice.label), ["# general", "# reunión"]);
+    assert.deepEqual(payload.menus[1].choices, [{ value: "role-1", label: "@ Moderación" }]);
+    assert.deepEqual(payload.menus[2].choices, [{ value: "member-1", label: "Nachi" }]);
+});
+
+test("Matador interaction replies populate Discord entity selectors from its own server snapshot", async () => {
+    let sentPayload = null;
+    const client = {
+        bot: { id: "bixie-bot" },
+        readyData: {
+            servers: [{
+                id: "matador-server",
+                channels: [{ id: "matador-channel", name: "anuncios", kind: "text" }],
+                roles: [{ id: "matador-role", name: "Equipo" }],
+                members: [{ id: "matador-user", username: "moderator", display_name: "Moderación" }]
+            }]
+        },
+        replyInteraction: async (_id, _token, payload) => { sentPayload = payload; return { ok: true }; },
+        editInteraction: async () => ({ ok: true }),
+        retractInteraction: async () => ({ ok: true })
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-selector",
+        token: "selector-token",
+        type: "chat",
+        server_id: "matador-server",
+        user: { id: "matador-user", username: "moderator" }
+    }, { commandName: "dashboard" }, client);
+
+    await interaction.reply({
+        content: "Elige dónde publicar:",
+        components: [{ components: [{
+            type: 8,
+            custom_id: "bixie:admin-channel",
+            placeholder: "Canal de anuncios",
+            channel_types: [0]
+        }] }]
+    });
+
+    assert.deepEqual(sentPayload.menus[0].choices, [{ value: "matador-channel", label: "# anuncios" }]);
+});
+
 test("responds to Matador suggestion interactions using the choices field", async () => {
     const calls = [];
     const client = {
