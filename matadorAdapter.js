@@ -17,11 +17,19 @@ function normalizeBaseUrl(value) {
     return parsed.origin;
 }
 
-function sanitizeMatadorBody(value) {
+const MATADOR_STRUCTURAL_STRING_KEYS = new Set(["id", "custom_id", "customId", "value"]);
+
+function sanitizeMatadorBody(value, parentKey = "") {
+    // These fields are control identifiers or enum values, not display text.
+    // Stripping :word: from them corrupts Discord IDs such as
+    // "molly_dash_security_subtarget:captcha:default" into an unknown action.
+    if (MATADOR_STRUCTURAL_STRING_KEYS.has(parentKey)) return value;
     if (typeof value === "string") return stripMatadorEmojis(value);
-    if (Array.isArray(value)) return value.map(sanitizeMatadorBody);
+    if (Array.isArray(value)) return value.map(entry => sanitizeMatadorBody(entry));
     if (value && typeof value === "object" && !ArrayBuffer.isView(value)) {
-        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, sanitizeMatadorBody(entry)]));
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+            key, sanitizeMatadorBody(entry, key)
+        ]));
     }
     return value;
 }
