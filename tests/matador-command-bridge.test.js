@@ -15,6 +15,22 @@ import {
     stripMatadorEmojis
 } from "../matadorCommandBridge.js";
 
+test("recognizes component custom IDs when Matador omits the interaction kind", () => {
+    assert.equal(getMatadorInteractionKind({
+        type: "component",
+        data: { custom_id: "dashboard:open" }
+    }), "button");
+    assert.equal(getMatadorInteractionKind({
+        data: { custom_id: "dashboard:open" }
+    }), "button");
+    assert.equal(getMatadorInteractionKind({
+        type: "chat",
+        name: "dashboard",
+        data: { custom_id: "not-a-component-command" }
+    }), "chat");
+});
+
+
 test("groups Discord subcommands under one Matador category and preserves internal routes", () => {
     const source = {
         name: "mod",
