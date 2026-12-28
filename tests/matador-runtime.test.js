@@ -391,7 +391,7 @@ test("dispatches slash commands wrapped in data.interaction", async () => {
     assert.equal(client.replies[0].token, "nested-command-token");
     assert.match(client.replies[0].payload.content, /Pong/);
     assert.equal(logger.entries.some(entry =>
-        entry.level === "warn" && String(entry.args?.[0] || "").includes("sin nombre de comando")
+        entry[0] === "warn" && String(entry[1] || "").includes("sin nombre de comando")
     ), false);
 });
 
