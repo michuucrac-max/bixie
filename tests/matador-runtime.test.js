@@ -10,6 +10,11 @@ class FakeMatadorClient extends EventEmitter {
         this.stopCalls = 0;
         this.registerCalls = [];
         this.replies = [];
+        this.apiCalls = [];
+        this.commandDefinitions = [];
+        this.readyData = null;
+        this.bot = { id: "bixie-test", name: "Bixie" };
+        this.nextId = 1;
     }
 
     async start() {
@@ -22,6 +27,27 @@ class FakeMatadorClient extends EventEmitter {
         return { ok: true };
     }
 
+    async request(path, options = {}) {
+        const method = options.method || "GET";
+        const body = options.body || {};
+        this.apiCalls.push({ path, method, body });
+        if (method === "GET" && /^apps\/.+\/commands$/.test(path)) return this.commandDefinitions;
+        if (method === "DELETE" && path.includes("/commands/")) return { ok: true };
+        if (method === "POST" && path.endsWith("/roles")) {
+            const role = { id: "role-" + this.nextId++, name: body.name, permissions: body.permissions };
+            const server = this.readyData?.servers?.[0];
+            server?.roles?.push(role);
+            return role;
+        }
+        if (method === "POST" && path.endsWith("/channels")) {
+            const channel = { id: "channel-" + this.nextId++, name: body.name, kind: body.kind, parent_id: body.parent_id };
+            const server = this.readyData?.servers?.[0];
+            server?.channels?.push(channel);
+            return channel;
+        }
+        if (method === "POST" && path.includes("/messages")) return { id: "message-" + this.nextId++ };
+        return { ok: true };
+    }
     async replyInteraction(id, token, payload) {
         this.replies.push({ id, token, payload });
         return { ok: true };
@@ -138,8 +164,15 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
         } }
     };
 
+    client.commandDefinitions = [
+        { id: "old-global", name: "old", server_id: null },
+        { id: "other-server-command", name: "foreign", server_id: "another-server" }
+    ];
     const result = await runtime.registerDiscordCommands(discordClient);
     assert.equal(result.count, 3);
+    assert.equal(result.clearedGlobalCommands, 1);
+    assert.ok(client.apiCalls.some(call => call.method === "DELETE" && call.path.endsWith("/old-global")));
+    assert.equal(client.apiCalls.some(call => call.method === "DELETE" && call.path.endsWith("/other-server-command")), false);
     assert.equal(result.serverId, "130868429702823936");
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1", serverId: "130868429702823936" });
     assert.deepEqual(client.registerCalls[0].commands.map(command => command.name), ["ping", "mod-warn", "official-admin"]);
@@ -188,4 +221,75 @@ test("missing app ID blocks catalog synchronization but not Matador authenticati
     await assert.rejects(runtime.registerDiscordCommands({
         application: { commands: { fetch: async () => new Map() } }
     }), /Falta MATADOR_APP_ID/);
+});
+
+test("creates the Matador server structure once and mirrors only public official bot messages", async () => {
+    const client = new FakeMatadorClient();
+    const server = {
+        id: "130868429702823936",
+        name: "Bixie Matador",
+        member_count: 42,
+        roles: [],
+        channels: []
+    };
+    client.readyData = { servers: [server] };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "matador-app-1",
+            MATADOR_SERVER_ID: "130868429702823936",
+            BIXIE_HOME_GUILD_ID: "official-guild"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+
+    const first = await runtime.syncOfficialServerStructure();
+    assert.ok(first.createdRoles > 0);
+    assert.ok(first.createdCategories > 0);
+    assert.ok(first.createdChannels > 0);
+    assert.ok(first.skippedRestrictedChannels > 0);
+    const initialRoleCount = server.roles.length;
+    const initialChannelCount = server.channels.length;
+
+    const second = await runtime.syncOfficialServerStructure();
+    assert.equal(second.createdRoles, 0);
+    assert.equal(second.createdCategories, 0);
+    assert.equal(second.createdChannels, 0);
+    assert.equal(server.roles.length, initialRoleCount);
+    assert.equal(server.channels.length, initialChannelCount);
+
+    const mirrored = await runtime.mirrorDiscordMessage({
+        id: "discord-message-1",
+        guild: { id: "official-guild" },
+        author: { id: "discord-bot" },
+        client: { user: { id: "discord-bot" } },
+        channel: { name: "👋│bienvenida" },
+        content: "🌷 Hola Matador"
+    });
+    assert.equal(mirrored, true);
+    const sendCall = client.apiCalls.find(call => call.path.startsWith("channels/") && call.path.endsWith("/messages"));
+    assert.ok(sendCall);
+    assert.equal(sendCall.body.content, "Hola Matador");
+
+    const memberMessage = await runtime.mirrorDiscordMessage({
+        id: "discord-message-2",
+        guild: { id: "official-guild" },
+        author: { id: "regular-member" },
+        client: { user: { id: "discord-bot" } },
+        channel: { name: "👋│bienvenida" },
+        content: "No se debe copiar"
+    });
+    const privateMessage = await runtime.mirrorDiscordMessage({
+        id: "discord-message-3",
+        guild: { id: "official-guild" },
+        author: { id: "discord-bot" },
+        client: { user: { id: "discord-bot" } },
+        channel: { name: "💬│chat-del-equipo" },
+        content: "No se debe copiar"
+    });
+    assert.equal(memberMessage, false);
+    assert.equal(privateMessage, false);
+    assert.equal(runtime.getStatus().members, 42);
+    assert.equal(runtime.getStatus().mirroredMessages, 1);
 });
