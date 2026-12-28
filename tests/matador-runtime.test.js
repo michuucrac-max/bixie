@@ -518,7 +518,7 @@ test("syncs live roles and channels, including private channel overwrites, witho
     assert.ok(server.roles.some(role => role.name === "Staff" && role.color === "#aa55cc" && role.hoist === true));
     assert.ok(server.channels.some(channel => channel.name === "CURRENT STAFF"), "category is kept as a normal container");
 
-    client.readyData.permission_map = { view_channel: "4", send_messages: "8" };
+    client.readyData.permission_map = { "View channels": "4", "Send messages": "8" };
     const second = await runtime.syncOfficialServerStructure(discordClient);
     assert.equal(second.primary.createdCategories, 0);
     assert.equal(second.primary.createdChannels, 1, "one private child channel is created");
@@ -1011,4 +1011,68 @@ test("keeps automatic structure sync exclusive to Bixie's official Matador serve
     assert.equal(result.servers[0].duplicatesRemoved, 2);
     assert.equal(client.readyData.servers.find(server => server.id === "matador-community-2").channels.length, 0,
         "other Matador communities keep their own structure and are not copied from Bixie's Discord");
+});
+
+
+test("translates supported Matador role permission labels while omitting unsupported Discord-only flags", async () => {
+    const client = new FakeMatadorClient();
+    const existingRole = {
+        id: "staff-target",
+        name: "Staff",
+        permissions: "99",
+        color: "#aa55cc",
+        position: 2,
+        hoist: true,
+        mentionable: false
+    };
+    client.readyData = {
+        permission_map: { "View channels": "4" },
+        servers: [{
+            id: "official-matador",
+            roles: [existingRole],
+            channels: []
+        }]
+    };
+    const sourceRole = {
+        id: "staff-source",
+        name: "Staff",
+        color: 0xaa55cc,
+        position: 2,
+        hoist: true,
+        mentionable: false,
+        managed: false,
+        permissions: {
+            bitfield: PermissionFlagsBits.ViewChannel | PermissionFlagsBits.ManageThreads
+        }
+    };
+    const sourceGuild = {
+        id: "official-discord",
+        name: "Bixie Official",
+        roles: { cache: new Map([[sourceRole.id, sourceRole]]), fetch: async () => new Map([[sourceRole.id, sourceRole]]) },
+        channels: { cache: new Map(), fetch: async () => new Map() }
+    };
+    const runtime = createMatadorRuntime({
+        env: {
+            MATADOR_TOKEN: "test-token",
+            MATADOR_APP_ID: "app-1",
+            MATADOR_SERVER_ID: "official-matador",
+            BIXIE_HOME_GUILD_ID: "official-discord"
+        },
+        logger: createLogger(),
+        clientFactory: () => client
+    });
+    const discordClient = {
+        guilds: {
+            cache: { get: id => id === "official-discord" ? sourceGuild : null },
+            fetch: async id => id === "official-discord" ? sourceGuild : null
+        }
+    };
+
+    await runtime.syncOfficialServerStructure(discordClient);
+    const patch = client.apiCalls.find(call =>
+        call.method === "PATCH" && call.path === "servers/official-matador/roles/staff-target"
+    );
+    assert.ok(patch);
+    assert.equal(patch.body.permissions, "4",
+        "the mapped View channels permission is retained while unsupported ManageThreads is omitted");
 });
