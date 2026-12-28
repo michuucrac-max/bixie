@@ -322,8 +322,9 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         if (routeAlias && !target.routeMap.has(routeAlias)) {
             target.routeMap.set(routeAlias, mappedRoute);
         }
-        if (root === cleanName(target.section.id) ||
-            (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root)) {
+        if (!candidate.route.subcommand && !candidate.route.subcommandGroup &&
+            (root === cleanName(target.section.id) ||
+            (target.section.commands.dashboardRoutes || []).some(name => cleanName(name) === root))) {
             if (!target.defaultRoute || candidate.sourceIndex < target.defaultRoute.sourceIndex) {
                 target.defaultRoute = {
                     ...candidate.route,
@@ -371,7 +372,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             categoryRouter: true,
             categoryId,
             categoryRoutes: target.routeMap,
-            defaultRoute: target.defaultRoute || target.candidates[0] && target.candidates[0].route || null
+            defaultRoute: target.defaultRoute || null
         });
         duplicateActionCount += Math.max(0, target.candidates.length - new Set(target.routeMap.values()).size);
     }
