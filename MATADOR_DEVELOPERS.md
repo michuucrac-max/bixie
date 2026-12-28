@@ -162,6 +162,12 @@ bot.run()
 
 La referencia compartida por soporte muestra que `Bot` hereda de `matador.core.Core`. Entre sus recursos aparecen `messages`, `channels`, `threads`, `dms`, `voice`, `files`, `servers`, `members`, `roles`, `events`, `invites` y `hooks`. La página enumera esos grupos, pero no expone ahí las firmas de todas sus operaciones. Consulta [la referencia ampliada](MATADOR_SDK_REFERENCE.md) antes de llamar un método concreto; no inventes parámetros por analogía con discord.py o discord.js.
 
+### Tipo de comando: una diferencia importante del SDK
+
+La referencia del SDK Python reserva `kind="person"` y `kind="message"` para colocar comandos en los menús contextuales de personas o mensajes. Para los comandos normales no hace falta enviar `kind="chat"`: deja el campo fuera y conserva las opciones compatibles (`text`, `number`, `flag`, `person`, `channel` y `role`). El adaptador de Bixie sigue esta convención al generar el catálogo.
+
+En Bixie las interacciones lentas también reciben una respuesta inicial automática de espera antes del límite de cinco segundos; al terminar, el controlador edita esa respuesta. Esto evita que las funciones de moderación, consultas o paneles pierdan la interacción por tardar más en ejecutarse.
+
 ## 6. Copiar comandos de Discord sin romper la aplicación
 
 Este fue uno de los problemas más importantes al adaptar Bixie.
