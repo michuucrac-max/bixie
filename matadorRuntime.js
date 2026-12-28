@@ -439,10 +439,80 @@ export function createMatadorRuntime({
         return results;
     }
 
+
+    async function mirrorDiscordMessage(message) {
+        if (!message || !message.guild || String(message.guild.id) !== sourceGuildId) return false;
+        const authorId = String(message.author?.id || "");
+        const botId = String(message.client?.user?.id || "");
+        if (!authorId || authorId !== botId || !message.channel?.name) return false;
+
+        const targetChannelId = discordChannelToMatador.get(matadorNameKey(message.channel.name));
+        if (!targetChannelId) return false;
+        const messageId = String(message.id || "");
+        if (messageId && mirroredMessageIds.has(messageId)) return false;
+
+        const payload = toMatadorPayload({
+            content: message.content || "",
+            embeds: Array.isArray(message.embeds) ? message.embeds : [],
+            components: Array.isArray(message.components) ? message.components : []
+        });
+        const attachmentUrls = listFrom(message.attachments).map(item => item?.url).filter(Boolean);
+        if (attachmentUrls.length) {
+            payload.content = [payload.content || "", ...attachmentUrls].filter(Boolean).join("\n").slice(0, 1900);
+        }
+        if (!payload.content && !payload.cards?.length && !payload.buttons?.length && !payload.menus?.length) return false;
+
+        await client.request("channels/" + encodeURIComponent(targetChannelId) + "/messages", {
+            method: "POST",
+            body: payload
+        });
+        if (messageId) {
+            mirroredMessageIds.add(messageId);
+            if (mirroredMessageIds.size > 5000) {
+                mirroredMessageIds.delete(mirroredMessageIds.values().next().value);
+            }
+        }
+        mirroredMessageCount += 1;
+        return true;
+    }
+
+    function getStatus() {
+        const ready = client.readyData;
+        const servers = listFrom(ready?.servers);
+        const server = serverFromReady(ready, matadorServerId);
+        const channels = listFrom(server?.channels);
+        const roles = listFrom(server?.roles);
+        const members = listFrom(server?.members);
+        const memberCount = Number(server?.member_count ?? server?.memberCount ?? server?.members_count ?? server?.membersCount ?? members.length) || 0;
+        const categories = channels.filter(channel =>
+            String(channel?.kind || channel?.type || "").toLowerCase() === "category"
+        ).length;
+        return {
+            enabled: true,
+            connected: Boolean(ready),
+            status: ready ? "online" : "offline",
+            botName: client.bot?.name || client.bot?.username || "Bixie",
+            serverId: matadorServerId,
+            serverName: server?.name || "Servidor Matador",
+            guildCount: servers.length,
+            members: memberCount,
+            channels: channels.length,
+            categories,
+            roles: roles.length,
+            commands: commandRoutes.size,
+            mirroredMessages: mirroredMessageCount,
+            lastStructureSync,
+            structureSync: structureSyncSummary
+        };
+    }
+
     return Object.freeze({
         client,
         start,
         registerDiscordCommands,
+        syncOfficialServerStructure,
+        mirrorDiscordMessage,
+        getStatus,
         get commandCount() { return commandRoutes.size; },
         stop() {
             started = false;
