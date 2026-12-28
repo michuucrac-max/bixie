@@ -1,0 +1,83 @@
+name: Restart Bixie on Altare
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: altare-bixie-restart
+  cancel-in-progress: false
+
+jobs:
+  restart:
+    name: Restart Bixie app
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate Altare credentials
+        shell: bash
+        env:
+          ALTARE_API_TOKEN: ${{ secrets.ALTARE_API_TOKEN }}
+          ALTARE_TENANT_ID: ${{ secrets.ALTARE_TENANT_ID }}
+          ALTARE_BIXIE_APP_ID: ${{ secrets.ALTARE_BIXIE_APP_ID }}
+        run: |
+          set -euo pipefail
+
+          for name in ALTARE_API_TOKEN ALTARE_TENANT_ID ALTARE_BIXIE_APP_ID; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+          if [[ ! "$ALTARE_TENANT_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::ALTARE_TENANT_ID contains invalid characters."
+            exit 1
+          fi
+
+          if [[ ! "$ALTARE_BIXIE_APP_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::ALTARE_BIXIE_APP_ID contains invalid characters."
+            exit 1
+          fi
+
+      - name: Send restart signal to Altare
+        shell: bash
+        env:
+          ALTARE_API_TOKEN: ${{ secrets.ALTARE_API_TOKEN }}
+          ALTARE_TENANT_ID: ${{ secrets.ALTARE_TENANT_ID }}
+          ALTARE_BIXIE_APP_ID: ${{ secrets.ALTARE_BIXIE_APP_ID }}
+        run: |
+          set -euo pipefail
+
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
+          status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --connect-timeout 15 \
+            --max-time 30 \
+            --request POST \
+            --url "https://console.altare.gg/api/tenants/${ALTARE_TENANT_ID}/servers/${ALTARE_BIXIE_APP_ID}/power" \
+            --header "Authorization: Bearer ${ALTARE_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"signal":"restart"}')"
+
+          cat "$response_file"
+
+          if [[ "$status" -lt 200 || "$status" -ge 300 ]]; then
+            echo "::error::Altare API returned HTTP $status."
+            exit 1
+          fi
+
+          if ! jq -e '.ok == true' "$response_file" >/dev/null; then
+            echo "::error::Altare did not confirm the restart request."
+            exit 1
+          fi
+
+          echo "Altare accepted the Bixie restart request (HTTP $status)."
