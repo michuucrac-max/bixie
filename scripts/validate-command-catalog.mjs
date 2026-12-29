@@ -7,7 +7,19 @@ import {
   PERSONAL_COMMAND_MODULES
 } from "../commands/registry.js";
 import { localizeSlashCommand } from "../spanishCommands.js";
+import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catalogue.js";
 
+const builtDiscordCatalogue = buildDiscordCommandCatalogue();
+const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
+const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
+assert.ok(builtDiscordCatalogue.globalCommands.length <= 100 && builtDiscordCatalogue.guildCommands.length <= 100, "Both Discord publication scopes must remain within the platform limit.");
+assert.equal(new Set(builtGlobalNames).size, builtGlobalNames.length, "The Discord global catalogue must not contain duplicate names.");
+assert.equal(new Set(builtGuildNames).size, builtGuildNames.length, "The Discord server catalogue must not contain duplicate names.");
+assert.ok(builtDiscordCatalogue.interactionCommandNames.size > 0 && builtDiscordCatalogue.ttsCount > 0, "Personal interactions and TTS must remain in the global scope.");
+assert.ok([...builtDiscordCatalogue.interactionCommandNames].every(name => builtGlobalNames.includes(name)), "Personal interactions must remain global.");
+assert.ok(builtGuildNames.every(name => !builtDiscordCatalogue.globalCommandNames.has(name)), "Personal global commands must not be duplicated in server scope.");
+assert.ok([...CORE_STANDALONE_COMMAND_NAMES].every(name => builtGlobalNames.includes(name) || builtGuildNames.includes(name)), "Every active Discord standalone command must appear in one publication scope.");
+assert.ok(discordRetiredCommands.retiredRoots.every(name => !builtGlobalNames.includes(name) && !builtGuildNames.includes(name)), "Retired Discord roots must not reappear in either publication scope.");
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const discordManifest = JSON.parse(fs.readFileSync("commands/manifest.json", "utf8"));
 assert.equal(discordManifest.platform, "discord", "The root command catalogue must remain Discord-owned.");
@@ -19,13 +31,18 @@ assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Disco
 assert.deepEqual(discordBaseNames.filter(name => !CORE_STANDALONE_COMMAND_NAMES.has(name)), [], "The Discord core JSON must not retain commands outside the canonical active standalone manifest.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
+const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
+const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !communityFeatures.includes("registerDashboard") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module and be invoked directly by the Discord adapter.");
-assert.ok(discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
+assert.ok(discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
+assert.ok(discordCommandRegistration.includes("buildDiscordCommandCatalogue()") && discordCommandCatalogue.includes("export function buildDiscordCommandCatalogue"), "REST registration must consume a separately built Discord command catalogue.");
+assert.ok(discordRetiredCommands.platform === "discord" && discordRetiredCommands.retiredRoots.length === 57, "Retired Discord roots must be maintained in a dedicated platform-owned list.");
+assert.ok(discordBaseNames.every(name => !discordRetiredCommands.retiredRoots.includes(name)), "Retired command definitions must not remain in the active base catalogue.");
 for (const legacySource of ["economySlashCommands","birthdaySlashCommands","avatarSlashCommands","moderationSlashCommands","purgeSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","ticketsSlashCommand","botProfileSlashCommands"]) {
   assert.ok(!communityFeatures.includes(legacySource), "Community feature code must not aggregate Discord command sources: " + legacySource);
 }
-assert.ok(!discordCommandRegistration.includes("platforms/matador") && !discordCommandRegistration.includes("MATADOR_"), "Discord command registration must not depend on Matador command sources or identifiers.");
+assert.ok(!discordCommandRegistration.includes("platforms/matador") && !discordCommandRegistration.includes("MATADOR_") && !discordCommandCatalogue.includes("platforms/matador") && !discordCommandCatalogue.includes("MATADOR_"), "Discord registration and composition must not depend on Matador command sources or identifiers.");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
 const dashboardCategories = ["community","security","roles","experience","tickets","server","tools","economy"];
