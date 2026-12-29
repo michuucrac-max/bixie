@@ -714,14 +714,14 @@ const jobChallenges={
   {question:"I want an extra reward for the map.",options:["I submit a clear report and say thank you.","I hide a route.","I charge the portal."],correct:0,tip:true}
  ],
  relic_restorer:[
-  {question:"Una estatua antigua parece tener cosquillas.",options:["Documento el detalle y aviso al equipo.","Le hago cosquillas también.","La tapo con una sábana."],correct:0},
-  {question:"Encuentras una etiqueta con una fecha imposible.",options:["La comparo con el catálogo.","La cambio por la fecha de hoy.","La tiro."],correct:0},
-  {question:"Quiero una propina por mi restauración.",options:["Muestro el resultado y agradezco.","Le cuento que la brocha es famosa.","Me llevo la placa."],correct:0,tip:true}
+  {question:"An old statue seems to be ticklish.",options:["I record the detail and notify the team.","I tickle it as well.","I cover it with a sheet."],correct:0},
+  {question:"You find a label with an impossible date.",options:["I compare it with the catalogue.","I replace it with today’s date.","I throw it away."],correct:0},
+  {question:"I would like a tip for my restoration work.",options:["I show the result and say thank you.","I tell them the brush is famous.","I take the plaque."],correct:0,tip:true}
  ],
  storm_listener:[
-  {question:"El reporte anuncia lluvia de estrellas… y palomitas.",options:["Confirmo el dato antes de registrarlo.","Pido mantequilla.","Abro un paraguas de palomitas."],correct:0},
-  {question:"Tres señales llegan al mismo tiempo.",options:["Las ordeno y aviso al equipo.","Elijo una al azar.","Apago el panel."],correct:0},
-  {question:"Quiero reconocimiento por mi turno.",options:["Entrego el reporte claro y doy las gracias.","Añado truenos inventados.","Me quedo con el radar."],correct:0,tip:true}
+  {question:"The report predicts a meteor shower… and popcorn.",options:["I verify the information before recording it.","I ask for butter.","I open a popcorn umbrella."],correct:0},
+  {question:"Three signals arrive at the same time.",options:["I put them in order and notify the team.","I choose one at random.","I switch off the panel."],correct:0},
+  {question:"I would like recognition for my shift.",options:["I submit a clear report and say thank you.","I make up some thunder.","I keep the radar."],correct:0,tip:true}
  ]
 };
 
@@ -742,27 +742,27 @@ const bossChallenges=[
  {question:"El guardián deja caer una perla antigua.",options:["La recoges cuando el agua se calma","La persigues a ciegas","La dejas caer al fondo"],correct:0}
 ];
 const missionChallenges={
- crime:[{question:"El mapa antiguo muestra tres símbolos. ¿Cuál coincide con la marca del pergamino?",options:["La estrella azul","El círculo vacío","La hoja roja"],correct:0},{question:"Una puerta encantada responde a una secuencia de luces.",options:["Azul, dorado, azul","Rojo, rojo, negro","Verde, negro, rojo"],correct:0},{question:"El guardián ofrece un último acertijo.",options:["La respuesta está en las pistas anteriores","Elegir al azar","Ignorar el acertijo"],correct:0}],
- prank:[{question:"El festival está por comenzar. ¿Qué preparas primero?",options:["Una sorpresa de confeti y música","Una broma que asuste a todos","Cancelar la celebración"],correct:0},{question:"La banda está lista, pero falta la señal.",options:["Esperas el compás acordado","Interrumpes la canción","Te marchas"],correct:0},{question:"La sorpresa salió bien. ¿Cómo cierras el evento?",options:["Agradeces y repartes dulces","Dejas todo desordenado","Apagas las luces"],correct:0}],
+ crime:[{question:"The old map shows three symbols. Which one matches the mark on the parchment?",options:["The blue star","The empty circle","The red leaf"],correct:0},{question:"Una puerta encantada responde a una secuencia de luces.",options:["Azul, dorado, azul","Rojo, rojo, negro","Verde, negro, rojo"],correct:0},{question:"El guardián ofrece un último acertijo.",options:["La respuesta está en las pistas anteriores","Elegir al azar","Ignorar el acertijo"],correct:0}],
+ prank:[{question:"The festival is about to begin. What do you prepare first?",options:["A surprise with confetti and music","A prank that frightens everyone","Cancel the celebration"],correct:0},{question:"The band is ready, but the cue is missing.",options:["I wait for the agreed beat","I interrupt the song","I leave"],correct:0},{question:"The surprise went well. How do you end the event?",options:["Say thank you and hand out sweets","Leave everything in a mess","Turn off the lights"],correct:0}],
  vault:[{question:"The vault displays three runes: sun, moon and star.",options:["I follow the order engraved on the wall","I press them all at once","I choose one at random"],correct:0},{question:"The second riddle refers to the light that appears at night.",options:["The moon","The sun","The torch"],correct:0},{question:"The final lock asks for the rune that guides travellers.",options:["The star","The stone","The cloud"],correct:0}],
- museum:[{question:"La vitrina vacía conserva polvo con forma de espiral.",options:["Revisas las pistas de la exposición","Cierras el museo","Acusas al primer visitante"],correct:0},{question:"Una etiqueta menciona una fecha y una constelación.",options:["Buscas la sala de astronomía","Vas a la cafetería","Ignoras la etiqueta"],correct:0},{question:"Encuentras la pieza en una sala de restauración.",options:["Avisas al equipo del museo","Te la guardas","La cambias de sitio"],correct:0}]
+ museum:[{question:"The empty display case has dust in the shape of a spiral.",options:["Check the exhibition clues","Close the museum","Accuse the first visitor"],correct:0},{question:"A label mentions a date and a constellation.",options:["Look for the astronomy room","Go to the café","Ignore the label"],correct:0},{question:"You find the item in a restoration room.",options:["Notify the museum team","Keep it for yourself","Move it elsewhere"],correct:0}]
 };
 const JOB_SHIFT_OPENERS = {
  maid:["La escoba está convencida de que hoy le toca ser supervisora. No le discutas: tiene más antigüedad que tú.","El cliente dejó una lista de tareas y un dibujo de un gato con casco. El dibujo parece tener prioridades propias."],
- gardener:["Una margarita ha sido elegida portavoz del jardín y exige que la rieguen primero.","El caracol del invernadero vuelve a llevarse las etiquetas. Ya tiene más expedientes que el encargado."],
- plumber:["El grifo del pasillo silba cada vez que pasas. Recureres Humanos insiste en que no es una señal.","Una tubería hace sonidos de trompeta y el cliente quiere saber si puede pedir canciones."],
+ gardener:["A daisy has been elected garden spokesperson and insists on being watered first.","The greenhouse snail has taken the labels again. It has more incident reports than the manager."],
+ plumber:["The hallway tap whistles whenever you walk past. Human Resources insists it is not a sign.","A pipe is making trumpet noises, and the customer wants to know whether they can request songs."],
  blacksmith:["El yunque amaneció con una nota que dice «hoy no». El carbón, por suerte, sí vino a trabajar.","Un gnomo pidió una pieza diminuta y trajo un plano de tamaño póster. El taller está intentando no reírse."],
- tailor:["El maniquí apareció con una bufanda distinta. Nadie lo vio moverse, pero todos erespechan de él.","Una clienta quiere un botón que combine con su estado de ánimo. El muestrario está preocupado."],
+ tailor:["The mannequin appeared wearing a different scarf. Nobody saw it move, but everyone suspects it.","A customer wants a button to match her mood. The sample book is worried."],
  electrician:["El interruptor de la sala hace un pequeño efecto dramático cada vez que lo encienden.","Una lámpara parpadea como si intentara comunicarse en código morse. El equipo solo entiende café."],
- mechanic:["El coche del día hace un ruido que suena erespechosamente a pato. El cliente asegura que antes no lo hacía.","La caja de herramientas está ordenada por colores… y alguien cambió el arcoíris de sitio."],
- baker:["La masa ha subido tanto que el panadero la trata como a una celebridad invitada.","El horno está de buen humor, pero solo acepta pedidos escritos con buena letra."],
- barista:["Un cliente pidió un café con espuma, canela y «un poquito de universo». La cafetera está pensándolo.","La fila avanza al ritmo de una cucharita golpeando una taza. Nadie sabe quién empezó."],
- librarian:["Un libro se ha cambiado de estante durante la noche y dejó una nota que dice «necesitaba otro ambiente».","En la biblioteca hay un lector que devuelve los libros con reseñas de cinco estrellas y dibujos de patitos."],
+ mechanic:["Today’s car is making a noise that sounds suspiciously like a duck. The customer insists it did not do that before.","The toolbox is arranged by colour… and someone has moved the rainbow."],
+ baker:["The dough has risen so much that the baker is treating it like a celebrity guest.","The oven is in a good mood, but it only accepts orders written neatly."],
+ barista:["A customer ordered a coffee with foam, cinnamon and “a little bit of the universe”. The coffee machine is considering it.","The queue is moving to the rhythm of a teaspoon tapping a mug. Nobody knows who started it."],
+ librarian:["A book moved to a different shelf overnight and left a note saying “I needed a change of scenery”.","There is a reader in the library who returns books with five-star reviews and little duck drawings."],
  nurse_assistant:["El carrito de material chirría como si quisiera participar en la conversación. El equipo ya le puso nombre.","Una caja de guantes apareció etiquetada como «para manos con prisa». Hoy toca organizarlo todo con calma."],
- courier:["El GPS propone entregar un paquete en «la esquina de siempre». Hay doce esquinas y ninguna se llama así.","Un pato parece seguir la ruta de reparto. No está contratado, pero conoce atajos."],
- florist:["Un ramo pidió salir en la foto del catálogo. La flor más alta está posando desde hace diez minutos.","Una clienta quiere flores que digan «gracias» sin parecer demasiado formales. El ramo está negociando."],
- firefighter:["La alarma del simulacro tiene un tono tan pegadizo que el equipo casi la tararea.","El ejercicio de hoy incluye una nube de humo de utilería con una personalidad bastante teatral."],
- security_guard:["El maniquí de la entrada ha cambiado de postura. Nadie admite haberlo movido.","La máquina expendedora lleva tres rondas haciendo ruidos misterioeres. Se erespecha que quiere un descanso."],
+ courier:["The GPS suggests delivering a parcel to “the usual corner”. There are twelve corners and none of them is called that.","A duck seems to be following the delivery route. It is not employed here, but it knows the shortcuts."],
+ florist:["A bouquet asked to appear in the catalogue photo. The tallest flower has been posing for ten minutes.","A customer wants flowers that say “thank you” without looking too formal. The bouquet is negotiating."],
+ firefighter:["The drill alarm is so catchy that the team has nearly started humming it.","Today’s exercise includes a theatrical prop smoke cloud with quite a personality."],
+ security_guard:["The entrance mannequin has changed pose. Nobody admits moving it.","The vending machine has been making mysterious noises for three rounds. It may be asking for a break."],
  construction_worker:["El plano parece un mapa del tesoro y alguien dibujó una X sobre la cafetería.","Un ladrillo tiene una etiqueta que dice «frágil: sueños de arquitecto». El equipo no sabe quién la puso."],
  observatory:["Una constelación parece un conejo eresteniendo una taza. El telescopio exige que la registren.","El mapa celeste tiene una estrella nueva llamada provisionalmente «Punto de luz que nadie pidió»."],
  anomaly_mapper:["El portal de hoy devuelve confeti y una nota que dice «vuelva mañana». El mapa no sabe qué hacer con eso.","Una brújula apunta a la cafetería. Puede ser una anomalía o una pista demasiado honesta."],
