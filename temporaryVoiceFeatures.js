@@ -290,7 +290,7 @@ async function retirePreviousPanel(guild, config) {
   if (!message) return;
   const retired = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Bixie · Panel reemplazado")
+    .setTitle("Bixie · Panel replaced")
     .setDescription("This panel is no longer active. Use the latest panel published by the server team.");
   await message.edit({ embeds: [retired], components: [] }).catch(() => {});
 }
@@ -332,7 +332,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
   if (!bot.permissions.has(PermissionFlagsBits.ManageChannels) ||
       !bot.permissions.has(PermissionFlagsBits.MoveMembers)) {
     await interaction.reply({
-      content: "Bixie necesita Gestionar canales y Mover miembros para crear y asignar las salas.",
+      content: "Bixie needs Manage Channels and Move Members to create and assign rooms.",
       flags: MessageFlags.Ephemeral
     });
     return true;
@@ -687,7 +687,7 @@ export async function configureOfficialTemporaryVoice(guild, panelChannel, categ
     await saveStorage();
   } catch (error) {
     await message.edit({ components: [] }).catch(() => {});
-    throw new Error("El panel se publicó, pero no se pudo guardar su configuración: " + String(error.message || error).slice(0, 120));
+    throw new Error("The panel was published, but its configuration could not be saved: " + String(error.message || error).slice(0, 120));
   }
   return { channelId: panelChannel.id, categoryId: category.id, messageId: message.id };
 }
