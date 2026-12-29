@@ -107,7 +107,7 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     <div class="detail-head"><div><h2 id="selected-name">Selecciona un servidor</h2><p class="subtle" id="selected-id">Los detalles del servidor aparecerán aquí.</p></div></div>
     <div class="pills" id="selected-badges"></div>
     <div class="detail-stats">
-      <div class="detail-stat"><small>Members</small><strong id="selected-members">—</strong></div>
+      <div class="detail-stat"><small>Miembros</small><strong id="selected-members">—</strong></div>
       <div class="detail-stat"><small>Canales</small><strong id="selected-channels">—</strong></div>
       <div class="detail-stat"><small>Categorías</small><strong id="selected-categories">—</strong></div>
       <div class="detail-stat"><small>Roles</small><strong id="selected-roles">—</strong></div>
@@ -252,7 +252,7 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
       else if (!gatewayConnected) diagnostics.textContent =  "Gateway: desconectado. " + (status.lastGatewayError || status.lastGatewayWarning || "No se ha informado de ningún error del Gateway.");
       else if (!status.gatewayReady) diagnostics.textContent =  "Gateway: conectado. Esperando READY. Último evento: " + (status.lastGatewayEventType || "ninguno") + ".";
       else if (!serverCount) diagnostics.textContent =  "READY recibido el " + (status.gatewayReadyAt || "una hora desconocida") + ". Campos recibidos: " + (payloadKeys.join(", ") || "ninguno") + ". Lista de servidores: " + (status.readyServerCollectionType || "ausente") + ".";
-      else diagnostics.textContent =  "Gateway: conectado · READY: recibido · registros de servidores: " + number(serverCount) + " · last event: " + (status.lastGatewayEventType || "desconocido") + ".";
+      else diagnostics.textContent =  "Gateway: conectado · READY: recibido · registros de servidores: " + number(serverCount) + " · último evento: " + (status.lastGatewayEventType || "desconocido") + ".";
     }
     $("members").textContent = number(status.members);
     $("channels").textContent = number(status.channels);
