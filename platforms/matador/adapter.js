@@ -367,7 +367,7 @@ export class MatadorClient extends EventEmitter {
      * A server ID is mandatory: never infer a target server from another guild.
      */
     applyGatewayMemberEvent(type, data) {
-        const normalized = String(type || "").trim().toUpperCase().replace(/[.\\s-]+/g, "_");
+        const normalized = String(type || "").trim().toUpperCase();
         const action = normalized === "MEMBER_JOIN" ? "join"
             : normalized === "MEMBER_UPDATE" ? "update"
             : normalized === "MEMBER_LEAVE" ? "leave" : "";
