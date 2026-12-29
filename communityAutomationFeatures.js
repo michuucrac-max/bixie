@@ -50,9 +50,9 @@ export async function handleCommunityAutomationSlash(i){
   const existing=d.autoMessages.find(x=>x.channelId===channel.id&&normalize(x.trigger)===trigger);
   if(!existing){await i.reply({content:"That rule could not be found in the selected channel. Use /automessage list to review the saved rules.",ephemeral:true});return true;}
   const response=clean(i.options.getString("response",true),1600),role=i.options.getRole("role");
-  if(!response){await i.reply({content:"La respuesta no puede quedar vacía.",ephemeral:true});return true;}
+  if(!response){await i.reply({content:"The reply cannot be empty.",ephemeral:true});return true;}
   existing.response=response;existing.roleId=role?.id||null;existing.updatedAt=Date.now();await save();
-  await i.reply({content:getBixieSystemEmoji("success", "✅")+" Respuesta automática actualizada para **"+existing.trigger+"** en "+channel+".",ephemeral:true});
+  await i.reply({content:getBixieSystemEmoji("success", "✅")+" Automatic reply updated for **"+existing.trigger+"** in "+channel+".",ephemeral:true});
  }else if(sub==="remove"){
   const trigger=normalize(i.options.getString("phrase",true)),before=d.autoMessages.length;
   d.autoMessages=d.autoMessages.filter(x=>normalize(x.trigger)!==trigger);await save();
