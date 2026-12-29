@@ -367,7 +367,7 @@ export async function handleScheduledRoleSlash(interaction) {
     const id = interaction.options.getString("id", true).trim();
     const index = schedules.findIndex(schedule => schedule.id === id);
     if (index < 0) {
-      await interaction.editReply("No encontré una programación con ese ID.");
+      await interaction.editReply("No schedule with that ID could be found.");
       return true;
     }
     schedules.splice(index, 1);
@@ -382,21 +382,21 @@ export async function handleScheduledRoleSlash(interaction) {
     const target = interaction.options.getUser("member");
     const parsed = parseScheduledRoleDate(inputDate);
     if (!parsed) {
-      await interaction.editReply("Fecha no válida. Usa **DD-MM** para repetir cada año o **YYYY-MM-DD** para una sola entrega.");
+      await interaction.editReply("Invalid date. Use **DD-MM** to repeat every year or **YYYY-MM-DD** for a one-off assignment.");
       return true;
     }
     if (!parsed.repeatYearly && parsed.date < bogotaDate()) {
-      await interaction.editReply("La fecha de una entrega única no puede estar en el pasado. Usa DD-MM si quieres repetirla anualmente.");
+      await interaction.editReply("A one-off assignment date cannot be in the past. Use DD-MM to repeat it annually.");
       return true;
     }
     if (target?.bot) {
-      await interaction.editReply("Elige una cuenta de miembro, no un bot.");
+      await interaction.editReply("Choose a member account, not a bot.");
       return true;
     }
     if (target) {
       const targetMember = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!targetMember) {
-        await interaction.editReply("Ese usuario no pertenece actualmente a este servidor.");
+        await interaction.editReply("That user is not currently a member of this server.");
         return true;
       }
     }
@@ -409,7 +409,7 @@ export async function handleScheduledRoleSlash(interaction) {
     if (target) {
       const targetMember = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!targetMember || targetMember.roles.highest.position >= validated.bot.roles.highest.position) {
-        await interaction.editReply("Bixie no puede modificar los roles de ese miembro porque su rol más alto está al mismo nivel o por encima del de Bixie.");
+        await interaction.editReply("Bixie cannot change that member’s roles because their highest role is at or above Bixie’s.");
         return true;
       }
     }
@@ -453,6 +453,6 @@ export async function handleScheduledRoleSlash(interaction) {
     return true;
   }
 
-  await interaction.editReply("Usa /role-schedule add, /role-schedule list o /role-schedule remove.");
+  await interaction.editReply("Use /role-schedule add, /role-schedule list or /role-schedule remove.");
   return true;
 }
