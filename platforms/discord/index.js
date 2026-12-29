@@ -1465,7 +1465,7 @@ client.on(
             } catch (error) {
                 handlerErrors.push({ label, error });
                 console.error(`[BIXIE][INTERACTION][${label}] Error procesando ${interaction.isChatInputCommand() ? "/" + interaction.commandName : "componente"}:`, error);
-                if (interaction.__bixieLoadingFeedbackShown && interaction.deferred) {
+                if (interaction.deferred && !interaction.replied) {
                     const failed = buildBixieEmbed({
                         title: getBixieSystemEmoji("error", "🙈") + " No pude terminar esta vez",
                         description: "Algo se trabó mientras preparaba esto. Puedes volver a intentarlo; ya dejé el error registrado para revisarlo.",
@@ -1517,6 +1517,13 @@ client.on(
         }
 
         const customId = String(interaction.customId || "");
+
+        // Verification buttons must be acknowledged before unrelated component
+        // handlers run; this path performs a member fetch and may send a DM.
+        if (interaction.isButton() && /^molly_verify_(?:start|choice)(?::|$)/.test(customId)) {
+            if (await runInteractionHandler("verification-components", handleVerificationInteraction)) return;
+        }
+
         if (interaction.isButton() && customId.startsWith("molly_dashboard_open_event_embed:")) {
             const eventPrefix = customId.split(":")[1];
             if (!["welcome","welcomeDm","goodbye","boost","rankup"].includes(eventPrefix) && !/^rankupLevel_\d{1,5}$/.test(eventPrefix)) {
