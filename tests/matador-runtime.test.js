@@ -240,7 +240,7 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
         } }
     };
 
-    const result = await runtime.registerDiscordCommands(discordClient);
+    const result = await runtime.registerMatadorCommands(discordClient);
     assert.equal(result.count, 3);
     assert.equal(result.scope, "global");
     assert.equal(result.clearedGlobalCommands, 0);
@@ -296,7 +296,7 @@ test("publishes dashboard as its own native Matador command", async () => {
             }
         }
     };
-    await runtime.registerDiscordCommands(discordClient);
+    await runtime.registerMatadorCommands(discordClient);
     assert.equal(client.registerCalls[0].commands.some(command => command.name === "dashboard"), true);
 
     client.emit("INTERACTION", {
@@ -337,7 +337,7 @@ test("large Discord catalogs keep native commands and use /bixie-more autocomple
         guilds: { cache: { get: () => ({ commands: { fetch: async () => new Map() } }) } }
     };
 
-    const result = await runtime.registerDiscordCommands(discordClient);
+    const result = await runtime.registerMatadorCommands(discordClient);
     assert.equal(result.count, 100);
     assert.equal(result.overflow, 12);
     assert.equal(result.direct, 99);
@@ -524,7 +524,7 @@ test("sync can be disabled explicitly", async () => {
     });
 
     await runtime.start();
-    const result = await runtime.registerDiscordCommands({
+    const result = await runtime.registerMatadorCommands({
         application: { commands: { fetch: async () => new Map() } }
     });
 
@@ -542,7 +542,7 @@ test("missing app ID blocks catalog synchronization but not Matador authenticati
 
     await runtime.start();
     assert.equal(client.startCalls, 1);
-    await assert.rejects(runtime.registerDiscordCommands({
+    await assert.rejects(runtime.registerMatadorCommands({
         application: { commands: { fetch: async () => new Map() } }
     }), /MATADOR_APP_ID is missing/);
 });
@@ -749,7 +749,7 @@ test("registers a single global command catalogue for every Matador server", asy
         application: { commands: { fetch: async () => new Map([["ping", { name: "ping", description: "Ping", type: 1, options: [] }]]) } },
         guilds: { cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null } }
     };
-    const result = await runtime.registerDiscordCommands(discordClient);
+    const result = await runtime.registerMatadorCommands(discordClient);
     assert.equal(result.scope, "global");
     assert.deepEqual(client.registerCalls[0].options, { appId: "app-global" });
     assert.deepEqual(client.registerCalls.slice(1).map(call => call.options), [
@@ -783,7 +783,7 @@ test("warns when production Matador commands are scoped to a test server", async
         guilds: { cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null } }
     };
 
-    const result = await runtime.registerDiscordCommands(discordClient);
+    const result = await runtime.registerMatadorCommands(discordClient);
     assert.equal(result.scope, "server");
     assert.deepEqual(client.registerCalls[0].options, { appId: "app-global", serverId: "test-server" });
     assert.equal(client.registerCalls.length, 1, "explicit test scope must not clean server overrides");
@@ -839,7 +839,7 @@ test("reports aggregated Matador status for every connected server", async () =>
             cache: { get: id => id === "official-discord" ? { commands: { fetch: async () => new Map() } } : null }
         }
     };
-    await runtime.registerDiscordCommands(discordClient);
+    await runtime.registerMatadorCommands(discordClient);
 
     const status = runtime.getStatus();
     assert.equal(status.guildCount, 2);
