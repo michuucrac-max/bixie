@@ -1,8 +1,6 @@
 /**
- * Discord-owned command sources, grouped by the canonical section manifest.
- *
- * Each feature module retains ownership of its definitions. This file only
- * gathers them into the ten sections used by the Discord command catalogue.
+ * Discord-owned command sources grouped by the ten canonical manifest sections.
+ * Feature modules remain the source of truth for each command definition.
  * Matador has its own native catalogue and never imports this aggregator.
  */
 import { economySlashCommands } from "../../economyFeatures.js";
@@ -24,31 +22,45 @@ import { botProfileSlashCommands } from "../../botProfileFeatures.js";
 import { communityAutomationSlashCommands } from "../../communityAutomationFeatures.js";
 import { ticketsSlashCommand } from "../../ticketFeatures.js";
 
+const byName = (commands, names) => Object.freeze(
+    (commands || []).filter(command => names.has(String(command?.name || "").toLowerCase()))
+);
+const withoutNames = (commands, names) => Object.freeze(
+    (commands || []).filter(command => !names.has(String(command?.name || "").toLowerCase()))
+);
+
+const roleCommands = new Set(["roles"]);
+const communityMemberCommands = new Set(["anonymous", "confess", "suggestion"]);
+const inviteCommands = new Set(["invites"]);
+const serverInfoCommands = new Set(["server-info"]);
+
 export const DISCORD_COMMAND_SOURCES = Object.freeze({
     community: Object.freeze([
         birthdaySlashCommands,
         babelTowerSlashCommands,
         communityAutomationSlashCommands,
-        engagementSlashCommands
+        byName(engagementSlashCommands, inviteCommands),
+        byName(multiServerSlashCommands, communityMemberCommands)
     ]),
     security: Object.freeze([
         moderationSlashCommands,
         purgeSlashCommands
     ]),
     roles: Object.freeze([
-        scheduledRoleSlashCommands
+        scheduledRoleSlashCommands,
+        byName(multiServerSlashCommands, roleCommands)
     ]),
     xp: Object.freeze([]),
     tickets: Object.freeze([
         ticketsSlashCommand
     ]),
     server: Object.freeze([
-        multiServerSlashCommands,
         temporaryVoiceSlashCommands,
-        botProfileSlashCommands
+        botProfileSlashCommands,
+        byName(serverToolSlashCommands, serverInfoCommands)
     ]),
     tools: Object.freeze([
-        serverToolSlashCommands,
+        withoutNames(serverToolSlashCommands, serverInfoCommands),
         prefixSlashCommands
     ]),
     economy: Object.freeze([
