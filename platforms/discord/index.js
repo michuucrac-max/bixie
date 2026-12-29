@@ -155,8 +155,9 @@ let officialBixieStatusInterval = null;
 // =========================================================
 
 if (!TOKEN) {
-    console.error("[BIXIE] ❌ Falta la variable de entorno TOKEN.");
-    process.exit(1);
+    // The public website must remain available even when Discord credentials
+    // are temporarily missing. Discord-only features stay in a degraded state.
+    console.error("[BIXIE][DISCORD] TOKEN is missing. Discord login is disabled; the public website will remain available.");
 }
 
 
@@ -1597,10 +1598,14 @@ async function gracefulShutdown(signal) {
 process.once("SIGTERM", () => { void gracefulShutdown("SIGTERM"); });
 process.once("SIGINT", () => { void gracefulShutdown("SIGINT"); });
 
-client.login(TOKEN).catch(error => {
-    // Discord authentication must not take down the public website or the Matador sidecar.
-    console.error("[BIXIE][DISCORD] Login failed; the HTTP website will remain available:", error?.stack || error?.message || error);
-});
+if (TOKEN) {
+    client.login(TOKEN).catch(error => {
+        // Discord authentication must not take down the public website or the Matador sidecar.
+        console.error("[BIXIE][DISCORD] Login failed; the HTTP website will remain available:", error?.stack || error?.message || error);
+    });
+} else {
+    console.warn("[BIXIE][DISCORD] Skipping Discord login because TOKEN is not configured.");
+}
 
 
 
