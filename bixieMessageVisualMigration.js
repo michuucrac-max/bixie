@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { EmbedBuilder } from "discord.js";
 import { BIXIE_COLORS, buildBixieFooterPayload } from "./bixiePresentation.js";
-import { getBixieSystemEmoji, resolveBixieEmojiText } from "./emojiLibrary.js";
+import { translateBixieCopy } from "./bixieCopy.js";
 
 export const BIXIE_MESSAGE_VISUAL_MIGRATION_VERSION = "2026-12-25-bixie-visual-v1";
 const DEFAULT_STORAGE_GUILD_ID = "1567006531738804224";
@@ -18,8 +18,14 @@ function isBixieStorageChannel(channel) {
   return STORAGE_CHANNEL_NAMES.has(name) && topic.startsWith(STORAGE_TOPIC_PREFIX);
 }
 
-function startsWithEmoji(value) {
-  return /^(?:<a?:[a-z0-9_]{2,32}:\d{17,20}>|\p{Extended_Pictographic})/u.test(String(value || "").trim());
+function cleanBixieVisualText(value) {
+  return translateBixieCopy(String(value ?? ""))
+    .replace(/<a?:[a-z0-9_]{2,32}:\d{17,20}>/gi, " ")
+    .replace(/\{emoji:[^}]+\}/gi, " ")
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, " ")
+    .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 /**
@@ -31,29 +37,33 @@ export function migrateBixieManagedEmbed(rawEmbed) {
   const footerText = String(rawEmbed.footer?.text || "").trim();
   if (!/^Bixie(?:\s*[·—|:]|$)/i.test(footerText)) return null;
 
-  const migrated = EmbedBuilder.from(rawEmbed);
-  const original = migrated.toJSON();
-  if (original.title) {
-    const resolvedTitle = resolveBixieEmojiText(String(original.title));
-    migrated.setTitle(startsWithEmoji(resolvedTitle)
-      ? resolvedTitle.slice(0, 256)
-      : (getBixieSystemEmoji("general", "✨") + " " + resolvedTitle).slice(0, 256));
-  }
-  if (original.description) migrated.setDescription(resolveBixieEmojiText(String(original.description)).slice(0, 4096));
+  const original = EmbedBuilder.from(rawEmbed).toJSON();
+  const migrated = EmbedBuilder.from(original);
+  const title = cleanBixieVisualText(original.title);
+  const description = cleanBixieVisualText(original.description);
+  if (original.title && title !== original.title) migrated.setTitle(title.slice(0, 256));
+  if (original.description && description !== original.description) migrated.setDescription(description.slice(0, 4096));
+
   if (Array.isArray(original.fields) && original.fields.length) {
-    migrated.setFields(original.fields.map(field => ({
+    const fields = original.fields.map(field => ({
       ...field,
-      name: resolveBixieEmojiText(String(field.name || "")).slice(0, 256),
-      value: resolveBixieEmojiText(String(field.value || "")).slice(0, 1024)
-    })));
+      name: cleanBixieVisualText(field.name).slice(0, 256),
+      value: cleanBixieVisualText(field.value).slice(0, 1024)
+    }));
+    if (JSON.stringify(fields) !== JSON.stringify(original.fields)) migrated.setFields(fields);
   }
+
   if (original.author?.name) {
-    migrated.setAuthor({
-      name: resolveBixieEmojiText(String(original.author.name)).slice(0, 256),
-      ...(original.author.icon_url ? { iconURL: original.author.icon_url } : {}),
-      ...(original.author.url ? { url: original.author.url } : {})
-    });
+    const name = cleanBixieVisualText(original.author.name).slice(0, 256);
+    if (name !== original.author.name) {
+      migrated.setAuthor({
+        name,
+        ...(original.author.icon_url ? { iconURL: original.author.icon_url } : {}),
+        ...(original.author.url ? { url: original.author.url } : {})
+      });
+    }
   }
+
   if (LEGACY_BIXIE_COLORS.has(Number(original.color))) migrated.setColor(BIXIE_COLORS.brand);
   migrated.setFooter(buildBixieFooterPayload(footerText, "general"));
 
@@ -63,7 +73,7 @@ export function migrateBixieManagedEmbed(rawEmbed) {
 
 export function migrateBixieMessageContent(content) {
   const original = String(content ?? "");
-  const resolved = resolveBixieEmojiText(original);
+  const resolved = cleanBixieVisualText(original);
   return resolved === original ? null : resolved;
 }
 
