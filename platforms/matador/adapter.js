@@ -863,7 +863,7 @@ export class MatadorClient extends EventEmitter {
             seenNames.add(name);
         }
         if (duplicateNames.size) {
-            throw new Error("El catálogo de comandos contiene nombres duplicados: " + [...duplicateNames].join(", "));
+            throw new Error("El catálogo contiene nombres de comandos duplicados: " + [...duplicateNames].join(", "));
         }
         if (commands.length > 100) {
             throw new RangeError("Matador admite un máximo de 100 comandos por aplicación.");
