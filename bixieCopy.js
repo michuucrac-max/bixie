@@ -1785,7 +1785,7 @@ const FINAL_INTERFACE_COPY = [
 for (const [source, target] of FINAL_INTERFACE_COPY) COPY.set(source, target);
 
 const COMPOSITE_COPY = [...COPY.entries()]
-  .filter(([source]) => source.length >= 28 && /[.!?…]$/.test(source))
+  .filter(([source]) => source.length >= 28 && /[.!?…:]$/.test(source))
   .sort((left, right) => right[0].length - left[0].length);
 
 function isSentenceBoundary(value) {
@@ -1806,7 +1806,10 @@ export function translateBixieCopy(value) {
       const before = index === 0 ? "" : translated[index - 1];
       const after = translated[index + source.length] || "";
       const prefix = translated.slice(0, index);
-      const beginsSentence = index === 0 || /[.!?…;:,\n\r]\s*$/u.test(prefix);
+      const linePrefix = prefix.slice(prefix.lastIndexOf("\n") + 1);
+      const beginsSentence = index === 0 ||
+        /[.!?…;:,\n\r]\s*$/u.test(prefix) ||
+        /^[\s\p{Extended_Pictographic}\p{Emoji_Presentation}*#>_-]*$/u.test(linePrefix);
       if (beginsSentence && isSentenceBoundary(before) && isSentenceBoundary(after)) {
         translated = translated.slice(0, index) + target + translated.slice(index + source.length);
         offset = index + target.length;
