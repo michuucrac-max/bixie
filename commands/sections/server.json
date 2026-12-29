@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "server",
   "title": "Server",
-  "description": "Per-server Bixie settings, community directory and public controls for temporary voice rooms.",
+  "description": "Server information, per-server Bixie settings, the community directory, bot profile and temporary voice-room controls.",
   "controllers": [
     "multiServerFeatures.js",
     "communityFeatures.js",
