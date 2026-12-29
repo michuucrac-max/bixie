@@ -711,20 +711,20 @@ export async function handleTtsMessage(message, prefix = "b;") {
 function ttsPanelEmbed(prefs) {
   const asSetting = value => (value > 0 ? "+" : "") + value + "%";
   return embed("Personal TTS panel", [
-    "**Lectura:** " + (prefs.enabled ? "Activada" : "Desactivada"),
-    "**Idioma:** " + languageLabel(prefs.language) + " (`" + prefs.language + "`)",
-    "**Voz:** " + voiceLabel(prefs.voice),
+    "**Speech:** " + (prefs.enabled ? "Enabled" : "Disabled"),
+    "**Language:** " + languageLabel(prefs.language) + " (`" + prefs.language + "`)",
+    "**Voice:** " + voiceLabel(prefs.voice),
     "",
-    "**Velocidad:** " + asSetting(prefs.rate),
-    "**Tono personalizado:** " + asSetting(prefs.pitch),
-    "**Volumen:** " + asSetting(prefs.volume),
+    "**Speed:** " + asSetting(prefs.rate),
+    "**Custom pitch:** " + asSetting(prefs.pitch),
+    "**Volume:** " + asSetting(prefs.volume),
     "",
     "**Emociones:** `[feliz]`, `[triste]`, `[enojado]`, `[susurro]`, `[emocionado]`, `[calmado]`.",
     "**Reacciones:** `[risa]` / `[risa_moderada]`, `[risa_exagerada]`, `[llanto]`, `[llanto_suave]`.",
-    "Cada etiqueta se mantiene hasta la siguiente; `[normal]` restaura el tono habitual.",
+    "Each tag remains active until the next one; `[normal]` restores the usual tone.",
     "",
-    "Selecciona tus preferencias con los menús. Los cambios se guardan en tu cuenta y se aplican en todos los servidores.",
-    "La prueba utiliza el canal de voz al que estás conectado."
+    "Choose your preferences using the menus. Changes are saved to your account and apply across all servers.",
+    "The test uses the voice channel you are connected to."
   ].join("\n"));
 }
 
@@ -743,7 +743,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowState = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(panelId("toggle"))
-      .setLabel(prefs.enabled ? "Desactivar lectura" : "Activar lectura")
+      .setLabel(prefs.enabled ? "Disable speech" : "Enable speech")
       .setStyle(prefs.enabled ? ButtonStyle.Secondary : ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(panelId("test"))
@@ -760,7 +760,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
       .setPlaceholder("Language category")
       .addOptions(
         { label: "Spanish variants", value: "es", default: group === "es" },
-        { label: "Otros idiomas", value: "other", default: group === "other" }
+        { label: "Other languages", value: "other", default: group === "other" }
       )
   );
   const rowLanguage = new ActionRowBuilder().addComponents(
@@ -772,7 +772,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowVoice = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("voice"))
-      .setPlaceholder("Tipo de voz")
+      .setPlaceholder("Voice type")
       .addOptions(voiceTypes.map(option => ({
         label: option.name,
         value: option.value,
