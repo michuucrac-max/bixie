@@ -124,7 +124,7 @@ test("warns when MATADOR_SERVER_ID contains an invite URL instead of a server ID
         clientFactory: () => new FakeMatadorClient()
     });
     assert.ok(runtime);
-    assert.ok(logger.entries.some(entry => entry.join(" ").includes("parece contener un enlace, no un ID de servidor")));
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("appears to contain a link rather than a server ID")));
 });
 
 test("routes Matador member cache events to the configured community handler", async () => {
@@ -166,7 +166,7 @@ test("normal Bixie startup starts Matador without replacing commands immediately
 
     assert.equal(client.startCalls, 1);
     assert.deepEqual(client.registerCalls, []);
-    assert.ok(logger.entries.some(entry => entry.join(" ").includes("Autenticación HTTP correcta")));
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("HTTP authentication succeeded")));
 
     runtime.stop();
     assert.equal(client.stopCalls, 1);
@@ -192,7 +192,7 @@ test("the Matador /ping command replies through its interaction token before cat
     assert.deepEqual(client.replies[0], {
         id: "interaction-123",
         token: "interaction-secret",
-        payload: { content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador." }
+        payload: { content: "Pong. Bixie is connected to Matador." }
     });
 });
 
@@ -361,7 +361,7 @@ test("large Discord catalogs keep native commands and use /bixie-more autocomple
     assert.ok(choices.every(choice => typeof choice === "string"),
         "Matador autocomplete choices must be strings, not Discord-style choice objects");
 });
-test("logs candidate Matador member and boost gateway event types without dumping payloads", () => {
+test("does not log raw Matador member lifecycle payloads", () => {
     const client = new FakeMatadorClient();
     const logger = createLogger();
     const runtime = createMatadorRuntime({
@@ -371,19 +371,20 @@ test("logs candidate Matador member and boost gateway event types without dumpin
     });
 
     client.emit("event", {
-        type: "SERVER_MEMBER_ADD",
-        data: { server_id: "server-1", user: { id: "member-1" }, roles: [] }
+        type: "MEMBER_JOIN",
+        data: {
+            server_id: "server-1",
+            member: { user: { id: "member-private-id", username: "Private member" }, roles: [] }
+        }
     });
 
-    const entry = logger.entries.find(item =>
-        item[1] === "[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]"
-    );
-    assert.ok(entry, "expected a diagnostic entry for a member lifecycle candidate");
-    assert.equal(entry[2]?.type, "SERVER_MEMBER_ADD");
-    assert.equal(entry[2]?.serverId, "server-1");
-    assert.deepEqual(entry[2]?.keys, ["server_id", "user", "roles"]);
-    assert.equal(JSON.stringify(entry).includes("member-1"), false,
-        "the diagnostic must not log member-identifying payload values");
+    assert.equal(logger.entries.some(entry =>
+        JSON.stringify(entry).includes("member-private-id") ||
+        JSON.stringify(entry).includes("Private member")
+    ), false, "member event payloads must not be written to logs");
+    assert.equal(logger.entries.some(entry =>
+        entry[1] === "[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]"
+    ), false, "the diagnostic-only event listener has been replaced by native dispatch");
     runtime.stop();
 });
 
@@ -543,7 +544,7 @@ test("missing app ID blocks catalog synchronization but not Matador authenticati
     assert.equal(client.startCalls, 1);
     await assert.rejects(runtime.registerDiscordCommands({
         application: { commands: { fetch: async () => new Map() } }
-    }), /Falta MATADOR_APP_ID/);
+    }), /MATADOR_APP_ID is missing/);
 });
 
 test("syncs live roles and channels, including private channel overwrites, without using the retired template", async () => {
@@ -786,7 +787,7 @@ test("warns when production Matador commands are scoped to a test server", async
     assert.equal(result.scope, "server");
     assert.deepEqual(client.registerCalls[0].options, { appId: "app-global", serverId: "test-server" });
     assert.equal(client.registerCalls.length, 1, "explicit test scope must not clean server overrides");
-    assert.ok(logger.entries.some(entry => entry.join(" ").includes("MATADOR_TEST_SERVER_ID está definido")));
+    assert.ok(logger.entries.some(entry => entry.join(" ").includes("MATADOR_TEST_SERVER_ID is set")));
 });
 
 test("reports aggregated Matador status for every connected server", async () => {
