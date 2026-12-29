@@ -163,7 +163,7 @@ function panelEmbed(guildId, cfg, guild = null) {
   return embed.addFields(
     { name: "How does it work?", value: "① Choose the reason for your enquiry.\n② Describe what you need.\n③ The team will reply in your private ticket.", inline: false },
     { name: "Before submitting", value: "Only share the information needed. Do not send passwords, access codes or private details.", inline: false }
-  ).setFooter({ text: "Bixie · " + (saved?.name || "Centro de soporte") + " " + TICKET_PANEL_MARKER });
+  ).setFooter({ text: "Bixie · " + (saved?.name || "Support centre") + " " + TICKET_PANEL_MARKER });
 }
 export function getTicketDashboardSettings(guildId) {
   const cfg = cfgFor(String(guildId));
@@ -440,7 +440,7 @@ function quickReportRow(cfg) {
   const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
   return new ActionRowBuilder().addComponents(new ButtonBuilder()
     .setCustomId("bixie_quick_report")
-    .setLabel(String(settings.buttonLabel||"Reportar un problema").slice(0,80))
+    .setLabel(String(settings.buttonLabel||"Report an issue").slice(0,80))
     .setEmoji("🚩")
     .setStyle(ButtonStyle.Secondary));
 }
