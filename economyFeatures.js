@@ -1024,7 +1024,7 @@ export async function handleEconomySlash(i){
  if(group==="craft"){
   if(sub==="recipes"){
    const lines=Object.values(CRAFTING_RECIPES).map(r=>"**"+items[r.output].emoji+" "+items[r.output].name+"**\n"+Object.entries(r.materials).map(([id,n])=>n+" × "+items[id].name).join(" · ")+" · "+fmt(r.cost)+" Bolts");
-   await i.reply({embeds:[embed("🧵 Recetario de Bixie",lines.join("\n\n"))],components:[economyCloseRow(uid)],ephemeral});
+   await i.reply({embeds:[embed("🧵 Bixie recipe book",lines.join("\n\n"))],components:[economyCloseRow(uid)],ephemeral});
   }else{
    const recipe=CRAFTING_RECIPES[i.options.getString("recipe")];
    const missing=recipe?Object.entries(recipe.materials).filter(([id,n])=>(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0)<n):[];
@@ -1068,16 +1068,16 @@ export async function handleEconomySlash(i){
    const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardian of the depths":n==="mine"?"🪨 Crystal golem":"✨ Guardian of the targets"):event?actionEvents[n][0]:title,boss?"An ancient guardian appears. Complete its challenges to earn an extraordinary reward.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
  }
- else if(n==="collection")await i.reply({embeds:[embed("🏅 Colecciones",collectionReport(u))],components:[economyCloseRow(uid)],ephemeral});
- else if(n==="use")await i.reply({embeds:[embed("🎒 Consumible",useEconomyItem(u,i.options.getString("item")))],ephemeral});
+ else if(n==="collection")await i.reply({embeds:[embed("🏅 Collections",collectionReport(u))],components:[economyCloseRow(uid)],ephemeral});
+ else if(n==="use")await i.reply({embeds:[embed("🎒 Item",useEconomyItem(u,i.options.getString("item")))],ephemeral});
  else if(n==="sell"){
   const available=stacks(u).filter(stack=>items[stack.id]?.sell>0);
   if(!available.length)await i.reply({content:"You have no items to sell.",ephemeral});
-  else await i.reply({embeds:[embed("💰 Vendedor ambulante","Select an item from your inventory. The vendor may refuse cursed items.")],components:sellComponentsFor(uid,u),ephemeral});
+  else await i.reply({embeds:[embed("💰 Travelling trader","Select an item from your inventory. The trader may refuse cursed items.")],components:sellComponentsFor(uid,u),ephemeral});
  }
- else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 You have already claimed your reward. Return <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","You received **"+fmt(coins)+" Bolts**."+extra)]});}}
+ else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 You have already claimed your reward. Return <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Daily reward","You received **"+fmt(coins)+" Bolts**."+extra)]});}}
  else if(n==="coin-leaderboard"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await i.reply({embeds:[embed("🏆 Economy leaderboard",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"There is no data yet.")],components:[economyCloseRow(i.user.id)],ephemeral});}
- else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Market channel configured: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"The night market is only available inside a server.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 The night market is closed. It may appear overnight.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Black market","The vendor will leave <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Buy a rare item").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
+ else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Market channel configured: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"The night market is only available inside a server.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 The night market is closed. It may appear overnight.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" coins"}));await i.reply({embeds:[embed("🌑 Black market","The vendor will leave <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Buy a rare item").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
  await save();return true;
 }
 
@@ -1087,9 +1087,9 @@ export async function handleEconomyPrefix(message,command,args=[]){
  const rawReply=message.reply.bind(message);
  const send=payload=>{
   let outgoing=typeof payload==="string"
-   ? {embeds:[embed("🪙 Bixie • Economía",payload.slice(0,3900))]}
+   ? {embeds:[embed("🪙 Bixie · Economy",payload.slice(0,3900))]}
    : payload&&typeof payload==="object"&&typeof payload.content==="string"&&!payload.embeds
-    ? (()=>{const {content,...rest}=payload;return {...rest,embeds:[embed("🪙 Bixie • Economía",String(content).slice(0,3900))]};})()
+    ? (()=>{const {content,...rest}=payload;return {...rest,embeds:[embed("🪙 Bixie · Economy",String(content).slice(0,3900))]};})()
     : payload;
   const closeableCommands=new Set(["economy","economia","craft","fabricar","missions","misiones","collection","coleccion","inventory","inv","bag","shop","tienda","sell","vender","market","mercado","economy-top","topmoney","coin-leaderboard","work"]);
   if(closeableCommands.has(command)&&outgoing&&typeof outgoing==="object"){
@@ -1109,26 +1109,26 @@ export async function handleEconomyPrefix(message,command,args=[]){
   await save();await send({embeds:[embed("Server auctions",result)]});return true;
  }
  if(["economy","economia"].includes(command))await send([
-  "📖 **Economía de Bixie**",
-  "**Saldo e inventario:** "+activePrefix+"saldo · "+activePrefix+"inventario.",
-  "**Banco global:** "+activePrefix+"banco saldo · "+activePrefix+"banco depositar CANTIDAD · "+activePrefix+"banco retirar CANTIDAD.",
-  "**Empleos:** "+activePrefix+"trabajo listar · "+activePrefix+"trabajo solicitar PUESTO · "+activePrefix+"trabajo turno · "+activePrefix+"trabajo renunciar.",
-  "**Actividades:** "+activePrefix+"minar · "+activePrefix+"pescar · "+activePrefix+"tiro-arco · "+activePrefix+"recolectar.",
-  "**Tienda:** "+activePrefix+"tienda · "+activePrefix+"buy ID o nombre · "+activePrefix+"sell ID o nombre · "+activePrefix+"use ID.",
-  "**Herramientas y ventajas:** "+activePrefix+"mejorar · "+activePrefix+"potenciadores.",
-  "**Fabricación y misiones:** "+activePrefix+"fabricar recetas · "+activePrefix+"fabricar crear ID · "+activePrefix+"misiones · "+activePrefix+"misiones reclamar diaria/semanal.",
-  "**Colecciones y aventuras:** "+activePrefix+"coleccion · "+activePrefix+"mision · "+activePrefix+"travesura · "+activePrefix+"encargo · "+activePrefix+"boveda · "+activePrefix+"museo."
+  "📖 **Bixie economy**",
+  "**Balance and inventory:** "+activePrefix+"balance · "+activePrefix+"inventory.",
+  "**Global bank:** "+activePrefix+"bank balance · "+activePrefix+"bank deposit AMOUNT · "+activePrefix+"bank withdraw AMOUNT.",
+  "**Jobs:** "+activePrefix+"work list · "+activePrefix+"work apply JOB · "+activePrefix+"work shift · "+activePrefix+"work resign.",
+  "**Activities:** "+activePrefix+"mine · "+activePrefix+"fish · "+activePrefix+"archery · "+activePrefix+"gather.",
+  "**Shop:** "+activePrefix+"shop · "+activePrefix+"buy ID or name · "+activePrefix+"sell ID or name · "+activePrefix+"use ID.",
+  "**Tools and boosts:** "+activePrefix+"upgrade · "+activePrefix+"boost.",
+  "**Crafting and missions:** "+activePrefix+"craft recipes · "+activePrefix+"craft make RECIPE_ID · "+activePrefix+"missions · "+activePrefix+"missions claim daily/weekly.",
+  "**Collections and adventures:** "+activePrefix+"collection · "+activePrefix+"crime · "+activePrefix+"prank · "+activePrefix+"courier · "+activePrefix+"vault · "+activePrefix+"museum."
  ].join("\n"))
  else if(["balance","bal"].includes(command))await send({embeds:[embed("🪙 Your balance","Wallet: **"+fmt(u.coins)+" Bolts** · Bank: **"+fmt(u.bank)+" Bolts** · Net worth: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
  else if(["bank","banco"].includes(command)){
   const sub=(args[0]||"saldo").toLowerCase(),amount=Math.floor(Number(args[1]));
-  if(["balance","saldo"].includes(sub))await send({embeds:[embed("🏦 Banco de Bixie","Billetera: **"+fmt(u.coins)+" Bolts**\nBanco: **"+fmt(u.bank)+" Bolts**\nPatrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+  if(["balance","saldo"].includes(sub))await send({embeds:[embed("🏦 Bixie bank","Billetera: **"+fmt(u.coins)+" Bolts**\nBanco: **"+fmt(u.bank)+" Bolts**\nPatrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
   else if(["deposit","depositar"].includes(sub)){
-   if(!Number.isSafeInteger(amount)||amount<1||amount>u.coins||amount>BANK_LIMIT-u.bank)await send("Indica una cantidad válida que no supere tu billetera ni el límite del banco.");
-   else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 Guardaste **"+fmt(amount)+" Bolts**.");}
+   if(!Number.isSafeInteger(amount)||amount<1||amount>u.coins||amount>BANK_LIMIT-u.bank)await send("Enter a valid amount within your wallet balance and the bank limit.");
+   else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 You deposited **"+fmt(amount)+" Bolts**.");}
   }else if(["withdraw","retirar"].includes(sub)){
-   if(!Number.isSafeInteger(amount)||amount<1||amount>u.bank)await send("Indica una cantidad válida que no supere tu saldo bancario.");
-   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 Retiraste **"+fmt(amount)+" Bolts**.");}
+   if(!Number.isSafeInteger(amount)||amount<1||amount>u.bank)await send("Enter a valid amount within your bank balance.");
+   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 You withdrew **"+fmt(amount)+" Bolts**.");}
   }else await send("Use b;bank balance, b;bank deposit AMOUNT or b;bank withdraw AMOUNT.");
  }
  else if(["craft","fabricar"].includes(command)){
@@ -1141,14 +1141,14 @@ export async function handleEconomyPrefix(message,command,args=[]){
     if(missing.length||u.coins<recipe.cost)await send("You are missing materials or Bolts to craft "+items[recipe.output].name+".");
     else{for(const [id,n] of Object.entries(recipe.materials))for(let k=0;k<n;k++)take(u,id,"normal");u.coins-=recipe.cost;add(u,recipe.output);u.stats.crafted=(Number(u.stats.crafted)||0)+1;recordMissionProgress(u,"craft",1);await send("✨ Fabricaste **"+items[recipe.output].name+"**.");}
    }
-  }else await send("Usa b;fabricar recetas o b;fabricar crear ID_RECETA.");
+  }else await send("Use b;craft recipes or b;craft make RECIPE_ID.");
  }
  else if(["missions","misiones"].includes(command)){
   refreshMissionPeriods(u);
   if(["claim","reclamar"].includes((args[0]||"view").toLowerCase())){const period=(args[1]||"daily").toLowerCase();await send(claimMissionReward(u,["weekly","semanal","semanales"].includes(period)?"weekly":"daily"));}
   else await send({embeds:[embed("📜 Economy missions",missionSetText("Daily",u.missions.daily)+"\n\n"+missionSetText("Weekly",u.missions.weekly))]});
  }
- else if(["collection","coleccion"].includes(command))await send({embeds:[embed("🏅 Colecciones",collectionReport(u))]});
+ else if(["collection","coleccion"].includes(command))await send({embeds:[embed("🏅 Collections",collectionReport(u))]});
  else if(["use","usar"].includes(command))await send({embeds:[embed("🎒 Consumible",useEconomyItem(u,args.join(" ").toLowerCase()))]});
  else if(["inventory","inv","bag"].includes(command))await send({embeds:[embed("🎒 Your inventory",inventoryText(u))],components:[economyCloseRow(uid)]});
  else if(command==="upgrade"){await send(upgradeTool(u,(args[0]||"").toLowerCase()));}
