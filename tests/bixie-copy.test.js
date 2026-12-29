@@ -86,4 +86,12 @@ test("website translation prefers complete Spanish phrases and respects word bou
         "Abre el panel interactivo para administrar todos los formularios."
     );
     assert.equal(sandbox.window.BixieI18n.translate("Username"), "Username");
+    assert.equal(
+        sandbox.window.BixieI18n.translate("No verification panel could be published: missing permissions"),
+        "No se pudo publicar el panel de verificación: missing permissions"
+    );
+    assert.equal(
+        sandbox.window.BixieI18n.translate("Submitted information"),
+        "Información enviada"
+    );
 });
