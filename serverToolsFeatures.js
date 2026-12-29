@@ -348,16 +348,16 @@ async function requestEmojiRemoval({guild,user,names,removeAll,reply,ephemeral=t
  const token=randomBytes(8).toString("hex");
  pendingEmojiRemovals.set(token,{guildId:guild.id,userId:user.id,emojiIds:selection.targets.map(e=>e.id),expiresAt:Date.now()+300000});
  const preview=selection.targets.slice(0,20).map(e=>e.name).join(", ");
- const extra=selection.targets.length>20?" y "+(selection.targets.length-20)+" más":"";
+ const extra=selection.targets.length>20?" and "+(selection.targets.length-20)+" more":"";
  const notes=[];
- if(selection.missing.length)notes.push("No encontrados: "+selection.missing.join(", "));
- if(selection.managed.length)notes.push("Omitidos por estar administrados por una integración: "+selection.managed.join(", "));
+ if(selection.missing.length)notes.push("Not found: "+selection.missing.join(", "));
+ if(selection.managed.length)notes.push("Skipped because they are managed by an integration: "+selection.managed.join(", "));
  const row=new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId("bixie_emoji_delete:confirm:"+token).setLabel("Confirm deletion").setStyle(ButtonStyle.Danger),
-  new ButtonBuilder().setCustomId("bixie_emoji_delete:cancel:"+token).setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("bixie_emoji_delete:cancel:"+token).setLabel("Cancel").setStyle(ButtonStyle.Secondary)
  );
- const content=(removeAll?"Vas a eliminar todos los emojis eliminables de este servidor.":"Confirma la eliminación de los emojis seleccionados.")+
-  "\nCantidad: **"+selection.targets.length+"**"+(preview?"\n"+preview+extra:"")+
+ const content=(removeAll?"You are about to remove every removable emoji from this server.":"Confirm the removal of the selected emojis.")+
+  "\nCount: **"+selection.targets.length+"**"+(preview?"\n"+preview+extra:"")+
   (notes.length?"\n\n"+notes.join("\n"):"")+"\n\nEsta acción no se puede deshacer. La confirmación vence en 5 minutos.";
  const payload={content,components:[row]};
  await reply(ephemeral?{...payload,flags: MessageFlags.Ephemeral}:payload);return true;
@@ -616,11 +616,11 @@ function saveEmojiInventoryRecord(guildId,item,emoji){
  return state.records[hash];
 }
 export function formatEmojiOperationError(error){
- const message=String(error?.message||error||"Error desconocido");
+ const message=String(error?.message||error||"Unknown error");
  const code=error?.rawError?.code??error?.discordCode??error?.code;
  const status=error?.status??error?.httpStatus;
  const details=[];
- if(code!==undefined&&code!==null)details.push("código "+code);
+ if(code!==undefined&&code!==null)details.push("code "+code);
  if(status!==undefined&&status!==null)details.push("HTTP "+status);
  return details.length?message+" ("+details.join(", ")+")":message;
 }
@@ -640,7 +640,7 @@ async function findExistingEmojiForContent(inventory,item,state,dependencies={})
  const candidate=[...inventory.values()].find(emoji=>possibleNames.includes(String(emoji.name||"").toLowerCase()));
  if(!candidate)return null;
  if(Boolean(candidate.animated)!==Boolean(item.animated)){
-  const error=new Error("Ya existe un emoji con ese nombre, pero su tipo de animación no coincide.");
+  const error=new Error("An emoji with that name already exists, but its animation type does not match.");
   error.code="BIXIE_EMOJI_NAME_CONFLICT";throw error;
  }
  let actual;
@@ -649,11 +649,11 @@ async function findExistingEmojiForContent(inventory,item,state,dependencies={})
   actual=await fetchUrl(candidate.url);
  }
  catch(error){
-  const wrapped=new Error("No pude verificar si el emoji con el nombre **"+candidate.name+"** es un duplicado; por seguridad no crearé otro. Detalle: "+(error.message||"error"));
+  const wrapped=new Error("I could not verify whether the emoji named **"+candidate.name+"** is a duplicate. To avoid creating another one, I will not proceed. Details: "+(error.message||"error"));
   wrapped.code="BIXIE_EMOJI_VERIFY_FAILED";throw wrapped;
  }
  if(emojiContentHash(actual.bytes)!==hash){
-  const error=new Error("El nombre **"+candidate.name+"** ya pertenece a otra imagen. Cambia el nombre antes de continuar.");
+  const error=new Error("The name **"+candidate.name+"** already belongs to a different image. Change the name before continuing.");
   error.code="BIXIE_EMOJI_NAME_CONFLICT";throw error;
  }
  return candidate;
@@ -662,7 +662,7 @@ async function waitForEmojiCreation(request,timeoutMs){
  let timer;
  const timeout=new Promise((resolve,reject)=>{
   timer=setTimeout(()=>{
-   const error=new Error("Discord no confirmó la creación del emoji en "+timeoutMs+" ms. Bixie comprobará el inventario antes de volver a intentarlo.");
+   const error=new Error("Discord did not confirm emoji creation within "+timeoutMs+" ms. Bixie will check the inventory before trying again.");
    error.code="BIXIE_EMOJI_CREATE_TIMEOUT";
    reject(error);
   },timeoutMs);
@@ -699,12 +699,12 @@ export async function createEmojiWithInventory(guild,item,reason,inventory=null,
  const duplicate=await findExistingEmojiForContent(current,item,state,dependencies);
  if(duplicate){
   saveEmojiInventoryRecord(guild.id,item,duplicate);
-  await persistBestEffort("No se pudo guardar el ID del emoji ya existente");
+  await persistBestEffort("Could not save the ID of the existing emoji");
   return {emoji:duplicate,created:false,persistenceWarning:persistenceWarning()};
  }
  const emojiType=item.animated?"animated":"static";
  if(dependencies.capacityBlockedTypes?.has?.(emojiType)){
-  const error=new Error("Discord ya indicó que no hay más cupos disponibles para emojis "+(item.animated?"animados":"normales")+". Bixie continuará con el otro tipo de emoji.");
+  const error=new Error("Discord has reported that there are no more "+(item.animated?"animated":"static")+" emoji slots available. Bixie will continue with the other emoji type.");
   error.code="BIXIE_EMOJI_CAPACITY";
   throw error;
  }
@@ -715,10 +715,10 @@ export async function createEmojiWithInventory(guild,item,reason,inventory=null,
    imageUrl:item.url||null,status:"waiting-for-slot",
    requestedAt:state.pending[hash]?.requestedAt||Date.now()
   };
-  await persistBestEffort("No se pudo guardar el emoji pendiente por falta de cupo");
-  const category=item.animated?"animados":"normales";
+  await persistBestEffort("Could not save the pending emoji because there are no available slots");
+  const category=item.animated?"animated":"static";
   const limit=item.animated?availability.limits.animated:availability.limits.static;
-  const error=new Error("El servidor alcanzó su límite de **"+limit+"** emojis "+category+". Bixie guardó el progreso; cuando haya un cupo de ese tipo, continuará el lote.");
+  const error=new Error("The server has reached its limit of **"+limit+"** "+category+" emojis. Bixie has saved its progress and will resume the batch when a slot of that type becomes available.");
   error.code="BIXIE_EMOJI_CAPACITY";throw error;
  }
  state.pending[hash]={
@@ -824,12 +824,12 @@ export async function reconcileServerEmojiInventory(client){
     continue;
    }
    if(Boolean(candidate.animated)!==Boolean(pending.animated)){
-    pending.status="conflict";pending.lastVerificationError="El nombre existe con un tipo de animación distinto.";changed=true;continue;
+    pending.status="conflict";pending.lastVerificationError="The name exists with a different animation type.";changed=true;continue;
    }
    try{
     const asset=await fetchEmojiFile(candidate.url);
     if(emojiContentHash(asset.bytes)!==String(pending.contentHash||hash)){
-     pending.status="conflict";pending.lastVerificationError="La imagen del emoji encontrado no coincide con la huella guardada.";changed=true;continue;
+     pending.status="conflict";pending.lastVerificationError="The found emoji image does not match the saved content hash.";changed=true;continue;
     }
     saveEmojiInventoryRecord(guildId,{contentHash:hash},candidate);
     result.recovered++;changed=true;
@@ -905,7 +905,7 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
   const remaining=animated?availability.remaining.animated:availability.remaining.static;
   if(remaining<=0)throw new Error("There are no remaining slots for "+(animated?"animated":"static")+" emojis. Available: "+availability.remaining.static+" static and "+availability.remaining.animated+" animated.");
   const result=await createEmojiWithInventory(guild,{bytes,format,animated,contentHash,url:canonical.href,name:emojiName},
-   "Creación de emoji solicitada por "+user.username,existing);
+   "Emoji creation requested by "+user.username,existing);
   const emoji=result.emoji;
   await channel.send({content:emoji.toString()});
   await respond({content:result.created
@@ -969,7 +969,7 @@ function countersDashboardRows(guildId,userId,c){
  return rows;
 }
 function countingDashboardEmbed(guild,c){
- return em("Counting game",c.counting?"Canal: <#"+c.counting.channelId+">\nSiguiente número: **"+c.counting.next+"**\nÚltima persona: "+(c.counting.lastUserId?"<@"+c.counting.lastUserId+">":"Nadie todavía"):"The counting game has not been configured yet.");
+ return em("Counting game",c.counting?"Channel: <#"+c.counting.channelId+">\nNext number: **"+c.counting.next+"**\nLast member: "+(c.counting.lastUserId?"<@"+c.counting.lastUserId+">":"Nobody yet"):"The counting game has not been configured yet.");
 }
 function countingDashboardRows(guildId,userId){
  return [
@@ -1299,7 +1299,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
  if(targets.some(item=>!item.emoji)){await fail("One of the IDs no longer belongs to an emoji in this server. Generate a new template and try again.");return true;}
  if(targets.some(item=>item.emoji.managed)){await fail("Emojis managed by an integration cannot be edited. Remove those entries from the template and try again.");return true;}
  const currentNameOwners=new Map([...existing.values()].map(item=>[item.name.toLowerCase(),item.id]));
- if(entries.some(item=>currentNameOwners.has(item.name.toLowerCase())&&currentNameOwners.get(item.name.toLowerCase())!==item.id)){await fail("Uno de los nombres finales ya pertenece a otro emoji del servidor. Elige nombres que estén libres; no se aplicó ningún cambio.");return true;}
+ if(entries.some(item=>currentNameOwners.has(item.name.toLowerCase())&&currentNameOwners.get(item.name.toLowerCase())!==item.id)){await fail("One of the final names already belongs to another emoji on this server. Choose unused names; no changes were applied.");return true;}
  const prepared=[];
  try{
   for(const item of targets){
@@ -1307,11 +1307,11 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
    const file=await fetchEmojiFile(item.entry.url);
    prepared.push({...item,file});
   }
- }catch(error){await fail(error.message||"No se pudo validar una de las imágenes. No se modificó ningún emoji.");return true;}
+ }catch(error){await fail(error.message||"One of the images could not be validated. No emojis were changed.");return true;}
  const availability=getEmojiSlotAvailability(message.guild,existing);
  const pending=prepared.filter(item=>item.file);
  const capacityPlan=planEmojiReplacementOrder(pending,availability.remaining);
- if(!capacityPlan){await fail("No hay cupos del tipo de imagen nuevo. Bixie puede liberar el cupo del emoji anterior cuando ambos son del mismo tipo; si cambias entre estático y animado necesitas un cupo libre del tipo de destino. Disponibles: "+availability.remaining.static+" estáticos y "+availability.remaining.animated+" animados.");return true;}
+ if(!capacityPlan){await fail("There are no slots available for the new image type. Bixie can free the previous emoji's slot when both types match; switching between static and animated requires an available slot of the destination type. Available: "+availability.remaining.static+" static and "+availability.remaining.animated+" animated.");return true;}
  const ordered=capacityPlan.ordered;
  const renameOnly=prepared.filter(item=>!item.file);
  const results=[];
@@ -1323,7 +1323,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
     const oldName=emoji.name;
     const renamed=await renameGuildEmoji(emoji,entry.name);
     results.push({ok:true,detail:oldName+" → "+renamed.name,visual:renamed.toString()});
-   }catch(error){results.push({ok:false,detail:emoji.name+": "+(error.message||"Discord rechazó el cambio de nombre"),visual:emoji.toString()});}
+   }catch(error){results.push({ok:false,detail:emoji.name+": "+(error.message||"Discord rejected the rename"),visual:emoji.toString()});}
    continue;
   }
   const originalName=emoji.name;
@@ -1336,20 +1336,20 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
     results.push({ok:false,detail:originalName+": the original image could not be backed up ("+(error.message||"error")+"). No se retiró el emoji.",visual:emoji.toString()});
     continue;
    }
-   try{await emoji.delete("Liberar un cupo para reemplazar el emoji desde Bixie");}
+   try{await emoji.delete("Free a slot to replace the emoji through Bixie");}
    catch(error){
     results.push({ok:false,detail:originalName+": Discord no permitió retirar el emoji anterior ("+(error.message||"error")+"). No se hizo el reemplazo.",visual:emoji.toString()});
     continue;
    }
    try{
-    const replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Reemplazar emoji sin cupo disponible · "+message.author.username});
+    const replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Replace emoji after freeing a slot · "+message.author.username});
     results.push({ok:true,detail:originalName+" → "+replacement.name+" (reemplazo creado tras liberar el cupo)",visual:replacement.toString()});
    }catch(error){
     try{
-     const restored=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(backup.bytes),name:originalName,reason:"Restaurar emoji original tras fallar el reemplazo de Bixie"});
-     results.push({ok:false,detail:originalName+": falló la imagen nueva; el original se restauró con un ID nuevo ("+restored.id+"). Error: "+(error.message||"Discord rechazó la nueva imagen"),visual:restored.toString()});
+     const restored=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(backup.bytes),name:originalName,reason:"Restore the original emoji after a Bixie replacement failed"});
+     results.push({ok:false,detail:originalName+": falló la imagen nueva; el original se restauró con un ID nuevo ("+restored.id+"). Error: "+(error.message||"Discord rejected the new image"),visual:restored.toString()});
     }catch(restoreError){
-     results.push({ok:false,detail:originalName+": falló la creación nueva y también la restauración automática. Discord rechazó restaurarla: "+(restoreError.message||"error desconocido")});
+     results.push({ok:false,detail:originalName+": falló la creación nueva y también la restauración automática. Discord rechazó restaurarla: "+(restoreError.message||"unknown error")});
     }
    }
    continue;
@@ -1357,29 +1357,29 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
   const occupiedNames=new Set([...message.guild.emojis.cache.values()].filter(item=>item.id!==emoji.id).map(item=>item.name.toLowerCase()));
   let tempName=cleanEmojiName("bixie_old_"+emoji.id.slice(-8),"bixie_old"),tempSuffix=2;
   while(occupiedNames.has(tempName.toLowerCase()))tempName=cleanEmojiName("bixie_old_"+emoji.id.slice(-6)+"_"+tempSuffix++,"bixie_old");
-  try{await emoji.edit({name:tempName,reason:"Preparar reemplazo de imagen desde Bixie"});}
-  catch(error){results.push({ok:false,detail:originalName+": the name could not be reserved ("+(error.message||"error de Discord")+")",visual:emoji.toString()});continue;}
+  try{await emoji.edit({name:tempName,reason:"Prepare an image replacement through Bixie"});}
+  catch(error){results.push({ok:false,detail:originalName+": the name could not be reserved ("+(error.message||"Discord error")+")",visual:emoji.toString()});continue;}
   let replacement=null;
   try{
-   replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Reemplazar imagen de emoji desde Bixie · "+message.author.username});
+   replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Replace emoji image through Bixie · "+message.author.username});
   }catch(error){
    const restored=await emoji.edit({name:originalName,reason:"Restaurar emoji tras fallar su reemplazo"}).catch(()=>emoji);
-   results.push({ok:false,detail:originalName+": no se pudo crear la nueva imagen ("+(error.message||"error de Discord")+"). El emoji original se conservó.",visual:restored.toString()});
+   results.push({ok:false,detail:originalName+": no se pudo crear la nueva imagen ("+(error.message||"Discord error")+"). The original emoji was kept.",visual:restored.toString()});
    continue;
   }
   try{
    await emoji.delete("Reemplazo de imagen completado desde Bixie");
    results.push({ok:true,detail:originalName+" → "+replacement.name+" (imagen reemplazada)",visual:replacement.toString()});
   }catch(error){
-   await replacement.delete("Revertir reemplazo porque no se pudo retirar el emoji anterior").catch(()=>{});
-   const restored=await emoji.edit({name:originalName,reason:"Restaurar nombre original tras fallar la retirada del emoji anterior"}).catch(()=>emoji);
+   await replacement.delete("Revert replacement because the previous emoji could not be removed").catch(()=>{});
+   const restored=await emoji.edit({name:originalName,reason:"Restore the original name after the previous emoji could not be removed"}).catch(()=>emoji);
    results.push({ok:false,detail:originalName+": la imagen nueva se revirtió porque Discord no permitió retirar el emoji anterior.",visual:restored.toString()});
   }
  }
  const success=results.filter(item=>item.ok).length,failed=results.length-success;
  const afterInventory=await message.guild.emojis.fetch().catch(()=>message.guild.emojis.cache);
  const after=getEmojiSlotAvailability(message.guild,afterInventory);
- const details="**Edición de emojis finalizada.**\nCorrectos: **"+success+"** · Con errores: **"+failed+"**\n"+
+ const details="**Emoji editing complete.**\nSuccessful: **"+success+"** · Con errores: **"+failed+"**\n"+
   results.map(item=>(item.ok?getBixieSystemEmoji("success", "✅")+" ":getBixieSystemEmoji("warning", "⚠️")+" ")+item.detail).join("\n")+
   "\n\nInventario final: "+formatEmojiSlotAvailability(after)+".";
  const cleanup=await clearEmojiTemplateSession(key,session,true,[message]);
@@ -1402,8 +1402,8 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
 // Mantener una sola solicitud activa evita apilar varios POST mientras la ruta está limitada.
 export const MAX_CONCURRENT_EMOJI_CREATIONS = 1;
 
-export async function createEmojiTemplateBatch(guild,entries=[],inventory=null,reason="Creación mediante lote de emojis de Bixie",dependencies={}){
- if(!guild?.emojis?.create)throw new TypeError("No se puede crear emojis en este servidor.");
+export async function createEmojiTemplateBatch(guild,entries=[],inventory=null,reason="Emoji batch creation through Bixie",dependencies={}){
+ if(!guild?.emojis?.create)throw new TypeError("Emojis cannot be created in this server.");
  const list=[...(entries||[])],created=[],results=new Array(list.length);
  const configuredConcurrency=Math.floor(Number(dependencies.concurrency)||MAX_CONCURRENT_EMOJI_CREATIONS);
  const concurrency=Math.max(1,Math.min(MAX_CONCURRENT_EMOJI_CREATIONS,configuredConcurrency));
@@ -1444,7 +1444,7 @@ export async function createEmojiTemplateBatch(guild,entries=[],inventory=null,r
      const emoji=await guild.emojis.create({
       attachment:toDiscordEmojiImageData(item.bytes),
       name:item.name,
-      reason:reason||"Creación de emoji desde Bixie"
+      reason:reason||"Emoji creation through Bixie"
      });
      results[index]=emoji;
      inventory?.set?.(emoji.id,emoji);
