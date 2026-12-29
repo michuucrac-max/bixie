@@ -38,6 +38,20 @@ const auxiliaryCommands = [
     }
 ];
 
+function freezeTree(value) {
+    if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+    for (const child of Object.values(value)) freezeTree(child);
+    return Object.freeze(value);
+}
+
+function nativeCommandDefinition(value) {
+    const source = value && typeof value.toJSON === "function" ? value.toJSON() : value;
+    if (!source || typeof source !== "object" || Array.isArray(source)) return null;
+    // Matador receives a plain, platform-owned snapshot. It never shares mutable
+    // SlashCommandBuilder instances with Discord's command registration layer.
+    return freezeTree(structuredClone(source));
+}
+
 const featureCommands = [
     ...economySlashCommands,
     ...birthdaySlashCommands,
@@ -58,13 +72,16 @@ const featureCommands = [
     ...botProfileSlashCommands,
     ...communityAutomationSlashCommands,
     ticketsSlashCommand
-].filter(Boolean);
+].map(nativeCommandDefinition).filter(Boolean);
 
-// Matador owns its command allowlist and registration lifecycle. Feature handlers
-// can be shared, but this source is never read from Discord's application or guild
-// command endpoints.
+const nativeBaseCommands = baseCommands.map(nativeCommandDefinition).filter(Boolean);
+const nativeAuxiliaryCommands = auxiliaryCommands.map(nativeCommandDefinition).filter(Boolean);
+
+// Matador owns its command allowlist, serialised definitions, route catalogue
+// and registration lifecycle. Feature business logic may be shared, but no
+// Discord builder object or Discord application-command collection is shared.
 export const MATADOR_COMMAND_SOURCES = Object.freeze({
     features: Object.freeze(featureCommands),
-    base: Object.freeze(baseCommands),
-    auxiliary: Object.freeze(auxiliaryCommands)
+    base: Object.freeze(nativeBaseCommands),
+    auxiliary: Object.freeze(nativeAuxiliaryCommands)
 });
