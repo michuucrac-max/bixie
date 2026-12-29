@@ -467,14 +467,34 @@ const guild = await client.guilds.fetch(String(guildId));
 
 La fachada de `interaction.client` que construye Matador no expone `guilds`; ofrece el usuario del bot, los canales del servidor actual y el cliente nativo. Por eso `client.guilds` es `undefined` y el acceso a `.fetch` falla antes de ejecutar la prueba.
 
-La adaptación correcta debe recibir el contexto de plataforma, no un cliente Discord simulado:
+La fachada de `interaction.client` que construye Matador no expone `guilds`; ofrece el usuario del bot, los canales del servidor actual y el cliente nativo. Por eso `client.guilds` era `undefined` y el acceso a `.fetch` fallaba antes de enviar la vista previa.
 
-- En Matador, usar el servidor y el miembro de `interaction.guild` e `interaction.member`.
-- Consultar canales y miembros desde la fachada nativa del servidor actual.
-- No llamar a `interaction.client.guilds.fetch()` ni inyectar el cliente Discord en el despachador Matador.
-- Mantener la implementación Discord dentro de su propio adaptador.
+**Corrección publicada en `main`:** `sendCommunityEventTest` ahora acepta el contexto nativo `{ guild: interaction.guild, member: interaction.member }` cuando se ejecuta desde Matador. El flujo de Discord conserva su cliente y su búsqueda originales. La rama Matador ya no intenta recuperar el servidor con `client.guilds.fetch`, ni depende del cliente Discord global.
 
-**Corrección de la auditoría anterior:** el miembro de Matador sí dispone de envío de mensajes directos en la fachada actual. `member.user.send(payload)` crea un DM mediante `POST /dms` y publica después en `POST /channels/{dmChannelId}/messages`. El bloqueo confirmado de la prueba de comunidad es el acceso a `client.guilds.fetch`, no una ausencia general del método de DM.
+El envío de DMs también tiene dos superficies distintas:
+
+- La fachada de miembro ya implementaba `member.user.send(payload)` mediante `POST /dms` y después `POST /channels/{dmChannelId}/messages`.
+- El registro nuevo mostró que CAPTCHA usa `interaction.user.createDM()`, pero la fachada de usuario de la interacción no tenía ese método. `userFrom(value, client)` ahora expone `createDM()` y `send()` sobre el mismo flujo nativo de Matador. Se agregó una prueba local para ambos caminos.
+
+La prueba manual sigue necesitando que el canal configurado aparezca en el snapshot `READY` del servidor actual y que Matador permita publicar allí. Si se elige una vista previa privada, también depende de que la API acepte la creación del DM y el envío del mensaje. Estos cambios están publicados, pero todavía requieren confirmación con una prueba real en Altare.
+
+#### 1A. Por qué no se envían bienvenidas, despedidas y boosts automáticos
+
+La prueba manual `/community test` y los avisos automáticos son rutas diferentes.
+
+En Discord, `platforms/discord/index.js` conecta los eventos del cliente con estos controladores:
+
+- `GuildMemberAdd` llama a `handleGuildMemberAdd`, que ejecuta la bienvenida pública/privada y otras acciones de entrada.
+- `GuildMemberRemove` llama a `handleGuildMemberRemove`, que publica la despedida.
+- `GuildMemberUpdate` llama a `handleGuildMemberUpdate`, que compara el estado anterior y posterior del miembro para detectar un nuevo boost y procesar su anuncio/rol.
+
+En la implementación Matador inspeccionada, `platforms/matador/runtime.js` solo registra manejadores para `INTERACTION`, `INTERACTION_CREATE` y `MESSAGE_CREATE`. No conecta eventos de alta, baja ni actualización de miembros a esos controladores compartidos. Por eso, aunque los canales y mensajes estén configurados, la bienvenida, la despedida y el anuncio de boost automáticos no se ejecutan en Matador.
+
+No es suficiente registrar los mismos nombres de eventos de Discord: la referencia Python compartida por soporte enumera `Bot.on`, pero no desarrolla allí los nombres ni el esquema de los eventos de ciclo de vida de miembros para Matador. Hay que confirmar esos nombres y sus payloads reales antes de conectarlos. El boost además requiere conocer el estado anterior y posterior del miembro, o un evento nativo específico que confirme el impulso.
+
+**Diagnóstico añadido al runtime:** el listener genérico ahora registra eventos cuyo nombre contenga `MEMBER`, `BOOST` o `PREMIUM`. Solo imprime el tipo, el ID de servidor y los nombres de las claves del payload; no imprime usuarios ni el contenido del evento. Esta traza sirve para descubrir el contrato real, pero todavía no envía anuncios ni llama a los manejadores de Discord.
+
+Hasta conectar esos eventos nativos, `/community test` solo prueba manualmente el envío de una vista previa. No demuestra que Matador vaya a detectar una futura entrada, salida o activación de boost.
 
 #### 2. Interacciones que se quedan cargando
 
@@ -516,6 +536,15 @@ Consecuencias:
 - No se debe tratar un selector normal como si fuese una entrada de texto ni inventar el valor escrito a partir de la etiqueta del menú.
 
 La siguiente comprobación debe comparar el cuerpo JSON realmente enviado a Matador —con valores personales y tokens retirados— y el sobre real del evento de formulario recibido, con el esquema que acepta el servidor. Hasta completar esa prueba, no se debe anunciar que la entrada libre de texto funciona en producción.
+
+El último registro reveló además un error diferente al de los formularios:
+
+~~~text
+Failed to deserialize the JSON body into the target type:
+choices[0]: invalid type: map, expected a string
+~~~
+
+Ese error corresponde al autocompletado de comandos. El runtime y la fachada estaban enviando objetos `{ name, value }`, pero Matador validó cada elemento de `choices` como una cadena. **Corrección publicada en `main`:** los dos caminos de sugerencias ahora serializan los valores como cadenas. Se actualizaron las pruebas para rechazar el formato anterior. Falta comprobar el autocompletado en una interacción real de Matador.
 
 #### 4. GIF e imágenes: URL pública de medios
 
@@ -625,6 +654,8 @@ npm run test:matador
 ~~~
 
 Estas pruebas automatizan el contrato local y los escenarios simulados. No reemplazan una comprobación real con un token Matador ni garantizan que una ruta no documentada siga disponible.
+
+El registro de producción compartido ejecutó 87 pruebas en la revisión anterior a las correcciones posteriores de DMs, sugerencias y contexto de `/community test`. Los tests nuevos para esos cambios están ya en `main`, pero no se deben contar como aprobados hasta que Altare ejecute de nuevo `npm run test:matador`.
 
 ## Referencias de este repositorio
 
