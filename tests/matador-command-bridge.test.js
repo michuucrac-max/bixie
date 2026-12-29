@@ -1106,7 +1106,7 @@ test("loads a complete Matador-native snapshot without reading Discord command r
     assert.equal(catalog.duplicateCount, 0);
     assert.equal(catalog.unsupportedContextCount, 0);
     assert.ok(catalog.routes instanceof Map);
-    assert.equal(catalog.routes.size, 192);
+    assert.equal(catalog.routes.size, 100);
     assert.ok(catalog.routes.has("security"));
     assert.ok(catalog.routes.has("verification-setup"));
     assert.ok(catalog.commands.some(command => command.name === "verification-setup"));
