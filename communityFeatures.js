@@ -83,12 +83,12 @@ async function loadCommunityDocument(name, file, fallback, legacyFile = null) {
   }
   return structuredClone(fallback);
 }
-const DEFAULT_INVITE_MESSAGE = "{member} entró al servidor gracias a la invitación de {inviter}. {inviter} ha invitado a {inviteCount} personas en total.";
+const DEFAULT_INVITE_MESSAGE = "{member} joined the server using an invite from {inviter}. {inviter} has invited {inviteCount} people in total.";
 const DEFAULT_CONFIG = {
   chatRevival: { enabled: true, inactiveMinutes: 90, channelIds: {},
-    message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
+    message: "Mmm, this server seems a little quiet... Let’s bring the chat back to life! {role}" },
   bump: { enabled: true, botId: "302050872383242240", reminderMinutes: 120,
-    message: "¡Ya puedes volver a hacer bump! Gracias por apoyar a nuestra comunidad." },
+    message: "You can bump again now. Thank you for supporting our community." },
   dashboard: { enabled: true }
 };
 let config = await loadCommunityDocument("community-config.json", CONFIG_PATH, DEFAULT_CONFIG, LEGACY_CONFIG_PATH);
@@ -261,7 +261,7 @@ export async function initializeCommunityStorage() {
 }
 
 if (config.bump?.message === "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a Ellie's Wonderland.") {
-  config.bump.message = "¡Ya puedes volver a hacer bump! Gracias por apoyar a nuestra comunidad.";
+  config.bump.message = "You can bump again now. Thank you for supporting our community.";
   config.bump.botIds ||= {};
   atomicJsonWrite(CONFIG_PATH, config, "community-config.json");
 }
