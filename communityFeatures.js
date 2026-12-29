@@ -3563,14 +3563,14 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     new StringSelectMenuBuilder().setCustomId("molly_dash_category")
       .setPlaceholder("Go to a dashboard section")
       .addOptions([
-        {label:"Inicio y ajustes",value:"general",description:"Overview and most-used commands"},
-        {label:"Comunidad",value:"community",description:"Welcomes, farewells, boosts, partnerships, invites and giveaways"},
-        {label:"Seguridad",value:"security",description:"CAPTCHA, AutoMod, Honeypot and moderation"},
+        {label:"Home and settings",value:"general",description:"Overview and most-used commands"},
+        {label:"Community",value:"community",description:"Welcomes, farewells, boosts, partnerships, invites and giveaways"},
+        {label:"Security",value:"security",description:"CAPTCHA, AutoMod, Honeypot and moderation"},
         {label:"Roles",value:"roles",description:"Self-assignable, persistent, activity and reaction roles"},
-        {label:"Experiencia y niveles",value:"xp",description:"XP, rangos y recompensas"},
+        {label:"Experience and levels",value:"xp",description:"XP, ranks and rewards"},
         {label:"Entretenimiento",value:"entertainment",description:"Anonymous messages, museum and automatic replies"},
-        {label:"Tickets y soporte",value:"tickets",description:"Panels, categories, logs and requests"},
-        {label:"Server and visibility",value:"server",description:"Bixie Servers, registro y bumps"},
+        {label:"Tickets and support",value:"tickets",description:"Panels, categories, logs and requests"},
+        {label:"Server and visibility",value:"server",description:"Bixie Servers, registration and bumps"},
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economy",value:"economy",description:"Market, Bolts and activities"},
         {label:"Frequent commands",value:"commands",description:"Enable or disable the most-used commands"},
@@ -3580,17 +3580,17 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   )];
 
   const commandSelect = new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("Funciones disponibles")
+    new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("Available features")
        .addOptions((groups[category] || groups.general).map(([value,label]) => {
          const commandEntries = new Set(["register","bump","bump-reminder","voice-rooms","rankup","leaderboard","daily","rank","tip","invites","giveaway","birthday","automessage"]);
          const prefixEntries = new Set(["daily","rank","tip","bump-reminder"]);
          const isCommandList = ["commands","commands2","commands3","tools"].includes(category) || commandEntries.has(value);
          const usage = getCommandUsage(guildId, value);
          const baseDescription = dashboardOptionHelp(value) ||
-           (isCommandList ? "Comando disponible para esta función del servidor." : "Selecciona para consultar y configurar esta función.");
+           (isCommandList ? "Command available for this server feature." : "Select to view and configure this feature.");
          const commandLabel = String(label || "").startsWith("/") ? label : (prefixEntries.has(value) ? "b;" + value : label);
          const description = isCommandList
-           ? (baseDescription + " · Ueres: " + usage.guild.toLocaleString("es-CO") + " aquí / " + usage.total.toLocaleString("es-CO") + " globales")
+           ? (baseDescription + " · Uses: " + usage.guild.toLocaleString("en-GB") + " here / " + usage.total.toLocaleString("en-GB") + " globally")
            : baseDescription;
          return { label: (isCommandList ? commandLabel : label).slice(0, 100), value, description: description.slice(0, 100) };
        }))
@@ -3603,7 +3603,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     const enabled = config.commandSettings?.[guildId]?.[commandName] !== false;
     const toggle = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_command_toggle:" + category + ":" + commandName)
-        .setLabel((enabled ? "Desactivar " : "Activar ") + "/" + commandName)
+        .setLabel((enabled ? "Disable " : "Enable ") + "/" + commandName)
         .setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success)
         .setDisabled(["dashboard","help","ping","invite"].includes(commandName))
     );
@@ -3619,18 +3619,18 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       return [...categorySelect,targetRow,channelRow,roleRow,editRow];
     }
     if(target==="prefix"){
-      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_prefix_edit").setLabel("Cambiar prefijo").setStyle(ButtonStyle.Primary));
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_prefix_edit").setLabel("Change prefix").setStyle(ButtonStyle.Primary));
       return [...categorySelect,targetRow,editRow];
     }
     return [...categorySelect,targetRow,toggles];
   }
   if (category === "server") {
     const directoryRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel("Abrir Bixie Servers").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/servers")
+      new ButtonBuilder().setLabel("Open Bixie Servers").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/servers")
     );
     if (target === "bump") {
-      const editRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Ajustar intervalo y bot").setStyle(ButtonStyle.Primary));
-      const toggleRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Recordatorio: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger));
+      const editRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Adjust interval and bot").setStyle(ButtonStyle.Primary));
+      const toggleRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Reminder: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger));
       return [...categorySelect, directoryRow, editRow, toggleRow];
     }
     const serverActions = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -3647,7 +3647,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   if (category === "economy") {
     return [...categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("econ_dash_target").setPlaceholder("2 · Configure the economy")
-      .addOptions([{label:"Market announcement channel",value:"market_channel"},{label:"Activar o desactivar mercado",value:"market_toggle"}]))];
+      .addOptions([{label:"Market announcement channel",value:"market_channel"},{label:"Enable or disable the market",value:"market_toggle"}]))];
   }
   if (category === "tickets") {
     // El dashboard usa el mismo editor y los mismos controles del sistema de tickets.
@@ -3662,11 +3662,11 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   if (category === "tools") {
     const actions = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_dashboard_tools_action")
-      .setPlaceholder("Abrir una herramienta")
+      .setPlaceholder("Open a tool")
       .addOptions([
-        {label:"Creador de embeds",value:"embed",description:"Design and save embed messages; configure buttons separately"},{label:"Botones independientes",value:"buttons",description:"Create buttons to assign or remove roles, open links or show native forms"},
+        {label:"Embed creator",value:"embed",description:"Design and save embed messages; configure buttons separately"},{label:"Standalone buttons",value:"buttons",description:"Create buttons to assign or remove roles, open links or show native forms"},
         {label:"Counters",value:"counters",description:"Create and manage channels that display statistics"},
-        {label:"Juego de conteo",value:"counting",description:"Configure the game channel and starting number"}
+        {label:"Counting game",value:"counting",description:"Configure the game channel and starting number"}
       ]));
     return [...categorySelect, commandSelect, actions];
   }

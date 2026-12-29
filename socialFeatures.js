@@ -341,7 +341,7 @@ export async function handleSocialInteraction(interaction) {
         await interaction.reply({ content: "Unknown customisation option.", ephemeral: interaction.context !== 1 });
         return true;
       }
-      await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Perfil de Bixie actualizado solo en **" + interaction.guild.name + "**.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Bixie’s profile has been updated only in **" + interaction.guild.name + "**.", ephemeral: interaction.context !== 1 });
     } catch (error) {
       await interaction.reply({ content: "Could not apply the change: " + String(error.message || "Discord rejected the request").slice(0, 250), ephemeral: interaction.context !== 1 });
     }

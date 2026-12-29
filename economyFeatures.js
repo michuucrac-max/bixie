@@ -1201,7 +1201,7 @@ export async function handleEconomyDashboardInteraction(i){
  if(i.isStringSelectMenu()&&i.customId==="econ_dash_target"){
   const target=i.values[0];
   const embed= new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy")
-   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Enabled":"Disabled")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured")+"\n**Schedule:** it may appear between 20:00 and 05:00 (Colombia time).").setFooter({text:"Bixie · Market settings"});
+   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Enabled":"Disabled")+"\n**Announcement channel:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured")+"\n**Schedule:** it may appear between 20:00 and 05:00 (Colombia time).").setFooter({text:"Bixie · Market settings"});
   const rows=[economyDashboardCategoryRow()];
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_game_settings").setLabel("Configure attempts and events").setStyle(ButtonStyle.Primary)));
   if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Select the announcement channel").setChannelTypes(ChannelType.GuildText)));

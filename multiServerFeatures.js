@@ -1150,12 +1150,12 @@ async function handleRoleRemovalSelection(interaction) {
       continue;
     }
     try {
-      await member.roles.remove(removable, "Gestión múltiple de roles mediante Bixie");
+      await member.roles.remove(removable, "Bulk role management through Bixie");
       changed += removable.length;
       unchanged += roles.length - removable.length;
     } catch (error) {
       failed += removable.length;
-      console.warn("[BIXIE] No se pudieron quitar varios roles a " + member.id + " en " + interaction.guild.id + ":", error.message);
+      console.warn("[BIXIE] Could not remove multiple roles from " + member.id + " in " + interaction.guild.id + ":", error.message);
     }
   }
 
