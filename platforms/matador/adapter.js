@@ -858,7 +858,7 @@ export class MatadorClient extends EventEmitter {
         for (const command of commands) {
             const name = String(command?.name || "").trim().toLowerCase();
             if (!name) throw new TypeError("Cada comando de Matador debe tener un nombre.");
-            if (name.length > 32) throw new RangeError("El nombre del comando de Matador supera los 32 caracteres: " + name);
+            if (name.length > 32) throw new RangeError("El nombre del comando de Matador excede 32 caracteres: " + name);
             if (seenNames.has(name)) duplicateNames.add(name);
             seenNames.add(name);
         }
