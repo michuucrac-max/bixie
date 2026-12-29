@@ -117,8 +117,16 @@ assert.ok(portal.includes('X-Content-Type-Options') && portal.includes('readFile
 assert.ok(nav.includes('href="/matador-docs" data-section="matador-docs"') && nav.includes('currentPath.startsWith("/matador-docs") ? "matador-docs"'), "La Guía Matador debe aparecer junto a Documentación y tener su ruta activa propia.");
 assert.ok(nav.indexOf('currentPath.startsWith("/matador-docs")') < nav.indexOf('currentPath.startsWith("/matador")'), "La ruta /matador-docs debe detectarse antes del prefijo /matador.");
 assert.ok(matadorDocs.includes('<title>Matador development · Bixie</title>') && matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') && matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') && matadorDocs.includes('data-doc="python"'), "La página de desarrolladores debe ofrecer las secciones del SDK y los ejemplos.");
-for (const asset of ["/seasonal.css", "/site-minimal.css", "/matador-docs.css", "/site-effects.js", "/seasonal.js", "/global-nav.js", "/matador-docs.js"]) {
-  assert.ok(matadorDocs.includes(asset + "?v=0.60.4"), "The Matador guide must load the versioned asset " + asset + ".");
+for (const [asset, version] of [
+  ["/seasonal.css", "0.60.4"],
+  ["/site-minimal.css", "0.61.0"],
+  ["/matador-docs.css", "0.60.4"],
+  ["/site-effects.js", "0.60.4"],
+  ["/seasonal.js", "0.60.4"],
+  ["/global-nav.js", "0.60.4"],
+  ["/matador-docs.js", "0.60.4"]
+]) {
+  assert.ok(matadorDocs.includes(asset + "?v=" + version), "The Matador guide must load " + asset + " at cache version " + version + ".");
 }
 assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes("buildToc") && matadorDocsScript.includes("data-copy-code") && matadorDocsScript.includes("fetch(item.url"), "El visor debe escapar HTML, generar un índice, copiar ejemplos y cargar las fuentes.");
 assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
