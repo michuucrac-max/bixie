@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "platform": "matador",
-  "language": "es-CO",
-  "title": "Catálogo de comandos de Matador de Bixie",
-  "description": "Catálogo propio de comandos y despacho de Matador. Se mantiene separado del registro de comandos de Discord.",
+  "language": "en-GB",
+  "title": "Bixie Matador command catalogue",
+  "description": "Matador-owned command catalogue and dispatcher. Kept separate from Discord’s command registry.",
   "sections": [
     {
       "id": "community",
-      "title": "Comunidad",
-      "description": "Bienvenidas, despedidas, cumpleaños, publicaciones anónimas, sugerencias, Torre de Babel global, impulsos, automatizaciones, formularios, sorteos, alianzas e invitaciones.",
+      "title": "Community",
+      "description": "Welcomes, farewells, birthdays, anonymous posts, suggestions, the global Babel Tower, boosts, automation, forms, giveaways, partnerships and invites.",
       "dashboardRoutes": [
         "community",
         "giveaway",
@@ -34,8 +34,8 @@
     },
     {
       "id": "economy",
-      "title": "Economía",
-      "description": "Saldo global, tienda, banco, trabajos, misiones, objetos, mercado y colecciones.",
+      "title": "Economy",
+      "description": "Global balance, shop, bank, jobs, missions, items, marketplace and collections.",
       "dashboardRoutes": [
         "economy"
       ],
@@ -72,8 +72,8 @@
     },
     {
       "id": "personal",
-      "title": "Funciones personales",
-      "description": "Lectura de texto a voz e interacciones globales entre miembros.",
+      "title": "Personal features",
+      "description": "Text-to-speech and global member interactions.",
       "dashboardRoutes": [],
       "standalone": [
         "hug",
@@ -128,7 +128,7 @@
     {
       "id": "roles",
       "title": "Roles",
-      "description": "Roles automáticos, etiquetas del servidor, roles por actividad y reacción, asignaciones manuales, roles persistentes y cambios programados.",
+      "description": "Automatic roles, server tags, activity and reaction roles, manual assignments, persistent roles and scheduled changes.",
       "dashboardRoutes": [
         "roles"
       ],
@@ -142,8 +142,8 @@
     },
     {
       "id": "security",
-      "title": "Seguridad",
-      "description": "Verificación, CAPTCHA, AutoMod, Honeypot, protección del servidor y herramientas de moderación.",
+      "title": "Security",
+      "description": "Verification, CAPTCHA, AutoMod, Honeypot, server protection and moderation tools.",
       "dashboardRoutes": [
         "security"
       ],
@@ -161,8 +161,8 @@
     },
     {
       "id": "server",
-      "title": "Servidor",
-      "description": "Ajustes de Bixie por servidor, directorio de comunidades y controles públicos para salas de voz temporales.",
+      "title": "Server",
+      "description": "Per-server Bixie settings, community directory and public controls for temporary voice rooms.",
       "dashboardRoutes": [
         "server"
       ],
@@ -176,8 +176,8 @@
     },
     {
       "id": "social",
-      "title": "Social y perfiles",
-      "description": "Perfiles, avatares, conexiones sociales y sistema de colecciones.",
+      "title": "Social and profiles",
+      "description": "Profiles, avatars, social connections and collections.",
       "dashboardRoutes": [],
       "standalone": [
         "profile",
@@ -197,7 +197,7 @@
     {
       "id": "tickets",
       "title": "Tickets",
-      "description": "Paneles de soporte, canales privados, solicitudes y seguimiento de tickets.",
+      "description": "Support panels, private channels, requests and ticket tracking.",
       "dashboardRoutes": [
         "tickets"
       ],
@@ -208,8 +208,8 @@
     },
     {
       "id": "tools",
-      "title": "Herramientas",
-      "description": "Gestión de emojis por servidor, embeds, contadores, reacciones automáticas, prefijos y utilidades generales.",
+      "title": "Tools",
+      "description": "Per-server emoji management, embeds, counters, automatic reactions, prefixes and general utilities.",
       "dashboardRoutes": [
         "tools"
       ],
@@ -235,8 +235,8 @@
     },
     {
       "id": "xp",
-      "title": "Experiencia y niveles",
-      "description": "Experiencia por servidor, niveles, avisos, recompensas y consultas de rango.",
+      "title": "Experience and levels",
+      "description": "Per-server experience, levels, announcements, rewards and rank lookups.",
       "dashboardRoutes": [
         "experience",
         "rankup"
