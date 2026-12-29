@@ -139,7 +139,7 @@ export function buildBixieEmbed({
   }
   if (thumbnail) embed.setThumbnail(thumbnail);
   if (image) embed.setImage(image);
-  if (footer) setBixieFooter(embed, footer, emojiKey);
+  if (footer) setBixieFooter(embed, translateBixieCopy(String(footer)), category);
   return embed;
 }
 
@@ -156,12 +156,12 @@ export function buildBixieProgressEmbed({
     const step = typeof rawStep === "string" ? { label: rawStep } : rawStep || {};
     const status = step.status || (index < currentStep ? "done" : index === currentStep ? "active" : "pending");
     const label = status === "done" ? "Complete" : status === "active" ? "In progress" : "Pending";
-    return "[" + label + "] **" + String(step.label || "Preparing").slice(0, 100) + "**";
+    return "[" + label + "] **" + translateBixieCopy(String(step.label || "Preparing")).slice(0, 100) + "**";
   });
   const body = [description, lines.length ? lines.join("\n") : ""].filter(Boolean).join("\n\n");
   return buildBixieEmbed({
     title,
-    description: body,
+    description: translateBixieCopy(body),
     color,
     category: "loading",
     footer
