@@ -189,7 +189,7 @@ export async function handleChannelCreatorInteraction(interaction) {
 
   if (interaction.isStringSelectMenu?.() && customId === "bixie_channel_creator:type") {
     if (!isManager(interaction)) {
-      await interaction.reply({ content: "You need Manage Channels to create new channels.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas el permiso Gestionar canales para crear canales nuevos.", ephemeral: true });
       return true;
     }
     const type = String(interaction.values?.[0] || "");
@@ -204,7 +204,7 @@ export async function handleChannelCreatorInteraction(interaction) {
   const nameMatch = customId.match(/^bixie_channel_creator:name:(text|voice|announcement|forum)$/);
   if (interaction.isModalSubmit?.() && nameMatch) {
     if (!isManager(interaction)) {
-      await interaction.reply({ content: "You need Manage Channels to create new channels.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas el permiso Gestionar canales para crear canales nuevos.", ephemeral: true });
       return true;
     }
     const type = nameMatch[1];
