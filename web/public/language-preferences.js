@@ -1,4 +1,4 @@
-/* Bixie's public interface language: British English. */
+/* Idioma de la interfaz pública de Bixie: español. */
 (() => {
   "use strict";
 
@@ -1317,6 +1317,12 @@
     
   ];
 
+  // El catálogo se conserva, pero ahora se aplica de inglés a español.
+  for (let index = 0; index < translations.length; index++) {
+    const [spanish, english] = translations[index];
+    translations[index] = [english, spanish];
+  }
+
   const protectedSelector = [
     "script", "style", "noscript", "code", "pre", "kbd", "samp", "textarea",
     "[contenteditable='true']", "[data-user-content]", ".user-content",
@@ -1374,10 +1380,10 @@
   }
 
   function start() {
-    document.documentElement.lang = "en-GB";
-    document.documentElement.dataset.language = "en-GB";
+    document.documentElement.lang = "es-CO";
+    document.documentElement.dataset.language = "es-CO";
     window.BixieI18n = {
-      language: "en-GB",
+      language: "es-CO",
       translate: translateValue,
       refresh: () => translateTree(document.body)
     };
