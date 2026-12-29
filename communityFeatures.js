@@ -874,10 +874,10 @@ export function getWebAllianceSettings(guildId) {
     enabled:all.enabled===true,
     intakeChannelId:all.intakeChannelId||"",
     publishChannelId:all.publishChannelId||"",
-    messageTemplate:all.messageTemplate||"🤝 ¡Tenemos una nueva alianza!\n**{alliance}**\n{allianceDescription}\nInvitación: {allianceLink}\nRepresentante: {allianceOwner}",
-    embedTitle:all.embedTitle||"Nueva alianza: {alliance}",
-    embedDescription:all.embedDescription||"{allianceDescription}\n\n**Invitación:** {allianceLink}\n**Representante:** {allianceOwner}\n**Miembros:** {allianceMembers}",
-    embedFooter:all.embedFooter||"Alianzas · {server}",
+    messageTemplate:all.messageTemplate||"🤝 A new partnership has been announced!\n**{alliance}**\n{allianceDescription}\nInvite: {allianceLink}\nRepresentative: {allianceOwner}",
+    embedTitle:all.embedTitle||"New partnership: {alliance}",
+    embedDescription:all.embedDescription||"{allianceDescription}\n\n**Invite:** {allianceLink}\n**Representative:** {allianceOwner}\n**Members:** {allianceMembers}",
+    embedFooter:all.embedFooter||"Partnerships · {server}",
     embedColor:all.embedColor||"E8A8D8",
     records:Array.isArray(all.records)?all.records.slice(-50):[]
   };
@@ -3527,10 +3527,10 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   const groups = {
     general: [["dashboard","/dashboard"]],
     server: [["register","/register"],["bump","/bump"],["bump-reminder","b;bump-reminder"],["voice-rooms","/voice-rooms"]],
-    xp: [["rankup","/rankup status"],["rankupdisable","Desactivar sistema de niveles"],["rewards","Añadir rol de recompensa"],["rewardremove","Eliminar rol de recompensa"],["multiplier","/rankup multiplier"],["multiplierOff","Desactivar multiplicador de XP"],["recover","Importar niveles anteriores"],["leaderboard","/leaderboard"],["daily","b;daily"],["rank","b;rank"],["tip","b;tip"]],
-    community: [["forms","Formularios"],["invites","/invites status"],["giveaway","/giveaway start"],["birthday","/birthday panel"]],
-    security: [["security_center","Acciones administrativas y seguridad"]],
-    tools: [["autoreact","Autorreacciones"],["placeholders","/placeholders"],["upload-file","/upload-file"],["voice","/voice"]],
+    xp: [["rankup","/rankup status"],["rankupdisable","Disable levelling system"],["rewards","Add reward role"],["rewardremove","Remove reward role"],["multiplier","/rankup multiplier"],["multiplierOff","Disable XP multiplier"],["recover","Import previous levels"],["leaderboard","/leaderboard"],["daily","b;daily"],["rank","b;rank"],["tip","b;tip"]],
+    community: [["forms","Forms"],["invites","/invites status"],["giveaway","/giveaway start"],["birthday","/birthday panel"]],
+    security: [["security_center","Administrative actions and security"]],
+    tools: [["autoreact","Auto-reactions"],["placeholders","/placeholders"],["upload-file","/upload-file"],["voice","/voice"]],
     commands: [
       ["community","/community panel"],["security","/security"],["roles","/roles panel"],["experience","/experience"],
       ["tickets","/tickets"],["server","/server"],["tools","/tools"],["economy","/economy"],["dashboard","/dashboard"]
@@ -3716,13 +3716,13 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       const rows=[...categorySelect,...captchaTopRows,...(selectedRoleType?[]:[targetRow]),...(securitySubtargetRow ? [securitySubtargetRow] : []),roleTypeRow];
       if(selectedRoleType){
         const placeholders={
-          verification:"Selecciona el rol principal de verificado",
-          verification_temp:"Selecciona un rol temporal",
-          verification_final:"Selecciona el rol final",
-          verification_remove:"Selecciona los roles que se retirarán",
-          verification_join:"Selecciona los roles automáticos al entrar",
-          verification_required:"Selecciona los roles requeridos",
-          verification_rewards:"Selecciona todos los roles de recompensa"
+          verification:"Select the primary verified role",
+          verification_temp:"Select a temporary role",
+          verification_final:"Select the final role",
+          verification_remove:"Select the roles to remove",
+          verification_join:"Select the auto-roles to assign on join",
+          verification_required:"Select the required roles",
+          verification_rewards:"Select all reward roles"
         };
         const multi=["verification_remove","verification_join","verification_required","verification_rewards"].includes(selectedRoleType);
         const maxValues=selectedRoleType==="verification_join"?5:10;
@@ -3742,9 +3742,9 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(category==="roles"&&target==="activity_roles"){
       const rule=config.activityRoleRules?.[guildId]?.[0]||{};
       const roleRows=[
-        ["requiredRoleId","Rol inicial requerido (opcional)"],
-        ["addRoleId","Rol que se asignará"],
-        ["removeRoleId","Rol que se retirará (opcional)"]
+        ["requiredRoleId","Required initial role (optional)"],
+        ["addRoleId","Role to assign"],
+        ["removeRoleId","Role to remove (optional)"]
       ].map(([key,placeholder])=>new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder().setCustomId("molly_dash_activity_role:"+key)
           .setPlaceholder(placeholder+" · select from the server roles")
