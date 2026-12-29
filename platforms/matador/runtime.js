@@ -234,11 +234,11 @@ export function createMatadorRuntime({
     });
 
     client.on("gatewayError", error => {
-        logger.error("[BIXIE][MATADOR] Error del Gateway:", error?.message || "Error unknown.");
+        logger.error("[BIXIE][MATADOR] Gateway error:", error?.message || "Error unknown.");
     });
 
     client.on("gatewayWarning", message => {
-        logger.warn("[BIXIE][MATADOR] Aviso del Gateway:", message);
+        logger.warn("[BIXIE][MATADOR] Gateway warning:", message);
     });
 
     client.on("resourceCacheUpdate", update => {
@@ -622,7 +622,7 @@ export function createMatadorRuntime({
         };
 
         if (result.privateChannelCount > 0 && !result.permissionMapConfigured) {
-            logger.warn("[BIXIE][MATADOR] No se trasladaron los permisos de " + result.privateChannelCount +
+            logger.warn("[BIXIE][MATADOR] Permissions were not synchronised for " + result.privateChannelCount +
                 " private channels: MATADOR_PERMISSION_MAP or a valid Matador permission_map is missing. " +
                 "For safety, those channels remain pending and are not created as public channels.");
         }
