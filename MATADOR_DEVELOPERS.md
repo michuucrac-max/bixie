@@ -447,6 +447,70 @@ Las cifras que aparecen en las notas actuales de integración de Bixie son 1000 
 
 Un truco que me ahorró tiempo fue separar el diagnóstico en tres capas: **HTTP**, **Gateway** y **adaptador de comandos**. Si HTTP autentica pero no llega `READY`, no sigas cambiando el catálogo. Si los eventos llegan pero los botones no responden, inspecciona el payload de interacción y el despacho. Si solo falla una acción administrativa, comprueba los datos y permisos de ese servidor.
 
+### Auditoría del adaptador de Bixie (28 de diciembre de 2026)
+
+Los puntos siguientes se confirmaron leyendo el código de `main`. Describen incompatibilidades de la integración actual de Bixie; no deben confundirse con fallos demostrados de la API de Matador. Tampoco sustituyen una prueba real con eventos del Gateway.
+
+#### 1. Por qué falla `/community test` en Matador
+
+La ruta de `/community test` y el comando heredado `/community test` se atienden en `handleDashboardInteraction`. El controlador llama a `sendCommunityEventTest(interaction.client, ...)`. Esa función fue escrita para Discord.js y comienza intentando obtener el servidor con:
+
+~~~js
+const guild = await client.guilds.fetch(String(guildId));
+~~~
+
+La fachada creada por `createMatadorInteractionFacade` no expone `client.guilds`: entrega el contexto del servidor actual en `interaction.guild` y una fachada de `client.channels` limitada al snapshot de Matador. Por eso pasar `interaction.client` a la función de Discord no es compatible y puede provocar un acceso a `guilds.fetch` sobre un valor inexistente antes de enviar la prueba.
+
+La adaptación correcta debe separar el servicio común de la operación de plataforma:
+
+- En Matador, utilizar `interaction.guild`, `interaction.member` e `interaction.user` del evento actual.
+- Resolver canales, roles y miembros a partir del snapshot del servidor Matador; no llamar a un administrador global de servidores de Discord desde la fachada Matador.
+- Si el recurso no está en el snapshot y no existe una consulta Matador documentada para recuperarlo, responder que falta ese recurso en lugar de simular una consulta.
+- Mantener separadas las operaciones privadas. Las vistas previas `welcomeDm` y `goodbyeDm` terminan llamando a `member.user.send(...)`; la fachada de usuario Matador actual no implementa ese método. Esas pruebas necesitan una operación de mensaje directo propia de Matador, confirmada y probada, antes de habilitarse.
+
+No se debe resolver este problema inyectando el cliente Discord completo en todas las interacciones Matador. Eso ocultaría la dependencia de plataforma y volvería a acoplar los dos despachadores.
+
+#### 2. Qué está implementado para botones, menús y formularios
+
+El runtime escucha los eventos `INTERACTION` e `INTERACTION_CREATE`. `getMatadorInteractionKind` intenta reconocer sobres planos y anidados, aliases textuales como `button_click`, `select_menu` y `form_submit`, y tipos numéricos de componentes. Después, `dispatchMatadorComponentInteraction` envía los tipos `button`, `menu` y `form` a los controladores de Bixie.
+
+La fachada expone, entre otros datos:
+
+| Dato | Uso en la adaptación |
+|---|---|
+| `customId` | Identifica el botón, menú o formulario que debe atenderse. |
+| `values` | Contiene las opciones seleccionadas en un menú. |
+| `options` / `fields` | Permite leer los valores enviados por un formulario. |
+| `guild` / `guildId` y `channel` / `channelId` | Conserva el servidor y el canal donde ocurrió la interacción. |
+| `reply()`, `update()`, `wait()` y `editReply()` | Responde, actualiza el mensaje o continúa una respuesta diferida. |
+
+Los formularios del dashboard se abren mediante el formulario nativo `show_form`; el puente adapta también los formularios que los controladores compartidos describen como modales de Discord. Los tests de `matadorCommandBridge` verifican sobres de ejemplo planos y anidados y comprueban la lectura de campos simulados.
+
+**Límite de la verificación:** esos tests construyen los eventos a mano y utilizan funciones HTTP simuladas. No demuestran que el Gateway real esté enviando exactamente esos campos ni que cada controlador de Bixie tenga todas las operaciones que necesita. Por eso, que `npm run test:matador` termine sin errores no basta para declarar que todos los botones, selectores y formularios funcionan en la aplicación instalada.
+
+Para investigar una interacción real, registra únicamente la forma del evento: tipo, `kind`, `data.kind`, `component_type`, `custom_id`, `values`, nombres de campos del formulario, `server_id` y `channel_id`. No registres el token de interacción ni encabezados de autorización. Compara ese sobre real con el que espera la fachada antes de cambiar el despachador.
+
+#### 3. Enlaces de Discord y subida de archivos
+
+El adaptador tiene dos flujos distintos:
+
+- **Archivo local adjunto al mensaje:** `prepareMediaPayload` lee los bytes, llama a `uploadMedia` (ruta de medios de Matador), espera una URL HTTPS en la respuesta y reemplaza las referencias `attachment://nombre` antes de publicar.
+- **URL de un adjunto que ya vive en Discord:** el adaptador intenta renovar la URL firmada consultando el canal original mediante `refreshDiscordAttachmentUrls` y el cliente Discord asociado.
+
+En el modo combinado `npm start`, el runtime recibe el cliente Discord y puede usarlo para buscar el adjunto de origen. En el modo aislado `npm run start:matador`, no se crea ese cliente Discord. La función de renovación utiliza accesos opcionales y conserva la URL original cuando no puede consultar el canal; por tanto, una URL firmada antigua puede seguir caducada. Este comportamiento es una limitación de renovación de medios, **no una explicación suficiente para atribuir a los medios el fallo general de botones o formularios**.
+
+Si un GIF o una imagen no se ve, comprueba por separado si era un archivo local subido a Matador o una URL firmada de Discord. No declares correcta una subida solo porque el mensaje se haya creado: verifica que Matador devolvió una URL HTTPS y que la tarjeta la utiliza.
+
+#### 4. Economía: cartera global y estado por servidor
+
+La implementación actual guarda las carteras en `state.globalUsers[userId]`. El saldo, el banco, el inventario, el empleo, el progreso y los enfriamientos se recuperan de esa entrada, por lo que se comparten entre servidores que utilizan el mismo ID de usuario.
+
+Los datos de `state.guilds[guildId]` son distintos: contienen configuración y estado propio del servidor, como el mercado temporal y las subastas. Las sesiones activas de minijuegos se guardan en memoria con una clave `guildId:userId`; una sesión en curso no es la misma cosa que la cartera global.
+
+En esta implementación, «global» significa **global por ID de usuario** dentro de los datos que procesa Bixie. No demuestra que las cuentas de Discord y Matador de una misma persona estén vinculadas entre plataformas; no hay que fusionar identidades ni carteras sin una asociación de cuentas verificada.
+
+Estos hallazgos sirven para orientar la corrección y las pruebas. No indican que la adaptación de código ya se haya arreglado: las funciones que dependen de `guilds.fetch`, mensajes directos o eventos reales deben adaptarse y validarse por separado.
+
 Nunca registres el token en consola ni imprimas el encabezado Authorization.
 
 ## 13. Qué reutilizar y qué reescribir al copiar un bot de Discord
