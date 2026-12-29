@@ -295,7 +295,7 @@ const CRAFTING_RECIPES={
  small_key:{output:"small_key",materials:{iron_ingot:1,copper_ore:2},cost:100},
  security_key:{output:"security_key",materials:{iron_ingot:3,silver_ore:1},cost:250}
 };
-const ITEM_CATEGORY_LABELS={all:"Todos",tools:"Herramientas",consumables:"Consumibles",cosmetics:"Personalización",materials:"Materiales",collectibles:"Coleccionables",crates:"Cajas"};
+const ITEM_CATEGORY_LABELS={all:"All",tools:"Tools",consumables:"Consumables",cosmetics:"Cosmetics",materials:"Materials",collectibles:"Collectables",crates:"Crates"};
 const RETIRED_HOUSING_ITEM_IDS = new Set([
   "small_sofa","moon_lamp","star_window","lunar_rug","oak_bookshelf","tiny_tea_table",
   "glass_planter","aurora_canvas","avatar_fox_ears","avatar_star_crown","avatar_lunar_cape"
@@ -500,7 +500,7 @@ function workEmbed(title, description, extra = {}) {
  return result;
 }
 function row(uid,action,opts){return new ActionRowBuilder().addComponents(opts.map(([v,label])=>new ButtonBuilder().setCustomId("econ:"+uid+":"+action+":"+v).setLabel(label).setStyle(ButtonStyle.Primary)));}
-function inventoryText(u){const a=stacks(u);return a.length?a.map(s=>items[s.id].emoji+" **"+items[s.id].name+"** ×"+s.amount+conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" Bolts\nID: `"+itemDisplayId(s.id)+"`").join("\n").slice(0,3900):"Tu inventario está vacío.";}
+function inventoryText(u){const a=stacks(u);return a.length?a.map(s=>items[s.id].emoji+" **"+items[s.id].name+"** ×"+s.amount+conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" Bolts\nID: `"+itemDisplayId(s.id)+"`").join("\n").slice(0,3900):"Your inventory is empty.";}
 
 function shopEmbedFor(category="all"){
  const selected=Object.prototype.hasOwnProperty.call(ITEM_CATEGORY_LABELS,category)?category:"all";
@@ -514,11 +514,11 @@ function shopEmbedFor(category="all"){
  const categoryEmoji=selected==="all"?getBixieSystemEmoji("shop","🛍️"):getBixieSystemEmoji(emojiKey,fallback);
  const lines=listed.map(([id,item])=>item.emoji+" **"+item.name+"** — **"+fmt(item.price)+" Bolts** · "+item.rarity+"\nID: `"+itemDisplayId(id)+"` · "+String(item.description||"").slice(0,180));
  const intro=selected==="all"
-  ?"¡Bienvenido a la tiendita! Aquí encontrarás cositas para tus aventuras, herramientas y personalización. Elige una categoría en el menú y luego selecciona lo que quieras comprar."
-  :"¡Vamos con "+ITEM_CATEGORY_LABELS[selected].toLowerCase()+"! Revisa los artículos y sus precios; puedes elegir uno directamente en el menú de abajo.";
- let description=intro+"\n\n**Artículos disponibles:** "+listed.length+"\n\n"+(lines.join("\n\n")||"Por ahora no hay artículos en esta categoría. Prueba con otra sección.");
+  ?"Welcome to Bixie’s shop! Browse adventure items, tools and cosmetics. Choose a category from the menu, then select what you would like to buy."
+  :"Browse "+ITEM_CATEGORY_LABELS[selected].toLowerCase()+" and their prices, then choose an item from the menu below.";
+ let description=intro+"\n\n**Artículos disponibles:** "+listed.length+"\n\n"+(lines.join("\n\n")||"There are no items in this category at the moment. Try another section.");
  if(listed.length>25)description+="\n\nLa lista es larga; el menú te muestra hasta 25 opciones de esta categoría.";
- const shopEmbed = embed(categoryEmoji+" Tiendita de Bixie · "+ITEM_CATEGORY_LABELS[selected],description.slice(0,3900),{footer:"Bixie · Compra con tus Bolts y disfruta tu colección"});
+ const shopEmbed = embed(categoryEmoji+" Bixie’s shop · "+ITEM_CATEGORY_LABELS[selected],description.slice(0,3900),{footer:"Bixie · Spend your Bolts and enjoy your collection"});
  if (economyVisualAssets.shop) shopEmbed.setImage(economyVisualAssets.shop);
  return {embed:shopEmbed,listed,category:selected};
 }
