@@ -2136,6 +2136,7 @@ const REMAINING_VISIBLE_COPY = [
 for (const [source, target] of REMAINING_VISIBLE_COPY) COPY.set(source, target);
 
 const DYNAMIC_PREFIX_COPY = [
+  ["No se pudo publicar el panel de verificación: ", "No verification panel could be published: "],
   ["Configuración de ", "Settings for "],
   ["No pude publicar el embed: ", "I could not publish the embed: "],
   ["Necesitas Administrar mensajes en <", "You need Manage Messages in <"],
