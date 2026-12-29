@@ -210,21 +210,21 @@ function securityPanelRows(guildId,userId,view="actions",auto=null){
   ];
  }
  const actions=[
-  ["warn","Advertir","Registra una advertencia para un miembro"],
-  ["timeout","Aplicar timeout","Pausa temporalmente a un miembro"],
+  ["warn","Warn member","Record a warning for a member"],
+  ["timeout","Apply timeout","Temporarily restrict a member"],
   ["untimeout","Quitar timeout","Retira una pausa temporal"],
-  ["kick","Expulsar","Retira a un miembro del servidor"],
-  ["ban","Banear","Banea una cuenta del servidor"],
+  ["kick","Kick member","Remove a member from the server"],
+  ["ban","Ban account","Ban an account from the server"],
   ["unban","Desbanear","Retira un baneo usando el ID de Discord"],
-  ["warnings","Ver advertencias","Consulta las advertencias de un miembro"],
+  ["warnings","View warnings","View a member’s warnings"],
   ["clear-warnings","Clear warnings","Elimina las advertencias de un miembro"],
-  ["purge","Limpiar mensajes","Elimina mensajes del canal actual"],
-  ["slowmode","Configurar modo lento","Ajusta el intervalo entre mensajes"],
-  ["lock","Lock channel","Impide que se envíen mensajes en un canal"],
-  ["unlock","Unlock channel","Vuelve a permitir mensajes en un canal"],
-  ["nick","Change nickname","Edita el apodo visible de un miembro"],
-  ["reset-nick","Remove nickname","Restaura el nombre habitual de un miembro"],
-  ["case","Consultar expediente","Muestra los detalles de un caso de moderación"]
+  ["purge","Purge messages","Delete messages from the current channel"],
+  ["slowmode","Set slowmode","Set the interval between messages"],
+  ["lock","Lock channel","Prevent members from sending messages in a channel"],
+  ["unlock","Unlock channel","Allow members to send messages in a channel again"],
+  ["nick","Change nickname","Edit a member’s server nickname"],
+  ["reset-nick","Remove nickname","Restore a member’s usual name"],
+  ["case","View case","Show the details of a moderation case"]
  ];
  return [navigation,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
   .setCustomId("molly_mod_action_menu:"+userId)
