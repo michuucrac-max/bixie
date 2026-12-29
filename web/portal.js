@@ -2518,7 +2518,8 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
       const result=await completeWebVerification(client,guild.id,req.mollySession.user.id,challenge.verifierId||"default");
       return res.json({
         ok: true,
-        ...result,
+        alreadyVerified: Boolean(result.alreadyVerified),
+        guildName: guild.name,
         message: result.successMessage || formatVerificationMessage(verificationSettings, "verificationSuccessMessage", messageValues)
       });
     } catch (error) {
