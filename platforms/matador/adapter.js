@@ -701,10 +701,10 @@ export class MatadorClient extends EventEmitter {
             headers["Content-Type"] = "application/json";
             const preparedBody = await this.prepareMediaPayload(options.body);
             const method = String(init.method || "GET").toUpperCase();
-            const requestPath = String(path).replace(/^\\//, "");
+            const requestPath = String(path).replace(/^\//, "");
             const isVisibleMessageWrite = (method === "POST" || method === "PATCH") && (
-                /^interactions\\/[^/]+\\/[^/]+$/.test(requestPath) ||
-                /^channels\\/[^/]+\\/messages(?:\\/[^/]+)?$/.test(requestPath)
+                /^interactions\/[^/]+\/[^/]+$/.test(requestPath) ||
+                /^channels\/[^/]+\/messages(?:\/[^/]+)?$/.test(requestPath)
             );
             const outgoingBody = isVisibleMessageWrite ? translateBixiePayload(preparedBody) : preparedBody;
             init.body = JSON.stringify(sanitizeMatadorBody(outgoingBody));
