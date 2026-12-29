@@ -1,6 +1,5 @@
 import { translateBixieCopy } from "./bixieCopy.js";
-// Legacy Spanish aliases are retained for older saved interactions.
-// Public command names and descriptions are published in British English.
+// Los comandos conservan sus identificadores internos; las descripciones y opciones visibles se muestran en español.
 const COMMAND_NAMES_ES = {
  help:"ayuda", dashboard:"panel", embed:"crear-embed", autoreact:"autorreaccion", report:"reportar", tts:"tts",
  verification:"verificacion", "bump-reminder":"recordatorio-bump", register:"registrar",
@@ -1747,24 +1746,16 @@ function cleanEnglishCommandOptions(options, command = "", parents = []) {
 }
 
 export function localizeSlashCommand(command) {
-  const source = command && typeof command.toJSON === "function" ? command.toJSON() : command;
-  const published = structuredClone(source || {});
-  if (typeof published.name === "string") {
-    const legacyName = Object.entries(COMMAND_NAMES_ES).find(([, alias]) =>
-      normaliseCommandIdentifier(alias) === normaliseCommandIdentifier(published.name)
-    )?.[0];
-    if (legacyName) published.name = legacyName;
-  }
-  if (typeof published.description === "string") {
-    published.description = ROOT_DESCRIPTIONS_EN[published.name] || ("Open the " + String(published.name || "command").replace(/[-_]/g, " ") + " tools and settings.");
-  }
-  // Publish English names and British English descriptions without changing
-  // command values, permissions, handlers or the legacy Discord schema.
-  delete published.description_localizations;
-  delete published.name_localizations;
-  cleanEnglishCommandOptions(published.options, published.name || "");
-  return published;
-}
+  const localized = structuredClone(command);
+  // Los nombres Slash se conservan en inglés; las descripciones y los campos visibles se localizan al español.
+  const originalName = String(localized.name || "");
+  localized.name = originalName;
+  localized.description = withDescriptionEmoji(
+    ROOT_DESCRIPTIONS_ES[originalName] || localizedDescription(originalName, "command"),
+    ROOT_COMMAND_EMOJIS[originalName] || "✨"
+  );
+  if (Array.isArray(localized.options)) localizeOptions(localized.options, originalName);
+  return localized;
 
 const PREFIX_COMMAND_NAMES_ES = {
   ayuda:"help", perfil:"profile", variables:"placeholders", rango:"rank", niveles:"rank", clasificacion:"top", prefijo:"prefix", "subir-archivo":"uploadfile", archivo:"fileurl", moderacion:"mod",
