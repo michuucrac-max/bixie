@@ -465,18 +465,18 @@ async function prepareInteractionMedia(url){
  let response=null;
  if(!["mp4","webm"].includes(extension)){
   response=await fetch(url,{redirect:"follow"});
-  if(!response.ok)throw new Error("No se pudo consultar la animación (HTTP "+response.status+").");
+  if(!response.ok)throw new Error("Could not check the animation (HTTP "+response.status+").");
   const contentType=String(response.headers.get("content-type")||"").toLowerCase();
   if(contentType.includes("image/gif"))return {image:url,files:[]};
   if(contentType.includes("video/mp4"))extension="mp4";
   else if(contentType.includes("video/webm"))extension="webm";
-  else throw new Error("El enlace no devuelve un GIF, MP4 ni WebM compatible.");
+  else throw new Error("The link does not return a supported GIF, MP4 or WebM file.");
  }
- if(!ffmpegPath)throw new Error("FFmpeg no está disponible.");
+ if(!ffmpegPath)throw new Error("FFmpeg is unavailable.");
  if(!response)response=await fetch(url,{redirect:"follow"});
- if(!response.ok)throw new Error("No se pudo descargar la animación (HTTP "+response.status+").");
+ if(!response.ok)throw new Error("Could not download the animation (HTTP "+response.status+").");
  const input=Buffer.from(await response.arrayBuffer());
- if(!input.length||input.length>20*1024*1024)throw new Error("La animación está vacía o supera 20 MB.");
+ if(!input.length||input.length>20*1024*1024)throw new Error("The animation is empty or exceeds 20 MB.");
  const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),"molly-media-"));
  const inputPath=path.join(dir,"source.media"),outputPath=path.join(dir,"interaction.gif");
  try{
@@ -486,10 +486,10 @@ async function prepareInteractionMedia(url){
    const child=spawn(ffmpegPath,args,{stdio:"ignore"});
    const timer=setTimeout(()=>child.kill("SIGKILL"),20000);
    child.once("error",error=>{clearTimeout(timer);reject(error);});
-   child.once("close",code=>{clearTimeout(timer);code===0?resolve():reject(new Error("Falló la conversión a GIF."));});
+   child.once("close",code=>{clearTimeout(timer);code===0?resolve():reject(new Error("GIF conversion failed."));});
   });
   const output=await fs.promises.readFile(outputPath);
-  if(!output.length||output.length>7.8*1024*1024)throw new Error("El GIF convertido supera el límite.");
+  if(!output.length||output.length>7.8*1024*1024)throw new Error("The converted GIF exceeds the file limit.");
   return {image:"attachment://molly-interaction.gif",files:[new AttachmentBuilder(output,{name:"molly-interaction.gif"})]};
  }finally{await fs.promises.rm(dir,{recursive:true,force:true}).catch(()=>{});}
 }
@@ -507,18 +507,18 @@ function interactionCountersEmbed(embed,senderName,targetName,action,sender,targ
  };
  const given=Number(sender.actions?.[action]||0);
  if(selfAction){
-  const countText=given===1?"vez":"veces";
+  const countText=given===1?"time":"times";
   const summary={
-   cry:senderName+" ha llorado "+given+" "+countText+".",
-   sleep:senderName+" se ha dormido "+given+" "+countText+".",
-   happy:senderName+" ha expresado felicidad "+given+" "+countText+".",
+   cry:senderName+" has cried "+given+" "+countText+".",
+   sleep:senderName+" has fallen asleep "+given+" "+countText+".",
+   happy:senderName+" has expressed happiness "+given+" "+countText+".",
    confused:senderName+" ha mostrado confusión "+given+" "+countText+"."
-  }[action]||senderName+" ha realizado esta acción "+given+" "+countText+".";
+  }[action]||senderName+" has performed this action "+given+" "+countText+".";
   return embed.setDescription((embed.data.description||"")+"\n\n-# "+summary);
  }
  const label=labels[action]||String(ACTION_DEFINITIONS[action]?.[0]||action).toLowerCase();
  const received=Number(target.receivedActions?.[action]||0);
- const compact="-# "+senderName+" ha enviado "+given+" "+label+"\n-# "+targetName+" ha recibido "+received+" "+label;
+ const compact="-# "+senderName+" sent "+given+" "+label+"\n-# "+targetName+" received "+received+" "+label;
  return embed.setDescription((embed.data.description||"")+"\n"+compact);
 }
 function interactionCloseRow(ownerId){
@@ -612,10 +612,10 @@ function buildWeddingEventEmbed(event,proposal,names,media={}){
   const status=proposal?.status||"single";
   embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Estado de pareja")
    .setDescription(status==="married"
-    ? "**"+first+"** y **"+second+"** figuran como pareja en Bixie."
+    ? "**"+first+"** and **"+second+"** are listed as a couple on Bixie."
     : status==="pending"
-     ? "**"+first+"** ha enviado una propuesta a **"+second+"** que todavía está pendiente."
-     : "**"+first+"** no tiene una boda registrada en Bixie.");
+     ? "**"+first+"** has sent **"+second+"** a proposal that is still pending."
+     : "**"+first+"** does not have a wedding recorded on Bixie.");
   if(status==="married")embed.addFields({name:"Pareja registrada",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }
  if(media.image)embed.setImage(media.image);
@@ -675,11 +675,11 @@ function buildInteractionStatsEmbed(target){
  const rows=keys.map(key=>({key,label:ACTION_DEFINITIONS[key]?.[0]||key,uses:Number(given[key]||0),receivedUses:Number(received[key]||0),gifCount:(catalog.actions?.[key]?.links||[]).filter(validUrl).length}))
   .filter(row=>row.uses||row.receivedUses||row.gifCount)
   .sort((a,b)=>(b.uses+b.receivedUses)-(a.uses+a.receivedUses)||b.gifCount-a.gifCount);
- const description=rows.length?rows.map(row=>"**"+row.label+"** — "+row.uses+" enviadas · "+row.receivedUses+" recibidas · "+row.gifCount+" GIF disponibles").join("\n").slice(0,3900):"No interactions or GIFs have been recorded yet.";
+ const description=rows.length?rows.map(row=>"**"+row.label+"** — "+row.uses+" sent · "+row.receivedUses+" received · "+row.gifCount+" GIFs available").join("\n").slice(0,3900):"No interactions or GIFs have been recorded yet.";
  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Interacciones · "+userDisplayName(target))
-  .addFields({name:"Enviadas",value:String(totalGiven),inline:true},{name:"Recibidas",value:String(totalReceived),inline:true},{name:"GIF enviados",value:String(p.gifs?.sent||0),inline:true},{name:"GIF recibidos",value:String(p.gifs?.received||0),inline:true},{name:"Action catalogue",value:description})
+  .addFields({name:"Sent",value:String(totalGiven),inline:true},{name:"Received",value:String(totalReceived),inline:true},{name:"GIFs sent",value:String(p.gifs?.sent||0),inline:true},{name:"GIFs received",value:String(p.gifs?.received||0),inline:true},{name:"Action catalogue",value:description})
   .setThumbnail("https://bixie.go.altare.global/assets/molly-avatar.webp")
-  .setFooter(buildBixieFooterPayload("Bixie · Estadísticas de interacciones", "social"));
+  .setFooter(buildBixieFooterPayload("Bixie · Interaction statistics", "social"));
 }
 export async function handleInteractionViewPrefix(message,args=[]){
  const mentioned=message.mentions?.users?.first?.();
@@ -742,7 +742,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
    .setDescription(selfAction
     ? "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"realiza esta acción")+"."
     : "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"interactúa con")+" **"+userDisplayName(target)+"**.")
-   .setFooter(buildBixieFooterPayload("Bixie · Interacciones sociales", "social"));
+   .setFooter(buildBixieFooterPayload("Bixie · Social interactions", "social"));
   if(mediaForPost.image)embed.setImage(mediaForPost.image);
   interactionCountersEmbed(embed,userDisplayName(message.author),userDisplayName(target),action,sender,receiver,selfAction);
   const payload={...(mediaForPost.image?{}:{content:selectedUrl}),embeds:[embed],files:mediaForPost.files,allowedMentions:{parse:[]},...(selfAction?{}:{components:[buttons(action,message.author.id,target.id)]})};
@@ -835,7 +835,7 @@ export async function handleInteractionFeatures(i){
    .setDescription(selfAction
     ?"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"realiza esta acción.")+"."
     :"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"interactúa con")+" **"+userDisplayName(target)+"**.")
-   .setFooter(buildBixieFooterPayload("Bixie · Interacciones sociales", "social"));
+   .setFooter(buildBixieFooterPayload("Bixie · Social interactions", "social"));
   interactionEmbed.setImage(media.image);
   interactionCountersEmbed(interactionEmbed,userDisplayName(i.user),userDisplayName(target),action,sender,receiver,selfAction);
   await i.editReply({embeds:[interactionEmbed],files:media.files,
@@ -925,7 +925,7 @@ export async function handleInteractionFeatureButton(i){
   const ownerId=i.customId.split(":")[1];
   if(i.user.id!==ownerId){await i.reply({content:"Only the person who opened this list can close it.",ephemeral:true});return true;}
   await i.deferUpdate();
-  await i.message.delete().catch(()=>i.editReply({content:"Lista cerrada.",embeds:[],components:[]}).catch(()=>{}));
+  await i.message.delete().catch(()=>i.editReply({content:"List closed.",embeds:[],components:[]}).catch(()=>{}));
   return true;
  }
  if(i.customId.startsWith("molly_interact_decline:")){
