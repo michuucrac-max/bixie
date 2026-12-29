@@ -665,7 +665,7 @@ export function mergePublishedButtonRows(existingComponents, generatedRows, conf
     .map(row => row?.toJSON?.() || row)
     .filter(Boolean);
   if (kept.length + additions.length > 5) {
-    throw new Error("That message already uses too many component rows. Discord allows a maximum of five; remove an existing row or publish the panel as a reply.");
+    throw new Error("Ese mensaje ya utiliza demasiadas filas de componentes. Discord permite un máximo de cinco; elimina una fila existente o publica el panel como respuesta.");
   }
   return [...kept, ...additions];
 }
