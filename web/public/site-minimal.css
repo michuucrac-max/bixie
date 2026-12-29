@@ -198,3 +198,28 @@ body:not(.babel-page):not(.builder-page) ::selection{background:#b4a6d055;color:
 @media(prefers-reduced-motion:reduce){
   body:not(.babel-page):not(.builder-page) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+
+/* Specialized surfaces used by service status and dashboard sections */
+body:not(.babel-page):not(.builder-page) :where(.stat,.detail-stat,.tile,.feature,.server-row){
+  background:var(--bixie-site-panel)!important;
+  color:var(--bixie-site-text)!important;
+  border:1px solid var(--bixie-site-line)!important;
+  border-radius:9px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body:not(.babel-page):not(.builder-page) :where(.notice,.callout,.warning,.success,.hint,.info-row){
+  background:#191b1f!important;
+  color:var(--bixie-site-muted)!important;
+  border:1px solid var(--bixie-site-line)!important;
+  border-left:2px solid #8f83a8!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+body:not(.babel-page):not(.builder-page) :where(.stat small,.detail-stat small,.tile small,.feature small,.server-row small){
+  color:var(--bixie-site-muted)!important;
+}
+body:not(.babel-page):not(.builder-page) :where(.stat strong,.detail-stat strong,.tile strong,.feature strong,.server-row strong){
+  color:var(--bixie-site-text)!important;
+}
