@@ -102,7 +102,7 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
         return true;
     }
     if (["tickets", "ticket"].includes(commandName)) {
-        await message.reply("Para administrar tickets ejecuta /tickets.");
+        await message.reply("To manage tickets, run /tickets.");
         return true;
     }
 
