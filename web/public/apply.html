@@ -49,8 +49,8 @@ async function init(){
  try{
   const formApi="/api/public-forms/"+encodeURIComponent(guildId)+(formId?"/"+encodeURIComponent(formId):"");
   const r=await fetch(formApi,{cache:"no-store"});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Este cuestionario no está disponible.");
-  formData=d.form;$("form-title").textContent=formData.title;$("form-description").textContent=formData.description||"Completá las preguntas y enviá tus respuestas.";
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"This questionnaire is unavailable.");
+  formData=d.form;$("form-title").textContent=formData.title;$("form-description").textContent=formData.description||"Complete the questions and submit your answers.";
   const host=$("questions");host.replaceChildren();
   formData.questions.forEach((question,index)=>{
    const card=document.createElement("section");card.className="question";
@@ -65,12 +65,12 @@ function updateProgress(){if(!formData)return;const filled=formData.questions.fi
 $("public-form").addEventListener("submit",async event=>{
  event.preventDefault();if($("website").value)return;
  const answers=formData.questions.map((_,i)=>$("answer-"+i).value.trim());
- if(answers.some(x=>!x)){ $("form-message").textContent="Completá todas las preguntas antes de enviar.";return; }
+ if(answers.some(x=>!x)){ $("form-message").textContent="Complete all questions before submitting.";return; }
  $("submit").disabled=true;$("form-message").textContent="Enviando respuestas…";
  try{
   const responseApi="/api/public-forms/"+encodeURIComponent(guildId)+(formId?"/"+encodeURIComponent(formId):"")+"/responses";
   const r=await fetch(responseApi,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentId:respondentToken(),name:$("respondent-name").value,answers})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo enviar el formulario.");
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"The form could not be submitted.");
   $("form-panel").classList.add("hidden");$("success").classList.remove("hidden");
  }catch(e){$("form-message").textContent=e.message;$("submit").disabled=false;}
 });
