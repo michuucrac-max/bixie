@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import { DASHBOARD_ROUTED_COMMANDS as CONFIGURED_DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
-import { registerDiscordCommandCatalogue } from "./platforms/discord/command-registration.js";
 
 // ─────────────────────────────────────────────────────────────
 // ROUTING · Rutas agrupadas y comandos directos desde commands/sections/*.json
@@ -4065,9 +4064,6 @@ export function isDashboardEntryCommand(interaction) {
 }
 
 
-export async function registerDashboard(client, options = {}) {
-  return registerDiscordCommandCatalogue(client, options);
-}
 
 function guildSettings(bucket, guildId) {
   config[bucket][guildId] ||= {};
