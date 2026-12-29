@@ -216,20 +216,20 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
 }
 function embedBuilderRows(userId, selectedField = "title", draft = {}) {
     const fields = [
-        ["title", "Título", "Texto principal del encabezado"],
-        ["description", "Descripción", "Contenido del embed"],
-        ["url", "Enlace del título", "URL HTTPS opcional"],
-        ["color", "Color", "Color hexadecimal"],
-        ["author", "Autor", "Nombre del autor"],
-        ["authorIcon", "Icono del autor", "URL HTTPS del icono"],
-        ["authorUrl", "Enlace del autor", "URL HTTPS opcional"],
-        ["thumbnail", "Miniatura", "URL HTTPS de la miniatura"],
-        ["image", "Imagen", "URL HTTPS de la imagen principal"],
-        ["footer", "Pie de página", "Texto inferior del embed"],
-        ["footerIcon", "Icono del pie", "URL HTTPS opcional"],
-        ["action:save_template", "Guardar plantilla", "Guarda este diseño de forma explícita"],
-        ["action:load_template", "Cargar plantilla", "Abre la lista de plantillas guardadas"],
-        ["action:delete_selected", "Eliminar plantilla cargada", "Elimina una plantilla guardada; no afecta a mensajes publicados"]
+        ["title", "Title", "Main heading text"],
+        ["description", "Description", "Embed content"],
+        ["url", "Title link", "Optional HTTPS URL"],
+        ["color", "Colour", "Hexadecimal colour"],
+        ["author", "Author", "Author name"],
+        ["authorIcon", "Author icon", "HTTPS icon URL"],
+        ["authorUrl", "Author link", "Optional HTTPS URL"],
+        ["thumbnail", "Thumbnail", "HTTPS thumbnail URL"],
+        ["image", "Image", "HTTPS URL for the main image"],
+        ["footer", "Footer", "Embed footer text"],
+        ["footerIcon", "Footer icon", "Optional HTTPS URL"],
+        ["action:save_template", "Save template", "Explicitly save this design"],
+        ["action:load_template", "Load template", "Open the list of saved templates"],
+        ["action:delete_selected", "Delete loaded template", "Delete a saved template; published messages are not affected"]
     ];
 
     const templates = getSavedEmbeds(draft.guildId || "")
