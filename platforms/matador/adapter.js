@@ -295,10 +295,21 @@ export class MatadorClient extends EventEmitter {
         this.dms = Object.freeze({
             open: options => {
                 const users = Array.isArray(options?.users)
-                    ? options.users.map(value => String(value).trim()).filter(Boolean)
+                    ? [...new Set(options.users.map(value => String(value ?? "").trim()).filter(Boolean))]
                     : [];
-                if (!users.length) throw new TypeError("dms.open requiere al menos un ID en users.");
+                if (!users.length) throw new TypeError("dms.open requires at least one user ID.");
                 return this.request("dms", { method: "POST", body: { users } });
+            },
+            send: (channelId, payload = {}) => {
+                const id = String(channelId ?? "").trim();
+                if (!id) throw new TypeError("dms.send requires a conversation ID.");
+                const body = payload && typeof payload === "object" && !Array.isArray(payload)
+                    ? payload
+                    : { content: String(payload ?? "") };
+                return this.request("channels/" + encodeURIComponent(id) + "/messages", {
+                    method: "POST",
+                    body
+                });
             }
         });
         this.members = Object.freeze({
