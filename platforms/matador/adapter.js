@@ -866,7 +866,7 @@ export class MatadorClient extends EventEmitter {
             throw new Error("El catálogo contiene nombres de comandos duplicados: " + [...duplicateNames].join(", "));
         }
         if (commands.length > 100) {
-            throw new RangeError("Matador admite un máximo de 100 comandos por aplicación.");
+            throw new RangeError("Matador admite como máximo 100 comandos por aplicación.");
         }
 
         const query = options.serverId
