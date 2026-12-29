@@ -34,13 +34,13 @@ export const EMOJI_LIBRARY_DEFAULT_VAULT_IDS = Object.freeze([
   "1585386407487217706", "1585386661422964767", "1585386914452603123", "1585387168711319594"
 ]);
 export const EMOJI_LIBRARY_CATEGORIES = Object.freeze([
-  { value: "security", name: "Seguridad" },
+  { value: "security", name: "Security" },
   { value: "babyfur", name: "Babyfur" },
-  { value: "jobs", name: "Trabajos" },
-  { value: "character", name: "Personaje" },
+  { value: "jobs", name: "Jobs" },
+  { value: "character", name: "Character" },
   { value: "memes", name: "Memes" },
   { value: "anime", name: "Anime" },
-  { value: "gaming", name: "Videojuegos" }
+  { value: "gaming", name: "Video games" }
 ]);
 export const BIXIE_SYSTEM_EMOJI_FALLBACKS = Object.freeze({
   cute: "💗", furry: "🐾", babyfur: "🧸", pokemon: "⚡", pokemon_cute: "🌟",
@@ -608,10 +608,10 @@ export async function fetchEmojiSource(rawUrl, { onStage } = {}) {
     signal: AbortSignal.timeout(12000),
     headers: { "user-agent": "Bixie-Emoji-Creator/1.0" }
   });
-  if (!response.ok) throw new Error("No pude descargar la imagen (HTTP " + response.status + ").");
-  if (!response.body) throw new Error("El enlace no devolvió un archivo de imagen.");
+  if (!response.ok) throw new Error("The image could not be downloaded (HTTP " + response.status + ").");
+  if (!response.body) throw new Error("The link did not return an image file.");
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared >= EMOJI_LIBRARY_MAX_BYTES) throw new Error("El emoji debe pesar menos de 256 KiB.");
+  if (declared >= EMOJI_LIBRARY_MAX_BYTES) throw new Error("The emoji file must be smaller than 256 KiB.");
   await setStage("Recibiendo imagen");
   const reader = response.body.getReader(), chunks = [];
   let total = 0;
@@ -622,16 +622,16 @@ export async function fetchEmojiSource(rawUrl, { onStage } = {}) {
       total += value.byteLength;
       if (total >= EMOJI_LIBRARY_MAX_BYTES) {
         await reader.cancel().catch(() => {});
-        throw new Error("El emoji debe pesar menos de 256 KiB.");
+        throw new Error("The emoji file must be smaller than 256 KiB.");
       }
       chunks.push(Buffer.from(value));
     }
   } finally { reader.releaseLock?.(); }
   const bytes = Buffer.concat(chunks, total);
-  await setStage("Validando imagen");
+  await setStage("Validating image");
   const format = detectEmojiFormat(bytes);
-  if (!format) throw new Error("La URL no contiene un PNG, JPEG, GIF o WebP válido.");
-  if (format === "png" && bytes.includes(Buffer.from("acTL"))) throw new Error("Para un emoji animado, utiliza un GIF; los PNG se crean como emojis estáticos.");
+  if (!format) throw new Error("The URL does not contain a valid PNG, JPEG, GIF or WebP image.");
+  if (format === "png" && bytes.includes(Buffer.from("acTL"))) throw new Error("For an animated emoji, use a GIF. PNG files are created as static emojis.");
   return { bytes, format, animated: isAnimatedEmojiFile(format, bytes) };
 }
 function categoryLabel(category) { return CATEGORY_NAMES[category] || CATEGORY_NAMES.memes; }
@@ -713,7 +713,7 @@ async function getVaultCandidates(client, category = null, animated = false) {
 async function chooseVault(client, category = null, animated = false) {
   const candidates = await getVaultCandidates(client, category, animated);
   if (!candidates.length) {
-    throw new Error("No hay un servidor de reserva disponible con permiso Crear expresiones, Administrar canales y cupos libres para emojis " + (animated ? "animados" : "estáticos") + ". Revisa los diez servidores configurados.");
+    throw new Error("No hay un servidor de reserva disponible con permiso Crear expresiones, Administrar canales y cupos libres para emojis " + (animated ? "animated" : "estáticos") + ". Revisa los diez servidores configurados.");
   }
   if (category) {
     const preferred = Object.values(library.items).find(item => item.category === category && item.vaultGuildId)?.vaultGuildId;
@@ -740,13 +740,13 @@ async function ensureGalleryChannel(guild) {
     )).find(Boolean) || null;
   }
   if (!channel) {
-    if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels)) throw new Error("Bixie necesita Gestionar canales o permisos en un canal general existente.");
-    if (guild.channels.cache.size >= 480) throw new Error("El servidor está cerca del límite de canales.");
+    if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels)) throw new Error("Bixie needs Manage Channels or permission to post in an existing general channel.");
+    if (guild.channels.cache.size >= 480) throw new Error("The server is close to its channel limit.");
     const desiredName = [...guild.channels.cache.values()].some(item => item.type === ChannelType.GuildText && item.name === "general") ? "emojis" : "general";
     channel = await guild.channels.create({
       name: desiredName, type: ChannelType.GuildText,
-      topic: "Catálogo de emojis personalizados creados por Bixie · Colección general",
-      reason: "Crear el catálogo general de emojis de Bixie"
+      topic: "Catalogue of custom emojis created by Bixie · General collection",
+      reason: "Create the general Bixie emoji catalogue"
     });
   }
   library.galleries[key] = { ...saved, channelId: channel.id, messageIds: Array.isArray(saved.messageIds) ? saved.messageIds.filter(Boolean) : [] };
@@ -756,9 +756,9 @@ async function ensureGalleryChannel(guild) {
 function galleryDraft(items, page, pageCount, total) {
   return {
     title: getBixieSystemEmoji("general") + " Bixie · Biblioteca de emojis",
-    description: "Colección de emojis personalizados de distintos estilos, temas y expresiones. Usa {emoji:nombre} en plantillas y mensajes compatibles.",
+    description: "A collection of custom emojis in different styles, themes and expressions. Use {emoji:name} in supported templates and messages.",
     color: "E8A8D8",
-    footer: "Catálogo de Bixie · " + total + " emojis · Página " + page + "/" + pageCount + " · Créditos de origen conservados",
+    footer: "Bixie catalogue · " + total + " emojis · Page " + page + "/" + pageCount + " · Source credits retained",
     fields: items.map(item => ({
       name: ((item.emojiTag || "") + "  " + item.name).slice(0, 256),
       value: categoryLabel(item.category) + " · " + (item.animated ? "Animado" : "Estático"),
@@ -819,7 +819,7 @@ function listEmbed(category, animationType = "all") {
   const items = listItems(category, animationType);
   return buildEmbedFromTemplate({
     title: getBixieSystemEmoji(category || "general") + " Bixie · Biblioteca de emojis",
-    description: items.length ? "Usa {emoji:nombre} en plantillas de embed y textos compatibles." : "Todavía no hay emojis en esta categoría.",
+    description: items.length ? "Use {emoji:name} in embed templates and supported text." : "There are no emojis in this category yet.",
     color: "E8A8D8",
     footer: items.length + " emoji(s) en la biblioteca",
     fields: items.slice(0, 20).map(item => ({
@@ -838,15 +838,15 @@ async function buildPublicEmojiList(_client, category = null, page = 1, animatio
   const current = Math.max(1, Math.min(pageCount, Number(page) || 1));
   const visible = records.slice((current - 1) * pageSize, current * pageSize);
   const draft = {
-    title: getBixieSystemEmoji(category || "general") + " Bixie · " + (category ? categoryLabel(category) : "Todos los emojis"),
+    title: getBixieSystemEmoji(category || "general") + " Bixie · " + (category ? categoryLabel(category) : "All emojis"),
     description: records.length
-      ? "Emojis creados por Bixie en sus servidores privados de reserva. Filtro: " +
-        (animationType === "animated" ? "animados" : animationType === "static" ? "no animados" : "todos") +
+      ? "Emojis created by Bixie in its private reserve servers. Filter: " +
+        (animationType === "animated" ? "animated" : animationType === "static" ? "static" : "all") +
         ". Usa {emoji:nombre} en textos y plantillas compatibles."
-      : "Todavía no hay emojis que coincidan con este filtro.",
+      : "There are no emojis matching this filter yet.",
     color: "E8A8D8",
     footer: "Página " + current + "/" + pageCount + " · " + records.length + " emoji(s) · " +
-      (animationType === "animated" ? "Animados" : animationType === "static" ? "Estáticos" : "Todos"),
+      (animationType === "animated" ? "Animated" : animationType === "static" ? "Static" : "Todos"),
     fields: visible.map(item => ({
       name: (item.emojiTag || BIXIE_SYSTEM_EMOJI_FALLBACKS.general) + "  " + item.name,
       value: categoryLabel(item.category) + " · " + (item.animated ? "Animado" : "Estático"),
@@ -982,7 +982,7 @@ function formatStatus(status) {
 async function createLibraryResource(client, options) {
   const name = normalizeEmojiLibraryName(options.name);
   const category = options.category;
-  if (!CATEGORY_NAMES[category]) throw new Error("Selecciona una categoría válida.");
+  if (!CATEGORY_NAMES[category]) throw new Error("Select a valid category.");
   if (library.items[name] && !options.migrate) throw new Error("Ya existe un emoji llamado " + name + ".");
   const asset = options.asset || await fetchEmojiSource(options.imageUrl);
   const guild = options.guild || await chooseVault(client, category, asset.animated);
@@ -1610,7 +1610,7 @@ async function runEmojiCatalogSeed(client) {
         const needed = Math.max(0, EMOJI_LIBRARY_PER_GUILD_TARGET[type] - managed[type]);
         if (vault.availability.remaining[type] < needed) {
           throw new Error(vault.guild.name + " no tiene cupos suficientes para completar la biblioteca: faltan " +
-            needed + " espacios " + (type === "static" ? "estáticos" : "animados") +
+            needed + " espacios " + (type === "static" ? "estáticos" : "animated") +
             " y sólo quedan " + vault.availability.remaining[type] + ". Se conservarán los emojis restantes.");
         }
       }
@@ -1648,7 +1648,7 @@ async function runEmojiCatalogSeed(client) {
         state.lastActivityAt = Date.now();
         if (scanned === 1 || scanned % 25 === 0) {
           console.info("[BIXIE][EMOJI-LIBRARY] Exploración de recursos " +
-            (type === "animated" ? "animados" : "estáticos") + ": " + scanned + "/" + candidates.length +
+            (type === "animated" ? "animated" : "estáticos") + ": " + scanned + "/" + candidates.length +
             " · " + state.catalogScanProgress.candidate);
           await saveLibrary();
         }
@@ -1720,7 +1720,7 @@ async function runEmojiCatalogSeed(client) {
         while (managed[type] < EMOJI_LIBRARY_PER_GUILD_TARGET[type]) {
           assertEmojiLibraryNotStopped("la importación");
           if (vault.availability.remaining[type] <= 0) {
-            throw new Error(guild.name + " se quedó sin cupos " + (type === "static" ? "estáticos" : "animados") +
+            throw new Error(guild.name + " se quedó sin cupos " + (type === "static" ? "estáticos" : "animated") +
               ". Bixie lleva " + managed[type] + "/" + EMOJI_LIBRARY_PER_GUILD_TARGET[type] + " en este servidor. Libera un espacio y ejecuta resume.");
           }
           const entry = await nextAsset(type);
@@ -1729,7 +1729,7 @@ async function runEmojiCatalogSeed(client) {
             const scanned = cursors[type];
             const available = (catalogByType[type] || []).length;
             throw new Error("El catálogo de origen se agotó para recursos " +
-              (type === "animated" ? "animados" : "estáticos") + " antes de completar " + guild.name + ": " +
+              (type === "animated" ? "animated" : "estáticos") + " antes de completar " + guild.name + ": " +
               scanned + "/" + available + " candidatos inspeccionados; el servidor quedó en " +
               managed.static + "/50 estáticos y " + managed.animated + "/50 animados. La importación quedó pausada.");
           }
@@ -2268,7 +2268,7 @@ async function runManualEmojiCatalogDistribution(client) {
           while (counts[type] < target) {
             assertEmojiLibraryNotStopped("la distribución de emojis");
             const next = await nextAsset(type);
-            if (!next) throw new Error("Se agotaron los recursos " + (type === "static" ? "normales" : "animados") +
+            if (!next) throw new Error("Se agotaron los recursos " + (type === "static" ? "normales" : "animated") +
               " antes de llenar " + guild.name + ". Se conservará el progreso y se podrá reanudar con b;emoji start.");
             let name = next.name;
             if (guild.emojis.cache.some(emoji => String(emoji.name).toLowerCase() === name.toLowerCase())) {
