@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "platform": "matador",
+  "language": "en-GB",
+  "title": "Bixie Matador command catalogue",
+  "description": "Matador's own command and dispatch catalogue. It is kept separate from Discord command registration.",
+  "sections": [
+    {
+      "id": "community",
+      "title": "Community",
+      "description": "Welcomes, farewells, birthdays, anonymous posts, suggestions, the global Babel Tower, boosts, automation, forms, giveaways, partnerships and invites.",
+      "dashboardRoutes": [
+        "community",
+        "giveaway",
+        "invites"
+      ],
+      "standalone": [
+        "bump",
+        "register",
+        "invites",
+        "anonymous",
+        "confess",
+        "suggestion",
+        "server-info",
+        "community",
+        "giveaway",
+        "automessage",
+        "birthday",
+        "babel"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "economy",
+      "title": "Economy",
+      "description": "Global balance, shop, bank, jobs, missions, items, marketplace and collections.",
+      "dashboardRoutes": [
+        "economy"
+      ],
+      "standalone": [
+        "balance",
+        "inventory",
+        "daily",
+        "shop",
+        "buy",
+        "sell",
+        "bank",
+        "work",
+        "missions",
+        "collection",
+        "use",
+        "upgrade",
+        "boost",
+        "wordgame",
+        "mine",
+        "archery",
+        "fish",
+        "gather",
+        "coin-leaderboard",
+        "craft",
+        "auction",
+        "crime",
+        "prank",
+        "courier",
+        "vault",
+        "museum",
+        "economy"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "personal",
+      "title": "Personal features",
+      "description": "Personal text-to-speech and global member interactions.",
+      "dashboardRoutes": [],
+      "standalone": [
+        "hug",
+        "kiss",
+        "pat",
+        "cuddle",
+        "slap",
+        "handhold",
+        "bite",
+        "poke",
+        "hello",
+        "dance",
+        "blush",
+        "cry",
+        "smile",
+        "bonk",
+        "cheer",
+        "laugh",
+        "wink",
+        "nom",
+        "love",
+        "comfort",
+        "celebrate",
+        "thank",
+        "highfive",
+        "spin",
+        "carry",
+        "feed",
+        "shrug",
+        "facepalm",
+        "stare",
+        "handshake",
+        "fistbump",
+        "nuzzle",
+        "pout",
+        "nod",
+        "clap",
+        "happy",
+        "confused",
+        "scared",
+        "sleep",
+        "wedding",
+        "roll"
+      ],
+      "personalModules": [
+        "tts",
+        "interactions"
+      ]
+    },
+    {
+      "id": "roles",
+      "title": "Roles",
+      "description": "Auto-roles, server tags, activity and reaction roles, manual assignment, persistent roles and scheduled role changes.",
+      "dashboardRoutes": [
+        "roles"
+      ],
+      "standalone": [
+        "roles",
+        "role-schedule"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "security",
+      "title": "Security",
+      "description": "Verification, CAPTCHA, AutoMod, Honeypot, server protection and moderation tools.",
+      "dashboardRoutes": [
+        "security"
+      ],
+      "standalone": [
+        "security",
+        "report",
+        "purge",
+        "purgeall",
+        "mod"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "server",
+      "title": "Server",
+      "description": "Per-server Bixie settings, community directory and public controls for temporary voice rooms.",
+      "dashboardRoutes": [
+        "server"
+      ],
+      "standalone": [
+        "server",
+        "bump-reminder",
+        "botprofile",
+        "voice-rooms"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "social",
+      "title": "Social and profiles",
+      "description": "Profiles, avatars, social connections and the collection system.",
+      "dashboardRoutes": [],
+      "standalone": [
+        "profile",
+        "avatar",
+        "social",
+        "race",
+        "profile-customize",
+        "bixie-customize"
+      ],
+      "personalModules": [
+        "profiles",
+        "avatar",
+        "social",
+        "race"
+      ]
+    },
+    {
+      "id": "tickets",
+      "title": "Tickets",
+      "description": "Support panels, private channels, requests and ticket tracking.",
+      "dashboardRoutes": [
+        "tickets"
+      ],
+      "standalone": [
+        "tickets"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "description": "Per-server emoji management, embeds, counters, auto-reactions, prefixes and general utilities.",
+      "dashboardRoutes": [
+        "tools"
+      ],
+      "standalone": [
+        "dashboard",
+        "help",
+        "ping",
+        "invite",
+        "embed",
+        "voice",
+        "afk-embed",
+        "upload-file",
+        "placeholders",
+        "tools",
+        "channel-template",
+        "role-template",
+        "emoji"
+      ],
+      "personalModules": []
+    },
+    {
+      "id": "xp",
+      "title": "Experience and levels",
+      "description": "Per-server experience, levels, announcements, rewards and rank lookups.",
+      "dashboardRoutes": [
+        "experience",
+        "rankup"
+      ],
+      "standalone": [
+        "experience",
+        "rank",
+        "leaderboard",
+        "rankup"
+      ],
+      "personalModules": []
+    }
+  ]
+}
