@@ -220,7 +220,7 @@ const emojiCommand = new SlashCommandBuilder()
  .setName("emoji")
  .setDescription("Open the manager to add, edit or remove server emojis.")
  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuildExpressions)
- .addStringOption(o=>o.setName("value").setDescription("Nombre de un emoji existente o enlace CDN/proxy de Discord.").setMaxLength(1000).setRequired(false))
+ .addStringOption(o=>o.setName("value").setDescription("Existing emoji name or Discord CDN/proxy link.").setMaxLength(1000).setRequired(false))
  .addStringOption(o=>o.setName("name").setDescription("Name for the new emoji (2–32 characters).").setMaxLength(32).setRequired(false));
 
 const EMOJI_HELP_EMBED = () => em("Bixie · Emoji manager",
@@ -1551,10 +1551,10 @@ async function handleEmojiTemplateReply(message,key,session,content){
   limits:availability.limits,
   remaining:availability.remaining
  };
- console.info("[BIXIE][EMOJI] Prevalidación de cupos:",JSON.stringify(capacityCheck));
+ console.info("[BIXIE][EMOJI] Slot pre-validation:",JSON.stringify(capacityCheck));
  if(requiredStatic>availability.remaining.static||requiredAnimated>availability.remaining.animated){
   console.warn("[BIXIE][EMOJI] Lote detenido antes de crear: cupos insuficientes.",JSON.stringify(capacityCheck));
-  await fail("No hay cupos suficientes para todo el lote. Quedan "+availability.remaining.static+" estáticos y "+availability.remaining.animated+" animados; se necesitan "+requiredStatic+" estáticos y "+requiredAnimated+" animados. No se creó ninguno.");return true;
+  await fail("There are not enough slots for the entire batch. Remaining: "+availability.remaining.static+" static and "+availability.remaining.animated+" animated; required: "+requiredStatic+" static and "+requiredAnimated+" animated. No emojis were created.");return true;
  }
  let created=[];
  if(!prepared.length){
@@ -1566,20 +1566,20 @@ async function handleEmojiTemplateReply(message,key,session,content){
    (cleanup.failed.length?"\nNot all session messages could be deleted. Check the Manage Messages permission.":"")).catch(()=>{});
   return true;
  }
- console.info("[BIXIE][EMOJI] Inicio de creación en Discord:",JSON.stringify({guildId:message.guild.id,count:prepared.length,skipped:alreadyPresent.length,normal:requiredStatic,animated:requiredAnimated,concurrency:MAX_CONCURRENT_EMOJI_CREATIONS}));
+ console.info("[BIXIE][EMOJI] Starting Discord emoji creation:",JSON.stringify({guildId:message.guild.id,count:prepared.length,skipped:alreadyPresent.length,normal:requiredStatic,animated:requiredAnimated,concurrency:MAX_CONCURRENT_EMOJI_CREATIONS}));
  try{
   created=await createEmojiTemplateBatch(
    message.guild,
    prepared,
    existing,
-   "Creación mediante lote de emojis de Bixie · "+message.author.username
+   "Bixie emoji batch creation · "+message.author.username
   );
  }catch(error){
-  console.error("[BIXIE][EMOJI] Falló la creación del lote en Discord:",JSON.stringify({guildId:message.guild.id,error:formatEmojiOperationError(error),createdBeforeFailure:error.createdBeforeFailure,rollbackFailures:error.rollbackFailures}));
+  console.error("[BIXIE][EMOJI] Discord batch creation failed:",JSON.stringify({guildId:message.guild.id,error:formatEmojiOperationError(error),createdBeforeFailure:error.createdBeforeFailure,rollbackFailures:error.rollbackFailures}));
   const rollback=error.rollbackFailures?.length
    ?"\nNo se pudieron revertir estos emojis ya creados: "+error.rollbackFailures.map(item=>item.name+" ("+item.id+")").join(", ")+"."
    :"\nLos emojis creados durante este intento fueron revertidos.";
-  await fail("Discord no permitió completar el lote: "+formatEmojiOperationError(error)+rollback);return true;
+  await fail( "Discord could not complete the batch: "+formatEmojiOperationError(error)+rollback);return true;
  }
  for(const duplicate of alreadyPresent) if(duplicate.emoji) saveEmojiInventoryRecord(message.guild.id,duplicate.item,duplicate.emoji);
  for(let index=0;index<created.length;index++){
@@ -1904,7 +1904,7 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
  if(guild.client?.matadorNative!==true&&!bot?.permissions.has(PermissionFlagsBits.ManageChannels))throw new Error("Bixie needs Manage Channels to create counters.");
  const config=cfg(guild.id);
  const specs=[
-  {key:"official-members",label:"👥│Miembros",type:"members"},
+  {key:"official-members",label:"👥│Members",type:"members"},
   {key:"official-bots",label:"🤖│Bots",type:"bots"}
  ];
  const keepKeys=new Set(specs.map(item=>item.key));
@@ -1914,8 +1914,8 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
   if(keepKeys.has(item.officialKey))continue;
   const oldChannel=item.channelId?await guild.channels.fetch(item.channelId).catch(()=>null):null;
   if(oldChannel?.parentId===category.id){
-   await oldChannel.delete("Bixie · retirar contador oficial antiguo; solo se conservan miembros y bots").catch(error=>
-    console.warn("[BIXIE][COUNTERS] No se pudo retirar un contador oficial anterior:",oldChannel.id,error.message)
+   await oldChannel.delete("Bixie · remove old official counter; only members and bots are retained").catch(error=>
+    console.warn("[BIXIE][COUNTERS] Could not remove an old official counter:",oldChannel.id,error.message)
    );
   }
  }
@@ -1933,19 +1933,19 @@ export async function configureOfficialBixieCounters(guild, category, roles = {}
   const entry=previous.find(item=>item.officialKey===spec.key);
   let channel=entry?.channelId?await guild.channels.fetch(entry.channelId).catch(()=>null):null;
   if(channel&&channel.type!==ChannelType.GuildVoice){
-   await channel.delete("Bixie · sustituir contador por canal de voz").catch(()=>{});
+   await channel.delete("Bixie · replace counter with a voice channel").catch(()=>{});
    channel=null;
   }
   if(!channel){
    channel=await guild.channels.create({
     name:spec.label+":0",type:ChannelType.GuildVoice,parent:category.id,
-    permissionOverwrites:overwrites,reason:"Bixie · contadores oficiales de miembros y bots"
+    permissionOverwrites:overwrites,reason:"Bixie · official member and bot counters"
    });
    created++;
   }else{
    await channel.edit({
     name:spec.label+":0",parent:category.id,permissionOverwrites:overwrites
-   },"Bixie · sincronizar contador oficial");
+   },"Bixie · synchronise official counter");
    updated++;
   }
   const savedEntry={
