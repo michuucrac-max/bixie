@@ -1125,8 +1125,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Editar intervalo y mensaje": "Edit interval and message",
     "Selecciona qué quieres hacer": "Choose what you want to do",
     "Añadir regla por canal y tipo de mensaje": "Add a rule by channel and message type",
-    "Eliminar regla": "Delete rule",
-    "Ver reglas": "View rules",
+    "Remove rule": "Delete rule",
+    "View rules": "View rules",
     "Abrir Bixie Servers": "Open Bixie Servers",
     "Configurar bump y recordatorios": "Configure bumps and reminders",
     "Editar recordatorio automático": "Edit automatic reminder",
@@ -1274,7 +1274,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "Enter the starting number for the counting game (1–1,000,000).",
     "Elige el módulo que quieres configurar": "Choose the module to configure",
     "Elige el canal de mensajes anónimos": "Choose the anonymous messages channel",
-    "Añadir regla": "Add rule",
+    "Add rule": "Add rule",
     "Selecciona una regla para eliminar": "Choose a rule to delete",
     "2 · Canal donde se expondrán": "2 · Channel where they will be displayed",
     "Elige hasta 5 autoroles": "Choose up to 5 self-assignable roles",
@@ -1322,8 +1322,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Editar intervalo y mensaje": "間隔とメッセージを編集",
     "Selecciona qué quieres hacer": "実行する操作を選択",
     "Añadir regla por canal y tipo de mensaje": "チャンネルとメッセージタイプ別にルールを追加",
-    "Eliminar regla": "ルールを削除",
-    "Ver reglas": "ルールを表示",
+    "Remove rule": "ルールを削除",
+    "View rules": "ルールを表示",
     "Abrir Bixie Servers": "Bixie Serversを開く",
     "Configurar bump y recordatorios": "Bumpと通知を設定",
     "Editar recordatorio automático": "自動リマインダーを編集",
@@ -1470,7 +1470,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "カウントゲームの開始番号を入力（1～1,000,000）",
     "Elige el módulo que quieres configurar": "設定するモジュールを選択",
     "Elige el canal de mensajes anónimos": "匿名メッセージ用チャンネルを選択",
-    "Añadir regla": "ルールを追加",
+    "Add rule": "ルールを追加",
     "Selecciona una regla para eliminar": "削除するルールを選択",
     "2 · Canal donde se expondrán": "2 · 表示するチャンネル",
     "Elige hasta 5 autoroles": "セルフロールを最大5つ選択",
@@ -1518,8 +1518,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Editar intervalo y mensaje": "编辑间隔和消息",
     "Selecciona qué quieres hacer": "选择要执行的操作",
     "Añadir regla por canal y tipo de mensaje": "按频道和消息类型添加规则",
-    "Eliminar regla": "删除规则",
-    "Ver reglas": "查看规则",
+    "Remove rule": "删除规则",
+    "View rules": "查看规则",
     "Abrir Bixie Servers": "打开 Bixie Servers",
     "Configurar bump y recordatorios": "配置 bump 和提醒",
     "Editar recordatorio automático": "编辑自动提醒",
@@ -1666,7 +1666,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "输入计数游戏的起始数字（1–1,000,000）。",
     "Elige el módulo que quieres configurar": "选择要配置的模块",
     "Elige el canal de mensajes anónimos": "选择匿名消息频道",
-    "Añadir regla": "添加规则",
+    "Add rule": "添加规则",
     "Selecciona una regla para eliminar": "选择要删除的规则",
     "2 · Canal donde se expondrán": "2 · 展示频道",
     "Elige hasta 5 autoroles": "最多选择 5 个自助身份组",
@@ -1714,8 +1714,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Editar intervalo y mensaje": "Modifica intervallo e messaggio",
     "Selecciona qué quieres hacer": "Scegli cosa vuoi fare",
     "Añadir regla por canal y tipo de mensaje": "Aggiungi una regola per canale e tipo di messaggio",
-    "Eliminar regla": "Elimina regola",
-    "Ver reglas": "Visualizza regole",
+    "Remove rule": "Elimina regola",
+    "View rules": "Visualizza regole",
     "Abrir Bixie Servers": "Apri Bixie Servers",
     "Configurar bump y recordatorios": "Configura bump e promemoria",
     "Editar recordatorio automático": "Modifica promemoria automatico",
@@ -1862,7 +1862,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Escribe el número inicial del juego de conteo (1 a 1.000.000).": "Inserisci il numero iniziale del gioco di conteggio (1–1.000.000).",
     "Elige el módulo que quieres configurar": "Scegli il modulo da configurare",
     "Elige el canal de mensajes anónimos": "Scegli il canale dei messaggi anonimi",
-    "Añadir regla": "Aggiungi regola",
+    "Add rule": "Aggiungi regola",
     "Selecciona una regla para eliminar": "Scegli una regola da eliminare",
     "2 · Canal donde se expondrán": "2 · Canale in cui verranno mostrati",
     "Elige hasta 5 autoroles": "Scegli fino a 5 ruoli autoassegnabili",
@@ -2497,7 +2497,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择匿名消息频道",
     "Scegli il canale dei messaggi anonimi"
   ],
-  "Añadir regla": [
+  "Add rule": [
     "Add rule",
     "ルールを追加",
     "添加规则",
@@ -2819,7 +2819,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS_4={
     "更改用户命令前缀",
     "Cambia il prefisso dei comandi utente"
   ],
-  "Este comando es esencial y no se puede desactivar.": [
+  "This command is essential and cannot be disabled.": [
     "This command is essential and cannot be disabled.",
     "このコマンドは必須のため無効にできません。",
     "此命令为必需命令，无法停用。",
@@ -3672,7 +3672,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   }
   if (category === "community" || category === "xp" || category === "security" || category === "roles") {
     const targets = category === "community"
-       ? [{label:"Welcome · public / private",value:"welcome",description:"Configure the channel, message and public or private mode"},{label:"Farewell · public / private",value:"goodbye",description:"Configure the notice posted when someone leaves the server"},{label:"Boosts",value:"boost",description:"Configure the announcement and role assigned to a server booster"},{label:"Event logs",value:"logs",description:"Choose the channel where Bixie posts logs"},{label:"Alliance system",value:"alliances",description:"Manage alliance submissions and announcements"},{label:"Applications / Apply",value:"apply",description:"Create, publish and review forms"},{label:"Invites",value:"invites",description:"Configure invite tracking and statistics"},{label:"Giveaways",value:"giveaway",description:"Create and manage server giveaways"}]
+       ? [{label:"Welcome · public / private",value:"welcome",description:"Configure the channel, message and public or private mode"},{label:"Farewell · public / private",value:"goodbye",description:"Configure the notice posted when someone leaves the server"},{label:"Boosts",value:"boost",description:"Configure the announcement and role assigned to a server booster"},{label:"Event logs",value:"logs",description:"Choose the channel where Bixie posts logs"},{label:"Alliance system",value:"alliances",description:"Manage alliance submissions and announcements"},{label:"Applications",value:"apply",description:"Create, publish and review forms"},{label:"Invites",value:"invites",description:"Configure invite tracking and statistics"},{label:"Giveaways",value:"giveaway",description:"Create and manage server giveaways"}]
       : category === "xp"
         ? [{label:"Levelling channel",value:"rankup"},{label:"Tips channel",value:"thoughts"},{label:"XP multiplier",value:"multiplier"}]
         : category === "roles"
@@ -6602,7 +6602,7 @@ export async function handleDashboardInteraction(interaction) {
       const hasPanelAccess = rolePanel ? canManageRoleSettings(interaction) : isAdmin(interaction);
       if (!hasPanelAccess) {
         await interaction.reply({
-          content: rolePanel ? "Necesitas Gestionar roles para abrir este panel." : "You need Manage Server to open this panel.",
+          content: rolePanel ? "You need Manage Roles to open this panel." : "You need Manage Server to open this panel.",
           ephemeral: true
         });
         return true;
@@ -6983,7 +6983,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     if (action === "end") {
-      const values=await collectDashboardFields(interaction,[{key:"message",label:"ID del mensaje",maxLength:20,prompt:"Enter the ID of the giveaway message you want to end."}]);
+      const values=await collectDashboardFields(interaction,[{key:"message",label:"Message ID",maxLength:20,prompt:"Enter the ID of the giveaway message you want to end."}]);
       if (!values) return true;
       const result=await finishGiveaway(guild,values.message.trim());
       await interaction.followUp({content:result||"No active giveaway with that ID could be found.",ephemeral:true}).catch(()=>{});
@@ -7319,7 +7319,7 @@ export async function handleDashboardInteraction(interaction) {
       const normalizedEmoji=emoji.replace(/^<a?:[A-Za-z0-9_]+:(\d+)>$/,"$1");
       const duplicate=rules.some(rule=>rule.messageId===messageId&&rule.channelId===channelId&&String(rule.emoji).replace(/^<a?:[A-Za-z0-9_]+:(\d+)>$/,"$1")===normalizedEmoji);
       if(duplicate){
-        await interaction.followUp({content:"Ya existe una regla para ese emoji en ese mensaje. Puedes verla o eliminarla desde este mismo panel.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:"A rule already exists for this emoji on that message. You can view or remove it from this panel.",ephemeral:true}).catch(()=>{});
         return true;
       }
       await target.react(emoji);
@@ -7336,7 +7336,7 @@ export async function handleDashboardInteraction(interaction) {
     const current=getGuildPrefix(interaction.guild.id);
     const value=await collectDashboardText(interaction,"Enter the new server prefix (1 to 5 characters). Current: "+current,5);
     if(value===null)return true;
-    try{const result=await saveGuildPrefix(interaction.guild.id,value);await interaction.editReply({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general","prefix")}).catch(()=>{});await interaction.followUp({content:"Prefijo actualizado a **"+result.prefix+"**.",ephemeral:true}).catch(()=>{});}
+    try{const result=await saveGuildPrefix(interaction.guild.id,value);await interaction.editReply({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general","prefix")}).catch(()=>{});await interaction.followUp({content:"Prefix updated to **"+result.prefix+"**.",ephemeral:true}).catch(()=>{});}
     catch(error){await interaction.followUp({content:"Could not save the prefix: "+error.message,ephemeral:true}).catch(()=>{});}
     return true;
   }
@@ -7649,7 +7649,7 @@ export async function handleDashboardInteraction(interaction) {
           await interaction.followUp({content:"Verifier **"+created.name+"** created. Configure its channels, method and roles; it remains disabled until you enable it.",ephemeral:true}).catch(()=>{});
           await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+created.verifierId+":"+target)}).catch(()=>{});
           return true;
-        }catch(error){await interaction.followUp({content:error.message||"No se pudo crear el verificador.",ephemeral:true}).catch(()=>{});}
+        }catch(error){await interaction.followUp({content:error.message||"The verification flow could not be created.",ephemeral:true}).catch(()=>{});}
       }
       await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+source+":"+target)}).catch(()=>{});
       return true;
@@ -7661,7 +7661,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.followUp({content:"**"+duplicate.name+"** was created as an independent verifier. Existing posts were not duplicated; configure it before enabling it.",ephemeral:true}).catch(()=>{});
         await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+duplicate.verifierId+":"+target)}).catch(()=>{});
       }catch(error){
-        await interaction.followUp({content:error.message||"No se pudo duplicar el verificador.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:error.message||"The verification flow could not be duplicated.",ephemeral:true}).catch(()=>{});
         await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+source+":"+target)}).catch(()=>{});
       }
       return true;
@@ -7684,7 +7684,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.followUp({content:"Verifier **"+current.name+"** and its posts were deleted.",ephemeral:true}).catch(()=>{});
         await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:default:"+target)}).catch(()=>{});
       }catch(error){
-        await interaction.followUp({content:error.message||"No se pudo eliminar el verificador.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:error.message||"The verification flow could not be deleted.",ephemeral:true}).catch(()=>{});
         await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+source+":"+target)}).catch(()=>{});
       }
       return true;
@@ -7815,7 +7815,7 @@ export async function handleDashboardInteraction(interaction) {
     const verifierId=interaction.customId.split(":")[1]||"default";
     const panelId=String(interaction.values?.[0]||"main");
     const current=getWebVerificationSettings(interaction.guild.id,verifierId);
-    if(!current.panels.some(panel=>panel.id===panelId)){await interaction.reply({content:"Ese embed ya no existe.",ephemeral:true});return true;}
+    if(!current.panels.some(panel=>panel.id===panelId)){await interaction.reply({content:"That embed no longer exists.",ephemeral:true});return true;}
     config.verificationPanelSelection ||= {};
     config.verificationPanelSelection[String(interaction.guild.id)+":"+verifierId]=panelId;
     saveConfig();await flushCommunityStorage();
@@ -7842,7 +7842,7 @@ export async function handleDashboardInteraction(interaction) {
           config.verificationPanelSelection[selectionKey]=panel.id;
           saveConfig();await flushCommunityStorage();
           await interaction.followUp({content:"Embed **"+panel.name+"** created. Customise its title and description, then publish it when ready.",ephemeral:true}).catch(()=>{});
-        }catch(error){await interaction.followUp({content:error.message||"No se pudo crear el embed CAPTCHA.",ephemeral:true}).catch(()=>{});}
+        }catch(error){await interaction.followUp({content:error.message||"The CAPTCHA embed could not be created.",ephemeral:true}).catch(()=>{});}
       }
       await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_messages")}).catch(()=>{});
       return true;
@@ -7861,7 +7861,7 @@ export async function handleDashboardInteraction(interaction) {
         config.verificationPanelSelection[selectionKey]="main";
         saveConfig();await flushCommunityStorage();
         await interaction.followUp({content:"Embed **"+selectedPanel.name+"** and its published message were deleted.",ephemeral:true}).catch(()=>{});
-      }catch(error){await interaction.followUp({content:error.message||"No se pudo eliminar el embed.",ephemeral:true}).catch(()=>{});}
+      }catch(error){await interaction.followUp({content:error.message||"The embed could not be deleted.",ephemeral:true}).catch(()=>{});}
       await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_messages")}).catch(()=>{});
       return true;
     }
@@ -7877,7 +7877,7 @@ export async function handleDashboardInteraction(interaction) {
           if(result.failed.length)lines.push("","**No se pudieron publicar:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
           await interaction.editReply({content:"Panels published or updated: "+result.published.length+".\n"+lines.join("\n")});
         }
-      }catch(error){await interaction.editReply({content:error.message||"No se pudieron publicar los paneles CAPTCHA."});}
+      }catch(error){await interaction.editReply({content:error.message||"The CAPTCHA panels could not be published."});}
       return true;
     }
     await interaction.reply({content:"Select a valid action for the embed.",ephemeral:true});
@@ -7896,7 +7896,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         config.verificationPanelSelection[interaction.guild.id+":"+verifierId]=panel.id;
         saveConfig();await flushCommunityStorage();
         await interaction.followUp({content:"Embed **"+panel.name+"** created. Configure its title and description, then publish it from the selector.",ephemeral:true}).catch(()=>{});
-      }catch(error){await interaction.followUp({content:error.message||"No se pudo crear el embed CAPTCHA.",ephemeral:true}).catch(()=>{});}
+      }catch(error){await interaction.followUp({content:error.message||"The CAPTCHA embed could not be created.",ephemeral:true}).catch(()=>{});}
     }
     await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_messages")}).catch(()=>{});
     return true;
@@ -7920,7 +7920,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       config.verificationPanelSelection[interaction.guild.id+":"+(verifierId||"default")]="main";
       saveConfig();await flushCommunityStorage();
       await interaction.followUp({content:"Embed **"+panel.name+"** deleted and its published message removed.",ephemeral:true}).catch(()=>{});
-    }catch(error){await interaction.followUp({content:error.message||"No se pudo eliminar el embed CAPTCHA.",ephemeral:true}).catch(()=>{});}
+    }catch(error){await interaction.followUp({content:error.message||"The CAPTCHA embed could not be deleted.",ephemeral:true}).catch(()=>{});}
     await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+(verifierId||"default")+":captcha_messages")}).catch(()=>{});
     return true;
   }
@@ -8207,7 +8207,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     return true;
   }
   if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_dash_channel:")) {
-    if (!interaction.guild) { await interaction.reply({content:"Este selector solo funciona dentro de un servidor.",ephemeral:true}); return true; }
+    if (!interaction.guild) { await interaction.reply({content:"This selector only works inside a server.",ephemeral:true}); return true; }
     await interaction.deferUpdate();
     const channelParts=interaction.customId.slice("molly_dash_channel:".length).split(":");
     const target=channelParts[0],verifierId=channelParts[1]||"default",channelId=interaction.values[0];
@@ -8241,7 +8241,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     } else if (target === "verification_channel") {
       await updateWebVerificationSettings(interaction.guild.id,{channelId},verifierId);
     } else {
-      await interaction.followUp({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
+      await interaction.followUp({content:"That selection is not a channel.",ephemeral:true}); return true;
     }
     if (target !== "verification_channel") saveConfig();
     const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
@@ -8435,7 +8435,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     try{
       await updateWebVerificationSettings(interaction.guild.id,patch,verifierId);
     }catch(error){
-      await interaction.followUp({content:error.message||"No se pudieron guardar los roles del verificador.",ephemeral:true});
+      await interaction.followUp({content:error.message||"The verification roles could not be saved.",ephemeral:true});
       return true;
     }
     const targetView="captcha:"+verifierId+":verification_roles:"+target;
@@ -8498,7 +8498,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
           if(result.failed.length)lines.push("","**No se pudieron publicar:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
           await interaction.editReply({content:"Panels published or updated: "+result.published.length+".\n"+lines.join("\n")});
         }
-      }catch(error){await interaction.editReply({content:error.message||"No se pudieron publicar los paneles CAPTCHA."});}
+      }catch(error){await interaction.editReply({content:error.message||"The CAPTCHA panels could not be published."});}
       return true;
     }
     await interaction.reply({content:"Select a valid action for the verifier.",ephemeral:true});
@@ -8517,7 +8517,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       if (result.failed.length) lines.push("", "**No se pudieron publicar:**", ...result.failed.map(item => "• " + item.name + ": " + item.error));
       await interaction.editReply({ content: "CAPTCHA panels published: " + result.published.length + ".\n" + lines.join("\n") });
     } catch (error) {
-      await interaction.editReply({ content: error.message || "No se pudieron publicar los paneles CAPTCHA." });
+      await interaction.editReply({ content: error.message || "The CAPTCHA panels could not be published." });
     }
     return true;
   }
@@ -8552,7 +8552,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     if (!allowed.has(category)) return false;
     const allowedToOpen = category === "roles" ? canManageRoleSettings(interaction) : isAdmin(interaction);
     if (!interaction.guild || !allowedToOpen) {
-      await interaction.reply({content:category === "roles" ? "Necesitas Gestionar roles para administrar esta sección." : "You need Manage Server to open this panel.",ephemeral:true});
+      await interaction.reply({content:category === "roles" ? "You need Manage Roles to manage this section." : "You need Manage Server to open this panel.",ephemeral:true});
       return true;
     }
     await interaction.update({
@@ -8593,17 +8593,17 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const enabled = config.commandSettings?.[interaction.guild.id]?.[command] !== false;
        const usage = getCommandUsage(interaction.guild.id, command);
       const label = ["dashboard","help","ping","invite"].includes(command)
-        ? "Este comando es esencial y no se puede desactivar."
-        : "Estado actual: **" + (enabled ? "activado" : "desactivado") + "**. El cambio se aplica solo a este servidor.";
+        ? "This command is essential and cannot be disabled."
+        : "Current status: **" + (enabled ? "enabled" : "disabled") + "**. This change applies to this server only.";
       await interaction.update({
-        embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⚙️ Bixie • /" + command).setDescription(label + "\n\n**Ejecuciones registradas**\nEn este servidor: **" + usage.guild.toLocaleString("es-CO") + "** · Globales: **" + usage.total.toLocaleString("es-CO") + "**\nSlash: " + usage.guildSlash.toLocaleString("es-CO") + " · Prefijo: " + usage.guildPrefix.toLocaleString("es-CO") + (usage.guildLastUsedAt ? "\nÚltima ejecución aquí: <t:" + Math.floor(usage.guildLastUsedAt / 1000) + ":R>." : "\nTodavía no se ejecutó en este servidor."))],
+        embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⚙️ Bixie • /" + command).setDescription(label + "\n\n**Ejecuciones registradas**\nEn este servidor: **" + usage.guild.toLocaleString("en-GB") + "** · Globales: **" + usage.total.toLocaleString("en-GB") + "**\nSlash: " + usage.guildSlash.toLocaleString("es-CO") + " · Prefix: " + usage.guildPrefix.toLocaleString("en-GB") + (usage.guildLastUsedAt ? "\nÚltima ejecución aquí: <t:" + Math.floor(usage.guildLastUsedAt / 1000) + ":R>." : "\nTodavía no se ejecutó en este servidor."))],
         components:dashboardRows(interaction.guild.id,category,command)
       });
       return true;
     }
     if (command === "autoreact") {
       const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_autoreact_action").setPlaceholder("Choose what you want to configure")
-        .addOptions([{label:"Añadir regla",value:"add",description:"Elige canal y tipo de mensaje"},{label:"Eliminar regla",value:"remove",description:"Quita una regla guardada"},{label:"Ver reglas",value:"list",description:"Consulta las reglas activas"}]);
+        .addOptions([{label:"Add rule",value:"add",description:"Choose a channel and message type"},{label:"Remove rule",value:"remove",description:"Remove a saved rule"},{label:"View rules",value:"list",description:"View active rules"}]);
       const toolsRows=dashboardRows(interaction.guild.id,"tools","welcome");
       await interaction.update({
         embeds:[dashboardEmbed("tools",interaction.guild.id)],
@@ -8629,7 +8629,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       rewardremove:[{key:"level",label:"level",maxLength:5,prompt:"Enter the level whose reward you want to remove."}],
       recover:[{key:"channel",label:"previous channel",maxLength:20,prompt:"Enter the ID of the channel where the previous bot posted level-ups."}],
       giveawaystart:[{key:"channel",label:"channel",maxLength:20,prompt:"Enter the ID of the channel where the giveaway will be posted."},{key:"prize",label:"prize",maxLength:200,prompt:"Describe the giveaway prize."},{key:"minutes",label:"duration",maxLength:6,prompt:"Enter the duration in minutes (1 to 10,080)."},{key:"winners",label:"winners",maxLength:2,prompt:"Enter the number of winners (1 to 10)."}],
-      giveawayend:[{key:"message",label:"ID del mensaje",maxLength:20,prompt:"Enter the ID of the giveaway message you want to end."}]
+      giveawayend:[{key:"message",label:"Message ID",maxLength:20,prompt:"Enter the ID of the giveaway message you want to end."}]
     };
     const instantActions={rankupdisable:"rankupDisable",multiplierOff:"multiplierOff",interactionlist:"interactionList"};
     if(instantActions[command]){
@@ -8710,7 +8710,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const trackedCommands=new Set(["register","bump","rankup","leaderboard","daily","rank","tip","apply","invites","balance","inventory","shop","buy","sell","bank","work","missions","collection","use","upgrade","boost","fish","mine","gather","wordgame","archery","race","profile","social","voice"]);
     if(trackedCommands.has(command)){
       const usage=getCommandUsage(interaction.guild.id,command);
-      detailEmbed.addFields({name:"Uso registrado",value:"Este servidor: **"+usage.guild.toLocaleString("es-CO")+"** · Global: **"+usage.total.toLocaleString("es-CO")+"**",inline:false});
+      detailEmbed.addFields({name:"Uso registrado",value:"Este servidor: **"+usage.guild.toLocaleString("en-GB")+"** · Global: **"+usage.total.toLocaleString("en-GB")+"**",inline:false});
     }
     await interaction.update({embeds:[detailEmbed],components:dashboardRows(interaction.guild.id,category)});
     return true;
