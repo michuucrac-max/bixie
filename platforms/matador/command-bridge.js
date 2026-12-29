@@ -670,7 +670,9 @@ function userFrom(value, client = null) {
         ? { id: String(value), username: "Usuario Matador", bot: false }
         : value;
     const id = source.id ?? source.user_id ?? source.user?.id ??
-        source.data?.user_id ?? source.data?.user?.id ?? source.actor?.id;
+        source.member?.user?.id ?? source.actor?.user?.id ??
+        source.data?.user_id ?? source.data?.user?.id ?? source.data?.member?.user?.id ??
+        source.payload?.user_id ?? source.payload?.user?.id ?? source.actor?.id;
     if (!id) return source;
     const user = {
         ...source,
@@ -700,10 +702,13 @@ function userFrom(value, client = null) {
             return {
                 id: dmChannelId,
                 send: async payload => {
-                    const result = await client.request("channels/" + encodeURIComponent(dmChannelId) + "/messages", {
-                        method: "POST",
-                        body: toMatadorPayload(payload)
-                    });
+                    const body = toMatadorPayload(payload);
+                    const result = typeof client.dms?.send === "function"
+                        ? await client.dms.send(dmChannelId, body)
+                        : await client.request("channels/" + encodeURIComponent(dmChannelId) + "/messages", {
+                            method: "POST",
+                            body
+                        });
                     return createMatadorMessage(dmChannelId, result || {}, client);
                 }
             };
@@ -993,28 +998,41 @@ function safeId(value) {
     if (value && typeof value === "object") {
         return String(
             value.id || value.value || value.channel_id || value.channelId ||
-            value.dm_channel_id || value.dmChannelId ||
-            value.conversation_id || value.conversationId || ""
-        );
+            value.dm_channel_id || value.dmChannelId || value.dm_id || value.dmId ||
+            value.conversation_id || value.conversationId || value.thread_id || value.threadId ||
+            (typeof value.channel === "string" ? value.channel : "") ||
+            (typeof value.dm === "string" ? value.dm : "") || ""
+        ).trim();
     }
-    return String(value || "");
+    return String(value ?? "").trim();
 }
 
-/** Extracts the conversation channel from documented and wrapped POST /dms response shapes. */
+/** Extract the DM conversation ID from documented and wrapped Matador responses. */
 export function resolveMatadorDmChannelId(response) {
-    const queue = [response];
+    const direct = safeId(response);
+    if (direct && (typeof response === "string" || typeof response === "number")) return direct;
+
+    const queue = Array.isArray(response) ? [...response] : [response];
     const visited = new Set();
     const nestedKeys = [
         "data", "result", "channel", "dm", "conversation",
-        "dm_channel", "dmChannel", "conversation_channel"
+        "dm_channel", "dmChannel", "conversation_channel",
+        "direct_message", "directMessage", "thread"
     ];
     while (queue.length) {
         const current = queue.shift();
         if (!current || typeof current !== "object" || visited.has(current)) continue;
         visited.add(current);
 
+        if (Array.isArray(current)) {
+            queue.push(...current);
+            continue;
+        }
+
         const directCandidates = [
             current.channel_id, current.channelId, current.dm_channel_id, current.dmChannelId,
+            current.dm_id, current.dmId, current.thread_id, current.threadId,
+            current.channel, current.dm, current.conversation,
             current.channel?.id, current.channel?.channel_id, current.channel?.channelId,
             current.dm?.channel?.id, current.dm?.channel_id, current.dm?.channelId, current.dm?.id,
             current.conversation?.channel_id, current.conversation?.channelId, current.conversation?.id,
