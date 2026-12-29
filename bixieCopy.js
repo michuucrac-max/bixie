@@ -1809,7 +1809,7 @@ export function translateBixieCopy(value) {
       const linePrefix = prefix.slice(prefix.lastIndexOf("\n") + 1);
       const beginsSentence = index === 0 ||
         /[.!?…;:,\n\r]\s*$/u.test(prefix) ||
-        /^[\s\p{Extended_Pictographic}\p{Emoji_Presentation}*#>_-]*$/u.test(linePrefix);
+        /^[\s\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}*#>_-]*$/u.test(linePrefix);
       if (beginsSentence && isSentenceBoundary(before) && isSentenceBoundary(after)) {
         translated = translated.slice(0, index) + target + translated.slice(index + source.length);
         offset = index + target.length;
