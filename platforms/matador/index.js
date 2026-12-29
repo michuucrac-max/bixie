@@ -4,7 +4,8 @@ import { setMatadorRuntime } from "./state.js";
 import {
     dispatchMatadorSlashInteraction,
     dispatchMatadorComponentInteraction,
-    dispatchMatadorPrefixMessage
+    dispatchMatadorPrefixMessage,
+    dispatchMatadorMemberEvent
 } from "./command-dispatcher.js";
 
 // Matador owns its Gateway, interaction dispatch and process lifecycle.
@@ -12,7 +13,8 @@ import {
 export const matadorRuntime = createMatadorRuntime({
     onInteraction: dispatchMatadorSlashInteraction,
     onComponentInteraction: dispatchMatadorComponentInteraction,
-    onMessageCreate: dispatchMatadorPrefixMessage
+    onMessageCreate: dispatchMatadorPrefixMessage,
+    onMemberEvent: dispatchMatadorMemberEvent
 });
 setMatadorRuntime(matadorRuntime);
 
