@@ -32,7 +32,7 @@ if (matadorRuntime) {
     matadorRuntime.start().catch(error => {
         console.error("[BIXIE][MATADOR] La conexión no pudo iniciarse:", error?.stack || error?.message || error);
         matadorRuntime.stop();
-        process.exitCode = 1;
+        // Matador is an optional sidecar; keep Discord and the public website online.
     });
 }
 
