@@ -31,26 +31,26 @@ const cmd=new SlashCommandBuilder().setName("mod")
   PermissionFlagsBits.ManageNicknames |
   PermissionFlagsBits.ManageRoles
 )
-.addSubcommand(s=>s.setName("warn").setDescription("Record a warning for a member and save the reason.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(500).setRequired(true)))
-.addSubcommand(s=>s.setName("warnings").setDescription("View a member's active warnings.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)))
-.addSubcommand(s=>s.setName("clear-warnings").setDescription("Remove a member's recorded warnings.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo administrativo de la limpieza.").setMaxLength(300)))
-.addSubcommand(s=>s.setName("timeout").setDescription("Apply a temporary timeout to a member.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addIntegerOption(o=>o.setName("minutes").setDescription("Duración en minutos (1–40.320).").setMinValue(1).setMaxValue(40320).setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(500)))
-.addSubcommand(s=>s.setName("untimeout").setDescription("Remove a member's temporary timeout.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(300)))
-.addSubcommand(s=>s.setName("kick").setDescription("Kick a member from the server.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(500).setRequired(true)))
-.addSubcommand(s=>s.setName("ban").setDescription("Ban an account and provide a reason.").addUserOption(o=>o.setName("user").setDescription("Discord account to ban.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(500).setRequired(true)).addIntegerOption(o=>o.setName("days").setDescription("Días de mensajes previos que se eliminarán (0–7).").setMinValue(0).setMaxValue(7)))
-.addSubcommand(s=>s.setName("unban").setDescription("Remove a ban using the Discord user ID.").addStringOption(o=>o.setName("user_id").setDescription("Numeric Discord account ID.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(300)))
-.addSubcommand(s=>s.setName("slowmode").setDescription("Set the minimum interval between messages in the channel.").addIntegerOption(o=>o.setName("seconds").setDescription("Duration in seconds (0–21,600).").setMinValue(0).setMaxValue(21600).setRequired(true)).addChannelOption(o=>o.setName("channel").setDescription("Canal de destino; por defecto, el actual.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)))
-.addSubcommand(s=>s.setName("lock").setDescription("Temporarily prevent members from sending messages in a channel.").addChannelOption(o=>o.setName("channel").setDescription("Canal de destino; por defecto, el actual.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("reason").setDescription("Motivo de la acción.").setMaxLength(300)))
-.addSubcommand(s=>s.setName("unlock").setDescription("Allow members to send messages in the channel again.").addChannelOption(o=>o.setName("channel").setDescription("Canal de destino; por defecto, el actual.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)))
-.addSubcommand(s=>s.setName("nick").setDescription("Change a member's server nickname.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)).addStringOption(o=>o.setName("nickname").setDescription("Nuevo apodo (máximo 32 caracteres).").setMaxLength(32).setRequired(true)))
-.addSubcommand(s=>s.setName("reset-nick").setDescription("Restore a member's original server name.").addUserOption(o=>o.setName("user").setDescription("Miembro al que se aplica la acción.").setRequired(true)))
+.addSubcommand(s=>s.setName("warn").setDescription("Record a warning for a member and save the reason.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(500).setRequired(true)))
+.addSubcommand(s=>s.setName("warnings").setDescription("View a member's active warnings.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)))
+.addSubcommand(s=>s.setName("clear-warnings").setDescription("Remove a member's recorded warnings.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Administrative reason for clearing warnings.").setMaxLength(300)))
+.addSubcommand(s=>s.setName("timeout").setDescription("Apply a temporary timeout to a member.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addIntegerOption(o=>o.setName("minutes").setDescription("Duration in minutes (1–40,320).").setMinValue(1).setMaxValue(40320).setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(500)))
+.addSubcommand(s=>s.setName("untimeout").setDescription("Remove a member's temporary timeout.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(300)))
+.addSubcommand(s=>s.setName("kick").setDescription("Kick a member from the server.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(500).setRequired(true)))
+.addSubcommand(s=>s.setName("ban").setDescription("Ban an account and provide a reason.").addUserOption(o=>o.setName("user").setDescription("Discord account to ban.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(500).setRequired(true)).addIntegerOption(o=>o.setName("days").setDescription("Previous days of messages to delete (0–7).").setMinValue(0).setMaxValue(7)))
+.addSubcommand(s=>s.setName("unban").setDescription("Remove a ban using the Discord user ID.").addStringOption(o=>o.setName("user_id").setDescription("Numeric Discord account ID.").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(300)))
+.addSubcommand(s=>s.setName("slowmode").setDescription("Set the minimum interval between messages in the channel.").addIntegerOption(o=>o.setName("seconds").setDescription("Duration in seconds (0–21,600).").setMinValue(0).setMaxValue(21600).setRequired(true)).addChannelOption(o=>o.setName("channel").setDescription("Target channel; defaults to the current channel.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)))
+.addSubcommand(s=>s.setName("lock").setDescription("Temporarily prevent members from sending messages in a channel.").addChannelOption(o=>o.setName("channel").setDescription("Target channel; defaults to the current channel.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("reason").setDescription("Reason for the action.").setMaxLength(300)))
+.addSubcommand(s=>s.setName("unlock").setDescription("Allow members to send messages in the channel again.").addChannelOption(o=>o.setName("channel").setDescription("Target channel; defaults to the current channel.").addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)))
+.addSubcommand(s=>s.setName("nick").setDescription("Change a member's server nickname.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)).addStringOption(o=>o.setName("nickname").setDescription("New nickname (maximum 32 characters).").setMaxLength(32).setRequired(true)))
+.addSubcommand(s=>s.setName("reset-nick").setDescription("Restore a member's original server name.").addUserOption(o=>o.setName("user").setDescription("Member affected by this action.").setRequired(true)))
 .addSubcommand(s=>s.setName("modlog").setDescription("Choose the channel for moderation logs.").addChannelOption(o=>o.setName("channel").setDescription("Text channel for moderation logs.").addChannelTypes(ChannelType.GuildText).setRequired(true)))
 .addSubcommand(s=>s.setName("case").setDescription("View the details of a moderation case.").addIntegerOption(o=>o.setName("number").setDescription("Number of the case you want to view.").setMinValue(1).setRequired(true)))
 ;
 const reportCommand = new SlashCommandBuilder().setName("report")
  .setDescription("Send a private report to the moderation team.")
- .addStringOption(o=>o.setName("reason").setDescription("Describe brevemente lo ocurrido.").setMinLength(8).setMaxLength(1000).setRequired(true))
- .addUserOption(o=>o.setName("user").setDescription("Miembro relacionado con el reporte; opcional.").setRequired(false));
+ .addStringOption(o=>o.setName("reason").setDescription("Briefly describe what happened.").setMinLength(8).setMaxLength(1000).setRequired(true))
+ .addUserOption(o=>o.setName("user").setDescription("Member related to the report; optional.").setRequired(false));
 
 export const moderationSlashCommands=[
  cmd.toJSON(),
@@ -316,13 +316,13 @@ export async function handleModerationComponent(i){
   if(!permission||!has(i,permission)){await i.reply({content:"You do not have the Discord permission required for this action.",flags: MessageFlags.Ephemeral});return true;}
   const fields=[];
   const channelAction=["lock","unlock","slowmode"].includes(action);
-  fields.push({key:"target",label:"objetivo",maxLength:24,prompt:action==="purge"?"Escribe la cantidad de mensajes que quieres limpiar (1 a 100).":action==="unban"?"Escribe el ID de la cuenta que quieres desbanear.":action==="case"?"Escribe el número del expediente.":channelAction?"Escribe el ID del canal o «limpiar» para usar este canal.":"Escribe el ID o menciona al miembro."});
-  if(!["warnings","case"].includes(action))fields.push({key:"reason",label:"motivo",maxLength:500,prompt:"Escribe el motivo (o «limpiar» para usar el motivo predeterminado)."});
-  if(action==="timeout")fields.push({key:"minutes",label:"duración",maxLength:5,prompt:"Escribe la duración del timeout en minutos (1 a 40320)."});
-  if(action==="ban")fields.push({key:"days",label:"días",maxLength:1,prompt:"Escribe los días de mensajes que se borrarán (0 a 7)."});
-  if(action==="slowmode")fields.push({key:"seconds",label:"segundos",maxLength:5,prompt:"Escribe los segundos del modo lento (0 a 21600)."});
-  if(action==="nick")fields.push({key:"nickname",label:"apodo",maxLength:32,prompt:"Escribe el nuevo apodo (máximo 32 caracteres)."});
-  if(action==="role-add"||action==="role-remove")fields.push({key:"role",label:"ID del rol",maxLength:24,prompt:"Escribe el ID del rol que quieres asignar o retirar."});
+  fields.push({key:"target",label:"target",maxLength:24,prompt:action==="purge"?"Enter the number of messages to delete (1 to 100).":action==="unban"?"Enter the ID of the account to unban.":action==="case"?"Enter the case number.":channelAction?"Enter the channel ID or type “clear” to use this channel.":"Enter the ID or mention the member."});
+  if(!["warnings","case"].includes(action))fields.push({key:"reason",label:"reason",maxLength:500,prompt:"Enter the reason (or type “clear” to use the default reason)."});
+  if(action==="timeout")fields.push({key:"minutes",label:"duration",maxLength:5,prompt:"Enter the timeout duration in minutes (1 to 40,320)."});
+  if(action==="ban")fields.push({key:"days",label:"days",maxLength:1,prompt:"Enter how many days of messages to delete (0 to 7)."});
+  if(action==="slowmode")fields.push({key:"seconds",label:"seconds",maxLength:5,prompt:"Enter the slowmode delay in seconds (0 to 21,600)."});
+  if(action==="nick")fields.push({key:"nickname",label:"nickname",maxLength:32,prompt:"Enter the new nickname (maximum 32 characters)."});
+  if(action==="role-add"||action==="role-remove")fields.push({key:"role",label:"role ID",maxLength:24,prompt:"Enter the ID of the role to add or remove."});
   const values=await collectDashboardFields(i,fields);if(!values)return true;
   await ensureModerationStore();const d=dataFor(i.guild.id),raw=String(values.target||"").trim(),reason=String(values.reason||"").trim()||"Dashboard action";
   const reply=async content=>i.followUp({content,flags: MessageFlags.Ephemeral}).catch(()=>{});
@@ -370,7 +370,7 @@ export async function handleModerationComponent(i){
  }
 if(!(i.isChannelSelectMenu()&&i.customId.startsWith("molly_modlog_select:"))&&!(i.isButton()&&i.customId.startsWith("molly_modlog_refresh:")))return false;
  const [,guildId,ownerId]=i.customId.split(":");
- if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"Este panel pertenece a otra persona o servidor.",flags: MessageFlags.Ephemeral});return true;}
+ if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"This panel belongs to another person or server.",flags: MessageFlags.Ephemeral});return true;}
  if(!has(i,PermissionFlagsBits.ManageGuild)){await i.reply({content:"You need the Manage Server permission.",flags: MessageFlags.Ephemeral});return true;}
  await ensureModerationStore();const d=dataFor(guildId);
  if(i.isChannelSelectMenu()){
@@ -432,7 +432,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  const needsHierarchy=["warn","timeout","untimeout","kick","ban","nick","reset-nick","role-add","role-remove"].includes(action);
  if(needsHierarchy&&(target.id===guild.ownerId||target.id===actor.id||!bot||bot.roles.highest.comparePositionTo(target.roles.highest)<=0||actor.id!==guild.ownerId&&actor.roles.highest.comparePositionTo(target.roles.highest)<=0))throw Object.assign(new Error("No se puede actuar sobre ese miembro por la jerarquía de roles."),{status:403});
  if(action==="warn"){
-  const entry=createCase(d,"Advertencia",id,actorId,reason);d.warnings.push({caseId:entry.id,userId:id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(guild,d,entry);await target.send("Has recibido una advertencia en "+guild.name+". Motivo: "+reason).catch(()=>{});return reply("Warning recorded · Case #"+entry.id+".");
+  const entry=createCase(d,"Advertencia",id,actorId,reason);d.warnings.push({caseId:entry.id,userId:id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(guild,d,entry);await target.send("You have received a warning in "+guild.name+". Reason: "+reason).catch(()=>{});return reply("Warning recorded · Case #"+entry.id+".");
  }
  if(action==="timeout"||action==="untimeout"){
   const minutes=action==="timeout"?Number(input.minutes):0;if(action==="timeout"&&(!Number.isInteger(minutes)||minutes<1||minutes>40320))throw Object.assign(new Error("The duration must be between 1 and 40,320 minutes."),{status:400});
@@ -454,7 +454,7 @@ export async function handleModerationSlash(i){
  const standaloneAutoMod=i.isChatInputCommand()&&i.commandName==="automod";
  const standaloneReport=i.isChatInputCommand()&&i.commandName==="report";
  if(!i.isChatInputCommand()||(i.commandName!=="mod"&&!standalonePurge&&!standaloneAutoMod&&!standaloneReport))return false;
- if(!i.guild){await i.reply({content:"Este comando solo funciona dentro de un servidor.",flags: MessageFlags.Ephemeral});return true;}
+ if(!i.guild){await i.reply({content:"This command only works inside a server.",flags: MessageFlags.Ephemeral});return true;}
  await ensureModerationStore();
  if(standaloneReport){
   const d=dataFor(i.guild.id);
