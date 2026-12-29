@@ -106,8 +106,8 @@ const hasStaffModerationAccess = interaction => has(interaction, PermissionFlags
  PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ModerateMembers,
  PermissionFlagsBits.KickMembers, PermissionFlagsBits.BanMembers, PermissionFlagsBits.ManageRoles
 ].some(permission => has(interaction, permission));
-function createCase(d,action,targetId,moderatorId,reason,extra={}){const entry={id:d.nextCase++,action,targetId:String(targetId),moderatorId:String(moderatorId),reason:String(reason||"Sin motivo indicado").slice(0,500),createdAt:new Date().toISOString(),...extra};d.cases.push(entry);if(d.cases.length>1000)d.cases.splice(0,d.cases.length-1000);return entry;}
-async function log(guild,d,entry){if(!d.logChannelId)return;const ch=await guild.channels.fetch(d.logChannelId).catch(()=>null);if(!ch?.isTextBased?.()||!ch.send)return;const e=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("moderation","📋")+" Registro de moderación · Caso #"+entry.id).setThumbnail("https://bixie.go.altare.global/assets/molly-companion.webp").addFields({name:"Acción",value:entry.action,inline:true},{name:"Usuario / recurso",value:String(entry.targetId),inline:true},{name:"Moderador",value:"<@"+entry.moderatorId+">",inline:true},{name:"Motivo",value:entry.reason}).setTimestamp(new Date(entry.createdAt)).setFooter(buildBixieFooterPayload("Bixie · Registro de moderación", "moderation"));await ch.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});}
+function createCase(d,action,targetId,moderatorId,reason,extra={}){const entry={id:d.nextCase++,action,targetId:String(targetId),moderatorId:String(moderatorId),reason:String(reason||"No reason supplied").slice(0,500),createdAt:new Date().toISOString(),...extra};d.cases.push(entry);if(d.cases.length>1000)d.cases.splice(0,d.cases.length-1000);return entry;}
+async function log(guild,d,entry){if(!d.logChannelId)return;const ch=await guild.channels.fetch(d.logChannelId).catch(()=>null);if(!ch?.isTextBased?.()||!ch.send)return;const e=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("moderation","📋")+" Registro de moderación · Caso #"+entry.id).setThumbnail("https://bixie.go.altare.global/assets/molly-companion.webp").addFields({name:"Action",value:entry.action,inline:true},{name:"User / resource",value:String(entry.targetId),inline:true},{name:"Moderator",value:"<@"+entry.moderatorId+">",inline:true},{name:"Reason",value:entry.reason}).setTimestamp(new Date(entry.createdAt)).setFooter(buildBixieFooterPayload("Bixie · Moderation log", "moderation"));await ch.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});}
 async function record(guild,d,action,targetId,moderatorId,reason,extra={}){const entry=createCase(d,action,targetId,moderatorId,reason,extra);await save();await log(guild,d,entry);return entry;}
 export async function getModerationDashboardSettings(guildId){
  await ensureModerationStore();const d=dataFor(String(guildId));
@@ -120,12 +120,12 @@ export async function updateModerationLogChannel(guildId,channelId){
 export async function recordAutomaticModeration(guild, targetId, action, reason, actorId) {
  await ensureModerationStore();
  const d=dataFor(guild.id);
- const entry=await record(guild,d,action,targetId,actorId||guild.client.user.id,reason||"Acción automática de Bixie");
+ const entry=await record(guild,d,action,targetId,actorId||guild.client.user.id,reason||"Automatic Bixie action");
  d.automodActionsTotal=Math.max(0,Number(d.automodActionsTotal)||0)+1;
  if(String(action).includes("AutoMod")&&String(action).includes("Mensaje retirado")){
   const now=Date.now();
   d.warnings=d.warnings.filter(item=>!item.expiresAt||Number(item.expiresAt)>now);
-  d.warnings.push({caseId:entry.id,userId:String(targetId),reason:String(reason||"Infracción de AutoMod").slice(0,500),source:"automod",createdAt:entry.createdAt,expiresAt:now+30*24*60*60*1000});
+  d.warnings.push({caseId:entry.id,userId:String(targetId),reason:String(reason||"AutoMod violation").slice(0,500),source:"automod",createdAt:entry.createdAt,expiresAt:now+30*24*60*60*1000});
   if(d.warnings.length>2000)d.warnings.splice(0,d.warnings.length-2000);
   await save();
  }
@@ -137,43 +137,43 @@ export async function recordAutomaticModeration(guild, targetId, action, reason,
 function securityPanelEmbed(guild,d,view="actions",auto=null){
  if(view==="automod"){
   const s=auto||getAutoModerationDashboardSettings(guild.id);
-  const waveActionLabel=value=>value==="timeout_actor"?"Timeout al responsable":value==="ban_actor"?"Ban al responsable":"Solo alerta";
-  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Seguridad del servidor")
+  const waveActionLabel=value=>value==="timeout_actor"?"Timeout the responsible member":value==="ban_actor"?"Ban the responsible member":"Alert only";
+  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Server security")
    .setDescription("Review your server's protections and choose how Bixie responds to spam, links, raids and other activity.")
    .addFields(
-    {name:"Estado general",value:s.enabled?"Activo":"Pausado",inline:true},
-    {name:"No proteger al staff",value:s.noStaffProtection?"Activado · el staff también queda sujeto a las respuestas automáticas":"Desactivado · se omiten filtros y anti-raid para el staff",inline:true},
-    {name:"Anti-raid",value:s.raidEnabled?"Activo":"Pausado",inline:true},
-    {name:"Filtros",value:["Invitaciones: "+(s.invites?"ON":"OFF"),"Enlaces: "+(s.links?"ON":"OFF"),"Menciones: "+(s.mentions?"ON":"OFF"),"Mayúsculas: "+(s.caps?"ON":"OFF"),"Spam: "+(s.spam?"ON":"OFF")].join("\n")},
-    {name:"Límites",value:"Menciones: "+s.maxMentions+" · Spam: "+s.spamMessages+" en "+s.windowSeconds+" s · Timeout: "+s.timeoutMinutes+" min"},
-    {name:"Protección anti-raid",value:s.raidThreshold+" entradas / "+s.raidWindowSeconds+" s · cuentas < "+s.raidAccountAgeHours+" h · "+(s.raidAction==="timeout"?"Timeout "+s.raidTimeoutMinutes+" min":s.raidAction==="kick"?"Expulsar":s.raidAction==="ban"?"Banear":"Solo alerta")},
-    {name:"Olas de acciones masivas",value:[["Baneos",s.banWaveEnabled],["Desbaneos",s.unbanWaveEnabled],["Expulsiones",s.kickWaveEnabled],["Timeouts",s.timeoutWaveEnabled],["Quitar timeouts",s.untimeoutWaveEnabled]].map(([name,on])=>name+": "+(on?"ON":"OFF")).join(" · ")+"\nAcciones: "+["banWaveAction","unbanWaveAction","kickWaveAction","timeoutWaveAction","untimeoutWaveAction"].map((key,index)=>["Baneos","Desbaneos","Expulsiones","Timeouts","Quitar timeouts"][index]+": "+waveActionLabel(s[key])).join(" · ")+"\nTimeout al responsable: "+s.waveActorTimeoutMinutes+" min"},
-    {name:"Bots no verificados",value:(s.unverifiedBotAction==="kick"?"Expulsar si no está permitido":"Solo alertar")+" · "+s.allowedBotIds.length+" bots permitidos"},
-    {name:"Spam de bots externos",value:(s.botSpamEnabled?"Activo · "+s.botSpamMessages+" mensajes / "+s.botSpamWindowSeconds+" s · "+(s.botSpamAction||"ban"):"Pausado")+" · responsable: "+(s.botSpamInviterAction||"alert")},
-    {name:"Entrada de bots",value:"No autorizados: "+(s.botAdditionAction||"alert")},
-    {name:"Excepciones y listas",value:(s.exemptRoles.length+" roles · "+s.exemptChannels.length+" canales excluidos · "+s.blockedWords.length+" palabras bloqueadas · "+s.allowedDomains.length+" dominios permitidos")}
-   ).setFooter(buildBixieFooterPayload("Los cambios se guardan por servidor. Ajusta los límites desde el formulario.", "security"));
+    {name:"General status",value:s.enabled?"Active":"Paused",inline:true},
+    {name:"Staff protection",value:s.noStaffProtection?"Enabled · staff are subject to automatic responses":"Disabled · filters and anti-raid checks skip staff",inline:true},
+    {name:"Anti-raid",value:s.raidEnabled?"Active":"Paused",inline:true},
+    {name:"Filters",value:["Invites: "+(s.invites?"ON":"OFF"),"Links: "+(s.links?"ON":"OFF"),"Mentions: "+(s.mentions?"ON":"OFF"),"Capitalisation: "+(s.caps?"ON":"OFF"),"Spam: "+(s.spam?"ON":"OFF")].join("\n")},
+    {name:"Limits",value:"Mentions: "+s.maxMentions+" · Spam: "+s.spamMessages+" in "+s.windowSeconds+" s · Timeout: "+s.timeoutMinutes+" min"},
+    {name:"Anti-raid protection",value:s.raidThreshold+" joins / "+s.raidWindowSeconds+" s · accounts < "+s.raidAccountAgeHours+" h · "+(s.raidAction==="timeout"?"Timeout "+s.raidTimeoutMinutes+" min":s.raidAction==="kick"?"Kick":s.raidAction==="ban"?"Ban":"Alert only")},
+    {name:"Bulk action waves",value:[["Bans",s.banWaveEnabled],["Unbans",s.unbanWaveEnabled],["Kicks",s.kickWaveEnabled],["Timeouts",s.timeoutWaveEnabled],["Remove timeouts",s.untimeoutWaveEnabled]].map(([name,on])=>name+": "+(on?"ON":"OFF")).join(" · ")+"\nActions: "+["banWaveAction","unbanWaveAction","kickWaveAction","timeoutWaveAction","untimeoutWaveAction"].map((key,index)=>["Bans","Unbans","Kicks","Timeouts","Remove timeouts"][index]+": "+waveActionLabel(s[key])).join(" · ")+"\nResponsible member timeout: "+s.waveActorTimeoutMinutes+" min"},
+    {name:"Unverified bots",value:(s.unverifiedBotAction==="kick"?"Kick unless allowed":"Alert only")+" · "+s.allowedBotIds.length+" allowed bots"},
+    {name:"External bot spam",value:(s.botSpamEnabled?"Active · "+s.botSpamMessages+" messages / "+s.botSpamWindowSeconds+" s · "+(s.botSpamAction||"ban"):"Paused")+" · inviter: "+(s.botSpamInviterAction||"alert")},
+    {name:"Bot additions",value:"Unauthorised: "+(s.botAdditionAction||"alert")},
+    {name:"Exceptions and lists",value:(s.exemptRoles.length+" roles · "+s.exemptChannels.length+" excluded channels · "+s.blockedWords.length+" blocked words · "+s.allowedDomains.length+" allowed domains")}
+   ).setFooter(buildBixieFooterPayload("Changes are saved per server. Adjust limits using the form.", "security"));
  }
  if(view==="logs"){
-  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Seguridad del servidor")
-   .setDescription("Registros y expedientes del servidor **"+guild.name+"**.")
-   .addFields({name:"Canal de registros",value:d.logChannelId?"<#"+d.logChannelId+">":"No configurado",inline:true},{name:"Expedientes guardados",value:String(d.cases.length),inline:true},{name:"Siguiente número",value:"#"+d.nextCase,inline:true})
-   .setFooter(buildBixieFooterPayload("Elige dónde quieres guardar los próximos registros.", "security"));
+  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Server security")
+   .setDescription("Server logs and cases for **"+guild.name+"**.")
+   .addFields({name:"Log channel",value:d.logChannelId?"<#"+d.logChannelId+">":"Not configured",inline:true},{name:"Saved cases",value:String(d.cases.length),inline:true},{name:"Next case number",value:"#"+d.nextCase,inline:true})
+   .setFooter(buildBixieFooterPayload("Choose where future moderation logs will be saved.", "security"));
  }
  const autoSettings=auto||getAutoModerationDashboardSettings(guild.id);
- return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Seguridad del servidor")
+ return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("security","🛡️")+" Bixie · Server security")
   .setDescription("Moderation actions, logs and protection tools are available here. Choose a section from the menu to continue.")
-  .addFields({name:"Canal de registros",value:d.logChannelId?"<#"+d.logChannelId+">":"No configurado",inline:true},{name:"Expedientes guardados",value:String(d.cases.length),inline:true},{name:"AutoMod",value:autoSettings.enabled?"Activo":"Pausado",inline:true},{name:"Protección anti-raid",value:autoSettings.raidEnabled?"Activa":"Pausada",inline:true})
-  .setFooter(buildBixieFooterPayload("Solo miembros con permisos de administración pueden abrir este centro.", "security"));
+  .addFields({name:"Log channel",value:d.logChannelId?"<#"+d.logChannelId+">":"Not configured",inline:true},{name:"Saved cases",value:String(d.cases.length),inline:true},{name:"AutoMod",value:autoSettings.enabled?"Active":"Paused",inline:true},{name:"Anti-raid protection",value:autoSettings.raidEnabled?"Active":"Paused",inline:true})
+  .setFooter(buildBixieFooterPayload("Only members with administrative permissions can open this centre.", "security"));
 }
 function securityViewRow(guildId,userId,view){
  return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_security_view:"+guildId+":"+userId).setPlaceholder("Security and moderation centre")
   .addOptions([
-   {label:"Acciones manuales",value:"actions",description:"Advertencias, sanciones, canales y roles",default:view==="actions"},
-   {label:"Protección automática",value:"automod",description:"Filtros, spam, enlaces y anti-raid",default:view==="automod"},
-   {label:"Registros y expedientes",value:"logs",description:"Canal de logs y casos",default:view==="logs"},
-   {label:"Alternar protección al staff",value:"toggle_no_staff_protection",description:"Activa o desactiva la protección para miembros del staff"},
-   {label:"Volver al dashboard principal",value:"main_dashboard",description:"Regresa a la sección Seguridad del panel principal"}
+   {label:"Manual actions",value:"actions",description:"Warnings, sanctions, channels and roles",default:view==="actions"},
+   {label:"Automatic protection",value:"automod",description:"Filters, spam, links and anti-raid",default:view==="automod"},
+   {label:"Logs and cases",value:"logs",description:"Log and case channel",default:view==="logs"},
+   {label:"Toggle staff protection",value:"toggle_no_staff_protection",description:"Enable or disable protection for staff members"},
+   {label:"Back to main dashboard",value:"main_dashboard",description:"Return to the Security section of the main dashboard"}
   ]));
 }
 function securityPanelRows(guildId,userId,view="actions",auto=null){
@@ -182,31 +182,31 @@ function securityPanelRows(guildId,userId,view="actions",auto=null){
  if(view==="automod"){
   const s=auto||getAutoModerationDashboardSettings(guildId);
   const toggleItems=[
-   ["enabled","AutoMod"],["invites","Invitaciones"],["links","Enlaces"],["mentions","Menciones"],["caps","Mayúsculas"],
-   ["spam","Spam"],["raidEnabled","Anti-raid"],["banWaveEnabled","Ola de baneos"],["unbanWaveEnabled","Ola de desbaneos"],
-   ["kickWaveEnabled","Ola de expulsiones"],["timeoutWaveEnabled","Ola de timeouts"],["untimeoutWaveEnabled","Quitar timeouts"],
-   ["unverifiedBotAction","Bots no verificados"],["botSpamEnabled","Spam de bots"]
+   ["enabled","AutoMod"],["invites","Invites"],["links","Links"],["mentions","Mentions"],["caps","Capitalisation"],
+   ["spam","Spam"],["raidEnabled","Anti-raid"],["banWaveEnabled","Ban wave"],["unbanWaveEnabled","Unban wave"],
+   ["kickWaveEnabled","Kick wave"],["timeoutWaveEnabled","Timeout wave"],["untimeoutWaveEnabled","Remove timeouts"],
+   ["unverifiedBotAction","Unverified bots"],["botSpamEnabled","Bot spam"]
   ];
   const toggles=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
    .setCustomId("molly_security_automod_options:"+guildId+":"+userId)
    .setPlaceholder("Select a filter or protection setting")
    .addOptions([
-    ...toggleItems.map(([key,label])=>({label:(label+": "+((key==="unverifiedBotAction"?s.unverifiedBotAction==="kick":Boolean(s[key]))?"ON":"OFF")).slice(0,100),value:key,description:"Activa o desactiva "+label.toLowerCase()})),
-    {label:"Ajustar límites avanzados",value:"limits",description:"Edita umbrales de spam, menciones, anti-raid y timeouts"}
+    ...toggleItems.map(([key,label])=>({label:(label+": "+((key==="unverifiedBotAction"?s.unverifiedBotAction==="kick":Boolean(s[key]))?"ON":"OFF")).slice(0,100),value:key,description:"Enable or disable "+label.toLowerCase()})),
+    {label:"Adjust advanced limits",value:"limits",description:"Edit spam, mention, anti-raid and timeout thresholds"}
    ]));
   const waves=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
    .setCustomId("molly_security_automod_waves:"+guildId+":"+userId)
    .setPlaceholder("Configure moderation wave actions")
-   .addOptions([["banWaveAction","Baneos"],["unbanWaveAction","Desbaneos"],["kickWaveAction","Expulsiones"],["timeoutWaveAction","Timeouts"],["untimeoutWaveAction","Quitar timeouts"]].map(([key,label])=>{
-    const action=s[key]||"alert",caption=action==="timeout_actor"?"Timeout":action==="ban_actor"?"Ban":"Alerta";
-    return {label:(label+": "+caption).slice(0,100),value:"waveAction_"+key,description:"Cambia la respuesta automática de esta ola"};
+   .addOptions([["banWaveAction","Bans"],["unbanWaveAction","Unbans"],["kickWaveAction","Kicks"],["timeoutWaveAction","Timeouts"],["untimeoutWaveAction","Remove timeouts"]].map(([key,label])=>{
+    const action=s[key]||"alert",caption=action==="timeout_actor"?"Timeout":action==="ban_actor"?"Ban":"Alert";
+    return {label:(label+": "+caption).slice(0,100),value:"waveAction_"+key,description:"Change the automatic response for this wave"};
    })));
   return [navigation,toggles,waves];
  }
  if(view==="logs"){
   return [navigation,
    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_modlog_select:"+guildId+":"+userId).setPlaceholder("Select the log channel").setChannelTypes(ChannelType.GuildText).setMinValues(1).setMaxValues(1)),
-   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_modlog_refresh:"+guildId+":"+userId).setLabel("Actualizar expedientes").setStyle(ButtonStyle.Primary))
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_modlog_refresh:"+guildId+":"+userId).setLabel("Refresh cases").setStyle(ButtonStyle.Primary))
   ];
  }
  const actions=[
