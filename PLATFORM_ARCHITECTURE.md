@@ -21,7 +21,7 @@ npm run start:matador
 
 Altare should keep `npm start` for the full service. `npm run start:discord` starts Discord only. `npm run start:matador` starts the Matador Gateway and dispatcher without creating a Discord client.
 
-**Command registration is now native and independent.** Standalone Matador reads the generated command snapshot and its route map without importing Discord's command registry or querying Discord's application commands. Do not run two instances with the same Discord or Matador token.
+**Command registration is now native and independent.** Standalone Matador reads its own native command catalogue and route map without importing Discord's command registry or querying Discord's application commands. Do not run two instances with the same Discord or Matador token.
 
 ## Matador layers
 
@@ -44,8 +44,8 @@ The Matador role and channel cache combines the `READY` snapshot, successful RES
 
 Discord and Matador have separate dispatchers and route maps. Updating the Discord catalogue must not overwrite Matador's route map, and updating Matador must not change Discord's command definitions.
 
-**Discord command registration is now platform-owned.** `commands/manifest.json` identifies its catalogue as `platform: discord`, and `commands/registry.js` validates its sections and route allowlist. Feature command definitions are assembled by `platforms/discord/command-sources.js`; the remote Slash publication, global/server scope split, obsolete-command cleanup and post-publish verification live in `platforms/discord/command-registration.js`. `platforms/discord/index.js` invokes the Discord registrar directly during global startup and new-server onboarding. `communityFeatures.js` no longer imports, exports or triggers command registration.
-The 24 core Discord command definitions are stored in `platforms/discord/command-base.json`. Feature-specific definitions remain alongside their owning Discord modules but are gathered only through the Discord source aggregator. Neither the Matador registry nor its runtime imports these files. The Discord and Matador command catalogues can therefore be maintained and synchronised independently.
+**Discord command management is now split into three platform-owned layers.** `platforms/discord/command-sources.js` gathers feature-owned definitions; `platforms/discord/command-catalogue.js` applies the manifest allowlist, removes retired roots, localises descriptions and builds the global and per-server scopes; `platforms/discord/command-registration.js` publishes those two catalogues through REST and verifies remote state. `platforms/discord/index.js` invokes the registrar directly during global startup and new-server onboarding. `communityFeatures.js` no longer imports, exports or triggers command registration.
+The 24 core Discord command definitions are stored in `platforms/discord/command-base.json`; legacy names are centralised in `platforms/discord/retired-commands.json`. Feature-specific definitions remain alongside their owning Discord modules and are gathered only through the Discord source aggregator. Neither Matador's registry nor its runtime imports these files. The Discord and Matador command catalogues can therefore be maintained and synchronised independently.
 
 **The route registry is now Matador-owned.** The dispatcher reads `platforms/matador/command-manifest.json` through `platforms/matador/command-registry.js`; it no longer imports the Discord `commands/registry.js`. The manifest contains all ten Bixie sections, the dashboard route set, standalone commands and personal modules.
 
