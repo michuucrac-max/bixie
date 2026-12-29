@@ -962,7 +962,7 @@ export async function handleTtsInteraction(interaction) {
   const action = parts[4];
   const actionGroup = parts[5] === "other" ? "other" : "es";
   if (interaction.user.id !== ownerId) {
-    await interaction.reply({ content: "Solo la persona que abrió este panel puede editarlo.", ephemeral: true });
+    await interaction.reply({ content: "Solo puede editarlo la persona que abrió este panel.", ephemeral: true });
     return true;
   }
 
