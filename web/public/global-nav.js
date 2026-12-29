@@ -90,6 +90,7 @@
       body:not(.babel-page):not(.builder-page) .molly-profile-menu .menu-divider{background:#ffffff15!important}
       @media(max-width:760px){body:not(.babel-page):not(.builder-page) .molly-global-nav{width:calc(100% - 28px);gap:8px}}
     `;
+    style.textContent += "\nbody:not(.babel-page):not(.builder-page)>header.molly-site-header{position:sticky!important;top:0!important;background:#111214!important;border-bottom:1px solid #30333a!important}\nbody:not(.babel-page):not(.builder-page) .molly-global-nav{width:min(1100px,calc(100% - 40px));min-height:64px;display:flex;align-items:center;gap:24px;padding:8px 0}\nbody:not(.babel-page):not(.builder-page) .molly-global-brand{color:#e8e9ec!important;font-size:.98rem!important;font-weight:700!important;letter-spacing:-.03em}\nbody:not(.babel-page):not(.builder-page) .molly-global-links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:clamp(8px,1.25vw,18px);margin-left:auto!important}\nbody:not(.babel-page):not(.builder-page) .molly-global-links>a{min-height:36px;padding:0 2px;color:#aeb0b7!important;font-size:.76rem!important;font-weight:560!important;text-decoration:none!important}\nbody:not(.babel-page):not(.builder-page) .molly-global-links>a:hover{color:#fff!important;text-decoration:underline!important}\nbody:not(.babel-page):not(.builder-page) .molly-profile-trigger{min-height:36px;color:#dfe0e4!important}\nbody:not(.babel-page):not(.builder-page) .molly-profile-menu{width:min(250px,calc(100vw - 24px));padding:9px 12px;background:#191b1f!important;border:1px solid #34363d!important;border-radius:5px!important;box-shadow:none!important}\nbody:not(.babel-page):not(.builder-page) .molly-profile-menu a,body:not(.babel-page):not(.builder-page) .molly-profile-menu button{color:#dedfe3!important;font-size:.8rem!important}\nbody:not(.babel-page):not(.builder-page) .molly-profile-menu .menu-caption{padding:7px 2px 5px;color:#8e919a!important;letter-spacing:.08em}\n@media(max-width:760px){body:not(.babel-page):not(.builder-page) .molly-global-nav{width:calc(100% - 28px);gap:10px;flex-wrap:wrap}body:not(.babel-page):not(.builder-page) .molly-global-links{order:3;flex:1 0 100%;justify-content:flex-start;gap:14px;padding-bottom:5px}body:not(.babel-page):not(.builder-page) .molly-profile{margin-left:auto}}";
     document.head.append(style);
   }
 
@@ -107,12 +108,12 @@
       '<div class="molly-global-links">',
         '<a href="/" data-section="home" title="Home">Home</a>',
         '<a href="/servers" data-section="servers" title="Server directory">Servers</a>',
-        '<a href="/bots" data-section="bots" title="Directorio de bots">Bots</a>',
+        '<a href="/bots" data-section="bots" title="Bot directory">Bots</a>',
         '<a href="/matador" data-section="matador" title="Matador status and connection">Matador</a>',
-        '<a href="/babel" data-section="babel" title="Torre de Babel">Torre</a>',
+        '<a href="/babel" data-section="babel" title="Babel Tower">Babel</a>',
         '<a href="/dashboard" data-section="dashboard" title="Configure Bixie">Dashboard</a>',
         '<a href="/help" data-section="help" title="Guide and commands">Documentation</a>',
-        '<a href="/matador-docs" data-section="matador-docs" title="Guide to building Matador bots">Matador guide</a>',
+        '<a href="/matador-docs" data-section="matador-docs" title="Matador documentation">Matador docs</a>',
       '</div>',
       '<div class="molly-profile">',
         '<button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu">',
@@ -120,7 +121,7 @@
           '<span class="name" id="molly-profile-name">Account</span><span aria-hidden="true">⌄</span>',
         '</button>',
         '<div class="molly-profile-menu" id="molly-profile-menu" hidden>',
-          '<div class="menu-caption">Mi espacio</div>',
+          '<div class="menu-caption">Account</div>',
           '<a href="/my-profile">My profile</a>',
           '<a href="/dashboard">Dashboard</a>',
           '<a href="/privacy">Privacy policy</a>',

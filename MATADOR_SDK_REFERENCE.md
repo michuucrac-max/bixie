@@ -370,6 +370,7 @@ Matador has its own permission bitfield. Do not copy Discord's numeric values.
 | Manage webhooks | 9 | 512 |
 | View channel | 10 | 1,024 |
 | Send messages | 11 | 2,048 |
+| Unmapped / reserved | 12 | 4,096 |
 | Manage messages | 13 | 8,192 |
 | Embed links | 14 | 16,384 |
 | Attach files | 15 | 32,768 |
@@ -384,7 +385,6 @@ Matador has its own permission bitfield. Do not copy Discord's numeric values.
 | Move members | 24 | 16,777,216 |
 | Manage events | 25 | 33,554,432 |
 | Manage nicknames | 26 | 67,108,864 |
-| Unmapped / reserved | 12 | 4,096 |
 | Manage nicknames | 26 | 67,108,864 |
 
 Bit 12 is intentionally unmapped. The community reference does not give it a permission name. Bixie also does not invent mappings for thread permissions.

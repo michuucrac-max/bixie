@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="en-GB" data-animation="none" data-button-animation="glow" data-background="seasonal" data-particles="none">
+<html lang="en-GB" data-animation="none" data-button-animation="none" data-background="solid" data-particles="none">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#100b19">
-<meta name="description" content="Estado multiservidor de Bixie en Matador.">
-<link rel="stylesheet" href="/seasonal.css?v=0.60.2">
-<link rel="stylesheet" href="/site-minimal.css?v=0.60.2">
+<meta name="theme-color" content="#111214">
+<meta name="description" content="Bixie connection status across Matador servers.">
+<link rel="stylesheet" href="/seasonal.css?v=0.60.3">
+<link rel="stylesheet" href="/site-minimal.css?v=0.60.3">
 <title>Bixie · Matador status</title>
 <style>
-:root{color-scheme:dark;--ink:#faf7ff;--muted:#c6bad5;--panel:rgba(24,18,38,.88);--line:rgba(225,208,248,.18);--accent:#c8a7ff;--accent-soft:rgba(173,132,239,.14)}
+:root{color-scheme:dark;--ink:#e8e9ec;--muted:#a6a8af;--panel:#17191d;--line:#30333a;--accent:#b9aecb;--accent-soft:#202228}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#100b19;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:#101113;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
 main{width:min(1080px,calc(100% - 36px));margin:32px auto 76px;position:relative;z-index:1}
 .hero{padding:32px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 .eyebrow{color:var(--accent);font-size:.76rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}
 h1{font-size:clamp(2.15rem,5.2vw,3.8rem);line-height:1.02;letter-spacing:-.055em;margin:9px 0 13px}
 .lead{max-width:690px;color:var(--muted);margin:0}
-.live{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:#ffffff09;font-size:.83rem;font-weight:750;white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:5px;padding:8px 11px;background:#17191d;font-size:.83rem;font-weight:750;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#9b8da8;flex:none}
-.dot.online{background:#79dca8;box-shadow:0 0 0 4px #79dca822,0 0 13px #79dca866}
-.dot.warning{background:#e7b969;box-shadow:0 0 0 4px #e7b96922}
+.dot.online{background:#79b894}
+.dot.warning{background:#c6a46a}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 20px}
 .updated{font-size:.78rem;color:var(--muted)}
 button,a{font:inherit}
-.action{min-height:42px;padding:9px 15px;border:1px solid #c8a7ff55;border-radius:10px;background:rgba(132,95,190,.17);color:var(--ink);font-weight:750;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
-.action:hover{border-color:var(--accent);background:rgba(155,119,215,.27);transform:translateY(-1px)}
+.action{min-height:42px;padding:9px 15px;border:1px solid #c8a7ff55;border-radius:5px;background:#202228;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s}
+.action:hover{border-color:#555962;background:#26292f}
 .action:disabled{opacity:.55;cursor:wait;transform:none}
-.primary{background:linear-gradient(120deg,rgba(185,144,255,.3),rgba(226,153,205,.24))}
+.primary{background:#25272d}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 22px}
-.stat,.panel{min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:18px}
+.stat,.panel{min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:18px}
 .stat small{display:block;color:var(--muted);font-size:.79rem}
 .stat strong{display:block;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.2;margin-top:6px;letter-spacing:-.04em;font-weight:850;font-variant-numeric:tabular-nums}
 .panel{margin-top:18px}
@@ -37,14 +37,14 @@ button,a{font:inherit}
 h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
 .panel-head p,.subtle{margin:5px 0 0;color:var(--muted);font-size:.84rem}
 .server-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.server-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff05;color:var(--ink);cursor:pointer;transition:border-color .16s,background .16s}
-.server-card:hover,.server-card[aria-pressed=true]{border-color:#c6a2ff88;background:var(--accent-soft)}
-.server-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:rgba(179,145,235,.16);color:#e8d9ff;font-weight:900}
+.server-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;padding:12px;border:1px solid var(--line);border-radius:5px;background:#141619;color:var(--ink);cursor:pointer;transition:border-color .16s,background .16s}
+.server-card:hover,.server-card[aria-pressed=true]{border-color:#62666f;background:#202228}
+.server-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:5px;background:#25282e;color:#dedfe3;font-weight:900}
 .server-copy{min-width:0}
 .server-copy strong{display:block;overflow-wrap:anywhere;font-size:.91rem}
 .server-copy small{display:block;color:var(--muted);font-size:.73rem;margin-top:3px}
 .server-count{color:var(--muted);font-size:.73rem;white-space:nowrap}
-.home-tag{display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #c8a7ff44;border-radius:99px;color:#e5d3ff;font-size:.63rem;vertical-align:2px}
+.home-tag{display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #c8a7ff44;border-radius:4px;color:#d8d9de;font-size:.63rem;vertical-align:2px}
 .empty{padding:18px;border:1px dashed var(--line);border-radius:11px;color:var(--muted);font-size:.86rem}
 .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .detail-head h2{font-size:1.25rem;overflow-wrap:anywhere}
@@ -106,11 +106,11 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     <div class="detail-head"><div><h2 id="selected-name">Select a server</h2><p class="subtle" id="selected-id">Server details will appear here.</p></div></div>
     <div class="pills" id="selected-badges"></div>
     <div class="detail-stats">
-      <div class="detail-stat"><small>Miembros</small><strong id="selected-members">—</strong></div>
+      <div class="detail-stat"><small>Members</small><strong id="selected-members">—</strong></div>
       <div class="detail-stat"><small>Channels</small><strong id="selected-channels">—</strong></div>
       <div class="detail-stat"><small>Categories</small><strong id="selected-categories">—</strong></div>
       <div class="detail-stat"><small>Roles</small><strong id="selected-roles">—</strong></div>
-      <div class="detail-stat"><small>Channels privados</small><strong id="selected-private">—</strong></div>
+      <div class="detail-stat"><small>Private channels</small><strong id="selected-private">—</strong></div>
     </div>
   </section>
 
@@ -133,9 +133,9 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     </div>
   </section>
 </main>
-<script defer src="/site-effects.js?v=0.60.2"></script>
-<script defer src="/seasonal.js?v=0.60.2"></script>
-<script defer src="/global-nav.js?v=0.60.2"></script>
+<script defer src="/site-effects.js?v=0.60.3"></script>
+<script defer src="/seasonal.js?v=0.60.3"></script>
+<script defer src="/global-nav.js?v=0.60.3"></script>
 <script>
 (() => {
   "use strict";
