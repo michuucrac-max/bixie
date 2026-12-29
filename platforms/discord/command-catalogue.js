@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PermissionFlagsBits } from "discord.js";
-import { COMMAND_SECTIONS, CORE_STANDALONE_COMMAND_NAMES } from "../../commands/registry.js";
+import { COMMAND_SECTIONS, CORE_STANDALONE_COMMAND_NAMES, PERSONAL_COMMAND_MODULES } from "../../commands/registry.js";
 import { localizeSlashCommand } from "../../spanishCommands.js";
 
 const CORE_CATALOGUE_PATH = fileURLToPath(new URL("./command-base.json", import.meta.url));
@@ -76,6 +76,7 @@ if (activeRetiredNames.length) {
 }
 
 const RETIRED_DISCORD_COMMAND_NAMES = new Set(retiredNames);
+const PERSONAL_COMMAND_MODULE_NAMES = new Set(PERSONAL_COMMAND_MODULES);
 
 function findSlashOptionOrderIssues(commands) {
     const issues = [];
@@ -163,15 +164,31 @@ export function buildDiscordCommandCatalogue(sources = {}) {
     const ttsSlashCommands = Array.isArray(personalSources.tts) ? personalSources.tts : [];
     const allCommands = commandListFromSources(sources);
     const commandByName = new Map();
+    const seenSourceNames = new Set();
+    const duplicateSourceNames = new Set();
+    const unownedSourceNames = new Set();
 
     for (const rawCommand of allCommands) {
         const command = localizeSlashCommand(rawCommand);
         const name = String(command?.name || "").trim().toLowerCase();
-        if (name &&
-            CORE_STANDALONE_COMMAND_NAMES.has(name) &&
-            !RETIRED_DISCORD_COMMAND_NAMES.has(name)) {
-            commandByName.set(name, command);
+        if (!name) continue;
+        if (!CORE_STANDALONE_COMMAND_NAMES.has(name) &&
+            !RETIRED_DISCORD_COMMAND_NAMES.has(name) &&
+            !PERSONAL_COMMAND_MODULE_NAMES.has(name)) {
+            unownedSourceNames.add(name);
+            continue;
         }
+        if (!CORE_STANDALONE_COMMAND_NAMES.has(name) ||
+            RETIRED_DISCORD_COMMAND_NAMES.has(name)) continue;
+        if (seenSourceNames.has(name)) duplicateSourceNames.add(name);
+        seenSourceNames.add(name);
+        commandByName.set(name, command);
+    }
+    if (duplicateSourceNames.size) {
+        throw new Error("[BIXIE][DISCORD][COMMANDS] Duplicate active command sources: " + [...duplicateSourceNames].join(", "));
+    }
+    if (unownedSourceNames.size) {
+        throw new Error("[BIXIE][DISCORD][COMMANDS] Feature sources contain roots missing from the manifest: " + [...unownedSourceNames].join(", "));
     }
 
     // Personal interactions have a deliberately global scope. Restore them
