@@ -16,6 +16,7 @@ assert.equal(discordBaseCatalogue.platform, "discord", "The core command definit
 assert.ok(Array.isArray(discordBaseCatalogue.commands) && discordBaseCatalogue.commands.length > 0, "The Discord core command catalogue must contain definitions.");
 const discordBaseNames = discordBaseCatalogue.commands.map(command => String(command.name || "").toLowerCase());
 assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Discord core catalogue must not contain duplicate root commands.");
+assert.deepEqual(discordBaseNames.filter(name => !CORE_STANDALONE_COMMAND_NAMES.has(name)), [], "The Discord core JSON must not retain commands outside the canonical active standalone manifest.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
