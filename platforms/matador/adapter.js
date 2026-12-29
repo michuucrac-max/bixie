@@ -292,6 +292,15 @@ export class MatadorClient extends EventEmitter {
         this.readyData = null;
         // Native Matador resource methods. These deliberately use server IDs
         // supplied by each interaction, never a configured single-server ID.
+        this.dms = Object.freeze({
+            open: options => {
+                const users = Array.isArray(options?.users)
+                    ? options.users.map(value => String(value).trim()).filter(Boolean)
+                    : [];
+                if (!users.length) throw new TypeError("dms.open requiere al menos un ID en users.");
+                return this.request("dms", { method: "POST", body: { users } });
+            }
+        });
         this.members = Object.freeze({
             ban: (serverId, userId, body = {}) => {
                 const server = String(serverId || "").trim();
@@ -357,6 +366,74 @@ export class MatadorClient extends EventEmitter {
      * plural resource event names and validates the payload before mutating.
      * A server ID is mandatory: never infer a target server from another guild.
      */
+    applyGatewayMemberEvent(type, data) {
+        const normalized = String(type || "").trim().toUpperCase().replace(/[.\\s-]+/g, "_");
+        const action = normalized === "MEMBER_JOIN" ? "join"
+            : normalized === "MEMBER_UPDATE" ? "update"
+            : normalized === "MEMBER_LEAVE" ? "leave" : "";
+        if (!action || !data || typeof data !== "object") return false;
+
+        const serverId = String(data.server_id || data.serverId || data.guild_id || data.guildId || "").trim();
+        const server = findSnapshotServer(this.readyData, serverId);
+        if (!server || !serverId) {
+            this.emit("resourceCacheWarning", {
+                type: normalized,
+                reason: "unknown_server",
+                kind: "member",
+                serverId: serverId || null
+            });
+            return false;
+        }
+
+        if (!Array.isArray(server.members)) server.members = [];
+        const incoming = data.member && typeof data.member === "object" ? data.member : data;
+        const incomingUser = incoming.user && typeof incoming.user === "object" ? incoming.user : data.user || {};
+        const userId = String(
+            data.user_id || data.userId || incoming.user_id || incoming.id || incomingUser.id || ""
+        ).trim();
+        if (!userId) {
+            this.emit("resourceCacheWarning", {
+                type: normalized,
+                reason: "missing_member_id",
+                kind: "member",
+                serverId
+            });
+            return false;
+        }
+
+        const index = server.members.findIndex(member =>
+            String(member?.user?.id || member?.user_id || member?.id || "") === userId
+        );
+        const before = index >= 0 ? server.members[index] : null;
+        if (action === "leave") {
+            server.members = server.members.filter(member =>
+                String(member?.user?.id || member?.user_id || member?.id || "") !== userId
+            );
+            this.emit("memberCacheUpdate", {
+                type: normalized, action, serverId, userId, before, member: before
+            });
+            return true;
+        }
+
+        const member = {
+            ...(before || {}),
+            ...incoming,
+            id: String(incoming.id || incoming.user_id || incomingUser.id || userId),
+            user: {
+                ...(before?.user || {}),
+                ...incomingUser,
+                id: userId
+            }
+        };
+        if (index >= 0) server.members[index] = member;
+        else server.members.push(member);
+
+        this.emit("memberCacheUpdate", {
+            type: normalized, action, serverId, userId, before, member
+        });
+        return true;
+    }
+
     applyGatewayResourceEvent(type, data) {
         const event = eventResourceType(type);
         if (!event || !data || typeof data !== "object") return false;
@@ -789,6 +866,7 @@ export class MatadorClient extends EventEmitter {
                 this.emit("ready", this.readyData);
             } else {
                 this.applyGatewayResourceEvent(packet.t, packet.d ?? null);
+                this.applyGatewayMemberEvent(packet.t, packet.d ?? null);
             }
 
             this.emit("event", { type: packet.t, data: packet.d ?? null });
