@@ -46,16 +46,16 @@ const ROOM_SETUP_TTL_MS = 10 * 60 * 1000;
 export const temporaryVoiceSlashCommands = [
   new SlashCommandBuilder()
     .setName("voice-rooms")
-    .setDescription("Publish a panel in a voice channel so members can create temporary rooms.")
+    .setDescription("Publica un panel en un canal de voz para que los miembros puedan crear salas temporales.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addChannelOption(option => option
       .setName("channel")
-      .setDescription("Voice channel whose chat will display the public panel.")
+      .setDescription("Canal de voz cuyo chat mostrará el panel público.")
       .addChannelTypes(ChannelType.GuildVoice)
       .setRequired(true))
     .addChannelOption(option => option
       .setName("category")
-      .setDescription("Optional category for rooms created by members.")
+      .setDescription("Categoría opcional para las salas que creen los miembros.")
       .addChannelTypes(ChannelType.GuildCategory)
       .setRequired(false))
     .toJSON()
