@@ -124,7 +124,7 @@ function renderTurnstileChallenge(nextChallenge){
    callback(token){
     turnstileToken=token;
     $("submit-turnstile").disabled=false;
-    say("Comprobación lista. Pulsa «Confirm check» para validar tu acceso.");
+    say("Check ready. Select “Confirm check” to verify your access.");
    },
    "expired-callback"(){
     turnstileToken="";$("submit-turnstile").disabled=true;
@@ -134,7 +134,7 @@ function renderTurnstileChallenge(nextChallenge){
    "error-callback"(){
     turnstileToken="";$("submit-turnstile").disabled=true;
     show("turnstile-block",false);$("start").disabled=false;show("start");
-    say("No se pudo cargar la comprobación. Pulsa «Start verification» para reintentarlo.");
+    say("The verification check could not be loaded. Select “Start verification” to try again.");
    }
   });
  }).catch(error=>{show("turnstile-block",false);$("start").disabled=false;show("start");say(error.message);});
@@ -248,7 +248,7 @@ async function complete(sequence) {
   } catch (error) {
     if (error.data?.challenge) {
       renderSequenceChallenge(error.data.challenge);
-      say(error.message + " Memoriza la nueva palabra. Attempts remaining: " + error.data.attemptsLeft + ".");
+      say(error.message + " Memorise the new word. Attempts remaining: " + error.data.attemptsLeft + ".");
       return;
     }
     if (error.data?.attemptsLeft !== undefined) {
