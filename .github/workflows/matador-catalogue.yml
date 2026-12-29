@@ -1,0 +1,57 @@
+name: Build Matador native command catalogue
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-matador-command-catalogue.mjs"
+      - "platforms/matador/command-authoring-sources.js"
+      - "platforms/matador/command-base.json"
+      - "platforms/matador/command-manifest.json"
+      - "platforms/matador/command-bridge.js"
+      - "economyFeatures.js"
+      - "birthdayFeatures.js"
+      - "raceFeatures.js"
+      - "socialFeatures.js"
+      - "avatarFeatures.js"
+      - "serverToolsFeatures.js"
+      - "moderationFeatures.js"
+      - "interactionFeatures.js"
+      - "ttsFeatures.js"
+      - "temporaryVoiceFeatures.js"
+      - "babelTowerFeatures.js"
+      - "scheduledRoleFeatures.js"
+      - "prefixConfig.js"
+      - "engagementFeatures.js"
+      - "multiServerFeatures.js"
+      - "botProfileFeatures.js"
+      - "communityAutomationFeatures.js"
+      - "ticketFeatures.js"
+      - "spanishCommands.js"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-package-lock
+      - name: Build Matador-native snapshot
+        run: node scripts/build-matador-command-catalogue.mjs
+      - name: Commit the generated snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add platforms/matador/command-catalogue.json
+          if git diff --cached --quiet; then
+            echo "Matador command catalogue is already up to date."
+          else
+            git commit -m "Build Matador native command catalogue"
+            git push origin main
+          fi
