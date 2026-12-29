@@ -52,7 +52,7 @@ const DEFAULT_FORM_EXPIRATION_HOURS=240;
 const MIN_FORM_EXPIRATION_HOURS=1;
 const MAX_FORM_EXPIRATION_HOURS=240;
 function normalizeFormExpirationHours(value){const hours=Number(value);return Number.isInteger(hours)&&hours>=MIN_FORM_EXPIRATION_HOURS&&hours<=MAX_FORM_EXPIRATION_HOURS?hours:DEFAULT_FORM_EXPIRATION_HOURS;}
-function blankApplication(id,creatorId=null){const now=Date.now();return {id:id||crypto.randomBytes(6).toString("hex"),title:"Nuevo formulario",description:"Responde con sinceridad.",questions:[],submissions:[],sessions:{},channelId:null,responseChannelId:null,mode:"both",expirationHours:DEFAULT_FORM_EXPIRATION_HOURS,enabled:false,createdBy:creatorId,createdAt:now,updatedAt:now,lastActivityAt:now,panelMessageId:null};}
+function blankApplication(id,creatorId=null){const now=Date.now();return {id:id||crypto.randomBytes(6).toString("hex"),title:"Nuevo formulario",description:"Please answer honestly.",questions:[],submissions:[],sessions:{},channelId:null,responseChannelId:null,mode:"both",expirationHours:DEFAULT_FORM_EXPIRATION_HOURS,enabled:false,createdBy:creatorId,createdAt:now,updatedAt:now,lastActivityAt:now,panelMessageId:null};}
 function guildData(id){
  store.guilds||={};store.guilds[id]||={application:blankApplication("legacy"),invites:{enabled:false,joins:{},leaves:{},inviterStats:{}}};
  const d=store.guilds[id];d.application||=blankApplication("legacy");d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.application.responseChannelId??=null;d.application.mode||="both";
@@ -386,7 +386,7 @@ export async function handleEngagementInteraction(i){
    app.submissions.push(submission);
    delete app.sessions[i.user.id];touchApplication(app);save();
    await i.reply({content:at(guildId,"done")});
-   await notifyApplicationResponse(i.client,guildId,submission,formId).catch(error=>console.error("[BIXIE] No se pudo notificar la respuesta:",error));
+   await notifyApplicationResponse(i.client,guildId,submission,formId).catch(error=>console.error("[BIXIE] Could not notify the application response:",error));
   }
   return true;
  }
@@ -431,13 +431,13 @@ export async function handleEngagementInteraction(i){
   await i.update({content:"✅ Application from "+(target.userId?"<@"+target.userId+">":(target.respondentName||"website participant"))+" marked as "+(status==="accepted"?"accepted":"rejected")+".",embeds:[],components:[]});return true;
  }
  if(i.isButton()&&i.customId.startsWith("molly_apply_next:")){
-  if(!i.guild||!admin(i)){await i.reply({content:"No tienes permiso para revisar.",ephemeral:true});return true;}
+  if(!i.guild||!admin(i)){await i.reply({content:"You do not have permission to review applications.",ephemeral:true});return true;}
   const [,formId]=i.customId.split(":"),app=getApplication(i.guild.id,formId),pending=app?.submissions.filter(x=>x.status==="pending")||[];
   if(!pending.length){await i.update({content:"There are no more pending applications.",embeds:[],components:[]});return true;}
   const currentId=i.message?.components?.[0]?.components?.[0]?.customId?.split(":")[2];
   const next=pending.find(x=>x.id!==currentId)||pending[0],questions=next.questions||app.questions,desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Question "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
-  const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+next.id+":accepted").setLabel("Aceptar").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+next.id+":rejected").setLabel("Rechazar").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("molly_apply_next:"+app.id).setLabel("Siguiente").setStyle(ButtonStyle.Secondary));
-  await i.update({embeds:[em("📨 Application from "+(next.username||next.respondentName||"Participante web"),desc+"\n\nOrigen: "+(next.source==="web"?"Página web":"Discord"))],components:[row]});return true;
+  const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+next.id+":accepted").setLabel("Accept").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+next.id+":rejected").setLabel("Reject").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("molly_apply_next:"+app.id).setLabel("Next").setStyle(ButtonStyle.Secondary));
+  await i.update({embeds:[em("📨 Application from "+(next.username||next.respondentName||"Website participant"),desc+"\n\nSource: "+(next.source==="web"?"Website":"Discord"))],components:[row]});return true;
  }
  return false;
 }
@@ -469,7 +469,7 @@ export function engagementDashboardRows(guildId,target){
  if(target==="invites")return [
   new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_invites_channel").setPlaceholder("Select the invite channel").setChannelTypes(ChannelType.GuildText)),
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("✏️ Edit messages").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"🔕 Desactivar":"🔔 Activar").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:community:invites").setLabel("Volver a Comunidad").setStyle(ButtonStyle.Secondary))
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:community:invites").setLabel("Back to Community").setStyle(ButtonStyle.Secondary))
  ];
  return [];
 }
@@ -547,8 +547,8 @@ export function listWebApplicationForms(guildId){return guildData(String(guildId
 export function createWebApplicationForm(guildId,creatorId){const d=guildData(String(guildId));if(d.applications.length>=20)throw new Error("Cada servidor puede tener hasta 20 formularios activos.");const app=blankApplication(null,String(creatorId));d.applications.push(app);d.application=app;d.activeApplicationId=app.id;save();return getWebApplicationSettings(guildId,app.id);}
 export function updateWebApplicationForm(guildId, patch = {},formId) {
  const app=formId?getApplication(String(guildId),formId):guildData(String(guildId)).application;if(!app)throw new Error("That form could not be found.");
- if(patch.title!==undefined)app.title=safe(patch.title,180)||"Formulario de Bixie";
- if(patch.description!==undefined)app.description=safe(patch.description,900)||"Responde con sinceridad.";
+ if(patch.title!==undefined)app.title=safe(patch.title,180)||"Bixie form";
+ if(patch.description!==undefined)app.description=safe(patch.description,900)||"Please answer honestly.";
  if(patch.questions!==undefined){
   if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Añade entre 1 y 40 preguntas válidas (máximo 1.000 caracteres cada una).");
   app.questions=patch.questions.map(q=>safe(q,1000));
