@@ -1139,13 +1139,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "You need the Manage Server permission to change the language.",
     "El idioma seleccionado no es válido.": "The selected language is not valid.",
     "Select a setting to edit intervals and messages.": "Choose a setting to edit intervals and messages.",
-    "Activado": "Enabled",
-    "Desactivado": "Disabled",
+    "Enabled": "Enabled",
+    "Disabled": "Disabled",
     "not configured": "not configured",
     "Sin configurar": "Not configured",
-    "ninguno": "none",
+    "none": "none",
     "Public": "Public",
-    "Privada": "Private",
+    "Private": "Private",
     "Both": "Both",
     "Editar": "Edit",
     "Publicar": "Publish",
@@ -1335,13 +1335,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Idioma guardado para este servidor: **": "このサーバーの言語を保存しました：**",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "言語を変更するにはサーバー管理権限が必要です。",
     "El idioma seleccionado no es válido.": "選択した言語は無効です。",
-    "Activado": "有効",
-    "Desactivado": "無効",
+    "Enabled": "有効",
+    "Disabled": "無効",
     "not configured": "未設定",
     "Sin configurar": "未設定",
-    "ninguno": "なし",
+    "none": "なし",
     "Public": "公開",
-    "Privada": "非公開",
+    "Private": "非公開",
     "Both": "両方",
     "Editar": "編集",
     "Publicar": "公開",
@@ -1531,13 +1531,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Idioma guardado para este servidor: **": "已保存此服务器的语言：**",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "你需要“管理服务器”权限才能更改语言。",
     "El idioma seleccionado no es válido.": "所选语言无效。",
-    "Activado": "已启用",
-    "Desactivado": "已停用",
+    "Enabled": "已启用",
+    "Disabled": "已停用",
     "not configured": "未配置",
     "Sin configurar": "未配置",
-    "ninguno": "无",
+    "none": "无",
     "Public": "公开",
-    "Privada": "私密",
+    "Private": "私密",
     "Both": "两者",
     "Editar": "编辑",
     "Publicar": "发布",
@@ -1727,13 +1727,13 @@ const DASHBOARD_LOCALE_TEXT={
     "Idioma guardado para este servidor: **": "Lingua salvata per questo server: **",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "Serve il permesso Gestisci server per cambiare lingua.",
     "El idioma seleccionado no es válido.": "La lingua selezionata non è valida.",
-    "Activado": "Attivato",
-    "Desactivado": "Disattivato",
+    "Enabled": "Attivato",
+    "Disabled": "Disattivato",
     "not configured": "non configurato",
     "Sin configurar": "Non configurato",
-    "ninguno": "nessuno",
+    "none": "nessuno",
     "Public": "Pubblica",
-    "Privada": "Privata",
+    "Private": "Privata",
     "Both": "Entrambe",
     "Editar": "Modifica",
     "Publicar": "Pubblica",
@@ -2925,13 +2925,13 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
 function dashboardEmbed(section = "general", guildId = null) {
   const common = { color: BIXIE_COLORS.brand, footer: { text: "Bixie · Administration panel" } };
   const pages = {
-    general: ["General", "Welcome to your server dashboard. From here, you can manage your community, security, roles and tools without having to navigate dozens of commands.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"not configured")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"not configured")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
-    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Channel: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
+    general: ["General", "Welcome to your server dashboard. From here, you can manage your community, security, roles and tools without having to navigate dozens of commands.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Enabled":"Disabled")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"not configured")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"not configured")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
+    revival: ["Chat Revival", `🌷 Status: **${config.chatRevival.enabled ? "Enabled" : "Disabled"}**\n⏱️ Inactivity: **${config.chatRevival.inactiveMinutes} minutes**\n🔔 Role: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Not configured"}\n📨 Channel: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Not configured"}\n\nChoose a fixed channel where Bixie will post revival prompts.`],
     bump: ["Bump", `Status: **${config.bump.enabled ? "Enabled" : "Disabled"}**\nReminder: **${config.bump.reminderMinutes} minutes** after a confirmed bump.\nVerified bot: <@${config.bump.botId}>`],
-    server: ["Server and visibility", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
-    community: ["Community", (() => { const e=guildSettings("guildEvents",guildId); return "**Welcome:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"not configured")+" · Modalidad: "+({public:"Public",private:"Privada",both:"Both"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"not configured")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"not configured")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"not configured")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"not configured")+"\n\n**Community features:** public or private welcomes, farewells, boost announcements and roles, logs, alliances, invites, forms and giveaways.\n**Direct commands:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
+    server: ["Server and visibility", `**Bixie profile:** change its nickname, avatar, banner and bio for this server only with /botprofile.\n**Directory listing:** /register · Edit the description, invite, tags, category and cover image from the web dashboard.\n**Promote server:** /bump\n**Reminder:** /bump-reminder\n**Channels:** create public or private channels from the dropdown; choose the type, category and who can access them.\n**Temporary voice rooms:** /voice-rooms · publish the panel so each member can create their own room.\n\nThe bot’s identity and the server’s public listing are separate settings.`],
+    community: ["Community", (() => { const e=guildSettings("guildEvents",guildId); return "**Welcome:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"not configured")+" · Modalidad: "+({public:"Public",private:"Private",both:"Both"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"not configured")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"not configured")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"not configured")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"not configured")+"\n\n**Community features:** public or private welcomes, farewells, boost announcements and roles, logs, alliances, invites, forms and giveaways.\n**Direct commands:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP and ranks", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Levelling system:** **"+(enabled?"Enabled":"Disabled")+"** · "+(enabled?"XP is being awarded":"XP is not being accumulated")+"\nYou can enable or pause it using the control in this section; saved levels and rewards are retained.\n**Level-up channel:** "+(r?.channelId?"<#"+r.channelId+">":"not configured")+"\n**Multiplier:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Tips channel:** "+(t?.channelId?"<#"+t.channelId+">":"not configured"); })()],
-    security: ["Security and moderation", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Manage CAPTCHA and verification roles, as well as Honeypot and automatic protection. General auto-roles are managed separately under Roles.\n\n**Security and moderation centre**\nOpen this tool to manage protection, anti-raid, moderation actions and cases.\n\n**Native Discord AutoMod**\nAction log: "+(autoModLog?"<#"+autoModLog+">":"not configured")+"\nBixie can also log native rules configured in Server Settings → AutoMod.\n\n**CAPTCHA verification**\nStatus: **"+(v.enabled?"Enabled":"Disabled")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"not configured")+" · Temporary: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"not configured")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"not configured")+" · Remove on verification: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"none"); })()],
+    security: ["Security and moderation", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Manage CAPTCHA and verification roles, as well as Honeypot and automatic protection. General auto-roles are managed separately under Roles.\n\n**Security and moderation centre**\nOpen this tool to manage protection, anti-raid, moderation actions and cases.\n\n**Native Discord AutoMod**\nAction log: "+(autoModLog?"<#"+autoModLog+">":"not configured")+"\nBixie can also log native rules configured in Server Settings → AutoMod.\n\n**CAPTCHA verification**\nStatus: **"+(v.enabled?"Enabled":"Disabled")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Not configured")+"\nMethod: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Expiry: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"not configured")+" · Temporary: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"not configured")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"not configured")+ " · Remove on verification: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"none"); })()],
     roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Manage the server’s role assignments from one place.\n\n**Auto-roles:** select up to five roles that Bixie assigns automatically when someone joins.\n**Persistent roles:** Bixie saves and restores configured roles when a member returns.\n**Server-tag role:** "+(tag?"<@&"+tag+">":"not configured")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
     tickets: ["Tickets", "Configure the panel channel, ticket category, log channel, support roles, channel naming format, saved embeds, panel and ticket embed designs, and request types."],
     tools: ["Tools", "Design embeds, create standalone buttons for role actions or links and native forms; also manage counters, the counting game, auto-reactions and utilities."],
@@ -3330,7 +3330,7 @@ function eventEditorEmbed(guildId, prefix) {
   const inviteChannelId = prefix === "invites" ? settings.invitesChannelId : isRankupPrefix ? config.rankup?.[String(guildId)]?.channelId : settings[prefix + "ChannelId"];
   const details = prefix === "invites"
     ? [
-        "**Seguimiento:** " + (settings.invitesEnabled === true ? "Activado" : "Desactivado"),
+        "**Seguimiento:** " + (settings.invitesEnabled === true ? "Enabled" : "Disabled"),
         "**Formato predeterminado:** embed de Bixie con banner e información de la invitación. Un texto personalizado se conserva como mensaje normal.",
         "",
         "**Mensaje predeterminado**",
@@ -3429,7 +3429,7 @@ function allianceDashboardEmbed(guildId){
   return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sistema de alianzas")
     .setDescription("Choose where partnership requests are received and which message Bixie posts when a partner community is registered.")
     .addFields(
-      {name:"Estado",value:a.enabled?"Activado":"Desactivado",inline:true},
+      {name:"Estado",value:a.enabled?"Enabled":"Disabled",inline:true},
       {name:"Inbox channel",value:a.intakeChannelId?"<#"+a.intakeChannelId+">":"Sin configurar",inline:true},
       {name:"Canal de publicación",value:a.publishChannelId?"<#"+a.publishChannelId+">":"Usa el canal de recepción",inline:true},
       {name:"Alianzas registradas",value:String(Array.isArray(a.records)?a.records.length:0),inline:true},
@@ -3861,7 +3861,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if(target==="welcome_mode"){
       const current=guildSettings("guildEvents",guildId).welcomeMode||"public";
-      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Choose how the welcome message will be sent").addOptions([{label:"Public",value:"public",description:"In the server channel only",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Both",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Choose how the welcome message will be sent").addOptions([{label:"Public",value:"public",description:"In the server channel only",default:current==="public"},{label:"Private",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Both",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
     if(target==="welcome_dm"){
@@ -4121,8 +4121,8 @@ async function syncSlashCommandScope(rest, route, expectedCommands, scopeLabel) 
   if (missing.length || unexpected.length) {
     throw new Error(
       "[BIXIE][SLASH] Catálogo incorrecto en " + scopeLabel +
-      ". Faltan: " + (missing.join(", ") || "ninguno") +
-      "; sobran: " + (unexpected.join(", ") || "ninguno") + "."
+      ". Faltan: " + (missing.join(", ") || "none") +
+      "; sobran: " + (unexpected.join(", ") || "none") + "."
     );
   }
 
@@ -4366,7 +4366,7 @@ export async function registerDashboard(client, options = {}) {
         synchronizedGuildIds.length + "/" + targetGuildIds.length + ". Errores: " + guildSyncFailures.join(" | "));
     }
     const removedNames = [...new Set(removedRemoteCommands)].filter(Boolean);
-    console.log("[BIXIE][SLASH] "+(syncGlobalCommands ? "Verificados "+globalCommands.length+" comandos globales ("+interactionSlashCommands.length+" de interacciones y "+ttsSlashCommands.length+" de TTS) y " : "Sincronización puntual sin cambios al catálogo global; ")+guildCommands.length+" comandos administrativos en "+synchronizedGuildIds.length+"/"+targetGuildIds.length+" servidores. Comandos obsoletos retirados: "+(removedNames.join(", ") || "ninguno")+".");
+    console.log("[BIXIE][SLASH] "+(syncGlobalCommands ? "Verificados "+globalCommands.length+" comandos globales ("+interactionSlashCommands.length+" de interacciones y "+ttsSlashCommands.length+" de TTS) y " : "Sincronización puntual sin cambios al catálogo global; ")+guildCommands.length+" comandos administrativos en "+synchronizedGuildIds.length+"/"+targetGuildIds.length+" servidores. Comandos obsoletos retirados: "+(removedNames.join(", ") || "none")+".");
   } catch (error) {
     console.error("[BIXIE] No se pudieron sincronizar los comandos slash:", error);
   }
@@ -6457,7 +6457,7 @@ async function finishGiveaway(guild,messageId){
     .setDescription(winners.length?"Ganador(es): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipantes: **"+giveaway.entrants.length+"**":"No hubo participantes.\nParticipantes: **0**");
   await message.edit({embeds:[embed],components:[]});
   if(winners.length)await channel.send({content:"🎊 Felicidades "+winners.map(id=>"<@"+id+">").join(", ")+" — ganaste **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
-  return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"ninguno");
+  return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"none");
 }
 
 
@@ -7148,7 +7148,7 @@ export async function handleDashboardInteraction(interaction) {
       .filter(item => !query || String(item.name || "").toLocaleLowerCase("es").includes(query))
       .slice(0, 24)
       .map(item => ({ name: String(item.name || "Saved embed").slice(0, 100), value: String(item.id).slice(0, 100) }));
-    if (!query || "quitar".includes(query) || "ninguno".includes(query)) choices.unshift({ name: "Quitar plantilla guardada", value: "none" });
+    if (!query || "quitar".includes(query) || "none".includes(query)) choices.unshift({ name: "Quitar plantilla guardada", value: "none" });
     await interaction.respond(choices.slice(0, 25)).catch(() => {});
     return true;
   }
