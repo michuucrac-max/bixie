@@ -34,21 +34,21 @@ import {
     MATADOR_STANDALONE_COMMAND_NAMES
 } from "../platforms/matador/command-registry.js";
 
-test("publishes British English command, subcommand, option and choice descriptions", () => {
+test("publishes Spanish command, subcommand, option and choice descriptions", () => {
     const command = localizeSlashCommand({
         name: "race",
-        description: "Administra tus razas y tu esencia.",
+        description: "Descripción provisional.",
         options: [{
             type: 1,
             name: "roll",
-            description: "Realiza giros para descubrir razas.",
+            description: "Descripción provisional.",
             options: [
                 { type: 4, name: "amount", description: "Cantidad de giros (1–5).", required: true }
             ]
         }, {
             type: 1,
             name: "catalog",
-            description: "Consulta el catálogo de razas."
+            description: "Descripción provisional."
         }, {
             type: 3,
             name: "type",
@@ -57,16 +57,17 @@ test("publishes British English command, subcommand, option and choice descripti
         }]
     });
 
-    assert.equal(command.description, "Manage your races and essence.");
-    assert.equal(command.options[0].description, "Roll to discover races. Duplicates can be converted into essence.");
-    assert.equal(command.options[0].options[0].description, "Number of race rolls to make, from 1 to 5.");
-    assert.equal(command.options[1].description, "View available races, rarity, odds and abilities.");
-    assert.equal(command.options[2].choices[0].name, "Public");
+    assert.equal(command.description, "Consulta tu raza, descubre otras y administra tu colección de razas.");
+    assert.equal(command.options[0].description, "Realiza giros para descubrir razas; los duplicados pueden convertirse en esencia.");
+    assert.equal(command.options[0].options[0].description, "Cantidad de giros que quieres realizar, entre 1 y 5.");
+    assert.equal(command.options[1].description, "Consulta las razas disponibles, su rareza, probabilidades y habilidades.");
+    assert.equal(command.options[2].choices[0].name, "Público");
     const allDescriptions = [
         command.description,
         ...command.options.flatMap(option => [option.description, ...(option.options || []).map(child => child.description)])
     ];
-    assert.ok(allDescriptions.every(value => !/[áéíóúñ¿¡]/i.test(value)));
+    assert.ok(allDescriptions.every(value => typeof value === "string" && value.length > 0));
+    assert.ok(allDescriptions.some(value => /[áéíóúñ¿¡]/i.test(value)));
 });
 
 test("loads a separate British English Matador command and route manifest", () => {
@@ -81,20 +82,20 @@ test("loads a separate British English Matador command and route manifest", () =
     assert.equal(MATADOR_STANDALONE_COMMAND_NAMES.has("discord-only-command"), false);
 });
 
-test("translates standard Matador interface copy without rewriting custom text", () => {
-    assert.equal(translateMatadorCopy("Selecciona una opción"), "Select an option");
-    assert.equal(translateMatadorCopy("No se pudo completar la acción."), "The action could not be completed.");
+test("keeps standard Matador interface copy in Spanish without rewriting custom text", () => {
+    assert.equal(translateMatadorCopy("Selecciona una opción"), "Selecciona una opción");
+    assert.equal(translateMatadorCopy("No se pudo completar la acción."), "No se pudo completar la acción.");
     assert.equal(translateMatadorCopy("My own server greeting"), "My own server greeting");
     assert.deepEqual(toMatadorPayload({
         content: "No hay resultados.",
         buttons: [{ id: "panel:open", label: "Abrir" }]
     }), {
-        content: "No results found.",
-        buttons: [{ id: "panel:open", label: "⁠Open" }]
+        content: "No hay resultados.",
+        buttons: [{ id: "panel:open", label: "⁠Abrir" }]
     });
 });
 
-test("translates native buttons and menus to British English", () => {
+test("keeps native Matador buttons and menus in Spanish", () => {
     const payload = toMatadorPayload({
         content: "No hay resultados.",
         buttons: [{ id: "panel:open", label: "Abrir" }],
@@ -104,10 +105,10 @@ test("translates native buttons and menus to British English", () => {
             choices: [{ value: "one", label: "Opción" }]
         }]
     });
-    assert.equal(payload.content, "No results found.");
-    assert.equal(payload.buttons[0].label, "⁠Open");
-    assert.equal(payload.menus[0].hint, "Select an option");
-    assert.equal(payload.menus[0].choices[0].label, "Option");
+    assert.equal(payload.content, "No hay resultados.");
+    assert.equal(payload.buttons[0].label, "⁠Abrir");
+    assert.equal(payload.menus[0].hint, "Selecciona una opción");
+    assert.equal(payload.menus[0].choices[0].label, "Opción");
     assert.equal(payload.menus[0].id, "panel:select");
 });
 
