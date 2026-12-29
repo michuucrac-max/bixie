@@ -9,6 +9,8 @@ const economy = fs.readFileSync("economyFeatures.js", "utf8");
 const races = fs.readFileSync("raceFeatures.js", "utf8");
 const community = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
+const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
+const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 const birthday = fs.readFileSync("birthdayFeatures.js", "utf8");
 const birthdayParser = fs.readFileSync("birthdayDateParser.js", "utf8");
@@ -220,11 +222,11 @@ assert.ok(embedButtonController.slice(0, embedButtonControllerEnd).includes("col
 assert.ok(index.includes('["embed-modal", handleEmbedModalSubmit]'), "Legacy modal handler must remain safely routed.");
 assert.ok(!index.includes("dashboardEntryCommands"), "Grouped dashboard commands must not be intercepted before their feature handlers.");
 assert.ok(community.includes("DASHBOARD_ROUTED_COMMANDS"), "Grouped configuration commands must keep the dashboard route registry.");
-assert.ok(discordCommandRegistration.includes("coreStandaloneCommandNames"), "Frequently used commands must remain individually available.");
-assert.ok(discordCommandRegistration.includes('const retiredCommands = new Set([') && discordCommandRegistration.includes('coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)'), "The canonical retired-command filter must block legacy roots even when another module still defines them.");
-assert.ok(discordCommandRegistration.includes("const removedDuplicateCommands = [") && discordCommandRegistration.includes('"economy-dashboard"') && discordCommandRegistration.includes('"counter"') && discordCommandRegistration.includes('"security-config"'), "Guild sync must explicitly reject old dashboard shortcut names.");
+assert.ok(discordCommandCatalogue.includes("CORE_STANDALONE_COMMAND_NAMES"), "Frequently used commands must remain individually available.");
+assert.ok(discordCommandCatalogue.includes("RETIRED_DISCORD_COMMAND_NAMES") && discordCommandCatalogue.includes("CORE_STANDALONE_COMMAND_NAMES.has(name)"), "The canonical retired-command filter must block old roots even when another module still defines them.");
+assert.ok(discordRetiredCommands.retiredRoots.includes("economy-dashboard") && discordRetiredCommands.retiredRoots.includes("counter") && discordRetiredCommands.retiredRoots.includes("security-config"), "Guild sync must explicitly reject old dashboard shortcut names.");
 for (const shortcut of ["setwelcome","setbye","setboost","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","configure","set"]) {
-  assert.ok(discordCommandRegistration.includes('"'+shortcut+'"'), "The retired-command registry must include /" + shortcut + ".");
+  assert.ok(discordRetiredCommands.retiredRoots.includes(shortcut), "The retired-command registry must include /" + shortcut + ".");
 }
 assert.ok(community.includes('"dashboard", "security", "experience", "tickets", "server", "tools", "economy"'), "Dashboard entry routing must use category names.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('roles: ["panel"]'), "Community and Roles category commands must open their unified category panels.");
@@ -303,8 +305,8 @@ for (const category of ["community","security","roles","experience","tickets","s
 }
 assert.ok(index.includes("isDashboardEntryCommand(interaction)"), "Dashboard panel shortcuts must be routed before feature action handlers.");
 assert.ok(!index.includes("!isDashboardEntryCommand(interaction) && interaction.commandName !== \"embed\""), "Per-server command toggles must also apply to standalone panel commands.");
-assert.ok(discordCommandRegistration.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
-assert.ok(discordCommandRegistration.includes("missingStandaloneDefinitions"), "The startup sync must reject standalone entries without a Slash definition.");
+assert.ok(discordCommandCatalogue.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
+assert.ok(discordCommandCatalogue.includes("missingStandaloneDefinitions"), "The catalogue builder must reject standalone entries without a Slash definition.");
 assert.ok(community.includes("fitDashboardRows(dashboardRowsBase"), "All dashboard screens must pass through the Discord five-row limit normalizer.");
 assert.ok(community.includes("const components=row?.components||[]"), "Dashboard row merging must safely handle the first row.");
 assert.ok(community.includes('["commands","commands2","commands3"].includes(category)'), "The dashboard must expose three editable command catalog pages.");
