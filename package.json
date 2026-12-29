@@ -46,7 +46,8 @@
     "test:bixie-copy": "node --test tests/bixie-copy.test.js",
     "test:matador": "node --test tests/matador-adapter.test.js tests/matador-runtime.test.js tests/matador-command-bridge.test.js tests/discord-rest-diagnostics.test.js tests/bixie-copy.test.js tests/matador-doc-language.test.js",
     "test:shutdown": "node --test tests/shutdown-utils.test.js",
-    "start:discord": "node platforms/discord/index.js"
+    "start:discord": "node platforms/discord/index.js",
+    "build:matador-catalogue": "node scripts/build-matador-command-catalogue.mjs"
   },
   "author": "nachi",
   "license": "MIT",
