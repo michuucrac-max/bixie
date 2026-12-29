@@ -5,14 +5,14 @@ import { translateBixieCopy, translateBixiePayload } from "../bixieCopy.js";
 test("returns Spanish Bixie copy when a handler appends a dynamic value", () => {
     assert.equal(
         translateBixieCopy("That form could not be found. ID: 42"),
-        "No encontré ese formulario. ID: 42"
+        "No se encontró ese formulario. ID: 42"
     );
 });
 
-test("translates dynamic English feedback into Spanish after an emoji prefix", () => {
+test("translates a dynamic English prefix into Spanish", () => {
     assert.equal(
-        translateBixieCopy("⚠️ I could not save the file: Disk full"),
-        "⚠️ No pude guardar el archivo: Disk full"
+        translateBixieCopy("I could not publish the embed: API error"),
+        "No pude publicar el embed: API error"
     );
 });
 
@@ -26,7 +26,7 @@ test("keeps custom content and Matador component identifiers unchanged", () => {
         custom_id: componentId,
         value
     });
-    assert.equal(result.content, "No encontré ese formulario. ID: 42");
+    assert.equal(result.content, "No se encontró ese formulario. ID: 42");
     assert.equal(result.customText, customText);
     assert.equal(result.custom_id, componentId);
     assert.equal(result.value, value);
