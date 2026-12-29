@@ -448,11 +448,11 @@ async function getAudio(text, prefs) {
 
 export async function buildTtsAudioBuffer(value, prefs, synthesize = getAudio) {
   const text = cleanText(value);
-  if (!text) throw new Error("Enter some text to generate the audio.");
-  if (text.length > 3500) throw new Error("The text must be no longer than 3,500 characters to create the file.");
+  if (!text) throw new Error("Escribe un texto para generar el audio.");
+  if (text.length > 3500) throw new Error("El texto no puede superar los 3500 caracteres para generar el archivo.");
   // Un único flujo MP3 evita concatenar cabeceras/fragmentos de varios archivos independientes.
   const audio = await synthesize(text, prefs);
-  if (!Buffer.isBuffer(audio) || audio.length < 100) throw new Error("The service did not generate a valid audio file.");
+  if (!Buffer.isBuffer(audio) || audio.length < 100) throw new Error("El servicio no generó un archivo de audio válido.");
   return { audio, chunks: 1 };
 }
 
