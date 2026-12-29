@@ -89,10 +89,43 @@ function delay(milliseconds) {
 export function normalizeMatadorGatewayPacket(packet) {
     if (!packet || typeof packet !== "object") return { type: "", data: null };
     const eventObject = packet.event && typeof packet.event === "object" ? packet.event : null;
-    const candidates = [packet.t, packet.event_type, packet.eventType,
-        typeof packet.event === "string" ? packet.event : null, eventObject?.type, packet.type, packet.name];
-    const type = String(candidates.find(value => typeof value === "string" && value.trim()) || "").trim().toUpperCase();
-    const data = packet.d ?? packet.data ?? packet.payload ?? eventObject?.d ?? eventObject?.data ?? null;
+    const candidates = [
+        packet.t,
+        packet.event_type,
+        packet.eventType,
+        typeof packet.event === "string" ? packet.event : null,
+        eventObject?.type,
+        packet.type,
+        packet.name
+    ];
+    let type = String(candidates.find(value => typeof value === "string" && value.trim()) || "")
+        .trim().toUpperCase();
+    let data = packet.d ?? packet.data ?? packet.payload ?? eventObject?.d ?? eventObject?.data ?? null;
+
+    // Some Gateway integrations wrap the actual event in a generic EVENT or
+    // DISPATCH packet. Unwrap that envelope once, without discarding the
+    // original payload when no recognised nested event is present.
+    if (["EVENT", "DISPATCH", "GATEWAY_EVENT", "PACKET"].includes(type) &&
+        data && typeof data === "object" && !Array.isArray(data)) {
+        const nested = data.event && typeof data.event === "object" ? data.event : null;
+        const nestedCandidates = [
+            data.t,
+            data.event_type,
+            data.eventType,
+            typeof data.event === "string" ? data.event : null,
+            nested?.type,
+            data.type,
+            data.name
+        ];
+        const nestedType = String(nestedCandidates.find(value =>
+            typeof value === "string" && value.trim() &&
+            !["EVENT", "DISPATCH", "GATEWAY_EVENT", "PACKET"].includes(value.trim().toUpperCase())
+        ) || "").trim().toUpperCase();
+        if (nestedType) {
+            type = nestedType;
+            data = data.d ?? data.payload ?? nested?.d ?? nested?.data ?? data.data ?? data;
+        }
+    }
     return { type, data };
 }
 
