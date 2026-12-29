@@ -2973,10 +2973,10 @@ function dashboardEmbed(section = "general", guildId = null) {
     const translateLabel = value => translateDashboardText(value, locale);
     embed.addFields(
       { name: getBixieSystemEmoji("community", "👥") + " " + translateLabel("Community"), value: translateLabel("Welcome · farewell · boosts · invites"), inline: true },
-      { name: getBixieSystemEmoji("security", "🛡️") + " " + translateLabel("Seguridad"), value: translateLabel("Moderación · AutoMod · CAPTCHA · Honeypot · registros"), inline: true },
+      { name: getBixieSystemEmoji("security", "🛡️") + " " + translateLabel("Security"), value: translateLabel("Moderation · AutoMod · CAPTCHA · Honeypot · logs"), inline: true },
       { name: getBixieSystemEmoji("experience", "⭐") + " " + translateLabel("Progreso"), value: translateLabel("XP · rangos · recompensas · actividad"), inline: true },
-      { name: getBixieSystemEmoji("tools", "🧰") + " " + translateLabel("Administración"), value: translateLabel("Tickets · embeds · contadores · economía · herramientas"), inline: true },
-      { name: getBixieSystemEmoji("social", "💬") + " " + translateLabel("Entretenimiento"), value: translateLabel("Mensajes anónimos · museo · respuestas automáticas · sugerencias"), inline: true }
+      { name: getBixieSystemEmoji("tools", "🧰") + " " + translateLabel("Administration"), value: translateLabel("Tickets · embeds · counters · economy · tools"), inline: true },
+      { name: getBixieSystemEmoji("social", "💬") + " " + translateLabel("Entertainment"), value: translateLabel("Anonymous messages · museum · automatic replies · suggestions"), inline: true }
     );
   }
   return embed;
@@ -3640,7 +3640,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Bump and reminders",value:"bump",description:"Configure the directory service and its reminders"},
         {label:"Bixie profile in this server",value:"bot_profile",description:"Change the name, description and image Bixie uses here"},
         {label:"Create channel",value:"create_channel",description:"Create public or private channels with custom permissions"},
-        {label:"Salas de voz temporales",value:"temporary_voice",description:"Post the panel in a voice channel chat"}
+        {label:"Temporary voice rooms",value:"temporary_voice",description:"Post the panel in a voice channel chat"}
       ]));
     return [...categorySelect, directoryRow, serverActions];
   }
@@ -3894,7 +3894,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       const enabled=config.rankup?.[guildId]?.enabled===true;
       const toggleRow=new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_dash_toggle:rankup")
-          .setLabel(enabled?"Pausar sistema de niveles":"Activar sistema de niveles")
+          .setLabel(enabled?"Pause levelling system":"Enable levelling system")
           .setStyle(enabled?ButtonStyle.Danger:ButtonStyle.Success)
       );
       const editRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -4491,7 +4491,7 @@ function buildManualCommunityEmbed(settings, prefix, guild, channel, member, rol
   }
   const embed = new EmbedBuilder().setColor(color);
   if (renderedAuthor || authorIcon) {
-    embed.setAuthor({ name: renderedAuthor || "Usuario", ...(authorIcon ? { iconURL: fillEventThumbnail(authorIcon, guild, channel, member, roleId, extra).slice(0, 500) } : {}) });
+    embed.setAuthor({ name: renderedAuthor || "Member", ...(authorIcon ? { iconURL: fillEventThumbnail(authorIcon, guild, channel, member, roleId, extra).slice(0, 500) } : {}) });
   }
   if (renderedTitle) embed.setTitle(renderedTitle);
   if (renderedDescription) embed.setDescription(renderedDescription);
@@ -5790,7 +5790,7 @@ function scheduleVerificationWordHide(message, challengeKey, nonce) {
     if (!current || current.nonce !== nonce || Date.now() < current.readyAt ||
         Date.now() >= current.expiresAt) return;
     await message.edit({
-      content: "Ahora forma la palabra pulsando las letras en el orden correcto.",
+      content: "Now form the word by pressing the letters in the correct order.",
       components: buildVerificationWordRows(nonce, current.choices)
     }).catch(() => {});
   }, BUTTON_WORD_DISPLAY_MS);
