@@ -93,7 +93,8 @@ const nativeAuxiliaryCommands = auxiliaryCommands.map(nativeCommandDefinition).f
 // Matador owns its command allowlist, serialised definitions, route catalogue
 // and registration lifecycle. Feature business logic may be shared, but no
 // Discord builder object or Discord application-command collection is shared.
-// Build-time command definitions only. Runtime registration consumes the generated native snapshot.\nexport const MATADOR_COMMAND_AUTHORING_SOURCES = Object.freeze({
+// Build-time command definitions only. Runtime registration consumes the generated native snapshot.
+export const MATADOR_COMMAND_AUTHORING_SOURCES = Object.freeze({
     features: Object.freeze(featureCommands),
     base: Object.freeze(nativeBaseCommands),
     auxiliary: Object.freeze(nativeAuxiliaryCommands)
