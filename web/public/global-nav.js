@@ -102,31 +102,31 @@
   }
   header.classList.add("molly-site-header");
   header.innerHTML = [
-    '<nav class="molly-global-nav" aria-label="Navegación principal">',
-      '<a class="molly-global-brand" href="/" aria-label="Bixie, página principal">Bixie</a>',
+    '<nav class="molly-global-nav" aria-label="Main navigation">',
+      '<a class="molly-global-brand" href="/" aria-label="Bixie home">Bixie</a>',
       '<div class="molly-global-links">',
-        '<a href="/" data-section="home" title="Inicio">Inicio</a>',
-        '<a href="/servers" data-section="servers" title="Directorio de servidores">Servidores</a>',
+        '<a href="/" data-section="home" title="Home">Home</a>',
+        '<a href="/servers" data-section="servers" title="Server directory">Servers</a>',
         '<a href="/bots" data-section="bots" title="Directorio de bots">Bots</a>',
-        '<a href="/matador" data-section="matador" title="Estado y conexión de Matador">Matador</a>',
+        '<a href="/matador" data-section="matador" title="Matador status and connection">Matador</a>',
         '<a href="/babel" data-section="babel" title="Torre de Babel">Torre</a>',
-        '<a href="/dashboard" data-section="dashboard" title="Configura Bixie">Dashboard</a>',
-        '<a href="/help" data-section="help" title="Manual y comandos">Documentación</a>',
-        '<a href="/matador-docs" data-section="matador-docs" title="Guía para desarrollar bots en Matador">Guía Matador</a>',
+        '<a href="/dashboard" data-section="dashboard" title="Configure Bixie">Dashboard</a>',
+        '<a href="/help" data-section="help" title="Guide and commands">Documentation</a>',
+        '<a href="/matador-docs" data-section="matador-docs" title="Guide to building Matador bots">Matador guide</a>',
       '</div>',
       '<div class="molly-profile">',
         '<button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu">',
           '<img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="">',
-          '<span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span>',
+          '<span class="name" id="molly-profile-name">Account</span><span aria-hidden="true">⌄</span>',
         '</button>',
         '<div class="molly-profile-menu" id="molly-profile-menu" hidden>',
           '<div class="menu-caption">Mi espacio</div>',
-          '<a href="/my-profile">Mi perfil</a>',
-          '<a href="/dashboard">Mi dashboard</a>',
-          '<a href="/privacy">Política de privacidad</a>',
+          '<a href="/my-profile">My profile</a>',
+          '<a href="/dashboard">Dashboard</a>',
+          '<a href="/privacy">Privacy policy</a>',
           '<div class="menu-divider"></div>',
-          '<a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a>',
-          '<button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button>',
+          '<a href="/auth/discord" id="molly-profile-login">Sign in with Discord</a>',
+          '<button type="button" id="molly-profile-logout" hidden>Sign out</button>',
         '</div>',
       '</div>',
     '</nav>'
@@ -243,11 +243,11 @@
                   headers: { "Content-Type": "application/json", "x-csrf-token": data.csrfToken || "" },
                   body: "{}"
                 });
-                if (!result.ok) throw new Error("No se pudo cerrar la sesión.");
+                if (!result.ok) throw new Error("Could not sign out.");
                 location.reload();
               } catch (error) {
                 logout.disabled = false;
-                logout.textContent = error.message || "Error al cerrar sesión";
+                logout.textContent = error.message || "Sign-out error";
               }
             });
           }
