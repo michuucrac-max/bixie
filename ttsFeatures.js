@@ -441,7 +441,7 @@ async function getAudio(text, prefs) {
     }
   }
 
-  throw new Error("No se pudo generar la voz con Edge TTS: " + describeTtsError(lastError), {
+  throw new Error("Edge TTS could not generate speech: " + describeTtsError(lastError), {
     cause: lastError
   });
 }
@@ -782,7 +782,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowAdvanced = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(panelId("advanced"))
-      .setLabel("Ajustes avanzados")
+      .setLabel("Advanced settings")
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(panelId("reset"))
@@ -799,11 +799,11 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
 function ttsAdvancedModal(userId, prefs, guildId = null) {
   const modal = new ModalBuilder()
     .setCustomId("bixie:tts:" + userId + ":" + (guildId || "none") + ":advanced")
-    .setTitle("Ajustes avanzados de voz");
+    .setTitle("Advanced voice settings");
   const fields = [
-    ["speed", "Velocidad (-50 a +50)", prefs.rate],
-    ["pitch", "Tono (-50 a +50)", prefs.pitch],
-    ["volume", "Volumen (-50 a +50)", prefs.volume]
+    ["speed", "Speed (-50 to +50)", prefs.rate],
+    ["pitch", "Pitch (-50 to +50)", prefs.pitch],
+    ["volume", "Volume (-50 to +50)", prefs.volume]
   ];
   for (const [id, label, value] of fields) {
     modal.addComponents(
@@ -845,11 +845,11 @@ function ttsFileModal(userId, guildId = null) {
 function parseProsodyField(interaction, key) {
   const raw = String(interaction.fields.getTextInputValue(key) || "").trim();
   if (!/^[+-]?\d{1,2}$/.test(raw)) {
-    throw new Error("Los ajustes avanzados deben ser números enteros entre -50 y +50.");
+    throw new Error("Advanced settings must be whole numbers between -50 and +50.");
   }
   const value = Number(raw);
   if (value < -50 || value > 50) {
-    throw new Error("Cada ajuste debe estar entre -50 y +50.");
+    throw new Error("Each setting must be between -50 and +50.");
   }
   return value;
 }
@@ -979,15 +979,15 @@ export async function handleTtsInteraction(interaction) {
       const result = await buildTtsAudioBuffer(text, { ...prefs });
       const attachment = new AttachmentBuilder(result.audio, {
         name: "bixie-tts.mp3",
-        description: "Audio generado temporalmente con las preferencias de TTS de Bixie."
+        description: "Audio generated temporarily using Bixie’s TTS preferences."
       });
       await interaction.editReply({
         content: "File generated using your current settings. Bixie processes it in memory and does not keep it in its files or database. The attachment remains in this private Discord message.",
         files: [attachment]
       });
     } catch (error) {
-      console.warn("[BIXIE][TTS] No se pudo crear el archivo:", describeTtsError(error));
-      await interaction.editReply({ content: "No pude crear el archivo de audio: " + String(error?.message || "error desconocido").slice(0, 1200) }).catch(() => {});
+      console.warn("[BIXIE][TTS] Could not create the audio file:", describeTtsError(error));
+      await interaction.editReply({ content: "I could not create the audio file: " + String(error?.message || "unknown error").slice(0, 1200) }).catch(() => {});
     }
     return true;
   }
@@ -1059,17 +1059,17 @@ export async function handleTtsInteraction(interaction) {
       return true;
     }
     await interaction.reply({
-      content: "Reproduciendo una prueba con tus ajustes actuales en <#" + voiceChannelId + ">.",
+      content: "Playing a test using your current settings in <#" + voiceChannelId + ">.",
       ephemeral: true
     });
     void enqueueSpeech(interaction.client, guild.id, {
       userId: ownerId,
       voiceChannelId,
-      text: "Esta es una prueba de voz con tu configuración actual de Bixie.",
+      text: "This is a voice test using your current Bixie settings.",
       prefs: { ...prefs }
     }).catch(error => {
-      console.warn("[BIXIE][TTS] Falló la prueba de voz:", describeTtsError(error));
-      interaction.followUp({ content: "No pude reproducir la prueba: " + error.message, ephemeral: true }).catch(() => {});
+      console.warn("[BIXIE][TTS] Voice test failed:", describeTtsError(error));
+      interaction.followUp({ content: "I could not play the test: " + error.message, ephemeral: true }).catch(() => {});
     });
     return true;
   }
