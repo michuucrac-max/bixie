@@ -2,7 +2,6 @@ import { getEnglishCommandOptionName, getEnglishCommandSubcommandName } from "..
 import { collectMatadorDashboardText } from "./dashboard-input.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { translateBixieCopy } from "../../bixieCopy.js";
-import { MATADOR_COMMAND_SOURCES } from "./command-sources.js";
 import {
     MATADOR_DASHBOARD_ROUTED_COMMANDS,
     MATADOR_PERSONAL_COMMAND_MODULES,
@@ -623,27 +622,47 @@ function valuesFromCollection(value) {
  * Discord application/guild command endpoints are deliberately not consulted.
  */
 export async function loadMatadorCommandCatalog(options = {}) {
-    const allowedRoots = new Set([
-        ...MATADOR_STANDALONE_COMMAND_NAMES,
-        ...MATADOR_DASHBOARD_ROUTED_COMMANDS,
-        ...MATADOR_PERSONAL_COMMAND_MODULES.filter(name => name === "tts" || name === "interactions")
-    ]);
-    const filterRoots = collection => (collection || []).filter(item => {
-        const source = commandJson(item);
-        const root = cleanName(matadorName(source?.name));
-        return root && allowedRoots.has(root);
-    });
-    const collections = [
-        filterRoots(MATADOR_COMMAND_SOURCES.features),
-        filterRoots(MATADOR_COMMAND_SOURCES.base),
-        filterRoots(MATADOR_COMMAND_SOURCES.auxiliary)
-    ].filter(collection => collection.length);
+    // The live Matador runtime reads a generated native snapshot. It does not
+    // import Discord command builders, Discord registries or Discord command APIs.
+    const { MATADOR_COMMAND_SOURCES } = await import("./command-sources.js");
+    const commands = MATADOR_COMMAND_SOURCES.commands;
+    const routeEntries = MATADOR_COMMAND_SOURCES.routes;
+    const counts = MATADOR_COMMAND_SOURCES.counts;
+    const maxCommands = Math.max(1, Math.min(MATADOR_COMMAND_LIMIT, Number(options.maxCommands) || MATADOR_COMMAND_LIMIT));
 
-    if (!collections.length) {
-        throw new Error("[BIXIE][MATADOR] The native Matador command manifest has no matching command definitions.");
+    if (!Array.isArray(commands) || !Array.isArray(routeEntries) || !counts) {
+        throw new Error("[BIXIE][MATADOR] The generated native command snapshot is invalid.");
     }
-    const catalog = buildMatadorCommandCatalog(collections, options);
-    return { ...catalog, source: "matador-manifest" };
+    if (commands.length > maxCommands) {
+        throw new Error("[BIXIE][MATADOR] The native command snapshot exceeds the configured limit: " +
+            commands.length + "/" + maxCommands + ".");
+    }
+
+    const routes = new Map();
+    for (const [name, sourceRoute] of routeEntries) {
+        const route = { ...sourceRoute };
+        if (Array.isArray(route.overflowRoutes)) {
+            route.overflowRoutes = new Map(route.overflowRoutes);
+        }
+        routes.set(String(name), route);
+    }
+    if (routes.size !== Number(counts.availableRoutes) || !routes.has("ping")) {
+        throw new Error("[BIXIE][MATADOR] The native route snapshot is incomplete.");
+    }
+
+    return {
+        commands,
+        routes,
+        availableCount: Number(counts.availableRoutes) || routes.size,
+        directCount: Number(counts.directRoutes) || commands.length,
+        duplicateCount: Number(counts.duplicateDefinitions) || 0,
+        unsupportedContextCount: Number(counts.unsupportedContextCommands) || 0,
+        overflowCount: Number(counts.overflowRoutes) || 0,
+        overflowCommandName: counts.overflowCommandName || null,
+        omittedCount: 0,
+        categoryCount: 0,
+        source: "matador-native-snapshot"
+    };
 }
 
 function collectOptionValues(input, result = {}) {
