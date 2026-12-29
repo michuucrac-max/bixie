@@ -179,7 +179,7 @@ export function createMatadorRuntime({
     // MATADOR_SERVER_ID identifies Bixie home server only; it is not a server allowlist.
     const primaryMatadorServerId = String(env.MATADOR_SERVER_ID || "130869014535602177").trim();
     if (primaryMatadorServerId.startsWith("https://") || primaryMatadorServerId.startsWith("http://")) {
-        logger.warn("[BIXIE][MATADOR] MATADOR_SERVER_ID parece contener un enlace, no un ID de servidor. Copia el ID del servidor; el enlace de invitación solo sirve para instalar la app.");
+        logger.warn("[BIXIE][MATADOR] MATADOR_SERVER_ID appears to contain a link rather than a server ID. Copy the server ID; the invite link is only used to install the app.");
     }
     // Only use a server-scoped command list when explicitly testing. Production
     // commands are app-global and therefore available in every server Bixie joins.
@@ -214,15 +214,15 @@ export function createMatadorRuntime({
     });
 
     client.on("gatewayClose", ({ code }) => {
-        logger.warn("[BIXIE][MATADOR] Gateway desconectado (código " + code + ").");
+        logger.warn("[BIXIE][MATADOR] Gateway disconnected (code " + code + ").");
     });
 
     client.on("reconnecting", ({ attempt, delay }) => {
-        logger.warn("[BIXIE][MATADOR] Reconexión " + attempt + " en " + delay + " ms.");
+        logger.warn("[BIXIE][MATADOR] Reconnecting " + attempt + " in " + delay + " ms.");
     });
 
     client.on("gatewayError", error => {
-        logger.error("[BIXIE][MATADOR] Error del Gateway:", error?.message || "Error desconocido.");
+        logger.error("[BIXIE][MATADOR] Error del Gateway:", error?.message || "Error unknown.");
     });
 
     client.on("gatewayWarning", message => {
@@ -234,18 +234,18 @@ export function createMatadorRuntime({
             "[BIXIE][MATADOR][CACHE] Recurso actualizado:",
             String(update?.kind || "recurso"),
             String(update?.action || "cambio"),
-            "servidor=" + String(update?.serverId || "desconocido"),
-            "recurso=" + String(update?.resourceId || "desconocido"),
+            "server=" + String(update?.serverId || "unknown"),
+            "recurso=" + String(update?.resourceId || "unknown"),
             "origen=" + String(update?.source || "gateway")
         );
     });
 
     client.on("resourceCacheWarning", warning => {
-        logger.warn("[BIXIE][MATADOR][CACHE] No se pudo aplicar un evento de estructura:",
+        logger.warn("[BIXIE][MATADOR][CACHE] Could not apply a structure event:",
             String(warning?.type || "evento"),
             String(warning?.reason || "datos incompletos"),
-            "servidor=" + String(warning?.serverId || "no indicado"),
-            "recurso=" + String(warning?.kind || "desconocido")
+            "server=" + String(warning?.serverId || "not supplied"),
+            "recurso=" + String(warning?.kind || "unknown")
         );
     });
 
@@ -286,7 +286,7 @@ export function createMatadorRuntime({
             try {
                 await client.replyInteraction(credentials.id, credentials.token, { choices });
             } catch (error) {
-                logger.error("[BIXIE][MATADOR] No se pudieron sugerir comandos:", error?.message || error);
+                logger.error("[BIXIE][MATADOR] Could not return command suggestions:", error?.message || error);
             }
             return;
         }
@@ -299,7 +299,7 @@ export function createMatadorRuntime({
                 try {
                     const credentials = getInteractionCredentials(interaction);
                 await client.replyInteraction(credentials.id, credentials.token, {
-                        content: "No pude completar esta acción. El error quedó registrado para revisión."
+                        content: "Bixie could not complete that action. The error has been logged."
                     });
                 } catch {}
             }
@@ -312,7 +312,7 @@ export function createMatadorRuntime({
             const nested = interaction?.interaction && typeof interaction.interaction === "object"
                 ? interaction.interaction
                 : data.interaction && typeof data.interaction === "object" ? data.interaction : {};
-            logger.warn("[BIXIE][MATADOR] Interacción recibida sin nombre de comando; no se puede despachar:", {
+            logger.warn("[BIXIE][MATADOR] Received an interaction without a command name; it cannot be dispatched:", {
                 kind: interactionType || "(sin tipo)",
                 eventKeys: Object.keys(interaction || {}).slice(0, 20),
                 dataKeys: Object.keys(data).slice(0, 20),
@@ -327,10 +327,10 @@ export function createMatadorRuntime({
             try {
                 const credentials = getInteractionCredentials(interaction);
                 await client.replyInteraction(credentials.id, credentials.token, {
-                    content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador."
+                    content: "Pong. Bixie is connected to Matador."
                 });
             } catch (error) {
-                logger.error("[BIXIE][MATADOR] No se pudo responder a /ping:", error?.message || error);
+                logger.error("[BIXIE][MATADOR] Could not reply to /ping:", error?.message || error);
             }
             return;
         }
@@ -350,18 +350,18 @@ export function createMatadorRuntime({
                     defaultRoute: dashboardAction,
                     compatibilityAlias: true
                 };
-                logger.info("[BIXIE][MATADOR] Se atendió /dashboard antiguo mediante la ruta actual de /tools.");
+                logger.info("[BIXIE][MATADOR] Handled the legacy /dashboard command through the current /tools route.");
             }
         }
         if (!route) {
-            logger.warn("[BIXIE][MATADOR] Se recibió un comando sin ruta registrada:", name);
+            logger.warn("[BIXIE][MATADOR] Received a command without a registered route:", name);
             try {
                 const credentials = getInteractionCredentials(interaction);
                 await client.replyInteraction(credentials.id, credentials.token, {
-                    content: "Este comando todavía no está sincronizado. Reinicia Bixie para actualizar el catálogo."
+                    content: "This command is not registered yet. Restart Bixie to refresh the catalogue."
                 });
             } catch (error) {
-                logger.error("[BIXIE][MATADOR] No se pudo responder al comando no sincronizado:", error?.message || error);
+                logger.error("[BIXIE][MATADOR] Could not reply to the unregistered command:", error?.message || error);
             }
             return;
         }
@@ -378,7 +378,7 @@ export function createMatadorRuntime({
             try {
                 const credentials = getInteractionCredentials(interaction);
                 await client.replyInteraction(credentials.id, credentials.token, {
-                    content: "No pude completar este comando. El error quedó registrado para revisión."
+                    content: "Bixie could not complete this command. The error has been logged."
                 });
             } catch {}
         }
@@ -400,10 +400,10 @@ export function createMatadorRuntime({
         await client.start();
         started = true;
         if (!startedAt) startedAt = Date.now();
-        logger.info("[BIXIE][MATADOR] Autenticación HTTP correcta. Esperando eventos del Gateway.");
+        logger.info("[BIXIE][MATADOR] HTTP authentication succeeded. Waiting for Gateway events.");
 
         if (String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true") {
-            logger.warn("[BIXIE][MATADOR] MATADOR_REGISTER_PING ya no se utiliza: el catálogo completo se sincroniza desde Discord.");
+            logger.warn("[BIXIE][MATADOR] MATADOR_REGISTER_PING is obsolete. The complete catalogue is currently imported from Discord.");
         }
         return client.bot;
     }
@@ -412,20 +412,20 @@ export function createMatadorRuntime({
         // Discord remains the source of shared Bixie media, including interaction GIFs.
         if (discordClient) client.discordClient = discordClient;
         if (!syncCommands) {
-            logger.info("[BIXIE][MATADOR] Sincronización automática de comandos desactivada por MATADOR_SYNC_COMMANDS=false.");
+            logger.info("[BIXIE][MATADOR] Automatic command synchronisation is disabled by MATADOR_SYNC_COMMANDS=false.");
             return { skipped: true, count: commandRoutes.size };
         }
         if (!appId) {
-            throw new Error("Falta MATADOR_APP_ID. No se puede registrar el catálogo completo de Matador.");
+            throw new Error("MATADOR_APP_ID is missing. The complete Matador command catalogue cannot be registered.");
         }
         if (testServerId) {
-            logger.warn("[BIXIE][MATADOR] MATADOR_TEST_SERVER_ID está definido: el catálogo se registra solo en el servidor de pruebas " +
-                testServerId + ". Elimínalo de Altare para publicar comandos globales en todos los servidores donde esté instalada la app.");
+            logger.warn("[BIXIE][MATADOR] MATADOR_TEST_SERVER_ID is set. The catalogue will be registered only in test server " +
+                testServerId + ". Remove it from Altare to publish commands globally to every server where the app is installed.");
         }
 
         const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId });
         if (!catalog.commands.length) {
-            throw new Error("El catálogo de Discord está vacío; se conserva la lista actual de comandos de Matador.");
+            throw new Error("The Discord compatibility catalogue is empty. The current Matador command list has been left unchanged.");
         }
 
         // Matador commands belong to the application, not to one server.
@@ -453,13 +453,13 @@ export function createMatadorRuntime({
                     await client.registerCommands([], { appId, serverId });
                     clearedLegacyServerScopes += 1;
                 } catch (error) {
-                    logger.warn("[BIXIE][MATADOR] No se pudo limpiar el catálogo antiguo limitado al servidor " +
+                    logger.warn("[BIXIE][MATADOR] Could not clear the old server-scoped catalogue for server " +
                         serverId + ": " + (error?.message || error));
                 }
             }
             if (clearedLegacyServerScopes) {
-                logger.info("[BIXIE][MATADOR] Catálogos antiguos limitados por servidor retirados: " +
-                    clearedLegacyServerScopes + ". Se conserva el catálogo global.");
+                logger.info("[BIXIE][MATADOR] Removed legacy server-scoped catalogues: " +
+                    clearedLegacyServerScopes + ". The global catalogue remains in place.");
             }
         }
         const registrationErrors = [];
@@ -474,19 +474,19 @@ export function createMatadorRuntime({
         coveredCommandCount = Number(catalog.availableCount) || catalog.commands.length;
         overflowCommandCount = Number(catalog.overflowCount) || 0;
 
-        logger.info("[BIXIE][MATADOR] Catálogo global sincronizado: " + catalog.commands.length + "/100 comandos; " +
-            (Number(catalog.directCount) || 0) + " comandos nativos directos para " + coveredCommandCount + " rutas de Bixie.");
+        logger.info("[BIXIE][MATADOR] Global catalogue synchronised: " + catalog.commands.length + "/100 comandos; " +
+            (Number(catalog.directCount) || 0) + " native commands covering " + coveredCommandCount + " rutas de Bixie.");
         if (overflowCommandCount > 0) {
-            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " rutas adicionales disponibles mediante /" + catalog.overflowCommandName + " con búsqueda.");
+            logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " additional routes are available through /" + catalog.overflowCommandName + " with search.");
         }
         if (catalog.duplicateCount > 0) {
-            logger.info("[BIXIE][MATADOR] Se consolidaron " + catalog.duplicateCount + " definiciones duplicadas del catálogo de Discord.");
+            logger.info("[BIXIE][MATADOR] Consolidated " + catalog.duplicateCount + " duplicate definitions from the Discord catalogue.");
         }
         if (catalog.unsupportedContextCount > 0) {
-            logger.warn("[BIXIE][MATADOR] Se omitieron " + catalog.unsupportedContextCount + " comandos de menú contextual: Matador aún no entrega un objetivo compatible para esas acciones.");
+            logger.warn("[BIXIE][MATADOR] Skipped " + catalog.unsupportedContextCount + " context-menu commands: Matador does not yet provide a compatible target for those actions.");
         }
         if (clearedGlobalCommands > 0) {
-            logger.info("[BIXIE][MATADOR] Se retiraron " + clearedGlobalCommands + " comandos globales antiguos para evitar duplicados.");
+            logger.info("[BIXIE][MATADOR] Removed " + clearedGlobalCommands + " old global commands to prevent duplicates.");
         }
         return {
             count: catalog.commands.length,
@@ -515,7 +515,7 @@ export function createMatadorRuntime({
             client.once("ready", onReady);
             timer = setTimeout(() => {
                 client.off("ready", onReady);
-                reject(new Error("Matador no entregó READY dentro del tiempo permitido."));
+                reject(new Error("Matador did not send READY within the permitted time."));
             }, timeoutMs);
             timer.unref?.();
         });
@@ -556,10 +556,10 @@ export function createMatadorRuntime({
                 readyServerShape,
                 readyDataKeys
             };
-            logger.warn("[BIXIE][MATADOR] No se sincronizó la estructura del servidor oficial. ID configurado: " + targetId +
-                ". IDs visibles en READY: " + (readyIds.join(", ") || "(ninguno)") +
+            logger.warn("[BIXIE][MATADOR] The official server structure was not synchronised. Configured ID: " + targetId +
+                ". IDs visibles in READY: " + (readyIds.join(", ") || "(ninguno)") +
                 ". Forma de READY: " + readyServerShape + ". Campos superiores: " + (readyDataKeys.join(", ") || "(ninguno)") +
-                ". Comprueba que la aplicación esté instalada en ese servidor y que MATADOR_SERVER_ID sea el ID del servidor, no el código del enlace.");
+                ". Check that the application is installed in that server and that MATADOR_SERVER_ID contains the server ID, not an invite code.");
             return structureSyncSummary;
         }
 
@@ -611,21 +611,21 @@ export function createMatadorRuntime({
 
         if (result.privateChannelCount > 0 && !result.permissionMapConfigured) {
             logger.warn("[BIXIE][MATADOR] No se trasladaron los permisos de " + result.privateChannelCount +
-                " canales privados: falta MATADOR_PERMISSION_MAP o un permission_map válido de Matador. " +
-                "Por seguridad, esos canales quedan pendientes y no se crean como públicos.");
+                " private channels: MATADOR_PERMISSION_MAP or a valid Matador permission_map is missing. " +
+                "For safety, those channels remain pending and are not created as public channels.");
         }
-        logger.info("[BIXIE][MATADOR] Estructura del servidor oficial reconciliada: " +
+        logger.info("[BIXIE][MATADOR] Official server structure reconciled: " +
             result.sourceRoles + " roles (" + result.createdRoles + " creados, " + result.updatedRoles + " actualizados), " +
-            (result.sourceCategories + result.sourceChannels) + " canales/categorías (" +
+            (result.sourceCategories + result.sourceChannels) + " channels/categories (" +
             (result.createdCategories + result.createdChannels) + " creados, " +
             (result.updatedCategories + result.updatedChannels) + " actualizados), " +
             result.appliedRoleOverwrites + " permisos aplicados, " +
             result.duplicatesRemoved + " duplicados retirados, " +
             result.restrictedChannelsSkipped + " canales privados pendientes.");
         if (result.warnings?.length) {
-            logger.warn("[BIXIE][MATADOR] La sincronización del servidor oficial terminó con " + result.warnings.length + " avisos.");
+            logger.warn("[BIXIE][MATADOR] Official server synchronisation finished with " + result.warnings.length + " warnings.");
         }
-        logger.info("[BIXIE][MATADOR] Los demás servidores Matador conservan su estructura propia y se administran mediante los comandos globales de Bixie.");
+        logger.info("[BIXIE][MATADOR] Other Matador servers keep their own structure and are managed through Bixie's global commands.");
         return structureSyncSummary;
     }
 
@@ -690,7 +690,7 @@ export function createMatadorRuntime({
             const roles = listFrom(item?.roles);
             return {
                 id,
-                name: stripMatadorEmojis(item?.name || "Servidor Matador"),
+                name: stripMatadorEmojis(item?.name || "Matador server"),
                 isHomeServer: id === primaryMatadorServerId,
                 members: countFromServer(item, ["member_count", "memberCount", "members_count", "membersCount"], members.length),
                 channels: regularChannels.length,
@@ -715,7 +715,7 @@ export function createMatadorRuntime({
             : "disabled";
         const homeServer = {
             id: primaryMatadorServerId,
-            name: homeStats?.name || "Servidor oficial de Bixie",
+            name: homeStats?.name || "Bixie's official server",
             present: Boolean(homeStats),
             stats: homeStats
         };
@@ -729,7 +729,7 @@ export function createMatadorRuntime({
             guildCount: servers.length,
             memberCount: totals.members,
             serverId: primaryMatadorServerId,
-            serverName: homeStats?.name || (homeStats ? "Servidor oficial de Bixie" : "Servidor oficial no conectado"),
+            serverName: homeStats?.name || (homeStats ? "Bixie's official server" : "Official server not connected"),
             homeServer,
             guildCount: servers.length,
             serverCount: servers.length,
@@ -748,8 +748,8 @@ export function createMatadorRuntime({
             structureSync: structureSyncSummary,
             structureSyncStatus,
             structureSyncMessage: structureSyncStatus === "synced"
-                ? "La estructura se modificó mediante una operación explícita."
-                : "La sincronización automática de estructura está desactivada; Bixie no modifica roles, canales ni permisos al iniciar."
+                ? "The structure was changed by an explicit operation."
+                : "Automatic structure synchronisation is disabled. Bixie does not change roles, channels or permissions at startup."
         };
     }
 
