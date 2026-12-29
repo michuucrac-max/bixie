@@ -1103,7 +1103,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Tickets y soporte": "Tickets and support",
     "Economía": "Economy",
     "Inicio y ajustes": "Home and settings",
-    "Seguridad y moderación": "Security and moderation",
+    "Security and moderation": "Security and moderation",
     "Funciones de comunidad": "Community features",
     "Sistema de tickets": "Ticket system",
     "Selecciona una categoría": "Choose a category",
@@ -1138,10 +1138,10 @@ const DASHBOARD_LOCALE_TEXT={
     "Idioma guardado para este servidor: **": "Language saved for this server: **",
     "Necesitas el permiso Gestionar servidor para cambiar el idioma.": "You need the Manage Server permission to change the language.",
     "El idioma seleccionado no es válido.": "The selected language is not valid.",
-    "Selecciona un ajuste para editar intervalos y mensajes.": "Choose a setting to edit intervals and messages.",
+    "Select a setting to edit intervals and messages.": "Choose a setting to edit intervals and messages.",
     "Activado": "Enabled",
     "Desactivado": "Disabled",
-    "sin configurar": "not configured",
+    "not configured": "not configured",
     "Sin configurar": "Not configured",
     "ninguno": "none",
     "Public": "Public",
@@ -1300,7 +1300,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Tickets y soporte": "チケットとサポート",
     "Economía": "経済",
     "Inicio y ajustes": "ホームと設定",
-    "Seguridad y moderación": "セキュリティとモデレーション",
+    "Security and moderation": "セキュリティとモデレーション",
     "Funciones de comunidad": "コミュニティ機能",
     "Sistema de tickets": "チケットシステム",
     "Selecciona una categoría": "カテゴリーを選択",
@@ -1337,7 +1337,7 @@ const DASHBOARD_LOCALE_TEXT={
     "El idioma seleccionado no es válido.": "選択した言語は無効です。",
     "Activado": "有効",
     "Desactivado": "無効",
-    "sin configurar": "未設定",
+    "not configured": "未設定",
     "Sin configurar": "未設定",
     "ninguno": "なし",
     "Public": "公開",
@@ -1496,7 +1496,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Tickets y soporte": "工单与支持",
     "Economía": "经济",
     "Inicio y ajustes": "主页与设置",
-    "Seguridad y moderación": "安全与管理",
+    "Security and moderation": "安全与管理",
     "Funciones de comunidad": "社区功能",
     "Sistema de tickets": "工单系统",
     "Selecciona una categoría": "选择类别",
@@ -1533,7 +1533,7 @@ const DASHBOARD_LOCALE_TEXT={
     "El idioma seleccionado no es válido.": "所选语言无效。",
     "Activado": "已启用",
     "Desactivado": "已停用",
-    "sin configurar": "未配置",
+    "not configured": "未配置",
     "Sin configurar": "未配置",
     "ninguno": "无",
     "Public": "公开",
@@ -1692,7 +1692,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Tickets y soporte": "Ticket e assistenza",
     "Economía": "Economia",
     "Inicio y ajustes": "Home e impostazioni",
-    "Seguridad y moderación": "Sicurezza e moderazione",
+    "Security and moderation": "Sicurezza e moderazione",
     "Funciones de comunidad": "Funzioni della community",
     "Sistema de tickets": "Sistema ticket",
     "Selecciona una categoría": "Scegli una categoria",
@@ -1729,7 +1729,7 @@ const DASHBOARD_LOCALE_TEXT={
     "El idioma seleccionado no es válido.": "La lingua selezionata non è valida.",
     "Activado": "Attivato",
     "Desactivado": "Disattivato",
-    "sin configurar": "non configurato",
+    "not configured": "non configurato",
     "Sin configurar": "Non configurato",
     "ninguno": "nessuno",
     "Public": "Pubblica",
@@ -2923,21 +2923,21 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
 }
 
 function dashboardEmbed(section = "general", guildId = null) {
-  const common = { color: BIXIE_COLORS.brand, footer: { text: "Bixie • Panel de administración" } };
+  const common = { color: BIXIE_COLORS.brand, footer: { text: "Bixie · Administration panel" } };
   const pages = {
-    general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
+    general: ["General", "Welcome to your server dashboard. From here, you can manage your community, security, roles and tools without having to navigate dozens of commands.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"not configured")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"not configured")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
     revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Channel: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
-    bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
+    bump: ["Bump", `Status: **${config.bump.enabled ? "Enabled" : "Disabled"}**\nReminder: **${config.bump.reminderMinutes} minutes** after a confirmed bump.\nVerified bot: <@${config.bump.botId}>`],
     server: ["Server and visibility", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
-    community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Public",private:"Privada",both:"Both"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
-    xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
-    security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
-    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
-    tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
-    tools: ["Herramientas", "Diseña embeds, crea botones independientes con acciones de roles o enlaces y cuestionarios nativos; también administra contadores, juego de conteo, autorreacciones y utilidades."],
-    economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
-    entertainment: ["Entretenimiento", "Configura mensajes anónimos, respuestas automáticas, museo comunitario y sugerencias."],
-    appearance: ["Apariencia", "Los paneles propios de Bixie usan tonos lavanda y emojis para que sea más fácil reconocer cada sección. Los embeds que hayas personalizado para tu servidor conservan su propio diseño."]
+    community: ["Community", (() => { const e=guildSettings("guildEvents",guildId); return "**Welcome:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"not configured")+" · Modalidad: "+({public:"Public",private:"Privada",both:"Both"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"not configured")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"not configured")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"not configured")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"not configured")+"\n\n**Community features:** public or private welcomes, farewells, boost announcements and roles, logs, alliances, invites, forms and giveaways.\n**Direct commands:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
+    xp: ["XP and ranks", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Levelling system:** **"+(enabled?"Enabled":"Disabled")+"** · "+(enabled?"XP is being awarded":"XP is not being accumulated")+"\nYou can enable or pause it using the control in this section; saved levels and rewards are retained.\n**Level-up channel:** "+(r?.channelId?"<#"+r.channelId+">":"not configured")+"\n**Multiplier:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Tips channel:** "+(t?.channelId?"<#"+t.channelId+">":"not configured"); })()],
+    security: ["Security and moderation", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Manage CAPTCHA and verification roles, as well as Honeypot and automatic protection. General auto-roles are managed separately under Roles.\n\n**Security and moderation centre**\nOpen this tool to manage protection, anti-raid, moderation actions and cases.\n\n**Native Discord AutoMod**\nAction log: "+(autoModLog?"<#"+autoModLog+">":"not configured")+"\nBixie can also log native rules configured in Server Settings → AutoMod.\n\n**CAPTCHA verification**\nStatus: **"+(v.enabled?"Enabled":"Disabled")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"not configured")+" · Temporary: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"not configured")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"not configured")+" · Remove on verification: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"none"); })()],
+    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Manage the server’s role assignments from one place.\n\n**Auto-roles:** select up to five roles that Bixie assigns automatically when someone joins.\n**Persistent roles:** Bixie saves and restores configured roles when a member returns.\n**Server-tag role:** "+(tag?"<@&"+tag+">":"not configured")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
+    tickets: ["Tickets", "Configure the panel channel, ticket category, log channel, support roles, channel naming format, saved embeds, panel and ticket embed designs, and request types."],
+    tools: ["Tools", "Design embeds, create standalone buttons for role actions or links and native forms; also manage counters, the counting game, auto-reactions and utilities."],
+    economy: ["Economy", "Configure the night market, its announcement channel and whether it can appear."],
+    entertainment: ["Entertainment", "Configure anonymous messages, automatic replies, the community museum and suggestions."],
+    appearance: ["Appearance", "Bixie’s own panels use lavender tones and emoji to make each section easier to recognise. Embeds customised for your server keep their own design."]
   };
   const locale=dashboardLocale(guildId);
   const [rawTitle,rawDescription]=pages[section]||pages.general;
@@ -6784,7 +6784,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.reply({content:"Levelling disabled. XP gains and automatic level-ups have stopped. Your saved levels, XP and rewards have not been deleted.",ephemeral:true});
         return true;
       }
-      const channel = settings.channelId ? "<#"+settings.channelId+">" : "sin configurar";
+      const channel = settings.channelId ? "<#"+settings.channelId+">" : "not configured";
       const rewards = (config.rankRewards?.[guildId] || []).length;
       await interaction.reply({content:"Levelling: **"+(settings.enabled===true?"Enabled":"Disabled")+"**\nAnnouncement channel: "+channel+"\nRole rewards: **"+rewards+"**\n\nUse /rankup enable or /rankup disable to change the status.",ephemeral:true});
       return true;
