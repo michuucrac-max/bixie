@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--panel:#21182b;--line:#4b365b;--accent:#eea6d2;--muted:#c7b8d0}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#382342 0,#120d19 65%);font:16px system-ui;color:#fff5ff}main{width:min(100%,560px);padding:32px;border:1px solid var(--line);border-radius:24px;background:#21182bf2;box-shadow:0 24px 80px #0008}.brand{color:var(--accent);font-weight:700;letter-spacing:.12em;font-size:12px}h1{margin:10px 0;font-size:clamp(26px,6vw,36px)}p{color:var(--muted);line-height:1.6}.status{padding:14px;border:1px solid var(--line);border-radius:14px;margin:18px 0;min-height:54px}button,.login{border:0;border-radius:12px;padding:13px 18px;background:var(--accent);color:#241329;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.45;cursor:not-allowed}.challenge-image{display:block;width:100%;max-width:520px;height:auto;margin:14px auto;border:1px solid var(--line);border-radius:14px;background:#241a30}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.choices button{background:#3a2a47;color:#fff;border:1px solid #73527f;font-size:24px;min-height:58px}.choices button.selected{background:var(--accent);color:#241329}#turnstile-widget{margin:18px 0;min-height:65px}.hidden{display:none!important}</style>
 <link rel="stylesheet" href="/seasonal.css?v=0.60.4">
   <link rel="stylesheet" href="/site-minimal.css?v=0.61.0">
-</head><body><main><div class="brand">BIXIE · SECURITY</div><h1>Server access</h1><p id="intro">Follow the prompts to join this community. Sign in with Discord and complete the server verification.</p><div id="status" class="status">Preparing your access…</div><div id="actions"><a class="login hidden" id="login" href="#">Sign in with Discord</a><button id="start" class="hidden">Start verification</button></div><div id="sequence" class="hidden"><p id="sequence-prompt"></p><img id="sequence-image" class="challenge-image" alt="Desafío visual de letras"><div class="choices" id="choices"></div><button id="submit-sequence" disabled>Check word</button></div><div id="turnstile-block" class="hidden"><p>Complete the external security check. The response is validated directly by the server.</p><div id="turnstile-widget"></div><button id="submit-turnstile" disabled>Confirm check</button></div></main>
+</head><body><main><div class="brand">BIXIE · SECURITY</div><h1>Acceso al servidor</h1><p id="intro">Sigue las indicaciones para entrar en esta comunidad. Inicia sesión con Discord y completa la verificación del servidor.</p><div id="status" class="status">Preparing your access…</div><div id="actions"><a class="login hidden" id="login" href="#">Iniciar sesión con Discord</a><button id="start" class="hidden">Start verification</button></div><div id="sequence" class="hidden"><p id="sequence-prompt"></p><img id="sequence-image" class="challenge-image" alt="Desafío visual de letras"><div class="choices" id="choices"></div><button id="submit-sequence" disabled>Comprobar palabra</button></div><div id="turnstile-block" class="hidden"><p>Completa la comprobación de seguridad externa. El servidor validará la respuesta directamente.</p><div id="turnstile-widget"></div><button id="submit-turnstile" disabled>Confirmar comprobación</button></div></main>
 <script>
 const $ = id => document.getElementById(id);
 const guildId = new URLSearchParams(location.search).get("guild");
@@ -43,7 +43,7 @@ function renderSequenceChallenge(nextChallenge) {
   const host = $("choices");
   host.replaceChildren();
   $("submit-sequence").disabled = true;
-  $("sequence-prompt").textContent = "Memorise the letter sequence:";
+  $("sequence-prompt").textContent = "Memoriza la secuencia de letras:";
   $("sequence-image").src = nextChallenge.imageData || "";
   $("sequence-image").alt = "Memoriza la secuencia de letras";
   show("sequence");
@@ -134,7 +134,7 @@ function renderTurnstileChallenge(nextChallenge){
    "error-callback"(){
     turnstileToken="";$("submit-turnstile").disabled=true;
     show("turnstile-block",false);$("start").disabled=false;show("start");
-    say("The verification check could not be loaded. Select “Start verification” to try again.");
+    say("No se pudo cargar la comprobación. Selecciona «Iniciar verificación» para volver a intentarlo.");
    }
   });
  }).catch(error=>{show("turnstile-block",false);$("start").disabled=false;show("start");say(error.message);});
@@ -150,7 +150,7 @@ async function submitTurnstile(){
   challenge=null;turnstileToken="";
   if(turnstileWidgetId!==null&&window.turnstile){try{window.turnstile.remove(turnstileWidgetId);}catch{}turnstileWidgetId=null;}
   show("turnstile-block",false);
-  say(result.alreadyVerified?"Your account was already verified.":(result.message||"Verification complete. You now have access to the server."));
+  say(result.alreadyVerified?"Tu cuenta ya estaba verificada.":(result.message||"¡Verificación completada! Ya tienes acceso al servidor."));
  }catch(error){
   turnstileToken="";
   if(error.data?.attemptsLeft!==undefined&&error.data.attemptsLeft<=0){
@@ -163,37 +163,37 @@ async function submitTurnstile(){
   }
   if(turnstileWidgetId!==null&&window.turnstile){try{window.turnstile.reset(turnstileWidgetId);}catch{}}
   $("submit-turnstile").disabled=true;
-  say(error.message+(error.data?.attemptsLeft!==undefined?" Attempts remaining: "+error.data.attemptsLeft+".":""));
+  say(error.message+(error.data?.attemptsLeft!==undefined? " Intentos restantes: "+error.data.attemptsLeft+".":""));
  }
 }
 async function init() {
   if (!/^\d{17,20}$/.test(guildId || "")) {
-    say("The verification link is not valid.");
+    say("El enlace de verificación no es válido.");
     return;
   }
   try {
     const state = await request("/api/verification/" + guildId + "?verifier=" + encodeURIComponent(verifierId));
     csrf = state.csrfToken;
-    $("intro").textContent = "Hello, " + state.user.username + ". You are verifying your access to " + state.guild.name + ".";
-    if(state.style==="web_turnstile"&&!state.turnstileSiteKey){say("The external check is not configured on this server.");return;}
+    $("intro").textContent = "Hola, " + state.user.username + ". Estás verificando tu acceso a " + state.guild.name + ".";
+    if(state.style==="web_turnstile"&&!state.turnstileSiteKey){say("La comprobación externa no está configurada en este servidor.");return;}
     if (state.alreadyVerified) {
-      say("Your account is already verified on this server.");
+      say("Tu cuenta ya está verificada en este servidor.");
       return;
     }
-    $("start").textContent = state.challengeActive ? "Resume verification" : "Start verification";
+    $("start").textContent = state.challengeActive ? "Reanudar verificación" : "Iniciar verificación";
     show("start");
     if (state.challengeActive) {
-      say("An active challenge already exists. You can resume it without resetting your attempts.");
+      say("Ya tienes un desafío activo. Puedes reanudarlo sin reiniciar tus intentos.");
     } else if (state.retryAfterSeconds > 0) {
-      say("You can start another challenge in " + state.retryAfterSeconds + " seconds.");
+      say("Puedes iniciar otro desafío en " + state.retryAfterSeconds + " segundos.");
     } else {
-      say("Your Discord account has been identified. Select Start verification when you are ready.");
+      say("Tu cuenta de Discord ha sido identificada. Selecciona Iniciar verificación cuando quieras continuar.");
     }
   } catch (error) {
     if (error.status === 401) {
       $("login").href = "/auth/discord?next=verify&server=" + encodeURIComponent(guildId) + "&verifier=" + encodeURIComponent(verifierId);
       show("login");
-      say("We need to confirm your identity with Discord before you begin.");
+      say("Necesitamos confirmar tu identidad con Discord antes de continuar.");
     } else {
       say(error.message);
     }
@@ -210,10 +210,10 @@ $("start").addEventListener("click", async () => {
     show("start",false);
     if(challenge.style==="web_turnstile")renderTurnstileChallenge(challenge);
     else renderSequenceChallenge(challenge);
-    if(challenge.style==="web_turnstile")say("Complete the external check to verify your access.");
+    if(challenge.style==="web_turnstile")say("Completa la comprobación externa para verificar tu acceso.");
     else say(challenge.style === "web_wait"
-      ? "Memorise the visual sequence. You can rebuild it while the security wait finishes."
-      : "Memorise the sequence. When it disappears, rebuild it using the buttons.");
+      ? "Memoriza la secuencia visual. Puedes reconstruirla mientras termina la espera de seguridad."
+      : "Memoriza la secuencia. Cuando desaparezca, reconstrúyela con los botones.");
   } catch (error) {
     $("start").disabled = false;
     if (error.data?.retryAfterSeconds) {
@@ -244,7 +244,7 @@ async function complete(sequence) {
     $("sequence-image").removeAttribute("src");
     say(result.alreadyVerified
       ? "Your account was already verified."
-      : (result.message || "Verification complete! You now have access to the server. You can return to Discord."));
+      : (result.message || "¡Verificación completada! Ya tienes acceso al servidor. Puedes volver a Discord."));
   } catch (error) {
     if (error.data?.challenge) {
       renderSequenceChallenge(error.data.challenge);
