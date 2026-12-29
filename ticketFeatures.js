@@ -781,23 +781,24 @@ async function editTypes(interaction) {
 
 export function ticketDashboardEmbed(guildId) {
   const cfg = cfgFor(guildId);
-  const channel = id => id ? "<#" + id + ">" : "Not configured";
+  const channel = id => id ? "<#" + id + ">" : "Sin configurar";
   const roles = rolesOf(cfg);
   const format = NAME_FORMATS.find(x => x.value === cfg.nameFormat)?.name || cfg.nameFormat;
-  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("tickets", "🎟️") + " Bixie · Server tickets")
-    .setDescription("Configure tickets here: choose where panels are posted, who handles requests and how messages appear.")
+  const embedName = (custom, key) => custom ? "Personalizado" : template(guildId, key)?.name || "Predeterminado";
+  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("tickets", "🎟️") + " Bixie · Tickets del servidor")
+    .setDescription("Vamos a dejar los tickets a punto: elige dónde se publican los paneles, quién atiende las solicitudes y cómo se muestran los mensajes.")
     .addFields(
-      { name: "Panel", value: channel(cfg.panelChannelId), inline: true },
-      { name: "Category", value: channel(cfg.categoryId), inline: true },
-      { name: "Logs", value: channel(cfg.logsChannelId), inline: true },
-      { name: "Support roles", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "None", inline: false },
-      { name: "Channel format", value: format, inline: true },
-      { name: "Active types", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
-      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Custom":template(guildId, cfg.panelEmbedKey)?.name || "Default") + "\nTicket: " + (cfg.ticketCustomEmbed?"Custom":template(guildId, cfg.ticketEmbedKey)?.name || "Default"), inline: false },
-      { name: "Open tickets", value: String(Object.values(cfg.records).filter(x=>x?.status==="open").length), inline: true },
-      { name: "Closed tickets", value: String(Object.values(cfg.records).filter(x=>x?.status==="closed").length), inline: true },
-      { name: "Average rating", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"No ratings yet";})(), inline: true },
-    ).setFooter(buildBixieFooterPayload("Bixie · Your organised support space", "tickets"));
+      { name: "Canal del panel", value: channel(cfg.panelChannelId), inline: true },
+      { name: "Categoría", value: channel(cfg.categoryId), inline: true },
+      { name: "Canal de registros", value: channel(cfg.logsChannelId), inline: true },
+      { name: "Roles de soporte", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "Ninguno", inline: false },
+      { name: "Formato del canal", value: format, inline: true },
+      { name: "Tipos activos", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
+      { name: "Diseño de embeds", value: "Panel: " + embedName(cfg.panelCustomEmbed, cfg.panelEmbedKey) + "\nTicket: " + embedName(cfg.ticketCustomEmbed, cfg.ticketEmbedKey), inline: false },
+      { name: "Tickets abiertos", value: String(Object.values(cfg.records).filter(x => x?.status === "open").length), inline: true },
+      { name: "Tickets cerrados", value: String(Object.values(cfg.records).filter(x => x?.status === "closed").length), inline: true },
+      { name: "Valoración media", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"Aún no hay valoraciones";})(), inline: true },
+    ).setFooter(buildBixieFooterPayload("Bixie · Tu espacio de soporte", "tickets"));
 }
 function ticketCustomEmbedEditorRows(target, mode = "dashboard") {
   const options=[
