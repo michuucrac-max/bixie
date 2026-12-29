@@ -296,3 +296,84 @@ body.babel-page .tower-block.tone-4{background:#a18482!important}
 body.babel-page .tower-foundation{background:#62503d!important}
 body.babel-page .babel-letter-paper{background:#fffdf5!important}
 body.babel-page .babel-letter-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+
+/* Global unboxed layout: remove decorative cards and panels from every public page.
+   Keep controls, code examples, avatars and the actual Babel message tower intact. */
+html body main :is(
+  section, article, aside, li, details, fieldset, figure,
+  .card, .panel, .panel-card, .feature-card, .server-card, .bot-card,
+  .profile-card, .content-card, .dashboard-card, .settings-card,
+  .stat-card, .support-card, .command-card, .category-card, .info-card,
+  .guild-card, .surface, .widget-card, .gate-card, .stat, .detail-stat,
+  .tile, .feature, .server-row, .notice, .callout, .warning, .success,
+  .hint, .info-row, .home-service, .home-feature, .home-resource, .dev,
+  .status-section, .status-panel, .status-extra-card, .command-item,
+  .closing-card, .connections-card, .race-panel, .race-slot,
+  .race-roll-results, .race-replace-panel, .race-result-option,
+  .race-replace-option, .race-catalog-item, .settings-group,
+  .profile-editor, .post, .form-section, .faq-item, .section-card,
+  .overview-card, .directory-card, .molly-page-info, .molly-info-card,
+  .support-message-card, .matador-doc-sidebar,
+  [class*="-card"], [class*="_card"], [class*="-panel"], [class*="_panel"],
+  [class*="-tile"], [class*="_tile"], [class*="-widget"], [class*="_widget"],
+  [class*="-surface"], [class*="_surface"], [class*="-box"], [class*="_box"]
+):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card)
+ :not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back)
+ :not(.babel-envelope-front):not(.babel-envelope-flap){
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  transform:none!important;
+  text-shadow:none!important;
+}
+
+html body main :is(
+  section, article, aside, li, details, fieldset, figure,
+  .card, .panel, .panel-card, .feature-card, .server-card, .bot-card,
+  .profile-card, .content-card, .dashboard-card, .settings-card,
+  .stat-card, .support-card, .command-card, .category-card, .info-card,
+  .guild-card, .surface, .widget-card, .gate-card, .stat, .detail-stat,
+  .tile, .feature, .server-row, .notice, .callout, .warning, .success,
+  .hint, .info-row, .home-service, .home-feature, .home-resource, .dev,
+  .status-section, .status-panel, .status-extra-card, .command-item,
+  .closing-card, .connections-card, .race-panel, .race-slot,
+  .race-roll-results, .race-replace-panel, .race-result-option,
+  .race-replace-option, .race-catalog-item, .settings-group,
+  .profile-editor, .post, .form-section, .faq-item, .section-card,
+  .overview-card, .directory-card, .molly-page-info, .molly-info-card,
+  .support-message-card, .matador-doc-sidebar,
+  [class*="-card"], [class*="_card"], [class*="-panel"], [class*="_panel"],
+  [class*="-tile"], [class*="_tile"], [class*="-widget"], [class*="_widget"],
+  [class*="-surface"], [class*="_surface"], [class*="-box"], [class*="_box"]
+):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card)
+ :not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back)
+ :not(.babel-envelope-front):not(.babel-envelope-flap):is(:hover,:focus,:active){
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
+}
+
+/* Remove the leftover boxed wrappers on pages whose main content is a direct child. */
+html body main> :is(section,article,aside,div):not(.tower-block):not(.babel-world)
+:not(.babel-letter-paper):not(.babel-envelope):not([class*="code"]){
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+
+/* Keep editable controls legible and clearly operable on the plain page. */
+html body :is(input,select,textarea,button,[role="button"]){
+  box-shadow:none!important;
+  filter:none!important;
+}
