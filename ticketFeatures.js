@@ -16,18 +16,18 @@ import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 
 const FILE = path.resolve("./tickets-state.json");
 const DEFAULT_TYPES = {
-  afiliaciones: { label: "Afiliaciones", description: "Consultas sobre afiliaciones", emoji: "🔗" },
-  reportes: { label: "Reportes", description: "Report a member or an incident", emoji: "🛡️" },
-  otro: { label: "Otro", description: "Cualquier otra solicitud", emoji: "📨" },
+  afiliaciones: { label: "Affiliations", description: "Affiliation enquiries", emoji: "🔗" },
+  reportes: { label: "Reports", description: "Report a member or an incident", emoji: "🛡️" },
+  otro: { label: "Other", description: "Any other request", emoji: "📨" },
   pedir_rol: { label: "Pedir rol", description: "Request a server role", emoji: "🏷️" },
   reclamar_recompensa: { label: "Claim a reward", description: "Claim a pending reward", emoji: "🎁" }
 };
 const DEFAULT_QUICK_REPORT = Object.freeze({
-  title: "🚩 Reportar un problema",
-  intro: "Gracias por ayudar a cuidar la comunidad. El equipo revisará la información de forma privada.",
-  fieldLabel: "¿Qué ha ocurrido?",
-  fieldDescription: "Describe los hechos con claridad. Evita incluir contraseñas o datos privados.",
-  placeholder: "Explica qué ocurrió, en qué canal y aproximadamente cuándo.",
+  title: "🚩 Report an issue",
+  intro: "Thank you for helping to keep the community safe. The team will review this information privately.",
+  fieldLabel: "What happened?",
+  fieldDescription: "Describe what happened clearly. Do not include passwords or private information.",
+  placeholder: "Explain what happened, which channel it occurred in and roughly when.",
   minLength: 20,
   maxLength: 1800,
   cooldownSeconds: 120,
@@ -659,7 +659,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
     );
     if (interaction.message) await interaction.message.edit({ components: [reopenRow] }).catch(() => {});
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.error).setTitle("🔒 Ticket cerrado")
-      .setDescription("Canal: <#" + channel.id + ">\nAbierto por: <@" + record.userId + ">\nCerrado por: <@" + interaction.user.id + ">\n\n**Motivo:** " + String(record.closureReason || "No indicado"))
+      .setDescription("Channel: <#" + channel.id + ">\nOpened by: <@" + record.userId + ">\nClosed by: <@" + interaction.user.id + ">\n\n**Reason:** " + String(record.closureReason || "Not specified"))
       .addFields({ name: "Tipo", value: String(record.categoryLabel || record.category || "—"), inline: true },
         { name: "Duration", value: Math.max(1, Math.round((record.closedAt - record.openedAt) / 60000)) + " min", inline: true })
       .setTimestamp(new Date(record.closedAt)), transcript ? [transcript] : []);
@@ -720,7 +720,7 @@ async function reopenTicket(interaction, channelId) {
     );
     await interaction.update({ content: "🔓 Ticket reabierto por <@" + interaction.user.id + ">.", components: [row] });
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🔓 Ticket reabierto")
-      .setDescription("Canal: <#" + channel.id + ">\nReabierto por: <@" + interaction.user.id + ">\nUsuario: <@" + record.userId + ">")
+      .setDescription("Channel: <#" + channel.id + ">\nReopened by: <@" + interaction.user.id + ">\nUser: <@" + record.userId + ">")
       .setTimestamp(new Date(record.reopenedAt)));
   } catch (error) {
     console.error("[BIXIE] Error reabriendo ticket:", error);
@@ -781,28 +781,28 @@ async function editTypes(interaction) {
 
 export function ticketDashboardEmbed(guildId) {
   const cfg = cfgFor(guildId);
-  const channel = id => id ? "<#" + id + ">" : "Sin configurar";
+  const channel = id => id ? "<#" + id + ">" : "Not configured";
   const roles = rolesOf(cfg);
   const format = NAME_FORMATS.find(x => x.value === cfg.nameFormat)?.name || cfg.nameFormat;
-  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("tickets", "🎟️") + " Bixie · Tickets del servidor")
+  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("tickets", "🎟️") + " Bixie · Server tickets")
     .setDescription("Configure tickets here: choose where panels are posted, who handles requests and how messages appear.")
     .addFields(
       { name: "Panel", value: channel(cfg.panelChannelId), inline: true },
-      { name: "Categoría", value: channel(cfg.categoryId), inline: true },
-      { name: "Registros", value: channel(cfg.logsChannelId), inline: true },
-      { name: "Support roles", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "Ninguno", inline: false },
+      { name: "Category", value: channel(cfg.categoryId), inline: true },
+      { name: "Logs", value: channel(cfg.logsChannelId), inline: true },
+      { name: "Support roles", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "None", inline: false },
       { name: "Channel format", value: format, inline: true },
-      { name: "Tipos activos", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
-      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false },
-      { name: "Tickets abiertos", value: String(Object.values(cfg.records).filter(x=>x?.status==="open").length), inline: true },
-      { name: "Tickets cerrados", value: String(Object.values(cfg.records).filter(x=>x?.status==="closed").length), inline: true },
-      { name: "Average rating", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"Sin valoraciones todavía";})(), inline: true },
-    ).setFooter(buildBixieFooterPayload("Bixie · Tu espacio de soporte, bien organizado", "tickets"));
+      { name: "Active types", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
+      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Custom":template(guildId, cfg.panelEmbedKey)?.name || "Default") + "\nTicket: " + (cfg.ticketCustomEmbed?"Custom":template(guildId, cfg.ticketEmbedKey)?.name || "Default"), inline: false },
+      { name: "Open tickets", value: String(Object.values(cfg.records).filter(x=>x?.status==="open").length), inline: true },
+      { name: "Closed tickets", value: String(Object.values(cfg.records).filter(x=>x?.status==="closed").length), inline: true },
+      { name: "Average rating", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"No ratings yet";})(), inline: true },
+    ).setFooter(buildBixieFooterPayload("Bixie · Your organised support space", "tickets"));
 }
 function ticketCustomEmbedEditorRows(target, mode = "dashboard") {
   const options=[
-    {label:"Título",value:"title",description:"Edit the title only"},
-    {label:"Descripción",value:"description",description:"Edit the description only"},
+    {label:"Title",value:"title",description:"Edit the title only"},
+    {label:"Description",value:"description",description:"Edit the description only"},
     {label:"Color",value:"color",description:"Change the colour only"}
   ];
   return [
@@ -826,11 +826,11 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
     { label: "Panel channel", value: "panel" },
     { label: "Ticket category", value: "category" },
     { label: "Log channel", value: "logs" },
-    ...[1,2,3,4,5].map(n => ({ label: "Rol de soporte " + n, value: "role_" + n })),
-    { label: "Formato del nombre", value: "format" },
-    { label: "Embed del panel", value: "panel_embed" },
-    { label: "Embed dentro del ticket", value: "ticket_embed" },
-    { label: "Editar tipos de ticket", value: "types" }
+    ...[1,2,3,4,5].map(n => ({ label: "Support role " + n, value: "role_" + n })),
+    { label: "Name format", value: "format" },
+    { label: "Panel embed", value: "panel_embed" },
+    { label: "Ticket embed", value: "ticket_embed" },
+    { label: "Edit ticket types", value: "types" }
   ];
   const rows = [];
   rows.push(
@@ -856,7 +856,7 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
   } else if (target === "panel_embed" || target === "ticket_embed") {
     const saved = getSavedEmbeds(guildId);
     const current = target === "panel_embed" ? cfg.panelEmbedKey : cfg.ticketEmbedKey;
-    const options = [{ label: "Usar embed predeterminado", value: "none" }, ...saved.slice(0,24).map(x => ({ label: x.name.slice(0,100), value: x.id, description: (x.title || x.description || "Embed guardado").slice(0,100) }))];
+    const options = [{ label: "Use default embed", value: "none" }, ...saved.slice(0,24).map(x => ({ label: x.name.slice(0,100), value: x.id, description: (x.title || x.description || "Saved embed").slice(0,100) }))];
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_embed:" + target)
       .setPlaceholder(saved.length ? "Choose a saved embed" : "There are no saved embeds")
       .addOptions(options.map(x => ({ ...x, default: x.value === (current || "none") })))));
@@ -867,15 +867,15 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
   }
   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
     .setCustomId("molly_ticket_dash_action")
-    .setPlaceholder("Otras acciones")
+    .setPlaceholder("Other actions")
     .addOptions([
-      {label:"Publicar / actualizar panel",value:"publish",description:"Post the panel in the configured channel or update the existing one"},
-      {label:"Refresh the settings view",value:"refresh",description:"Vuelve a cargar el resumen y los ajustes actuales"},
+      {label:"Publish / update panel",value:"publish",description:"Post the panel in the configured channel or update the existing one"},
+      {label:"Refresh the settings view",value:"refresh",description:"Reload the summary and current settings"},
       {label:"Design the ticket panel embed",value:"design_panel",description:"Edit the title, description and colour of the ticket panel message"},
-      {label:"Design the ticket embed",value:"design_ticket",description:"Personaliza el embed que aparece dentro de cada ticket"}
+      {label:"Design the ticket embed",value:"design_ticket",description:"Customise the embed shown inside each ticket"}
     ])));
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Volver").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Back").setStyle(ButtonStyle.Secondary)
   ));
   return rows;
 }
@@ -957,11 +957,11 @@ export async function handleTicketsInteraction(interaction) {
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_type") {
       const key = interaction.values[0], cfg = cfgFor(interaction.guild.id), item = cfg.types[key];
-      if (!item) { await interaction.reply({ content: "Tipo de ticket desconocido.", flags: MessageFlags.Ephemeral }); return true; }
+      if (!item) { await interaction.reply({ content: "Unknown ticket type.", flags: MessageFlags.Ephemeral }); return true; }
       const values = await collectDashboardFields(interaction, [
-        { key: "label", label: "nombre visible", maxLength: 80, prompt: "Escribe el nombre visible del tipo de ticket. Actual: " + item.label },
-        { key: "description", label: "descripción", maxLength: 100, prompt: "Escribe una descripción breve. Actual: " + item.description },
-        { key: "emoji", label: "emoji", maxLength: 20, prompt: "Escribe el emoji del tipo de ticket. Actual: " + (item.emoji || "🎟️") }
+        { key: "label", label: "display name", maxLength: 80, prompt: "Enter the display name for this ticket type. Current: " + item.label },
+        { key: "description", label: "description", maxLength: 100, prompt: "Enter a short description. Current: " + item.description },
+        { key: "emoji", label: "emoji", maxLength: 20, prompt: "Enter the emoji for this ticket type. Current: " + (item.emoji || "🎟️") }
       ]);
       if (!values) { await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "types", mode) }).catch(() => {}); return true; }
       cfg.types[key] = { ...item, label: values.label.trim(), description: values.description.trim(), emoji: values.emoji.trim() || "🎟️" };
@@ -999,7 +999,7 @@ export async function handleTicketsInteraction(interaction) {
       const cfg=cfgFor(interaction.guild.id),key=target==="panel"?"panelCustomEmbed":"ticketCustomEmbed";
       const current=cfg[key]&&typeof cfg[key]==="object"?cfg[key]:{title:"",description:"",color:"E8A8D8"};
       const limits={title:256,description:4096,color:7};
-      const labels={title:"título",description:"descripción",color:"color"};
+      const labels={title:"title",description:"description",color:"colour"};
       await interaction.deferUpdate().catch(()=>{});
       const value=await collectDashboardText(interaction,"Escribe el nuevo "+labels[field]+". Este cambio no afectará los otros campos.",limits[field]);
       if(value!==null){
@@ -1152,22 +1152,22 @@ export async function handleTicketsInteraction(interaction) {
     await save();
     if (added.length) {
       await channel.send({
-        content: "Se ha autorizado a " + added.map(id => "<@" + id + ">").join(", ") + " para participar en este ticket.",
+        content: " " + added.map(id => "<@" + id + ">").join(", ") + " have been authorised to participate in this ticket.",
         allowedMentions: { users: added }
       }).catch(() => {});
-      await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("Participantes añadidos al ticket")
-        .setDescription("Canal: <#" + channelId + ">\nInvitados por: <@" + interaction.user.id + ">\nParticipantes: " + added.map(id => "<@" + id + ">").join(", ")));
+      await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("Participants added to ticket")
+        .setDescription("Channel: <#" + channelId + ">\nInvited by: <@" + interaction.user.id + ">\nParticipants: " + added.map(id => "<@" + id + ">").join(", ")));
     }
     await interaction.editReply(added.length
-      ? "Participantes añadidos: **" + added.length + "**." + (skipped.length ? " Omitidos: **" + skipped.length + "**." : "")
-      : "No se añadieron participantes. Comprueba que sigan en el servidor y que no estén ya autorizados.");
+      ? "Participants added: **" + added.length + "**." + (skipped.length ? " Omitidos: **" + skipped.length + "**." : "")
+      : "No participants were added. Check that they are still in the server and are not already authorised.");
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_ticket_close_reason:")) {
     const channelId = interaction.customId.split(":")[1];
     const reason = interaction.fields.getTextInputValue("reason").trim();
     if (reason.length < 5) {
-      await interaction.reply({ content: "El motivo debe contener al menos cinco caracteres.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "The reason must contain at least five characters.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await closeTicket(interaction, channelId, reason);
