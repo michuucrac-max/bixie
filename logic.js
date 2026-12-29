@@ -1531,7 +1531,7 @@ export async function handleCommand(
         const result = claimDailyReward(message.guild.id, message.author.id);
         if (result.disabled) { await message.reply("The levelling system is disabled in this server. An administrator can enable it with /rankup enable."); return; }
         if (!result.claimed) { await message.reply("⏳ You have already claimed your reward. You can claim it again <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
-        await message.reply("🎁 Daily reward: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
+        await message.reply("🎁 Daily reward: **+" + result.gained + " XP**. Your current level is **" + result.level + "**.");
         if (result.leveledUp && rankupCallback && message.member) await rankupCallback(message.guild, message.member, result);
         return;
     }

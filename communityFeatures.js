@@ -890,8 +890,8 @@ export async function updateWebAllianceSettings(guildId, patch={}) {
   if(String(next.messageTemplate||"").length>1900)throw new Error("The alliance message cannot exceed 1,900 characters.");
   const allianceEmbedLimits={embedTitle:256,embedDescription:4096,embedFooter:2048};
   for(const [key,max] of Object.entries(allianceEmbedLimits))if(String(next[key]||"").length>max)throw new Error("The "+key+" field exceeds the limit of "+max+" characters.");
-  if(getDiscordEmbedTextLength({title:next.embedTitle,description:next.embedDescription,footer:next.embedFooter})>6000)throw new Error("El embed de alianza supera los 6000 caracteres combinados que permite Discord.");
-  const color=String(next.embedColor||"E8A8D8").replace(/^#/,"");if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("El color debe ser hexadecimal.");
+  if(getDiscordEmbedTextLength({title:next.embedTitle,description:next.embedDescription,footer:next.embedFooter})>6000)throw new Error("The alliance embed exceeds Discord’s combined 6,000-character limit.");
+  const color=String(next.embedColor||"E8A8D8").replace(/^#/,"");if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("The colour must be hexadecimal.");
   config.alliances[id]={...next,embedColor:color.toUpperCase(),records:current.records};
   
   saveConfig();await flushCommunityStorage();return getWebAllianceSettings(id);

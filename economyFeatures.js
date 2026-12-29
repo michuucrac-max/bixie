@@ -1007,7 +1007,7 @@ export async function handleEconomySlash(i){
  const sub=i.options.getSubcommand(false)||i.commandName;
  const uid=i.user.id,u=user(g,uid);
  if(group==="bank"){
-  if(sub==="balance")await i.reply({embeds:[embed("🏦 Banco de Bixie","**Billetera:** "+fmt(u.coins)+" Bolts\n**Banco:** "+fmt(u.bank)+" Bolts\n**Patrimonio:** "+fmt(u.coins+u.bank)+" Bolts.")],ephemeral});
+  if(sub==="balance")await i.reply({embeds:[embed("🏦 Bixie bank","**Wallet:** "+fmt(u.coins)+" Bolts\n**Bank:** "+fmt(u.bank)+" Bolts\n**Net worth:** "+fmt(u.coins+u.bank)+" Bolts.")],ephemeral});
   else{
    const amount=i.options.getInteger("amount");
    if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Enter a valid whole number.",ephemeral});

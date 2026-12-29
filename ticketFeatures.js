@@ -356,7 +356,7 @@ async function submitQuickReport(interaction) {
   const minLength=Math.max(10,Math.min(500,Number(settings.minLength)||20));
   const maxLength=Math.max(minLength,Math.min(1800,Number(settings.maxLength)||1800));
   if (description.length < minLength || description.length > maxLength) {
-    await interaction.reply({ content: "El reporte debe tener entre "+minLength+" y "+maxLength+" caracteres.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "The report must contain between "+minLength+" and "+maxLength+" characters.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const maxAttachments=settings.attachmentsEnabled===false?0:Math.max(0,Math.min(5,Number(settings.maxAttachments)||0));

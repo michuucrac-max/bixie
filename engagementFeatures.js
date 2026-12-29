@@ -526,11 +526,11 @@ export async function notifyApplicationResponse(client,guildId,submission,formId
  const bot=channel.guild?await channel.guild.members.fetchMe().catch(()=>null):null;
  if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.AttachFiles]))throw new Error("Bixie needs View Channel, Send Messages and Attach Files in the response channel.");
  const questions=submission.questions||app.questions||[];
- const lines=["Formulario: "+safe(app.title,180),"Participante: "+safe(submission.username||submission.respondentName||"Participante",100),"Origen: "+(submission.source==="web"?"Web":"Discord"),"Fecha: "+new Date(submission.createdAt||Date.now()).toLocaleString("es-CO"),""];
- for(let n=0;n<submission.answers.length;n++)lines.push((n+1)+". "+safe(questions[n]||"Pregunta "+(n+1),1000)+"\n"+safe(submission.answers[n],4000)+"\n");
+ const lines=["Form: "+safe(app.title,180),"Member: "+safe(submission.username||submission.respondentName||"Participant",100),"Source: "+(submission.source==="web"?"Website":"Discord"),"Date: "+new Date(submission.createdAt||Date.now()).toLocaleString("en-GB"),""];
+ for(let n=0;n<submission.answers.length;n++)lines.push((n+1)+". "+safe(questions[n]||"Question "+(n+1),1000)+"\n"+safe(submission.answers[n],4000)+"\n");
  const file=new AttachmentBuilder(Buffer.from(lines.join("\n"),"utf8"),{name:"respuestas-"+safe(submission.id,40)+".txt"});
  const posted=await channel.send({content:"New response received for **"+safe(app.title,120)+"**.",files:[file],allowedMentions:{parse:[]}});
- await channel.send({content:"Ver respuestas de "+safe(submission.username||submission.respondentName||"participante",80)+": "+posted.url,allowedMentions:{parse:[]}});
+ await channel.send({content:"View responses from "+safe(submission.username||submission.respondentName||"participant",80)+": "+posted.url,allowedMentions:{parse:[]}});
  return posted.url;
 }
 export async function deleteApplicationForm(client,guildId,formId){

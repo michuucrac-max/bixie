@@ -335,7 +335,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
       const response = clip(String(rule?.response || "").trim(), 1800);
       const normalized = normalizeTrigger(trigger);
       if (!normalized || !response) throw new Error("Each automatic reply needs a trigger and a response.");
-      if (seen.has(normalized)) throw new Error("No puede haber dos respuestas con el mismo disparador.");
+      if (seen.has(normalized)) throw new Error("Two automatic replies cannot use the same trigger.");
       seen.add(normalized);
       next.push({ trigger, response, updatedAt: Date.now() });
     }
@@ -1160,7 +1160,7 @@ async function handleRoleRemovalSelection(interaction) {
   }
 
   await interaction.editReply({
-    content: "**Retirada de roles completada**\nRoles seleccionados: **" + roles.length +
+    content: "**Role removal completed**\nSelected roles: **" + roles.length +
       "**\nDestino: " + (targetId === "all" ? "members you can manage" : "<@" + targetId + ">") +
       "\nRetirados: **" + changed + "** · Sin cambios: **" + unchanged +
       "** · Omitidos por jerarquía: **" + skipped + "** · Errores: **" + failed + "**",
@@ -1560,7 +1560,7 @@ export async function handleMultiServerInteraction(interaction) {
     if(!emoji||emoji.length>100){await interaction.followUp({content:"Enter a valid emoji.",ephemeral:true}).catch(()=>{});return true;}
     data.museum.emoji=emoji;await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id,"museum")).catch(()=>{});
-    await interaction.followUp({content:"Emoji del museo actualizado a "+emoji+".",ephemeral:true}).catch(()=>{});
+    await interaction.followUp({content:"Museum emoji updated to "+emoji+".",ephemeral:true}).catch(()=>{});
     return true;
   }
 
