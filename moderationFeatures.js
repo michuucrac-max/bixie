@@ -232,14 +232,14 @@ function securityPanelRows(guildId,userId,view="actions",auto=null){
   .addOptions(actions.map(([value,label,description])=>({value,label,description}))))];
 }
 export async function openModerationPanel(interaction){
- if(!interaction.guild){await interaction.reply({content:"Este panel solo funciona dentro de un servidor.",flags: MessageFlags.Ephemeral});return true;}
+ if(!interaction.guild){await interaction.reply({content:"This panel only works inside a server.",flags: MessageFlags.Ephemeral});return true;}
  if(!hasStaffModerationAccess(interaction)){await interaction.reply({content:"You need a moderation permission (Moderate Members, Manage Messages, Kick, Ban or Manage Roles) to open this panel.",flags: MessageFlags.Ephemeral});return true;}
  await ensureModerationStore();const d=dataFor(interaction.guild.id);
  const auto=getAutoModerationDashboardSettings(interaction.guild.id);await interaction.reply({embeds:[securityPanelEmbed(interaction.guild,d,"actions",auto)],components:securityPanelRows(interaction.guild.id,interaction.user.id,"actions",auto),flags: MessageFlags.Ephemeral});return true;
 }
 export async function handleModerationPrefix(message){
  if(!message.guild)return false;
- if(!message.member?.permissions?.has(PermissionFlagsBits.ManageGuild)&&!message.member?.permissions?.has(PermissionFlagsBits.Administrator)){await message.reply("Necesitas Gestionar servidor para abrir el panel de moderación.");return true;}
+ if(!message.member?.permissions?.has(PermissionFlagsBits.ManageGuild)&&!message.member?.permissions?.has(PermissionFlagsBits.Administrator)){await message.reply("You need Manage Server to open the moderation panel.");return true;}
  await ensureModerationStore();const d=dataFor(message.guild.id);
  const auto=getAutoModerationDashboardSettings(message.guild.id);await message.reply({embeds:[securityPanelEmbed(message.guild,d,"actions",auto)],components:securityPanelRows(message.guild.id,message.author.id,"actions",auto)});
  return true;
@@ -247,10 +247,10 @@ export async function handleModerationPrefix(message){
 export async function handleModerationComponent(i){
  if(i.isStringSelectMenu()&&i.customId.startsWith("molly_security_view:")){
   const [,guildId,ownerId]=i.customId.split(":");
-  if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"Este centro pertenece a otra persona o servidor.",flags: MessageFlags.Ephemeral});return true;}
+  if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"This centre belongs to another person or server.",flags: MessageFlags.Ephemeral});return true;}
   const requestedView = ["actions","automod","logs"].includes(i.values[0]) ? i.values[0] : "actions";
   if (requestedView === "actions" ? !hasStaffModerationAccess(i) : !has(i, PermissionFlagsBits.ManageGuild)) {
-   await i.reply({content: requestedView === "actions" ? "Necesitas un permiso de moderación para abrir las acciones." : "Necesitas Gestionar servidor para cambiar la configuración de seguridad o consultar estos registros.",flags: MessageFlags.Ephemeral});
+   await i.reply({content: requestedView === "actions" ? "You need a moderation permission to open these actions." : "You need Manage Server to change security settings or view these logs.",flags: MessageFlags.Ephemeral});
    return true;
   }
   await ensureModerationStore();
@@ -269,27 +269,27 @@ export async function handleModerationComponent(i){
   const parts=i.customId.split(":");
   const guildId=parts[1],ownerId=parts[2];
   const key=i.isButton()?parts.slice(3).join(":"):String(i.values?.[0]||"");
-  if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"Este centro pertenece a otra persona o servidor.",flags: MessageFlags.Ephemeral});return true;}
+  if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"This centre belongs to another person or server.",flags: MessageFlags.Ephemeral});return true;}
   if(!has(i,PermissionFlagsBits.ManageGuild)){await i.reply({content:"You need Manage Server to change these settings.",flags: MessageFlags.Ephemeral});return true;}
   const auto=getAutoModerationDashboardSettings(guildId);
   if(key==="limits"){
    const values=await collectDashboardFields(i,[
-    {key:"mentions",label:"máximo de menciones",maxLength:2,prompt:"Escribe el máximo de menciones permitido (1 a 20). Actual: "+auto.maxMentions},
-    {key:"spam",label:"mensajes para detectar spam",maxLength:2,prompt:"Escribe el umbral de mensajes para detectar spam (3 a 15). Actual: "+auto.spamMessages},
-    {key:"window",label:"ventana de spam",maxLength:2,prompt:"Escribe la ventana de detección de spam en segundos (3 a 30). Actual: "+auto.windowSeconds},
-    {key:"timeout",label:"timeout",maxLength:2,prompt:"Escribe el timeout en minutos (1 a 60). Actual: "+auto.timeoutMinutes},
-    {key:"raid",label:"umbral anti-raid",maxLength:2,prompt:"Escribe cuántas entradas activan la alerta anti-raid (3 a 30). Actual: "+auto.raidThreshold},
-     {key:"waveTimeout",label:"timeout al responsable",maxLength:5,prompt:"Escribe cuántos minutos debe durar el timeout de quien provoque una ola de moderación (1 a 40320). Actual: "+auto.waveActorTimeoutMinutes}
+    {key:"mentions",label:"maximum mentions",maxLength:2,prompt:"Enter the maximum number of allowed mentions (1 to 20). Current: "+auto.maxMentions},
+    {key:"spam",label:"spam message threshold",maxLength:2,prompt:"Enter the message threshold for detecting spam (3 to 15). Current: "+auto.spamMessages},
+    {key:"window",label:"spam detection window",maxLength:2,prompt:"Enter the spam detection window in seconds (3 to 30). Current: "+auto.windowSeconds},
+    {key:"timeout",label:"timeout",maxLength:2,prompt:"Enter the timeout in minutes (1 to 60). Current: "+auto.timeoutMinutes},
+    {key:"raid",label:"anti-raid threshold",maxLength:2,prompt:"Enter how many joins trigger an anti-raid alert (3 to 30). Current: "+auto.raidThreshold},
+     {key:"waveTimeout",label:"responsible member timeout",maxLength:5,prompt:"Enter how many minutes the timeout should last for a member who triggers a moderation wave (1 to 40,320). Current: "+auto.waveActorTimeoutMinutes}
    ]);
    if(!values)return true;
    const ranges={mentions:[1,20,"maxMentions"],spam:[3,15,"spamMessages"],window:[3,30,"windowSeconds"],timeout:[1,60,"timeoutMinutes"],raid:[3,30,"raidThreshold"],waveTimeout:[1,40320,"waveActorTimeoutMinutes"]},patch={};
-   for(const [field,[min,max,keyName]] of Object.entries(ranges)){const value=Number(values[field]);if(!Number.isInteger(value)||value<min||value>max){await i.followUp({content:"El valor de "+field+" debe estar entre "+min+" y "+max+".",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}patch[keyName]=value;}
+   for(const [field,[min,max,keyName]] of Object.entries(ranges)){const value=Number(values[field]);if(!Number.isInteger(value)||value<min||value>max){await i.followUp({content:"The value for "+field+" must be between "+min+" and "+max+"."",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}patch[keyName]=value;}
    await updateAutoModerationDashboardSettings(guildId,patch);
    await ensureModerationStore();const d=dataFor(guildId),updated=getAutoModerationDashboardSettings(guildId);
    await i.editReply({embeds:[securityPanelEmbed(i.guild,d,"automod",updated)],components:securityPanelRows(guildId,ownerId,"automod",updated)}).catch(()=>{});
    await i.followUp({content:"Automatic protection limits saved.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
   }
-  if(!["enabled","invites","links","mentions","caps","spam","noStaffProtection","raidEnabled","banWaveEnabled","unbanWaveEnabled","kickWaveEnabled","timeoutWaveEnabled","untimeoutWaveEnabled","unverifiedBotAction","botSpamEnabled","waveAction_banWaveAction","waveAction_unbanWaveAction","waveAction_kickWaveAction","waveAction_timeoutWaveAction","waveAction_untimeoutWaveAction"].includes(key)){await i.reply({content:"Control no reconocido.",flags: MessageFlags.Ephemeral});return true;}
+  if(!["enabled","invites","links","mentions","caps","spam","noStaffProtection","raidEnabled","banWaveEnabled","unbanWaveEnabled","kickWaveEnabled","timeoutWaveEnabled","untimeoutWaveEnabled","unverifiedBotAction","botSpamEnabled","waveAction_banWaveAction","waveAction_unbanWaveAction","waveAction_kickWaveAction","waveAction_timeoutWaveAction","waveAction_untimeoutWaveAction"].includes(key)){await i.reply({content:"Unrecognised control.",flags: MessageFlags.Ephemeral});return true;}
    const waveActionFields=["banWaveAction","unbanWaveAction","kickWaveAction","timeoutWaveAction","untimeoutWaveAction"];
    if(key.startsWith("waveAction_")){
     const actionKey=key.slice("waveAction_".length);
@@ -311,7 +311,7 @@ export async function handleModerationComponent(i){
   const parts=i.customId.split(":");
   const action=i.isButton()?parts[1]:String(i.values?.[0]||"");
   const ownerId=i.isButton()?parts[2]:parts[1];
-  if(i.user.id!==ownerId){await i.reply({content:"Este panel pertenece a otra persona.",flags: MessageFlags.Ephemeral});return true;}
+  if(i.user.id!==ownerId){await i.reply({content:"This panel belongs to another person.",flags: MessageFlags.Ephemeral});return true;}
   const permission=requiredPerm[action];
   if(!permission||!has(i,permission)){await i.reply({content:"You do not have the Discord permission required for this action.",flags: MessageFlags.Ephemeral});return true;}
   const fields=[];
