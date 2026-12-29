@@ -46,6 +46,8 @@ The Matador role and channel cache combines the `READY` snapshot, successful RES
 
 Discord and Matador have separate dispatchers and route maps. Updating the Discord catalogue must not overwrite Matador's route map, and updating Matador must not change Discord's command definitions.
 
+**Discord command registration is now platform-owned.** `commands/manifest.json` identifies its catalogue as `platform: discord`, and `commands/registry.js` validates its sections and route allowlist. The remote Slash publication, global/server scope split, obsolete-command cleanup and post-publish verification live in `platforms/discord/command-registration.js`. `communityFeatures.js` retains dashboard routing and feature behaviour, then delegates registration with the Discord feature definitions.
+
 **The route registry is now Matador-owned.** The dispatcher reads `platforms/matador/command-manifest.json` through `platforms/matador/command-registry.js`; it no longer imports the Discord `commands/registry.js`. The manifest contains all ten Bixie sections, the dashboard route set, standalone commands and personal modules.
 
 **Matador's production definitions are a separate native snapshot.** `command-sources.js` loads the generated JSON catalogue and hydrates its direct and overflow routes. Discord's live global/guild command collections are never consulted by Matador registration. Feature command builders are imported only by the build-time authoring source to keep option schemas and business routes in parity while the snapshot is regenerated.
