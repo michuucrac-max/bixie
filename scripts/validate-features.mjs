@@ -411,6 +411,10 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
     const jsVersion = assetVersion(/\/builder-studio\.js\?v=([A-Za-z0-9._-]+)/);
     return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
   }
+  if (name === "index.html" || name === "matador.html") {
+    const minimalVersion = assetVersion(/\/site-minimal\.css\?v=([A-Za-z0-9._-]+)/);
+    return Boolean(minimalVersion) && !html.includes("/seasonal.css") && !html.includes("/seasonal.js");
+  }
   const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
   const jsVersion = assetVersion(/\/seasonal\.js\?v=([A-Za-z0-9._-]+)/);
   return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
