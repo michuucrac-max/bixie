@@ -6456,8 +6456,8 @@ async function finishGiveaway(guild,messageId){
   const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🎉 Giveaway ended: "+giveaway.prize)
     .setDescription(winners.length?"Winner(s): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipants: **"+giveaway.entrants.length+"**":"There were no entrants.\nParticipants: **0**");
   await message.edit({embeds:[embed],components:[]});
-  if(winners.length)await channel.send({content:"🎊 Felicidades "+winners.map(id=>"<@"+id+">").join(", ")+" — ganaste **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
-  return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"none");
+  if(winners.length)await channel.send({content:"🎊 Congratulations "+winners.map(id=>"<@"+id+">").join(", ")+" — you won **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
+  return "Giveaway ended. Winners: "+(winners.map(id=>"<@"+id+">").join(", ")||"none");
 }
 
 
@@ -8025,7 +8025,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
   }
 
   if(interaction.isButton()&&interaction.customId==="molly_dash_roles_bulk_help"){
-    await interaction.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Assign or remove roles").setDescription("**Asignar un rol**\nUsa `b;roles add @rol [@usuario]`. Si omites la persona, Bixie intentará asignarlo a los miembros que puedas gestionar.\n\n**Quitar uno o varios roles**\nUsa `b;roles remove @rol1 @rol2 [@usuario]`. Puedes mencionar varios roles para retirarlos en una sola operación.\n\nEstas acciones requieren Gestionar roles. Bixie respeta las jerarquías del servidor y no modifica roles de integraciones.")],ephemeral:true});
+    await interaction.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Assign or remove roles").setDescription("**Assign a role**\nUse `b;roles add @role [@member]`. If you omit the member, Bixie will try to assign the role to members you can manage.\n\n**Remove one or more roles**\nUse `b;roles remove @role1 @role2 [@member]`. You can mention several roles to remove them in one operation.\n\nThese actions require Manage Roles. Bixie respects the server’s role hierarchy and does not modify integration roles.")],ephemeral:true});
     return true;
   }
 
