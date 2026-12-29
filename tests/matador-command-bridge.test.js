@@ -832,7 +832,7 @@ test("responds to Matador suggestion interactions using the choices field", asyn
 
     assert.equal(interaction.isAutocomplete(), true);
     await interaction.respond([{ name: "pink", value: "pink" }]);
-    assert.deepEqual(calls[0].payload, { choices: [{ name: "pink", value: "pink" }] });
+    assert.deepEqual(calls[0].payload, { choices: ["pink"] });
 });
 
 test("publishes up to 99 native commands and an autocomplete overflow command without duplicates", () => {
@@ -1165,6 +1165,9 @@ test("uses Matador native member, ban, DM, channel-message and slowmode routes",
     await interaction.guild.members.ban("target-2", { reason: "Rule" });
     await interaction.guild.members.unban("target-2");
     await target.user.send("Bixie aviso");
+    const verificationDm = await interaction.user.createDM();
+    assert.equal(verificationDm.id, "dm-channel-1");
+    await verificationDm.send("Código de verificación");
     const channel = await interaction.guild.channels.fetch("channel-1");
     const messages = await channel.messages.fetch({ limit: 10 });
     assert.equal(messages.first().id, "message-1");
@@ -1174,7 +1177,8 @@ test("uses Matador native member, ban, DM, channel-message and slowmode routes",
     assert.ok(calls.some(call => call.path === "servers/server-1/members/target-1" && call.method === "DELETE"));
     assert.ok(calls.some(call => call.path === "servers/server-1/bans/target-2" && call.method === "PUT"));
     assert.ok(calls.some(call => call.path === "servers/server-1/bans/target-2" && call.method === "DELETE"));
-    assert.ok(calls.some(call => call.path === "dms" && call.method === "POST"));
+    assert.ok(calls.filter(call => call.path === "dms" && call.method === "POST").length >= 2,
+        "member.user.send() and interaction.user.createDM() should both open native Matador DMs");
     assert.ok(calls.some(call => call.path === "channels/dm-channel-1/messages" && call.method === "POST"));
     assert.ok(calls.some(call => call.path === "channels/channel-1/messages?limit=10" && call.method === "GET"));
     assert.ok(calls.some(call => call.path === "channels/channel-1" && call.body.rate_limit_per_user === 30));
@@ -1333,7 +1337,7 @@ test("exposes the documented native Interaction fields and response helpers", as
     }, {}, client);
     await suggestionInteraction.suggest(["Uno", "Dos"]);
     assert.deepEqual(calls[3].payload, {
-        choices: [{ name: "Uno", value: "Uno" }, { name: "Dos", value: "Dos" }]
+        choices: ["Uno", "Dos"]
     });
 
     await interaction.delete();
