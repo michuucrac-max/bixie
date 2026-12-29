@@ -617,8 +617,8 @@ function valuesFromCollection(value) {
  * Discord application/guild command endpoints are deliberately not consulted.
  */
 export async function loadMatadorCommandCatalog(options = {}) {
-    // The live Matador runtime reads a generated native snapshot. It does not
-    // import Discord command builders, Discord registries or Discord command APIs.
+    // The live Matador runtime reads its own native catalogue. It does not import
+    // Discord command builders, Discord registries or Discord command APIs.
     const { MATADOR_COMMAND_SOURCES } = await import("./command-sources.js");
     const commands = MATADOR_COMMAND_SOURCES.commands;
     const routeEntries = MATADOR_COMMAND_SOURCES.routes;
