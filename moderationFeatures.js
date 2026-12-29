@@ -283,7 +283,7 @@ export async function handleModerationComponent(i){
    ]);
    if(!values)return true;
    const ranges={mentions:[1,20,"maxMentions"],spam:[3,15,"spamMessages"],window:[3,30,"windowSeconds"],timeout:[1,60,"timeoutMinutes"],raid:[3,30,"raidThreshold"],waveTimeout:[1,40320,"waveActorTimeoutMinutes"]},patch={};
-   for(const [field,[min,max,keyName]] of Object.entries(ranges)){const value=Number(values[field]);if(!Number.isInteger(value)||value<min||value>max){await i.followUp({content:"The value for "+field+" must be between "+min+" and "+max+"."",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}patch[keyName]=value;}
+   for(const [field,[min,max,keyName]] of Object.entries(ranges)){const value=Number(values[field]);if(!Number.isInteger(value)||value<min||value>max){await i.followUp({content:"The value for " + field + " must be between " + min + " and " + max + ".",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}patch[keyName]=value;}
    await updateAutoModerationDashboardSettings(guildId,patch);
    await ensureModerationStore();const d=dataFor(guildId),updated=getAutoModerationDashboardSettings(guildId);
    await i.editReply({embeds:[securityPanelEmbed(i.guild,d,"automod",updated)],components:securityPanelRows(guildId,ownerId,"automod",updated)}).catch(()=>{});
