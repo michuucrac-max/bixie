@@ -328,7 +328,7 @@ const DEFAULT_VERIFICATION_PANEL_DESCRIPTIONS = Object.freeze({
   web_turnstile: "Inicia sesión con Discord y completa la comprobación externa de seguridad para continuar."
 });
 const DEFAULT_VERIFICATION_MESSAGES = Object.freeze({
-  verificationWrongMessage: "{emoji:error} Ese código no coincide, {mention}. Te quedan {attempts} intentos.",
+  verificationWrongMessage: "{emoji:error} Ese código no coincide, {mention}. Te quedan {attempts} attempts.",
   verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los intentos, {mention}. Puedes tocar **Verificarme** para empezar otra vez.",
   verificationExpiredMessage: "{emoji:info} El desafío caducó, {mention}. Pulsa **Verificarme** para intentarlo de nuevo.",
   verificationSuccessMessage: "{emoji:success} ¡Listo, {mention}! Ya puedes entrar y disfrutar del servidor.",
@@ -338,15 +338,15 @@ const DEFAULT_VERIFICATION_MESSAGES = Object.freeze({
 function defaultVerificationMessage(settings = {}, key) {
   const style = String(settings.challengeStyle || "code");
   const discordButtonDefaults = {
-    verificationWrongMessage: "{emoji:error} Esa no era la opción correcta. Te quedan {attempts} intentos.",
-    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los intentos. Toca **Verificarme** para generar otro desafío.",
+    verificationWrongMessage: "{emoji:error} Esa no era la opción correcta. Te quedan {attempts} attempts.",
+    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los attempts. Toca **Verificarme** para generar otro desafío.",
     verificationExpiredMessage: "{emoji:info} El desafío caducó. Toca **Verificarme** para empezar de nuevo.",
     verificationSuccessMessage: "{emoji:success} ¡Todo listo! Ya tienes acceso al servidor.",
     verificationSystemErrorMessage: "{emoji:warning} La respuesta era correcta, pero Bixie no pudo asignar el rol. Avísale a un moderador."
   };
   const webDefaults = {
-    verificationWrongMessage: "{emoji:error} La palabra no coincide. Te quedan {attempts} intentos.",
-    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los intentos. Puedes iniciar otro desafío cuando quieras.",
+    verificationWrongMessage: "{emoji:error} La palabra no coincide. Te quedan {attempts} attempts.",
+    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los attempts. Puedes iniciar otro desafío cuando quieras.",
     verificationExpiredMessage: "{emoji:info} El desafío terminó. Inicia uno nuevo para continuar.",
     verificationSuccessMessage: "{emoji:success} ¡Verificación completada! Ya puedes volver a Discord.",
     verificationSystemErrorMessage: "{emoji:warning} No se pudo completar la verificación. Avísale a un moderador."
@@ -3004,7 +3004,7 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   honeypot_dashboard:"Configura el canal trampa y la respuesta automática.",
   automod_dashboard:"Consulta los registros de AutoMod y abre las protecciones automáticas.",
   security_center:"Abre el centro de seguridad, moderación, anti-raid y expedientes.",
-  captcha_settings:"Elige el tipo de desafío, la vigencia y el número máximo de intentos.",
+  captcha_settings:"Elige el tipo de desafío, la vigencia y el número máximo de attempts.",
   verification_channel:"Selecciona el canal donde Bixie publica el panel de verificación.",
   verification_duration:"Define cuánto dura el rol temporal antes de retirarlo y entregar el rol final, una vez verificado el miembro.",
   trap:"Selecciona el canal señuelo que Bixie vigilará.",
@@ -6201,7 +6201,7 @@ export async function handleVerificationInteraction(interaction) {
       verificationChallenges.set(challengeKey, next);
       await interaction.update({
         content: "La secuencia no coincide. Te quedan " + next.attemptsLeft +
-          " intentos. Memoriza otra vez: **" + next.word + "**",
+          " attempts. Memoriza otra vez: **" + next.word + "**",
         components: buildVerificationWordRows(nonce, next.choices)
       });
       scheduleVerificationWordHide(interaction.message, challengeKey, nonce);
@@ -6333,12 +6333,12 @@ export async function handleVerificationInteraction(interaction) {
   const maxAttempts = Math.max(1, Math.min(10, Number(settings.maxAttempts) || 5));
   const expiresAt = Date.now() + expiresSeconds * 1000;
   const challengePrompt = challengeStyle === "math"
-    ? "Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
-    : "Tu código de verificación de Bixie es: **" + code + "**";
+    ? "Solve this sum to verify your account: **" + left + " + " + right + " = ?**"
+    : "Your Bixie verification code is: **" + code + "**";
   const challengeInstructions =
-    "\nEs de un solo uso y dura " + Math.ceil(expiresSeconds / 60) +
-    " minuto(s). Escribe la respuesta en el canal <#" + interaction.channelId +
-    "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.";
+    "\nThis code can be used once and expires in " + Math.ceil(expiresSeconds / 60) +
+    " minute(s). Enter your answer in <#" + interaction.channelId +
+    "** in **" + guild.name + "**. You have " + maxAttempts + " attempts.";
   let dm = null;
   let dmPrompt = null;
   let delivery = "dm";
@@ -6348,7 +6348,7 @@ export async function handleVerificationInteraction(interaction) {
     dmPrompt = await dm.send(challengePrompt + challengeInstructions);
   } catch (dmError) {
     delivery = "private_interaction";
-    console.warn("[BIXIE][VERIFICATION] Matador no pudo entregar el desafío por DM; se usará la respuesta privada de la interacción:", {
+    console.warn("[BIXIE][VERIFICATION] Matador could not deliver the challenge by DM; Bixie will use a private interaction response:", {
       userId: interaction.user.id,
       guildId: guild.id,
       code: dmError?.code || null,
@@ -6357,17 +6357,17 @@ export async function handleVerificationInteraction(interaction) {
     try {
       await interaction.reply({
         content: challengePrompt + challengeInstructions +
-          "\n\nMatador no permitió abrir el mensaje directo. El desafío se muestra aquí solo para ti.",
+          "\n\nMatador could not open a direct message. The challenge is shown here privately.",
         private: true,
         allowedMentions: { parse: [] }
       });
     } catch (privateError) {
-      console.warn("[BIXIE][VERIFICATION] Tampoco se pudo mostrar el desafío en privado:", {
+      console.warn("[BIXIE][VERIFICATION] The challenge could not be shown privately either:", {
         code: privateError?.code || null,
         message: privateError?.message || String(privateError)
       });
       await interaction.reply({
-        content: "No pude mostrarte el desafío. Comprueba la configuración de mensajes privados e inténtalo de nuevo.",
+        content: "The challenge could not be displayed. Check your private message settings and try again.",
         ephemeral: true
       }).catch(() => {});
       return true;
@@ -6391,8 +6391,8 @@ export async function handleVerificationInteraction(interaction) {
   if (delivery === "dm") {
     await interaction.reply({
       content: challengeStyle === "math"
-        ? "Te envié la operación por mensaje directo. Escribe el resultado en este canal antes de que venza."
-        : "Te envié el código por mensaje directo. Escribe sus seis dígitos en este canal antes de que venza.",
+        ? "The sum has been sent by direct message. Enter the result in this channel before it expires."
+        : "The code has been sent by direct message. Enter its six digits in this channel before it expires.",
       private: true,
       allowedMentions: { parse: [] }
     });
@@ -7458,7 +7458,7 @@ export async function handleDashboardInteraction(interaction) {
         {key:"panelDescription",label:"descripción del panel",maxLength:4096,prompt:"Descripción del embed público (hasta 4096 caracteres). Escribe limpiar para restaurar la descripción predeterminada del método CAPTCHA."},
         {key:"panelColor",label:"color del panel",maxLength:7,prompt:"Color hexadecimal de seis caracteres (por ejemplo E8A8D8). Actual: "+(current.verificationPanelColor||"E8A8D8")},
         {key:"wrongMessage",label:"respuesta incorrecta",maxLength:1800,prompt:"Mensaje cuando el miembro responde incorrectamente. Placeholders: {mention}, {username}, {attempts}, {server}."},
-        {key:"exhaustedMessage",label:"intentos agotados",maxLength:1800,prompt:"Mensaje cuando se agotan los intentos. Placeholders: {mention}, {username}, {server}."},
+        {key:"exhaustedMessage",label:"intentos agotados",maxLength:1800,prompt:"Mensaje cuando se agotan los attempts. Placeholders: {mention}, {username}, {server}."},
         {key:"expiredMessage",label:"desafío vencido",maxLength:1800,prompt:"Mensaje cuando el desafío vence. Placeholders: {mention}, {username}, {server}."},
         {key:"successMessage",label:"verificación correcta",maxLength:1800,prompt:"Mensaje cuando la persona completa la verificación. Placeholders: {mention}, {username}, {server}."},
         {key:"systemErrorMessage",label:"error de asignación",maxLength:1800,prompt:"Mensaje si la respuesta fue correcta pero Bixie no pudo asignar los roles. Placeholders: {mention}, {username}, {server}."}
@@ -7933,7 +7933,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       verificationPanelDescription:{label:"Descripción del panel",max:4096,prompt:"Escribe la descripción del panel de verificación."},
       verificationPanelColor:{label:"Color del panel",max:7,prompt:"Escribe un color hexadecimal de seis caracteres, por ejemplo E8A8D8."},
       verificationWrongMessage:{label:"Respuesta incorrecta",max:1900,prompt:"Escribe el mensaje para una respuesta incorrecta. Variables: {mention}, {username}, {attempts}, {server}."},
-      verificationAttemptsExhaustedMessage:{label:"Intentos agotados",max:1900,prompt:"Escribe el mensaje cuando se agoten los intentos. Variables: {mention}, {username}, {server}."},
+      verificationAttemptsExhaustedMessage:{label:"Intentos agotados",max:1900,prompt:"Escribe el mensaje cuando se agoten los attempts. Variables: {mention}, {username}, {server}."},
       verificationExpiredMessage:{label:"Desafío vencido",max:1900,prompt:"Escribe el mensaje cuando venza el desafío. Variables: {mention}, {username}, {server}."},
       verificationSuccessMessage:{label:"Verificación correcta",max:1900,prompt:"Escribe el mensaje al completar la verificación. Variables: {mention}, {username}, {server}."},
       verificationSystemErrorMessage:{label:"Error al asignar roles",max:1900,prompt:"Escribe el mensaje cuando Bixie no pueda asignar los roles. Variables: {mention}, {username}, {server}."}
