@@ -174,7 +174,7 @@ async function init() {
   try {
     const state = await request("/api/verification/" + guildId + "?verifier=" + encodeURIComponent(verifierId));
     csrf = state.csrfToken;
-    $("intro").textContent = "Hello, " + state.user.username + " . You are verifying your access to " + state.guild.name + ".";
+    $("intro").textContent = "Hello, " + state.user.username + ". You are verifying your access to " + state.guild.name + ".";
     if(state.style==="web_turnstile"&&!state.turnstileSiteKey){say("The external check is not configured on this server.");return;}
     if (state.alreadyVerified) {
       say("Your account is already verified on this server.");
@@ -187,7 +187,7 @@ async function init() {
     } else if (state.retryAfterSeconds > 0) {
       say("You can start another challenge in " + state.retryAfterSeconds + " seconds.");
     } else {
-      say("Tu cuenta de Discord fue identificada. Pulsa Start verification cuando estés listo.");
+      say("Your Discord account has been identified. Select Start verification when you are ready.");
     }
   } catch (error) {
     if (error.status === 401) {
@@ -244,7 +244,7 @@ async function complete(sequence) {
     $("sequence-image").removeAttribute("src");
     say(result.alreadyVerified
       ? "Your account was already verified."
-      : (result.message || "¡Verificación completada! Ya tienes acceso al servidor. You can return to Discord."));
+      : (result.message || "Verification complete! You now have access to the server. You can return to Discord."));
   } catch (error) {
     if (error.data?.challenge) {
       renderSequenceChallenge(error.data.challenge);
