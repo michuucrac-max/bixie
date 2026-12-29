@@ -9,6 +9,8 @@ import {
 import { localizeSlashCommand } from "../spanishCommands.js";
 import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catalogue.js";
 
+const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
+const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
 const builtDiscordCatalogue = buildDiscordCommandCatalogue();
 const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
 const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
@@ -32,7 +34,6 @@ assert.deepEqual(discordBaseNames.filter(name => !CORE_STANDALONE_COMMAND_NAMES.
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
 const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
-const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !communityFeatures.includes("registerDashboard") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module and be invoked directly by the Discord adapter.");
 assert.ok(discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
