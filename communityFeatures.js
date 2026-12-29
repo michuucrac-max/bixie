@@ -46,7 +46,6 @@ import {
   ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
-  SlashCommandBuilder,
   REST,
   Routes
 } from "discord.js";
@@ -4084,6 +4083,7 @@ export function isDashboardEntryCommand(interaction) {
 export async function registerDashboard(client, options = {}) {
   return registerDiscordCommandCatalogue(client, options, {
     avatarSlashCommands,
+    botProfileSlashCommands,
     ticketsSlashCommand,
     birthdaySlashCommands,
     prefixSlashCommands,
