@@ -38,13 +38,13 @@ test("visual migration preserves custom colours on Bixie-labelled embeds", () =>
     title: "Special panel",
     description: "Text",
     color: 0x123456,
-    footer: { text: "Bixie · Custom notice" }
+    footer: { text: "Bixie · Aviso" }
   });
   assert.ok(result);
   assert.equal(result.color, 0x123456);
 });
 
-test("plain Bixie messages are edited only when they contain resolvable emoji tokens", () => {
+test("plain Bixie messages are edited only when they contain emoji tokens", () => {
   assert.equal(migrateBixieMessageContent("Normal text without tokens."), null);
   const resolved = migrateBixieMessageContent("State: {emoji:success} ready.");
   assert.ok(resolved);
