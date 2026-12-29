@@ -1,736 +1,467 @@
-# Referencia ampliada del SDK Python de Matador
+# Matador Python SDK reference
 
-> Esta guía amplía la referencia compartida por una persona del equipo de soporte de Matador: [matador.html](https://matador.bjarnos.dev/matador.html). Está escrita desde la experiencia de adaptar Bixie desde Discord. El objetivo es explicar qué hace cada pieza, cómo conectarla y, sobre todo, qué no debemos asumir.
+> This guide expands the reference shared by a member of Matador support: [matador.html](https://matador.bjarnos.dev/matador.html). It describes the Python SDK and separates documented behaviour from Bixie's own Node.js adapter.
 
-## 1. Cómo leer esta documentación
+## 1. How to read this guide
 
-La referencia enlazada documenta el paquete Python que importa el módulo `matador`. La página identifica estas piezas principales:
+The linked page documents the Python package imported as `matador`. Its main types include:
 
-- `ApiError`: excepción para errores devueltos por Matador.
-- `Bot`: cliente para una aplicación de bot creada en el portal de desarrolladores.
-- `Interaction`: contexto de una interacción de comando, botón, menú, formulario o sugerencia.
-- `SelfBot`: cliente que inicia sesión como una cuenta de usuario normal.
+- `ApiError`: an exception returned by the API.
+- `Bot`: a client for an application created in the developer portal.
+- `Interaction`: the context for a command, button, menu, form or suggestion.
+- `SelfBot`: a client that signs in as a normal user account.
 
-La página también enumera recursos heredados de `matador.core.Core`, como `messages`, `channels`, `servers` y `files`.
+The reference also lists resources inherited from `matador.core.Core`, including `messages`, `channels`, `threads`, `dms`, `voice`, `files`, `servers`, `members`, `roles`, `events`, `invites` and `hooks`.
 
-**No confundas la referencia del SDK con una especificación completa de endpoints HTTP.** La página muestra clases, propiedades y métodos del SDK. En los recursos heredados enumera los nombres de los grupos, pero no todas las firmas, rutas HTTP, parámetros ni esquemas de respuesta. No es correcto inventar esas piezas por similitud con Discord.
+A resource name is not a complete REST specification. Do not invent HTTP paths, parameters or response fields merely because they resemble Discord's API. Use the labels below:
 
-En esta documentación utilizo estas etiquetas:
+- **Documented:** the method, property or behaviour appears in the shared SDK reference or source.
+- **Bixie implementation:** code that exists in this repository; it is not an official JavaScript SDK.
+- **Needs live verification:** an API call that has not been confirmed with a bot application in a live Matador server.
 
-- **Documentado en la referencia:** firma, propiedad o comportamiento que aparece expresamente en la referencia compartida por soporte.
-- **Ejemplo de adaptación:** código que muestra cómo estructuraría un bot, pero que debe probarse con una aplicación de laboratorio.
-- **Implementación de Bixie:** comportamiento que existe en el adaptador propio del repositorio; no significa que sea un SDK oficial de JavaScript ni que todas las aplicaciones deban implementarlo igual.
+## 2. Installation and credentials
 
-## 2. Instalación y credenciales
+The example project uses the Python package `matador-chat`:
 
-El proyecto de ejemplo usa el paquete de Python publicado como `matador-chat`, cuyo módulo de importación es `matador`:
-
-~~~bash
+```bash
 python -m pip install "matador-chat[examples]"
-~~~
+```
 
-El extra `examples` instala las dependencias que utiliza el ejemplo, como `python-dotenv`. El ejemplo requiere Python 3.11 o posterior, tal como se indica en la documentación del paquete que se había consultado para Bixie.
+The `examples` extra installs dependencies used by the sample project, including `python-dotenv`. The examples target Python 3.11 or later.
 
-Crea un archivo `.env` local:
+Use a bot token created in the Matador developer portal. Keep it in a local environment file:
 
-~~~env
-MATADOR_TOKEN=tu_token_de_bot
-MATADOR_TEST_SERVER_ID=id_de_un_servidor_de_pruebas
-~~~
+```env
+MATADOR_TOKEN=your_bot_token
+MATADOR_TEST_SERVER_ID=your_test_server_id
+```
 
-No subas ese archivo al repositorio ni pegues el token en capturas, registros o mensajes. Usa un token generado para una aplicación de bot en el portal de desarrolladores.
+Never commit the environment file or paste a token into logs, screenshots or messages. A Discord token and a Matador token are separate credentials.
 
-El método `Bot.from_env()` busca la variable `BOT_TOKEN`. Si tu proyecto ya utiliza `MATADOR_TOKEN`, puedes pasarla de forma explícita al constructor `Bot(token, ...)`, como hace el ejemplo de esta guía. No asumas que `from_env()` leerá cualquier nombre de variable.
+The documented constructor is:
 
-## 3. La clase Bot
-
-La firma documentada es:
-
-~~~python
+```python
 Bot(token, *, app=None, test_server=None, **options)
-~~~
+```
 
-Parámetros:
+The `test_server` argument limits command registration to one server while developing. Use a test application or test server before publishing a complete command list to production.
 
-| Parámetro | Para qué sirve |
-|---|---|
-| `token` | Token del bot creado en el portal de desarrolladores. |
-| `app` | ID de la aplicación. La clase puede buscarla si se omite. |
-| `test_server` | Limita el registro de comandos al servidor indicado. Úsalo al desarrollar. |
-| `shard` | Opción documentada para bots grandes; el ejemplo de la referencia usa una pareja como `(0, 4)`. |
-| `retries` | Cantidad de intentos cuando Matador pide que se reduzca la velocidad. |
-| `**options` | Opciones adicionales del cliente. Revisa la versión instalada antes de depender de opciones no descritas. |
+## 3. The Bot class
 
-La instancia expone:
+A `Bot` instance exposes:
 
-- `bot.commands`: acceso al sistema de comandos.
-- `bot.interactions`: acceso al sistema de interacciones.
-- `bot.app`: aplicación asociada.
-- `bot.test_server`: servidor de pruebas configurado.
+- `commands`: command registration resources.
+- `interactions`: interaction response resources.
+- `app`: the application associated with the bot.
+- `test_server`: the configured test server.
 
-También dispone de:
+The documented `me()` method obtains the application and the bot user:
 
-~~~python
+```python
 await bot.me()
-~~~
+```
 
-Este método obtiene la aplicación y el usuario del bot. Es útil para comprobar con qué identidad se conectó la aplicación, pero no reemplaza una comprobación del Gateway.
+### Command registration replaces the list
 
-### Importante: los comandos se reemplazan como conjunto
+The `Bot.command` reference warns that starting a bot replaces the application's entire command list. It is not a series of independent additions.
 
-La documentación de `Bot.command` advierte que, cuando el bot inicia, sus comandos reemplazan la lista completa de comandos de la aplicación. No interpretes cada decorador como un registro independiente que solo agrega una entrada.
+Before production registration:
 
-Por eso:
+1. Declare the complete set of commands.
+2. Test with `test_server="YOUR_TEST_SERVER_ID"`.
+3. Inspect the list that Matador receives.
+4. Publish globally only when the list is complete.
+5. Do not start a partial test bot against the production application.
 
-1. declara todos los comandos que quieres publicar;
-2. prueba con `test_server="ID_DEL_SERVIDOR_DE_PRUEBAS"`;
-3. revisa la lista completa antes de habilitar el registro global;
-4. evita iniciar una versión de prueba con un catálogo parcial en la aplicación de producción.
+## 4. Commands and options
 
-Este comportamiento es especialmente importante al copiar un bot grande de Discord. Un ejemplo que solo registra `/ping` puede reemplazar comandos que ya existían.
+The documented decorator is:
 
-## 4. Crear comandos y definir opciones
-
-La firma documentada es:
-
-~~~python
+```python
 @bot.command(name, about=None, *, options=(), **fields)
-~~~
+```
 
-El decorador conecta un nombre de comando con una función. Las opciones que completa la persona se convierten en argumentos de la función que atiende el comando.
+Each option is a dictionary with these documented fields:
 
-Cada opción es un diccionario. La referencia documenta estos campos:
-
-| Campo | Uso |
+| Field | Purpose |
 |---|---|
-| `name` | Nombre de la opción. |
-| `about` | Descripción breve. |
-| `kind` | Tipo: `text`, `number`, `flag`, `person`, `channel` o `role`. |
-| `required` | `True` cuando la persona debe completar la opción. |
-| `choices` | Lista de valores seleccionables. |
-| `suggest` | `True` para pedir sugerencias al manejador `Bot.suggest` mientras se escribe. |
+| `name` | Option identifier. |
+| `about` | Short description. |
+| `kind` | `text`, `number`, `flag`, `person`, `channel` or `role`. |
+| `required` | Whether the option must be supplied. |
+| `choices` | A list of allowed values. |
+| `suggest` | Requests suggestions while the person types. |
 
-Una opción omitida llega como `None`, salvo que el argumento de la función tenga un valor predeterminado.
+An omitted option is passed to the handler as `None`, unless the handler provides a default value.
 
-### Ejemplo: comando con opciones opcionales y obligatorias
+Example:
 
-~~~python
+```python
 @bot.command(
     "report",
-    "Crea un reporte para el equipo",
+    "Create a report for the team",
     options=[
-        {
-            "name": "title",
-            "about": "Título del reporte",
-            "kind": "text",
-            "required": True
-        },
-        {
-            "name": "priority",
-            "about": "Prioridad del reporte",
-            "kind": "number",
-            "choices": [1, 2, 3]
-        },
-        {
-            "name": "anonymous",
-            "about": "Ocultar el nombre al publicar",
-            "kind": "flag"
-        }
+        {"name": "title", "about": "Report title", "kind": "text", "required": True},
+        {"name": "priority", "about": "Report priority", "kind": "number", "choices": [1, 2, 3]},
+        {"name": "anonymous", "about": "Hide the author's name", "kind": "flag"}
     ]
 )
 async def report(interaction, title, priority=None, anonymous=None):
     priority = 2 if priority is None else priority
     anonymous = False if anonymous is None else anonymous
-
     await interaction.reply(
-        f"Reporte recibido: {title}. Prioridad: {priority}. "
-        f"Anónimo: {anonymous}.",
+        f"Report received: {title}. Priority: {priority}. Anonymous: {anonymous}.",
         private=True
     )
-~~~
+```
 
-El ejemplo demuestra la conversión de opciones en argumentos. Antes de usar los valores para cambiar permisos, publicar contenido o ejecutar una acción administrativa, valida el contenido en el servidor. Que una opción aparezca en un selector no significa que el dato recibido deba considerarse confiable.
+The SDK also documents `kind="message"` and `kind="person"` for contextual commands. The complete target payload is not described in that section. Inspect a real interaction before building a handler that depends on the target object.
 
-### Comandos de menú contextual
+For ordinary commands, omit `kind`. Do not send `kind="chat"` by analogy with Discord.js.
 
-La referencia también indica que puedes pasar `kind="message"` o `kind="person"` para ubicar el comando en el menú contextual de un mensaje o de una persona.
+## 5. Interaction responses
 
-~~~python
-@bot.command(
-    "inspect-message",
-    "Revisa un mensaje desde su menú contextual",
-    kind="message"
-)
-async def inspect_message(interaction):
-    # La forma exacta del objetivo debe comprobarse con un evento real.
-    await interaction.reply("Solicitud recibida.", private=True)
-~~~
+Command, button, menu and form handlers receive an `Interaction` object.
 
-La referencia compartida por soporte confirma el tipo de contexto, pero no especifica en ese apartado el esquema completo del mensaje o persona objetivo. Inspecciona el objeto recibido antes de implementar una función que dependa de esos datos.
+The documented properties include:
 
-Para comandos normales (Slash/chat), omite `kind`: el SDK usa ese campo cuando necesitas el contexto especial de persona o mensaje. En particular, no copies `kind="chat"` por analogía con discord.js u otra API.
-
-## 5. La clase Interaction
-
-Los manejadores de comandos, botones, menús y formularios reciben una instancia de `Interaction` como primer argumento.
-
-La referencia documenta estas propiedades:
-
-| Propiedad | Significado |
+| Property | Meaning |
 |---|---|
-| `bot` | Instancia del bot. |
-| `data` | Datos enviados por Matador para la interacción. |
-| `id` | ID de la interacción. |
-| `token` | Token de respuesta de la interacción. |
-| `kind` | Tipo de interacción. |
-| `name` | Nombre del comando o ID del componente. |
-| `options` | Valores introducidos en un comando o formulario. |
-| `values` | Valores elegidos en un menú. |
-| `argument` | Parte del ID que sigue a los dos puntos. |
-| `channel_id` | Canal donde ocurrió la interacción. |
+| `bot` | The bot instance. |
+| `data` | Data sent by Matador. |
+| `id` | Interaction ID. |
+| `token` | Response token. |
+| `kind` | Interaction type. |
+| `name` | Command name or component ID. |
+| `options` | Command or form values. |
+| `values` | Selected menu values. |
+| `argument` | The part of a component ID after the colon. |
+| `channel_id` | Channel where the interaction occurred. |
 
-La referencia define `kind` como `button`, `menu`, `form` o `suggest`; cualquier otro valor corresponde a un comando. Esta regla importa al escribir un despachador: no supongas que todos los comandos llevan obligatoriamente `kind="chat"`.
+The documented interaction kinds include `button`, `menu`, `form` and `suggest`. A regular command may use another value or no explicit kind.
 
-### Responder una interacción
+### Response methods
 
-La clase ofrece:
+- `answer(**fields)`: low-level response using fields accepted by `Messages.send`.
+- `reply(content=None, **fields)`: sends a response.
+- `wait(**fields)`: acknowledges work in progress.
+- `update(content=None, **fields)`: edits the message that contained the component.
+- `show_form(id, title, fields)`: opens a form.
+- `suggest(choices)`: returns suggestions.
+- `edit(content=None, **fields)`: edits the bot's response.
+- `delete()`: removes the bot's response.
 
-- `answer(**fields)`: respuesta de bajo nivel. Acepta exactamente los campos de `matador.api.Messages.send`.
-- `reply(content=None, **fields)`: responde con un mensaje.
-- `wait(**fields)`: indica que la operación está en curso.
-- `update(content=None, **fields)`: modifica el mensaje sobre el que se pulsó el botón, en vez de crear otro.
-- `show_form(id, title, fields)`: abre un formulario.
-- `suggest(choices)`: ofrece opciones mientras se escribe.
-- `edit(content=None, **fields)`: edita la respuesta del bot.
-- `delete()`: retira la respuesta del bot.
+Responses support `private=True` for a response visible only to the person who started the interaction.
 
-Las respuestas aceptan `private=True` para mostrarse únicamente a la persona que inició la interacción.
+### Response timing
 
-### El límite de cinco segundos
+The SDK reference sets an initial response window of five seconds. For longer work, call `wait()` first, then send the result with `edit()`. The documented window after waiting is up to fifteen minutes.
 
-La referencia establece que hay que responder dentro de cinco segundos o llamar primero a `wait()`. Después de usar `wait()`, la respuesta real debe enviarse dentro de los siguientes quince minutos.
-
-Ejemplo:
-
-~~~python
-@bot.command("status", "Consulta el estado del servicio")
+```python
+@bot.command("status", "Check the service")
 async def status(interaction):
-    await interaction.wait(content="Estoy consultando el estado…")
-
-    # Sustituye esta línea por una consulta real y acotada.
-    result = "El servicio está disponible."
-
+    await interaction.wait(content="Checking the service…")
+    result = "The service is available."
     await interaction.edit(content=result)
-~~~
+```
 
-Para operaciones que pueden tardar, responde primero con `wait()` y edita la respuesta después. No mantengas una interacción abierta mientras realizas tareas que podrían exceder la ventana documentada.
+Use `reply()` for a new response, `update()` to edit the message that contained a component, and `edit()` to change a response already sent by the bot. These methods are not interchangeable.
 
-### Diferencia entre reply, update y edit
+## 6. Buttons
 
-- Usa `reply()` para enviar una respuesta nueva.
-- Usa `update()` cuando una interacción de componente deba modificar el mensaje original donde estaba el botón.
-- Usa `edit()` para cambiar una respuesta que tu bot ya envió.
+The documented decorator is:
 
-No son nombres intercambiables. Si el usuario pulsa un botón de «Cerrar», normalmente necesitas modificar el mensaje que contiene ese botón, no crear otro mensaje que diga «Cerrado».
-
-## 6. Botones
-
-La firma documentada es:
-
-~~~python
-@bot.button(id)
-~~~
-
-Un manejador registrado para `"vote"` también recibe IDs como `"vote:yes"`. La parte después de los dos puntos aparece en `interaction.argument`.
-
-Ejemplo:
-
-~~~python
+```python
 @bot.button("vote")
 async def vote(interaction):
     choice = interaction.argument
-
     if choice not in {"yes", "no"}:
-        await interaction.reply("Opción no válida.", private=True)
+        await interaction.reply("Invalid option.", private=True)
         return
+    await interaction.reply("Your answer: " + choice, private=True)
+```
 
-    await interaction.reply(f"Tu respuesta fue: {choice}.", private=True)
-~~~
+A handler registered for `"vote"` also receives IDs such as `"vote:yes"` and `"vote:no"`. The part after the colon is available as `interaction.argument`.
 
-El identificador es el contrato entre el mensaje y el manejador. Mantenlo estable y valida el argumento recibido; no utilices el texto visible del botón como si fuera una clave interna.
+To edit the original component message, use `update()`:
 
-Para modificar el mensaje original del botón:
-
-~~~python
+```python
 @bot.button("close")
 async def close_panel(interaction):
-    await interaction.update("Panel cerrado.")
-~~~
+    await interaction.update("Panel closed.")
+```
 
-## 7. Menús de selección
+Treat component IDs as stable internal identifiers. Validate the argument instead of relying on the visible button label.
 
-La firma documentada es:
+## 7. Menus
 
-~~~python
-@bot.menu(id)
-~~~
+The documented decorator is `@bot.menu(id)`. Selected items arrive in `interaction.values`.
 
-Los valores elegidos llegan en `interaction.values`.
-
-Ejemplo de envío de un menú desde un comando:
-
-~~~python
-@bot.command("sections", "Muestra las secciones disponibles")
+```python
+@bot.command("sections", "Choose a section")
 async def sections(interaction):
     await interaction.reply(
-        "Selecciona una sección:",
-        menus=[
-            {
-                "id": "section-picker",
-                "hint": "Elige una sección",
-                "choices": [
-                    {"value": "community", "label": "Comunidad"},
-                    {"value": "security", "label": "Seguridad"},
-                    {"value": "tools", "label": "Herramientas"}
-                ]
-            }
-        ]
+        "Select a section:",
+        menus=[{
+            "id": "section-picker",
+            "hint": "Choose a section",
+            "choices": [
+                {"value": "community", "label": "Community"},
+                {"value": "security", "label": "Security"},
+                {"value": "tools", "label": "Tools"}
+            ]
+        }]
     )
-
 
 @bot.menu("section-picker")
 async def section_selected(interaction):
     allowed = {"community", "security", "tools"}
-    selected = [
-        value for value in interaction.values
-        if value in allowed
-    ]
-
+    selected = [value for value in interaction.values if value in allowed]
     if not selected:
-        await interaction.reply("No seleccionaste una sección válida.", private=True)
+        await interaction.reply("Select a valid section.", private=True)
         return
+    await interaction.reply("Selected: " + ", ".join(selected), private=True)
+```
 
-    await interaction.reply(
-        "Seleccionaste: " + ", ".join(selected),
-        private=True
-    )
-~~~
+Validate every submitted value on the server. A selector is not an authorisation boundary.
 
-El ejemplo valida los valores contra una lista permitida. Haz esa comprobación en el backend incluso si la interfaz solo presenta opciones válidas.
+## 8. Forms
 
-## 8. Formularios
+The documented decorator is `@bot.form(id)`. Open a form with `interaction.show_form(id, title, fields)`. The reference shows fields with an `id`, `label` and optional `long` property; submitted values are available through `interaction.options`.
 
-La referencia define:
-
-~~~python
-@bot.form(id)
-~~~
-
-Para abrir uno, usa:
-
-~~~python
-await interaction.show_form(id, title, fields)
-~~~
-
-La página muestra los campos con una estructura como:
-
-~~~python
-[
-    {
-        "id": "comment",
-        "label": "¿Qué ocurrió?",
-        "long": True
-    }
-]
-~~~
-
-Los datos enviados llegan después en `interaction.options`.
-
-Ejemplo:
-
-~~~python
-@bot.command("feedback", "Envía una opinión al equipo")
+```python
+@bot.command("feedback", "Send feedback")
 async def feedback(interaction):
     await interaction.show_form(
         "feedback-form",
-        "Enviar opinión",
-        [
-            {
-                "id": "comment",
-                "label": "¿Qué te gustaría comentar?",
-                "long": True
-            }
-        ]
+        "Send feedback",
+        [{"id": "comment", "label": "What would you like to tell us?", "long": True}]
     )
-
 
 @bot.form("feedback-form")
 async def receive_feedback(interaction):
     comment = str(interaction.options.get("comment") or "").strip()
-
     if not comment:
-        await interaction.reply("El comentario está vacío.", private=True)
+        await interaction.reply("The comment is empty.", private=True)
         return
-
     if len(comment) > 2000:
-        await interaction.reply("El comentario es demasiado largo.", private=True)
+        await interaction.reply("The comment is too long.", private=True)
         return
+    await interaction.reply("Your feedback has been received.", private=True)
+```
 
-    # Guarda el comentario usando el almacenamiento de tu aplicación.
-    await interaction.reply("Gracias por enviar tu opinión.", private=True)
-~~~
+Do not assume additional form properties are supported unless the installed SDK version or a live response confirms them.
 
-Los nombres `id`, `label` y `long` aparecen en la referencia. Si necesitas otros campos visuales, comprueba la versión instalada del SDK y la respuesta que Matador admite antes de depender de ellos.
+## 9. Suggestions
 
-## 9. Sugerencias mientras se escribe
+The bot has a `suggest(command)` handler and an interaction has `suggest(choices)`. Enable suggestions on a text option with `"suggest": True`.
 
-La clase `Bot` documenta un manejador `suggest(command)`; la interacción dispone de `suggest(choices)`.
-
-En la opción del comando se activa con `"suggest": True`:
-
-~~~python
+```python
 @bot.command(
     "lookup",
-    "Busca una sección",
-    options=[
-        {
-            "name": "query",
-            "about": "Nombre o parte del nombre",
-            "kind": "text",
-            "suggest": True
-        }
-    ]
+    "Find a section",
+    options=[{"name": "query", "about": "Section name", "kind": "text", "suggest": True}]
 )
 async def lookup(interaction, query):
-    await interaction.reply(f"Buscando: {query}", private=True)
-
+    await interaction.reply("Searching for: " + str(query), private=True)
 
 @bot.suggest("lookup")
 async def lookup_suggestions(interaction):
-    await interaction.suggest([
-        "community",
-        "security",
-        "tickets",
-        "tools"
-    ])
-~~~
+    await interaction.suggest(["community", "security", "tickets", "tools"])
+```
 
-Las sugerencias son una ayuda de interfaz, no una regla de autorización. Repite las comprobaciones de permisos y de valores al ejecutar el comando real.
+Suggestions improve the interface; they do not replace server-side validation.
 
-## 10. Eventos, dispatch y ciclo de vida
+## 10. Gateway events and lifecycle
 
-La referencia enumera estos métodos en `Bot`:
+The SDK's `Core.on` reference lists these member events:
 
-- `dispatch(event)`: pasa un evento a sus manejadores.
-- `prepare()`: se ejecuta antes de conectar.
-- `me()`: obtiene la aplicación y el usuario del bot.
+- `MEMBER_JOIN`
+- `MEMBER_LEAVE`
+- `MEMBER_UPDATE`
 
-Y estos métodos heredados de `Core`:
+It also lists message, reaction, user, channel, server, typing and voice events.
 
-- `on`
-- `listen`
-- `start`
-- `cancel_handlers`
-- `run`
-- `close`
+The documented member event shapes include:
 
-El fragmento de ejemplo del repositorio usa `@bot.on("READY")` y `@bot.on("MESSAGE_CREATE")` para registrar manejadores. La referencia enumera `on`, pero no desarrolla ahí todas las firmas de cada tipo de evento.
-
-### Ejemplo básico de eventos
-
-~~~python
-@bot.on("READY")
-async def ready(data):
-    print("El Gateway notificó READY.")
-
-
-@bot.on("MESSAGE_CREATE")
-async def message_created(data):
-    print(
-        "Mensaje recibido:",
-        data.get("id"),
-        "en el canal:",
-        data.get("channel_id")
-    )
-~~~
-
-Adapta el acceso a los campos después de inspeccionar un evento real. No supongas que un evento de mensaje tiene exactamente las mismas propiedades que un objeto de discord.py.
-
-### El método prepare puede ejecutarse más de una vez
-
-La referencia indica que `prepare()` corre antes de conectarse y vuelve a ejecutarse si Matador no puede alcanzarse o presenta un problema.
-
-Si sobrescribes ese método, diseña sus acciones para que sean idempotentes: ejecutarlo dos veces debe dejar el mismo resultado que ejecutarlo una vez. No coloques ahí una acción que cree duplicados, envíe anuncios repetidos o regenere recursos sin comprobar primero su existencia.
-
-Ejemplo de estructura:
-
-~~~python
-class MyBot(Bot):
-    async def prepare(self):
-        # Carga configuración local y prepara recursos reutilizables.
-        # Comprueba el estado antes de crear o modificar algo.
-        self.settings = load_settings()
-~~~
-
-`load_settings()` representa una función propia del proyecto, no un método de Matador.
-
-### Cierre correcto
-
-Al detener el proceso, utiliza el ciclo de vida del cliente (`close()`) o el mecanismo de cierre que tenga la aplicación que lo aloja. Evita dejar conexiones WebSocket abiertas o tareas que sigan intentando responder después del apagado.
-
-## 11. ApiError: manejar errores de Matador
-
-La referencia documenta:
-
-~~~python
-class ApiError(Exception):
-    # status, code, message
-    ...
-~~~
-
-Sus datos visibles principales son:
-
-| Campo | Significado |
+| Event | Useful fields |
 |---|---|
-| `status` | Estado HTTP, por ejemplo `403`. |
-| `code` | Nombre corto para el programa, por ejemplo `forbidden`, o `None`. |
-| `message` | Explicación legible para una persona. |
+| `MEMBER_JOIN` | `server_id`, `member` |
+| `MEMBER_UPDATE` | `server_id`, `member` |
+| `MEMBER_LEAVE` | `server_id`, `user_id` |
 
-Ejemplo:
+For joins and updates, the member object contains the user information. A leave event may only provide the user ID. Preserve the previous member snapshot if the handler needs to send a farewell or compare state.
 
-~~~python
-from matador import ApiError
+```python
+@bot.on("MEMBER_JOIN")
+async def member_joined(data):
+    member = data.get("member") or {}
+    user = member.get("user") or {}
+    print("Member joined:", user.get("id"), "server:", data.get("server_id"))
 
-try:
-    await interaction.reply("Operación completada.")
-except ApiError as error:
-    print("Matador rechazó la operación.")
-    print("HTTP:", error.status)
-    print("Código:", error.code)
-    print("Mensaje:", error.message)
-    raise
-~~~
+@bot.on("MEMBER_LEAVE")
+async def member_left(data):
+    print("Member left:", data.get("user_id"), "server:", data.get("server_id"))
+```
 
-No trates cada error como si fuera temporal. Un `403` normalmente requiere revisar permisos; repetirlo indefinidamente no lo arregla. Un error de límite de velocidad requiere reducir la frecuencia y respetar la espera indicada. Evita registrar tokens o encabezados de autorización al diagnosticar.
+The reference also lists `dispatch`, `prepare`, `me`, `on`, `listen`, `start`, `cancel_handlers`, `run` and `close`. The SDK may call `prepare()` more than once during reconnects; make its work idempotent.
 
-## 12. Recursos heredados de Core
+## 11. Direct messages
 
-La clase `Bot` hereda de `matador.core.Core`. La página enumera los siguientes recursos:
+The Python SDK exposes a `dms` resource. Its documented method is:
 
-| Recurso | Área funcional | Qué se puede afirmar con la referencia |
-|---|---|---|
-| `messages` | Mensajes | Existe un grupo de operaciones de mensajes. |
-| `channels` | Canales | Existe un grupo para canales. |
-| `threads` | Hilos | Existe un grupo para hilos. |
-| `dms` | Mensajes directos | Existe un grupo para DMs. |
-| `voice` | Voz | Existe un grupo relacionado con voz. |
-| `files` | Archivos | Existe un grupo para archivos. |
-| `servers` | Servidores | Existe un grupo para servidores. |
-| `members` | Miembros | Existe un grupo para miembros. |
-| `roles` | Roles | Existe un grupo para roles. |
-| `events` | Eventos | Existe un grupo para eventos. |
-| `invites` | Invitaciones | Existe un grupo para invitaciones. |
-| `hooks` | Hooks | Existe un grupo de hooks. |
-| `http` | Cliente HTTP | La referencia enumera este recurso. |
+```python
+dm = await bot.dms.open(users=[user_id])
+```
 
-La página también enumera `shard`, `request`, `on`, `listen`, `start`, `cancel_handlers`, `run` y `close` como miembros heredados.
+The resource source maps this to `POST /dms` with a `users` array. Send a message to the returned conversation using the messages resource.
 
-**La lista anterior es un inventario de nombres, no una promesa de firmas.** La referencia compartida por soporte no muestra en ese bloque qué argumentos recibe cada método de `channels`, `servers`, `roles` o `files`, ni qué estructura exacta devuelve. No conviertas el nombre `servers` en una llamada inventada como `servers.get_all()` sin comprobar que ese método existe.
+**Live verification caveat:** the public API audit we reviewed says bot DM creation is not refused, but was not completed in its test. A successful response must be confirmed with the actual bot application. Bixie's Node.js adapter uses this documented route and handles several possible channel ID response shapes. Verification uses a private interaction as a fallback if Matador refuses to open the DM; the challenge is never posted publicly.
 
-### Inspeccionar la versión instalada
+## 12. ApiError
 
-Cuando necesites conocer una operación concreta, inspecciona el objeto instalado. Este ejemplo imprime los miembros públicos y, cuando Python puede obtenerla, su firma:
+The documented exception exposes:
 
-~~~python
-import inspect
-
-def show_public_api(resource):
-    print("Recurso:", type(resource).__name__)
-
-    for name in sorted(dir(resource)):
-        if name.startswith("_"):
-            continue
-
-        member = getattr(resource, name)
-
-        if callable(member):
-            try:
-                signature = inspect.signature(member)
-            except (TypeError, ValueError):
-                signature = "(firma no disponible)"
-
-            print(f"{name}{signature}")
-~~~
-
-Después de crear el bot puedes inspeccionar, por ejemplo:
-
-~~~python
-show_public_api(bot.messages)
-show_public_api(bot.channels)
-show_public_api(bot.servers)
-show_public_api(bot.roles)
-show_public_api(bot.files)
-~~~
-
-Este procedimiento ayuda a explorar el paquete instalado, pero no sustituye la documentación de permisos ni confirma que una operación esté habilitada para tu aplicación. Para cambios administrativos, prueba primero en un servidor donde puedas revertir el resultado.
-
-## 13. SelfBot: por qué no usarlo para un bot normal
-
-La referencia incluye `SelfBot`, que inicia sesión como una cuenta de usuario. También incluye una advertencia: los términos de Matador establecen que las cuentas de bot deben crearse en el portal de desarrolladores y que automatizar una cuenta normal puede terminar en un baneo.
-
-Para Bixie y para cualquier bot nuevo, usa `Bot` con un token de aplicación creado en el portal. No uses `SelfBot` para evitar el proceso de crear una aplicación ni para automatizar una cuenta personal.
-
-La clase `SelfBot` enumera recursos como:
-
-- `messages`, `channels`, `invites`, `servers`, `files`;
-- `auth`, `account`, `links`, `people`, `interactions`;
-- `posts`, `discover`, `github`, `apps`, `oauth`, `admin`;
-- `me()` para obtener el usuario autenticado.
-
-Que estos nombres aparezcan en la referencia no los convierte en una alternativa adecuada para una aplicación de bot.
-
-## 14. Ejemplo completo: bot Python para un servidor de pruebas
-
-El archivo [examples/matador/python-bot.py](examples/matador/python-bot.py) contiene un ejemplo ejecutable con:
-
-- token cargado desde el entorno;
-- servidor de pruebas obligatorio;
-- comando `ping`;
-- comando con opciones;
-- botón con argumento;
-- menú de selección;
-- formulario;
-- sugerencias de opciones;
-- respuesta privada y manejo de errores.
-
-Para ejecutarlo:
-
-~~~bash
-python -m pip install "matador-chat[examples]"
-python examples/matador/python-bot.py
-~~~
-
-El programa exige `MATADOR_TEST_SERVER_ID` para evitar que un ejemplo incompleto reemplace los comandos globales de producción.
-
-## 15. JavaScript y otros lenguajes: qué cambia
-
-La referencia compartida por soporte que usamos como referencia es la documentación del SDK Python. No documenta una clase JavaScript `Bot` con los mismos decoradores.
-
-Por eso el repositorio mantiene dos ejemplos diferentes:
-
-- [Python](examples/matador/python-bot.py): usa el SDK importado como `matador`.
-- [Node.js](examples/matador/node-bot.mjs): usa `fetch` y `ws` para hablar con la API HTTP y el Gateway.
-
-No copies literalmente los decoradores Python a JavaScript. En Node implementa una tabla de manejadores y adapta el paquete recibido a tus funciones:
-
-~~~js
-const handlers = {
-  ping: async interaction => {
-    await answerInteraction(interaction, "Pong desde Node.js.");
-  }
-};
-
-async function dispatchCommand(interaction) {
-  const handler = handlers[interaction?.name];
-
-  if (!handler) {
-    await answerInteraction(interaction, "Comando desconocido.");
-    return;
-  }
-
-  await handler(interaction);
-}
-~~~
-
-Este es un patrón de organización JavaScript, no un método de Matador. La función `answerInteraction` debe utilizar el ID y el token de la interacción recibida, como hace el cliente de ejemplo.
-
-Para implementar el mismo bot en otro lenguaje, separa tres piezas: cliente HTTP autenticado, cliente WebSocket y despachador de interacciones. No compartas objetos específicos de Discord ni presupongas que las respuestas de una plataforma tienen el mismo formato.
-
-## 16. Cómo adaptar un bot de Discord
-
-| En un bot de Discord | En el SDK de Matador | Trabajo de adaptación |
-|---|---|---|
-| `SlashCommandBuilder` / slash command | `@bot.command(...)` | Traducir nombre, descripción y opciones. |
-| Opción STRING | `kind="text"` | Validar contenido y longitud. |
-| Opción INTEGER / NUMBER | `kind="number"` | Comprobar límites y convertir unidades si hace falta. |
-| Opción BOOLEAN | `kind="flag"` | Tratar el valor omitido como `None`. |
-| Opción USER | `kind="person"` | Revisar qué objeto o ID llega en la interacción real. |
-| Opción CHANNEL | `kind="channel"` | Comprobar que el canal pertenece al servidor adecuado. |
-| Opción ROLE | `kind="role"` | No asumir que los permisos de Discord son equivalentes. |
-| Button handler | `@bot.button(id)` | Usar IDs estables y validar `argument`. |
-| Select menu | `@bot.menu(id)` | Validar `values` en el servidor. |
-| Modal | `@bot.form(id)` | Leer y validar `options`. |
-| Autocomplete | `@bot.suggest(command)` | Devolver opciones mediante `interaction.suggest()`. |
-| Respuesta efímera | `private=True` | No copiar flags internos de Discord. |
-| Defer / respuesta diferida | `wait()` y luego `edit()` | Responder dentro de los tiempos documentados. |
-| Editar mensaje del componente | `update()` | Modificar la publicación original. |
-
-La lógica de negocio se puede compartir: economía, reglas, niveles, validación, cálculos y almacenamiento. Las llamadas de plataforma, los permisos, la caché, los eventos y el registro de comandos deben vivir en adaptadores separados.
-
-En Bixie esto significa conservar un catálogo de Discord y otro de Matador. El registro de comandos de una plataforma nunca debe sobrescribir el de la otra.
-
-## 17. Multiservidor: configuración y aislamiento
-
-El SDK acepta `test_server` en el constructor del bot para limitar el registro de comandos a un servidor durante el desarrollo. Eso es una herramienta de prueba; no debe convertirse en una condición que limite dónde puede funcionar la aplicación en producción.
-
-Para un bot multiservidor:
-
-1. conserva el ID del servidor que originó cada interacción;
-2. guarda preferencias y configuración con una clave que incluya ese ID;
-3. comprueba permisos dentro del servidor donde se ejecutó el comando;
-4. no mezcles canales, roles ni miembros de servidores distintos;
-5. trata un dato ausente como desconocido, no como permiso concedido;
-6. separa el servidor de pruebas del destino global de publicación.
-
-En Bixie, el servidor oficial solo se utiliza para la sincronización estructural que fue diseñada expresamente para ese servidor. Las demás comunidades conservan sus propios canales y roles y administran su configuración mediante los comandos disponibles.
-
-## 18. Qué confirma y qué no confirma esta página
-
-| Tema | Estado según la página |
+| Field | Meaning |
 |---|---|
-| Crear un cliente de bot | Documentado con `Bot(token, app=None, test_server=None, **options)`. |
-| Registrar comandos | Documentado con `Bot.command`; reemplaza la lista completa al iniciar. |
-| Tipos de opciones | Documentados: text, number, flag, person, channel y role. |
-| Botones | Documentados con `Bot.button` y `Interaction.argument`. |
-| Menús | Documentados con `Bot.menu` y `Interaction.values`. |
-| Formularios | Documentados con `Bot.form`, `show_form` y `Interaction.options`. |
-| Sugerencias | Documentadas con `Bot.suggest` e `Interaction.suggest`. |
-| Respuesta de interacción | Documentada con ventana inicial de cinco segundos y espera de hasta quince minutos. |
-| Excepciones | Documentadas mediante `ApiError` con status, code y message. |
-| Recursos de mensajes/canales/servidores | Se enumeran, pero ese bloque no especifica todas las operaciones ni sus argumentos. |
-| Rutas REST HTTP | No se enumeran como una tabla completa de endpoints en esta página. |
-| Esquemas de respuesta REST | No se incluyen de forma exhaustiva en esta página. |
-| Permisos y bitfields | No se proporciona ahí una tabla completa de equivalencias con Discord. |
-| SDK JavaScript | No se documenta en esta referencia Python. |
+| `status` | HTTP status, such as `403`. |
+| `code` | Short API error code, such as `forbidden`, or `None`. |
+| `message` | Human-readable explanation. |
 
-Esta separación evita que la documentación de Bixie convierta suposiciones del adaptador en reglas oficiales de Matador. Si el equipo de soporte proporciona después una especificación OpenAPI, un listado de rutas o ejemplos de payloads HTTP, se debe añadir como otra referencia, sin mezclarla con la documentación del SDK Python.
+Do not retry every error. A `403` generally requires a permission check. Respect rate-limit responses and do not log authorisation headers or tokens.
 
-## 19. Pruebas recomendadas antes de producción
+## 13. Resources inherited from Core
 
-- [ ] Ejecutar el bot con un token de aplicación de pruebas.
-- [ ] Configurar `test_server` y comprobar que el catálogo de prueba aparece en el servidor correcto.
-- [ ] Confirmar que el catálogo completo no elimina comandos de producción.
-- [ ] Ejecutar un comando sin opciones.
-- [ ] Ejecutar un comando con cada tipo de opción usado por el proyecto.
-- [ ] Comprobar que las opciones opcionales llegan como `None`.
-- [ ] Probar botones válidos y argumentos inesperados.
-- [ ] Probar menús con valores válidos e inválidos.
-- [ ] Abrir un formulario y validar su contenido.
-- [ ] Probar sugerencias y después ejecutar el comando real.
-- [ ] Probar respuesta privada.
-- [ ] Probar una tarea que necesite `wait()` y `edit()`.
-- [ ] Simular un error y registrar `status`, `code` y `message` sin exponer el token.
-- [ ] Desconectar y reconectar el Gateway.
-- [ ] Confirmar que `prepare()` no crea recursos duplicados.
-- [ ] Verificar las operaciones de canales, roles y servidores en un entorno aislado.
+The reference lists these resource groups:
 
-Las pruebas de sintaxis solo comprueban que el código puede analizarse. No demuestran que el token funcione, que el servidor permita una operación ni que todos los endpoints estén disponibles para tu aplicación.
+| Resource | Area |
+|---|---|
+| `messages` | Messages |
+| `channels` | Channels |
+| `threads` | Threads |
+| `dms` | Direct messages |
+| `voice` | Voice |
+| `files` | Files and media |
+| `servers` | Servers |
+| `members` | Members |
+| `roles` | Roles |
+| `events` | Events |
+| `invites` | Invites |
+| `hooks` | Hooks |
+| `http` | HTTP client |
 
-## Referencias del proyecto
+The resource list is an inventory, not a promise that every operation is available to bots. For example, the API source documents `Dms.open`, but the bot DM flow still needs a live test. Inspect the installed package and confirm the operation before relying on it.
 
-- [Referencia Python compartida por soporte](https://matador.bjarnos.dev/matador.html)
-- [Guía de desarrollo y adaptación desde Discord](MATADOR_DEVELOPERS.md)
-- [Configuración de Bixie en Matador](MATADOR_SETUP.md)
-- [Ejemplo Python](examples/matador/python-bot.py)
-- [Ejemplo Node.js](examples/matador/node-bot.mjs)
-- [Paquete Python](https://pypi.org/project/matador-chat/)
+## 14. Permissions
+
+Matador has its own permission bitfield. Do not copy Discord's numeric values.
+
+| Permission | Bit index | Decimal value |
+|---|---:|---:|
+| Administrator | 0 | 1 |
+| Manage server | 1 | 2 |
+| Manage roles | 2 | 4 |
+| Manage channels | 3 | 8 |
+| Create invites | 4 | 16 |
+| Kick members | 5 | 32 |
+| Ban members | 6 | 64 |
+| Time out members | 7 | 128 |
+| View audit log | 8 | 256 |
+| Manage webhooks | 9 | 512 |
+| View channel | 10 | 1,024 |
+| Send messages | 11 | 2,048 |
+| Manage messages | 13 | 8,192 |
+| Embed links | 14 | 16,384 |
+| Attach files | 15 | 32,768 |
+| Read history | 16 | 65,536 |
+| Mention everyone | 17 | 131,072 |
+| Add reactions | 18 | 262,144 |
+| Use app commands | 19 | 524,288 |
+| Connect | 20 | 1,048,576 |
+| Speak | 21 | 2,097,152 |
+| Share screen and camera | 22 | 4,194,304 |
+| Mute members | 23 | 8,388,608 |
+| Move members | 24 | 16,777,216 |
+| Manage events | 25 | 33,554,432 |
+| Manage nicknames | 26 | 67,108,864 |
+
+Bit 12 is intentionally unmapped. The community reference does not give it a permission name. Bixie also does not invent mappings for thread permissions.
+
+## 15. SelfBot and account safety
+
+The SDK reference includes `SelfBot`, but also warns that automating a normal user account can violate Matador's terms and lead to a ban. Use `Bot` with an application token from the developer portal. Do not use a user account to avoid creating a bot application.
+
+## 16. Adapting a Discord bot
+
+| Discord concept | Matador approach | What to check |
+|---|---|---|
+| Slash command | `@bot.command(...)` | Map the command and its options. |
+| String option | `kind="text"` | Validate length and content. |
+| Integer or number | `kind="number"` | Validate ranges. |
+| Boolean | `kind="flag"` | Handle `None` when omitted. |
+| User option | `kind="person"` | Inspect the object or ID received. |
+| Channel option | `kind="channel"` | Check the channel belongs to the current server. |
+| Role option | `kind="role"` | Use Matador's own permission model. |
+| Button | `@bot.button(id)` | Keep IDs stable and validate arguments. |
+| Select menu | `@bot.menu(id)` | Validate selected values. |
+| Modal | `@bot.form(id)` | Validate submitted fields. |
+| Autocomplete | `@bot.suggest(command)` | Return only relevant options. |
+| Private reply | `private=True` | Do not copy Discord flags. |
+| Deferred response | `wait()` then `edit()` | Respect the response window. |
+
+Business logic can be shared when the platform interface is explicit. Platform clients, events, components, command registries, permissions and API payloads must remain separate.
+
+## 17. Multi-server design
+
+For a multi-server bot:
+
+1. Preserve the server ID from every event and interaction.
+2. Store each server's configuration under its own server ID.
+3. Check the caller's permissions in the server where the command was used.
+4. Keep each server's channels, roles and members separate.
+5. Treat missing data as unknown, not as permission.
+6. Keep test registration separate from the global application catalogue.
+
+In Bixie, automatic structure provisioning is limited to the official server. Other Matador communities keep their own channels and roles and configure them through Bixie's commands.
+
+## 18. Confirmed behaviour and open questions
+
+| Area | Status |
+|---|---|
+| Python `Bot` and `Interaction` | Documented in the shared SDK reference. |
+| Commands, buttons, menus, forms and suggestions | Documented. |
+| Five-second initial interaction window | Documented. |
+| Member lifecycle events | Documented: `MEMBER_JOIN`, `MEMBER_LEAVE`, `MEMBER_UPDATE`. |
+| `dms.open(users=[...])` | Present in the SDK source; bot DM delivery still needs a live test. |
+| Full REST endpoint list | Not provided by the SDK reference page. |
+| Every response schema | Not exhaustively documented. |
+| Discord permission equivalences | Not provided; use Matador's native bitfield. |
+| Official JavaScript SDK | Not documented by this Python reference. |
+
+## 19. Recommended tests before production
+
+- [ ] Use a test bot application and test server.
+- [ ] Confirm the complete command catalogue before global registration.
+- [ ] Test a command with no options and each option type used by the project.
+- [ ] Test optional values arriving as `None`.
+- [ ] Test valid and invalid button arguments.
+- [ ] Test menus with valid and invalid values.
+- [ ] Open a form and validate its contents.
+- [ ] Test suggestions and then execute the selected command.
+- [ ] Test a private interaction response.
+- [ ] Test `wait()` followed by `edit()`.
+- [ ] Test `dms.open` with the actual bot application.
+- [ ] Test `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE` in a test server.
+- [ ] Reconnect the Gateway and check that `prepare()` does not duplicate work.
+- [ ] Test role, channel and permission operations in a server where changes can be reverted.
+
+Syntax checks do not prove that a token works, that a bot has permission or that every endpoint is available to the application.
+
+## Project references
+
+- [Matador Python SDK reference](https://matador.bjarnos.dev/matador.html)
+- [Bixie developer guide](MATADOR_DEVELOPERS.md)
+- [Bixie setup notes](MATADOR_SETUP.md)
+- [Python example](examples/matador/python-bot.py)
+- [Node.js example](examples/matador/node-bot.mjs)
+- [Python package](https://pypi.org/project/matador-chat/)
