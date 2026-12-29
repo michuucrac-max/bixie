@@ -15,8 +15,8 @@ test("official server structure is managed manually and the setup Slash command 
   const setupSource = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
   assert.ok(!setupSource.includes('.setName("bixie-setup")'));
   assert.ok(!setupSource.includes("handleBixieServerSetupSlash"));
-  const communitySource = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
-  assert.match(communitySource, /"bixie-setup"/);
+  const discordCommandRegistration = fs.readFileSync(new URL("../platforms/discord/command-registration.js", import.meta.url), "utf8");
+  assert.match(discordCommandRegistration, /"bixie-setup"/);
   const help = fs.readFileSync(new URL("../web/public/help.html", import.meta.url), "utf8");
   assert.ok(!help.includes("<code>/bixie-setup</code>"));
   assert.match(help, /se organiza manualmente desde Discord/);
