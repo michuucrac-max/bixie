@@ -113,20 +113,20 @@ function getSession(interaction, token) {
 
 function sessionEmbed(session) {
   const type = CHANNEL_TYPES[session.type];
-  const category = session.categoryId ? "<#" + session.categoryId + ">" : "Sin categoría";
-  return makeEmbed("Configurar canal", [
-    "Revisa la configuración antes de crearlo.",
+  const category = session.categoryId ? "<#" + session.categoryId + ">" : "No category";
+  return makeEmbed("Configure channel", [
+    "Review the settings before creating the channel.",
     "",
-    "**Nombre:** " + session.name,
-    "**Tipo:** " + type.label,
-    "**Visibilidad:** " + (session.visibility === "private" ? "Privado" : "Público"),
-    "**Categoría:** " + category,
-    "**Roles autorizados:** " + (session.allowedRoleIds.length ? session.allowedRoleIds.map(id => "<@&" + id + ">").join(", ") : "Ninguno"),
-    "**Miembros autorizados:** " + (session.allowedUserIds.length ? session.allowedUserIds.map(id => "<@" + id + ">").join(", ") : "Ninguno"),
+    "**Name:** " + session.name,
+    "**Type:** " + type.label,
+    "**Visibility:** " + (session.visibility === "private" ? "Private" : "Public"),
+    "**Category:** " + category,
+    "**Authorised roles:** " + (session.allowedRoleIds.length ? session.allowedRoleIds.map(id => "<@&" + id + ">").join(", ") : "None"),
+    "**Authorised members:** " + (session.allowedUserIds.length ? session.allowedUserIds.map(id => "<@" + id + ">").join(", ") : "None"),
     "",
     session.visibility === "private"
-      ? "En modo privado, @everyone no podrá ver el canal. Solo el creador, Bixie y los roles o miembros elegidos tendrán acceso."
-      : "En modo público, todos los miembros podrán ver el canal."
+      ? "In private mode, @everyone cannot view the channel. Only the creator, Bixie and the selected roles or members will have access."
+      : "In public mode, all members can view the channel."
   ].join("\n"));
 }
 
@@ -134,7 +134,7 @@ function sessionComponents(token, session) {
   return [
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("bixie_channel_creator:visibility:" + token)
-        .setPlaceholder("2 · Visibilidad")
+        .setPlaceholder("2 · Visibility")
         .addOptions([
           { label: "Public", value: "public", description: "Visible to all members.", default: session.visibility === "public" },
           { label: "Private", value: "private", description: "Only the creator and authorised people.", default: session.visibility === "private" }
@@ -151,13 +151,13 @@ function sessionComponents(token, session) {
     ),
     new ActionRowBuilder().addComponents(
       new UserSelectMenuBuilder().setCustomId("bixie_channel_creator:users:" + token)
-        .setPlaceholder("5 · Approved members (up to 25)").setMinValues(0).setMaxValues(25)
+        .setPlaceholder("5 · Authorised members (up to 25)").setMinValues(0).setMaxValues(25)
     ),
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("bixie_channel_creator:create:" + token)
         .setLabel("Create channel").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("bixie_channel_creator:cancel:" + token)
-        .setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
+        .setLabel("Cancel").setStyle(ButtonStyle.Secondary)
     )
   ];
 }
@@ -181,7 +181,7 @@ export async function handleChannelCreatorInteraction(interaction) {
       return true;
     }
     await interaction.update({
-      embeds: [makeEmbed("Crear canal", "Elige primero el tipo de canal. Después podrás definir la privacidad, la categoría y quién tendrá acceso.")],
+      embeds: [makeEmbed("Create channel", "Choose the channel type first. You can then set its privacy, category and who can access it.")],
       components: [typeMenu()]
     });
     return true;
@@ -299,9 +299,9 @@ export async function handleChannelCreatorInteraction(interaction) {
         "El canal se creó correctamente.",
         "",
         "**Canal:** " + channel,
-        "**Tipo:** " + type.label,
-        "**Visibilidad:** " + (session.visibility === "private" ? "Privado" : "Público"),
-        "**Categoría:** " + (parent ? parent.name : "Sin categoría"),
+        "**Type:** " + type.label,
+        "**Visibility:** " + (session.visibility === "private" ? "Private" : "Public"),
+        "**Categoría:** " + (parent ? parent.name : "No category"),
         session.visibility === "private" ? "El acceso está limitado al creador, Bixie y las personas o roles autorizados." : "El canal está visible para todos los miembros."
       ].join("\n"), BIXIE_COLORS.success);
       await interaction.editReply({ embeds: [success], components: [], allowedMentions: { parse: [] } }).catch(() => {});
