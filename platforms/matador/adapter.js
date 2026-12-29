@@ -429,7 +429,7 @@ export class MatadorClient extends EventEmitter {
 
     assertToken() {
         if (!this.token) {
-            throw new Error("Falta MATADOR_TOKEN. Configura el token en las variables de entorno de Altare.");
+            throw new Error("MATADOR_TOKEN is missing. Set it in Altare’s environment variables.");
         }
     }
 
@@ -845,7 +845,7 @@ export class MatadorClient extends EventEmitter {
     async registerCommands(commands, options = {}) {
         const appId = String(options.appId || this.appId).trim();
         if (!appId) {
-            throw new Error("Falta MATADOR_APP_ID para registrar comandos.");
+            throw new Error("MATADOR_APP_ID is missing; it is required to register commands.");
         }
         if (!Array.isArray(commands)) {
             throw new TypeError("commands debe ser una lista.");
@@ -857,8 +857,8 @@ export class MatadorClient extends EventEmitter {
         const duplicateNames = new Set();
         for (const command of commands) {
             const name = String(command?.name || "").trim().toLowerCase();
-            if (!name) throw new TypeError("Cada comando Matador debe tener un nombre.");
-            if (name.length > 32) throw new RangeError("El nombre del comando Matador excede 32 caracteres: " + name);
+            if (!name) throw new TypeError("Every Matador command must have a name.");
+            if (name.length > 32) throw new RangeError("Matador command name exceeds 32 characters: " + name);
             if (seenNames.has(name)) duplicateNames.add(name);
             seenNames.add(name);
         }
