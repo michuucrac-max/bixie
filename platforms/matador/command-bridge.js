@@ -87,8 +87,8 @@ function matadorDisplayCopy(value) {
 
 // Matador has been consuming the first visible character in button labels.
 // U+2060 is invisible but is not ordinary whitespace, so it is less likely to be trimmed.
-function matadorButtonLabel(value, fallback = "Abrir") {
-    const label = stripMatadorEmojis(value || fallback)
+function matadorButtonLabel(value, fallback = "Open") {
+    const label = matadorDisplayCopy(value || fallback)
         .replace(/^⁠+/u, "")
         .trimStart()
         .slice(0, 79) || fallback;
@@ -837,10 +837,10 @@ function buttonAndMenuFromRows(rows, selectorOptions = {}) {
             if (type === 3) {
                 menus.push({
                     id: String(component.custom_id || component.customId || "bixie:menu").slice(0, 100),
-                    hint: stripMatadorEmojis(component.placeholder || "Selecciona una opción").slice(0, 100),
+                    hint: matadorDisplayCopy(component.placeholder || "Select an option").slice(0, 100),
                     choices: (component.options || []).slice(0, 25).map(choice => ({
                         value: String(choice.value),
-                        label: stripMatadorEmojis(choice.label || choice.value).slice(0, 100)
+                        label: matadorDisplayCopy(choice.label || choice.value).slice(0, 100)
                     }))
                 });
                 continue;
@@ -856,10 +856,10 @@ function buttonAndMenuFromRows(rows, selectorOptions = {}) {
                 if (choices.length) {
                     menus.push({
                         id: selectorId,
-                        hint: stripMatadorEmojis(component.placeholder || (
-                            type === 8 ? "Selecciona un canal" :
-                            type === 6 ? "Selecciona un rol" :
-                            type === 5 ? "Selecciona una persona" : "Selecciona una persona o rol"
+                        hint: matadorDisplayCopy(component.placeholder || (
+                            type === 8 ? "Select a channel" :
+                            type === 6 ? "Select a role" :
+                            type === 5 ? "Select a member" : "Select a member or role"
                         )).slice(0, 100),
                         choices
                     });
