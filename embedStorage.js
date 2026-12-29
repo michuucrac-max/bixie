@@ -183,6 +183,9 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
       .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
       .replace(/\s{2,}/g, " ")
       .trim()
+      .split(" · ")
+      .map(part => translateBixieCopy(part.trim()))
+      .join(" · ")
       .slice(0, 2048) || "Bixie";
     embed.setFooter({
       text: footerText,
