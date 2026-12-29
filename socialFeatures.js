@@ -94,7 +94,7 @@ export function getSocialProfile(userId) {
     followers: p.followers.length, following: p.following.length };
 }
 export function updateSocialProfile(userId, fields = {}) {
-  if (!/^\d{17,20}$/.test(String(userId || ""))) throw new Error("Invalid profile.");
+  if (!/^\d{17,20}$/.test(String(userId || ""))) throw new Error("Perfil no válido.");
   const p = ensureSocial(userId);
   const bio = String(fields.bio ?? p.bio).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 190);
   const status = String(fields.status ?? p.status).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60) || "Disponible";
@@ -105,8 +105,8 @@ export function updateSocialProfile(userId, fields = {}) {
   const backgroundColor = String(fields.backgroundColor ?? p.backgroundColor ?? "120D1B").trim().replace(/^#/, "");
   const theme = ["rose","lavender","midnight","mint"].includes(String(fields.theme ?? p.theme ?? "rose")) ? String(fields.theme ?? p.theme ?? "rose") : "rose";
   const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
-  if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor)) throw new Error("Colours must be six-character hexadecimal codes.");
-  for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Media files must use valid HTTPS links."); } if (parsed.protocol !== "https:") throw new Error("Images must use valid HTTPS links."); } }
+  if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
+  for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Los archivos multimedia deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
   Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundTransparent: fields.backgroundTransparent === undefined ? Boolean(p.backgroundTransparent) : Boolean(fields.backgroundTransparent), backgroundUrl, avatarUrl, bannerUrl, theme, layout });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
@@ -131,7 +131,7 @@ export function getSocialUpdates(userId) {
 }
 export function publishSocialUpdate(userId, text, attachments = []) {
   const value = String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
-  if (value.length < 2 && !attachments.length) throw new Error("Write an update or attach an image.");
+  if (value.length < 2 && !attachments.length) throw new Error("Escribe una novedad o adjuntá una imagen.");
   const p = ensureSocial(userId), now = Date.now();
   const update = { id: now.toString(36) + Math.random().toString(36).slice(2, 8), text: value, attachments, createdAt: now, expiresAt: now + 86400000 };
   p.updates.push(update); p.updates = p.updates.filter(item => !item.deletedAt && now < (Number(item.expiresAt) || Number(item.createdAt) + 86400000)).slice(-20);
@@ -140,10 +140,10 @@ export function publishSocialUpdate(userId, text, attachments = []) {
 }
 export function editSocialUpdate(userId, updateId, text, attachments) {
   const p = ensureSocial(userId), item = p.updates.find(entry => entry.id === String(updateId));
-  if (!item || item.deletedAt || Date.now() >= (Number(item.expiresAt) || Number(item.createdAt) + 86400000)) throw new Error("This update is no longer available.");
+  if (!item || item.deletedAt || Date.now() >= (Number(item.expiresAt) || Number(item.createdAt) + 86400000)) throw new Error("La novedad ya no está disponible.");
   const value = String(text ?? item.text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
   const nextAttachments = attachments === undefined ? (item.attachments || []) : attachments;
-  if (value.length < 2 && !nextAttachments.length) throw new Error("Write an update or attach an image.");
+  if (value.length < 2 && !nextAttachments.length) throw new Error("Escribe una novedad o adjuntá una imagen.");
   item.text = value; item.attachments = nextAttachments; item.editedAt = Date.now();
   writeJson(SOCIAL_PATH, social);
   return { id:item.id, text:item.text, attachments:item.attachments||[], createdAt:item.createdAt, expiresAt:item.expiresAt };
@@ -151,7 +151,7 @@ export function editSocialUpdate(userId, updateId, text, attachments) {
 export function deleteSocialUpdate(userId, updateId) {
   const p = ensureSocial(userId), before = p.updates.length;
   p.updates = p.updates.filter(item => item.id !== String(updateId));
-  if (p.updates.length === before) throw new Error("This update is no longer available.");
+  if (p.updates.length === before) throw new Error("La novedad ya no está disponible.");
   writeJson(SOCIAL_PATH, social); return true;
 }
 export function getSocialConnections(userId, kind) {
@@ -181,19 +181,19 @@ export function getSocialFollowActivity(userId, limit = 30) {
 }
 
 export const socialSlashCommands = [
-  new SlashCommandBuilder().setName("profile-customize").setDescription("Customise your profile biography, status, colour and images."),
-  new SlashCommandBuilder().setName("bixie-customize").setDescription("Change the name, description and image the bot uses in this server.")
+  new SlashCommandBuilder().setName("profile-customize").setDescription("Personaliza la biografía, el estado, el color y las imágenes de tu perfil."),
+  new SlashCommandBuilder().setName("bixie-customize").setDescription("Cambia el nombre, la descripción y la imagen con los que aparece el bot en este servidor.")
 ];
 
 function socialEditModal(userId) {
   const p = ensureSocial(userId);
-  const modal = new ModalBuilder().setCustomId("molly_social_edit:" + userId).setTitle("Customise my profile");
+  const modal = new ModalBuilder().setCustomId("molly_social_edit:" + userId).setTitle("Personalizar mi perfil");
   const fields = [
-    ["bio", "Bio (max. 190 characters)", TextInputStyle.Paragraph, p.bio, false, 190],
-    ["status", "Status (max. 60 characters)", TextInputStyle.Short, p.status, false, 60],
+    ["bio", "Biografía (máx. 190 caracteres)", TextInputStyle.Paragraph, p.bio, false, 190],
+    ["status", "Estado (máx. 60 caracteres)", TextInputStyle.Short, p.status, false, 60],
     ["color", "Color hexadecimal (ej. E8A8D8)", TextInputStyle.Short, p.color, false, 6],
-    ["avatar", "HTTPS URL for a profile image, GIF or video", TextInputStyle.Short, p.avatarUrl || "", false, 500],
-    ["banner", "HTTPS URL for a banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
+    ["avatar", "URL HTTPS de imagen, GIF o vídeo de perfil", TextInputStyle.Short, p.avatarUrl || "", false, 500],
+    ["banner", "URL HTTPS de banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
   ];
   for (const [id, label, style, value, required, max] of fields) {
     const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
@@ -203,22 +203,22 @@ function socialEditModal(userId) {
   return modal;
 }
 function guildEditModal(field) {
-  const labels = { nick: "Bixie’s name in this server", avatar: "Avatar HTTPS URL", banner: "Banner HTTPS URL" };
+  const labels = { nick: "Nombre de Bixie en este servidor", avatar: "URL HTTPS del avatar", banner: "URL HTTPS del banner" };
   const modal = new ModalBuilder().setCustomId("molly_guild_profile_submit:" + field).setTitle(labels[field]);
   modal.addComponents(new ActionRowBuilder().addComponents(
-    new TextInputBuilder().setCustomId("value").setLabel(field === "nick" ? "Name (leave blank to restore)" : "HTTPS URL (leave blank to remove)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(field === "nick" ? 32 : 500)
+    new TextInputBuilder().setCustomId("value").setLabel(field === "nick" ? "Nombre (vacío para restaurar)" : "URL HTTPS (vacío para quitar)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(field === "nick" ? 32 : 500)
   ));
   return modal;
 }
 async function downloadGuildImage(url) {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:") throw new Error("Only HTTPS links are allowed.");
+  if (parsed.protocol !== "https:") throw new Error("Solo se permiten enlaces HTTPS.");
   const response = await fetch(parsed, { redirect: "error", signal: AbortSignal.timeout(10000) });
-  if (!response.ok) throw new Error("The image could not be downloaded.");
+  if (!response.ok) throw new Error("No se pudo descargar la imagen.");
   const type = response.headers.get("content-type") || "";
-  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(type)) throw new Error("The link does not point to a supported image format.");
+  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(type)) throw new Error("El enlace no apunta a una imagen compatible.");
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("The image must be smaller than 8 MB.");
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("La imagen debe pesar menos de 8 MB.");
   return bytes;
 }
 
@@ -231,15 +231,15 @@ export async function handleSocialInteraction(interaction) {
     }
     if (interaction.commandName === "bixie-customize") {
       if (!interaction.guild) {
-        await interaction.reply({ content: "This command only works inside a server.", ephemeral: interaction.context !== 1 });
+        await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: interaction.context !== 1 });
         return true;
       }
       const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_guild_profile:nick").setLabel("Change nickname").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("molly_guild_profile:avatar").setLabel("Change avatar").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_guild_profile:banner").setLabel("Change banner").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("molly_guild_profile:nick").setLabel("Cambiar nombre").setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId("molly_guild_profile:avatar").setLabel("Cambiar avatar").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_guild_profile:banner").setLabel("Cambiar banner").setStyle(ButtonStyle.Secondary)
       );
-      await interaction.reply({ content: "**Bixie customisation for this server**\nChanges only affect this server. They use the member profile options provided by Discord.", components: [row], ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "🐾 **Personalización de Bixie en este servidor**\nLos cambios solo afectan a este servidor. Se aplican mediante las opciones de perfil de miembro que ofrece Discord.", components: [row], ephemeral: interaction.context !== 1 });
       return true;
     }
   }
@@ -247,17 +247,17 @@ export async function handleSocialInteraction(interaction) {
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_list_close:")) {
     const ownerId = interaction.customId.split(":")[1];
     if (interaction.user.id !== ownerId) {
-      await interaction.reply({ content: "Only the person who opened this list can close it.", ephemeral: true });
+      await interaction.reply({ content: "Solo quien abrió esta lista puede cerrarla.", ephemeral: true });
       return true;
     }
     await interaction.deferUpdate();
-    await interaction.message.delete().catch(() => interaction.editReply({ content: "List closed.", components: [] }).catch(() => {}));
+    await interaction.message.delete().catch(() => interaction.editReply({ content: "Lista cerrada.", components: [] }).catch(() => {}));
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_list:")) {
     const [, kind, targetId] = interaction.customId.split(":");
     if (!["followers", "following"].includes(kind)) {
-      await interaction.reply({ content: "Unknown profile list.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "Lista de perfiles desconocida.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const ids = getSocialConnections(targetId, kind);
@@ -266,18 +266,18 @@ export async function handleSocialInteraction(interaction) {
       return user ? "• " + user.username + " (<@" + id + ">)" : null;
     }));
     const list = names.filter(Boolean);
-    await interaction.reply({ content: (kind === "followers" ? "👥 **Followers**" : "➡️ **Following**") + "\n" + (list.join("\n") || "There are no profiles in this list yet.") + (ids.length > 30 ? "\n…and " + (ids.length - 30) + " more." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Close").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: (kind === "followers" ? "👥 **Seguidores**" : "➡️ **Siguiendo**") + "\n" + (list.join("\n") || "Todavía no hay perfiles en esta lista.") + (ids.length > 30 ? "\n…y " + (ids.length - 30) + " más." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Cerrar").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_follow:")) {
     const targetId = interaction.customId.split(":")[1];
     if (targetId === interaction.user.id) {
-      await interaction.reply({ content: "That is your own profile.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "Ese es tu propio perfil.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const following = toggleFollow(interaction.user.id, targetId);
     await flushSocialStorage();
-    await interaction.reply({ content: following ? "💗 You are now following this profile." : "You have unfollowed this profile.", ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: following ? "💗 Ahora sigues este perfil." : "Dejaste de seguir este perfil.", ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isButton() && interaction.customId === "molly_social_edit") {
@@ -286,14 +286,14 @@ export async function handleSocialInteraction(interaction) {
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_guild_profile:")) {
     if (!interaction.guild) {
-      await interaction.reply({ content: "This panel only works inside a server.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "Este panel solo funciona en un servidor.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const field = interaction.customId.split(":")[1];
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild) {
-      await interaction.reply({ content: field === "nick" ? "You need Manage Nicknames or Manage Server." : "You need Manage Server to change the avatar or banner.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: field === "nick" ? "Necesitas Gestionar apodos o Gestionar servidor." : "Necesitas Gestionar servidor para cambiar el avatar o banner.", ephemeral: interaction.context !== 1 });
       return true;
     }
     await interaction.showModal(guildEditModal(field));
@@ -302,7 +302,7 @@ export async function handleSocialInteraction(interaction) {
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_social_edit:")) {
     const userId = interaction.customId.split(":")[1];
     if (userId !== interaction.user.id) {
-      await interaction.reply({ content: "This form does not belong to you.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "Este formulario no te pertenece.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const bio = interaction.fields.getTextInputValue("bio").trim();
@@ -311,15 +311,15 @@ export async function handleSocialInteraction(interaction) {
     const avatar = interaction.fields.getTextInputValue("avatar").trim();
     const banner = interaction.fields.getTextInputValue("banner").trim();
     if (color && !/^[0-9a-f]{6}$/i.test(color)) {
-      await interaction.reply({ content: "The colour must contain six hexadecimal characters.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "El color debe tener seis caracteres hexadecimales.", ephemeral: interaction.context !== 1 });
       return true;
     }
     for (const url of [avatar, banner]) {
-      if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Images must use valid HTTPS links.", ephemeral: interaction.context !== 1 }); return true; } }
+      if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Las imágenes deben usar enlaces HTTPS válidos.", ephemeral: interaction.context !== 1 }); return true; } }
     }
     try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); await flushSocialStorage(); }
     catch (error) { await interaction.reply({ content: error.message, ephemeral: interaction.context !== 1 }); return true; }
-    await interaction.reply({ content: getBixieSystemEmoji("success", "✨") + " Your public profile has been updated and synchronised with the website.", ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: getBixieSystemEmoji("success", "✨") + " Tu perfil público fue actualizado y sincronizado con la web.", ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_guild_profile_submit:")) {
@@ -327,23 +327,23 @@ export async function handleSocialInteraction(interaction) {
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (!interaction.guild || (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild)) {
-      await interaction.reply({ content: "You do not have permission to edit this part of Bixie's profile.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "No tienes permieres para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const value = interaction.fields.getTextInputValue("value").trim();
     try {
       if (field === "nick") {
-        await interaction.guild.members.editMe({ nick: value || null, reason: "Bixie profile customisation for this server" });
+        await interaction.guild.members.editMe({ nick: value || null, reason: "Personalización del perfil de Bixie por servidor" });
       } else if (field === "avatar" || field === "banner") {
         const bytes = value ? await downloadGuildImage(value) : null;
-        await interaction.guild.members.editMe({ [field]: bytes, reason: "Bixie profile customisation for this server" });
+        await interaction.guild.members.editMe({ [field]: bytes, reason: "Personalización del perfil de Bixie por servidor" });
       } else {
-        await interaction.reply({ content: "Unknown customisation option.", ephemeral: interaction.context !== 1 });
+        await interaction.reply({ content: "Opción de personalización desconocida.", ephemeral: interaction.context !== 1 });
         return true;
       }
-      await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Bixie’s profile has been updated only in **" + interaction.guild.name + "**.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Perfil de Bixie actualizado solo en **" + interaction.guild.name + "**.", ephemeral: interaction.context !== 1 });
     } catch (error) {
-      await interaction.reply({ content: "Could not apply the change: " + String(error.message || "Discord rejected the request").slice(0, 250), ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "No pude aplicar el cambio: " + String(error.message || "Discord rechazó la solicitud").slice(0, 250), ephemeral: interaction.context !== 1 });
     }
     return true;
   }
