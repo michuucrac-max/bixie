@@ -117,7 +117,7 @@ assert.ok(nav.includes('href="/matador-docs" data-section="matador-docs"') && na
 assert.ok(nav.indexOf('currentPath.startsWith("/matador-docs")') < nav.indexOf('currentPath.startsWith("/matador")'), "La ruta /matador-docs debe detectarse antes del prefijo /matador.");
 assert.ok(matadorDocs.includes('<title>Matador development · Bixie</title>') && matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') && matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') && matadorDocs.includes('data-doc="python"'), "La página de desarrolladores debe ofrecer las secciones del SDK y los ejemplos.");
 for (const asset of ["/seasonal.css", "/site-minimal.css", "/matador-docs.css", "/site-effects.js", "/seasonal.js", "/global-nav.js", "/matador-docs.js"]) {
-  assert.ok(matadorDocs.includes(asset + "?v=0.60.2"), "La página Matador debe cargar el recurso versionado " + asset + ".");
+  assert.ok(matadorDocs.includes(asset + "?v=0.60.4"), "The Matador guide must load the versioned asset " + asset + ".");
 }
 assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes("buildToc") && matadorDocsScript.includes("data-copy-code") && matadorDocsScript.includes("fetch(item.url"), "El visor debe escapar HTML, generar un índice, copiar ejemplos y cargar las fuentes.");
 assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
@@ -138,7 +138,7 @@ assert.ok(home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4
   home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
   home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"') &&
   home.includes('id="contributors"'), "The homepage must use the redesigned service, feature, resource and contributor sections.");
-assert.ok(home.includes('src="/seasonal.js?v=0.60.3"') && home.includes('rel="stylesheet" href="/seasonal.css?v=0.60.3"'), "The homepage must load the current seasonal theme assets.");
+assert.ok(home.includes('src="/seasonal.js?v=0.60.4"') && home.includes('rel="stylesheet" href="/seasonal.css?v=0.60.4"') && home.includes('href="/homepage-structure.css?v=0.60.4"'), "The homepage must load the current theme and page layout assets.");
 assert.ok(home.includes('id="matador-latency-value"') && home.includes('id="matador-server-count"') && home.includes('id="matador-member-count"') && home.includes('id="matador-uptime-value"') && home.includes('id="matador-refresh"') && !home.includes('id="matador-server-list"') && !home.includes("Ver todos los servidores") && !home.includes("status.servers"), "El contador de Matador debe compartir las cuatro métricas de Discord sin listar servidores.");
 assert.ok(home.includes('id="bot-avatar"') && (home.match(/id="bot-avatar"/g) || []).length === 1, "El panel clásico de Discord debe tener un único avatar de Bixie.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
