@@ -845,7 +845,7 @@ export async function handleInteractionFeatures(i){
  if(i.commandName==="roll"){
   const sides=i.options.getInteger("caras")||6;
   const result=Math.floor(Math.random()*sides)+1;
-  await i.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setDescription(getBixieSystemEmoji("gaming", "🎲") + " **"+userDisplayName(i.user)+"** sacó **"+result+"** en un dado de **"+sides+"** caras.")]});
+  await i.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setDescription(getBixieSystemEmoji("gaming", "🎲") + " **"+userDisplayName(i.user)+"** rolled **"+result+"** on a **"+sides+"**-sided die.")]});
   return true;
  }
  if(i.commandName==="interactions"){
@@ -930,12 +930,12 @@ export async function handleInteractionFeatureButton(i){
  }
  if(i.customId.startsWith("molly_interact_decline:")){
   const [,senderId,targetId]=i.customId.split(":");
-  if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("not_verified", "🚫")+" Este botón solo puede usarlo la persona que recibió el beso.",ephemeral:i.context!==1});return true;}
+  if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("not_verified", "🚫")+" Only the person who received the kiss can use this button.",ephemeral:i.context!==1});return true;}
   await i.update({content:"🚫 **"+userDisplayName(i.user)+"** chose not to reciprocate **"+await fetchDisplayName(i.client,senderId)+"**’s kiss.",embeds:[],components:[],allowedMentions:{parse:[]}});return true;
  }
  if(i.customId.startsWith("molly_interact:")){
   const [,action,originalId,targetId]=i.customId.split(":");
-  if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("general", "✨")+" Este botón es para la persona que recibió la interacción.",ephemeral: i.context !== 1});return true;}
+  if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("general", "✨")+" This button is for the person who received the interaction.",ephemeral: i.context !== 1});return true;}
   const urls=await getActionGifUrls(i.client,action);
   if(!urls.length){await i.reply({content:"There are no GIFs available for this action. Bixie has checked the library history.",ephemeral: i.context !== 1});return true;}
   // Acknowledge before converting the media so Discord does not expire the button interaction.
