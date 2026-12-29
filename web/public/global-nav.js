@@ -1,6 +1,15 @@
 (() => {
   "use strict";
 
+  // Load the same layout rules across public pages without coupling their
+  // individual page controllers. The Babel Tower retains its own presentation.
+  if (!document.querySelector('link[rel="stylesheet"][href^="/portal-structure.css"]')) {
+    const portalStyles = document.createElement("link");
+    portalStyles.rel = "stylesheet";
+    portalStyles.href = "/portal-structure.css?v=0.60.4";
+    document.head.appendChild(portalStyles);
+  }
+
   const styleId = "molly-global-nav-css";
   if (!document.getElementById(styleId)) {
     const style = document.createElement("style");
