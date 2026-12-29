@@ -372,7 +372,7 @@ export async function handleScheduledRoleSlash(interaction) {
     }
     schedules.splice(index, 1);
     await saveStore();
-    await interaction.editReply("Se eliminó la programación **" + id + "**.");
+    await interaction.editReply("Schedule **" + id + "** was removed.");
     return true;
   }
 
