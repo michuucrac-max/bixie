@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "community",
-  "title": "Comunidad",
-  "description": "Bienvenida, despedida, cumpleaños, confesiones, sugerencias, Torre de Babel global, boosts, automatizaciones, formularios, sorteos, alianzas e invitaciones.",
+  "title": "Community",
+  "description": "Welcomes, farewells, birthdays, anonymous posts, suggestions, the global Babel Tower, boosts, automation, forms, giveaways, partnerships and invites.",
   "controllers": [
     "communityFeatures.js",
     "communityAutomationFeatures.js",
