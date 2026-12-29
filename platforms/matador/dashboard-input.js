@@ -90,7 +90,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     const value = readInputValue(interaction, "value");
     if (value === null) {
         await interaction.reply({
-            content: "Matador no devolvió el campo de texto esperado. No se modificó nada; vuelve a intentarlo.",
+            content: "Matador did not return the expected text field. Nothing was changed; please try again.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -107,7 +107,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     } else if (trimmed.length > pending.maxLength) {
         pending.resolve(null);
         await interaction.reply({
-            content: "El texto supera el límite de " + pending.maxLength + " caracteres. No se guardaron cambios.",
+            content: "The text exceeds the limit of " + pending.maxLength + " characters. No changes were saved.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -119,7 +119,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
         content: "Respuesta recibida. Puedes continuar editando en el panel de Bixie.",
         ephemeral: true
     }).catch(error => {
-        logger.warn("[BIXIE][MATADOR][FORMS] No se pudo confirmar el envío del formulario:", error?.message || error);
+        logger.warn("[BIXIE][MATADOR][FORMS] Could not confirm form submission:", error?.message || error);
     });
     return true;
 }
