@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { EmbedBuilder } from "discord.js";
+import { translateBixieCopy } from "./bixieCopy.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { refreshDiscordAttachmentUrl } from "./discordImageAssets.js";
 
@@ -151,7 +152,7 @@ export function getDiscordEmbedTextLength(draft = {}) {
 }
 
 export function buildEmbedFromTemplate(draft = {}, resolveText = value => String(value ?? "")) {
-  const text = value => String(resolveText(String(value ?? "")) ?? "");
+  const text = value => translateBixieCopy(String(resolveText(String(value ?? "")) ?? ""));
   const rawColor = String(draft.color || "E8A8D8").replace(/^#/, "");
   const color = /^[0-9a-f]{6}$/i.test(rawColor) ? Number.parseInt(rawColor, 16) : 0xE8A8D8;
   const embed = new EmbedBuilder().setColor(color);
@@ -164,7 +165,7 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
   if (draft.description) embed.setDescription(text(draft.description).slice(0, 4096));
   if (Array.isArray(draft.fields) && draft.fields.length) {
     embed.addFields(draft.fields.slice(0, 25).map(field => ({
-      name: text(field.name || "Campo").slice(0, 256),
+      name: text(field.name || "Field").slice(0, 256),
       value: text(field.value || " ").slice(0, 1024),
       ...(field.inline === true ? { inline: true } : {})
     })));
@@ -176,18 +177,16 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
     ? draft.footer.iconURL || draft.footer.icon_url
     : null);
   if (footerSource || footerIcon) {
-    const resolvedFooter = text(footerSource).slice(0, 2048);
-    const emoji = resolvedFooter.match(/<(a?):[a-z0-9_]{2,32}:(\d{17,20})>/i);
-    const footerText = resolvedFooter
-      .replace(emoji?.[0] || "", "")
+    const footerText = text(footerSource)
+      .replace(/<a?:[a-z0-9_]{2,32}:\d{17,20}>/gi, " ")
+      .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, " ")
+      .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
       .replace(/\s{2,}/g, " ")
       .trim()
       .slice(0, 2048) || "Bixie";
     embed.setFooter({
       text: footerText,
-      ...(footerIcon ? { iconURL: footerIcon } : emoji
-        ? { iconURL: "https://cdn.discordapp.com/emojis/" + emoji[2] + (emoji[1] ? ".gif" : ".png") + "?size=64&quality=lossless" }
-        : {})
+      ...(footerIcon ? { iconURL: footerIcon } : {})
     });
   }
   if (draft.timestamp && Number.isFinite(Date.parse(draft.timestamp))) embed.setTimestamp(new Date(draft.timestamp));
@@ -196,7 +195,7 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
     draft.title || draft.description || draft.author || draft.authorIcon || draft.authorUrl ||
     draft.image || draft.thumbnail || draft.footer || draft.footerIcon || draft.fields?.length || draft.timestamp
   );
-  if (!hasEmbedContent) embed.setDescription("Selecciona un campo en el menú para comenzar.");
+  if (!hasEmbedContent) embed.setDescription("Select a field from the menu to begin.");
   return embed;
 }
 export function saveEmbedTemplate(guildId, name, draft) {
