@@ -15,7 +15,7 @@ function readJson(filePath) {
 }
 
 const manifest = readJson(path.join(COMMANDS_DIR, "manifest.json"));
-if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.sections)) {
+if (manifest.schemaVersion !== 1 || manifest.platform !== "discord" || !Array.isArray(manifest.sections)) {
   throw new Error("[BIXIE][COMMANDS] commands/manifest.json does not use a supported schema.");
 }
 
