@@ -1106,6 +1106,7 @@ test("loads a complete Matador-native snapshot without reading Discord command r
     const catalog = await loadMatadorCommandCatalog();
 
     assert.equal(catalog.source, "matador-native-snapshot");
+    assert.equal(catalog.language, "es-CO");
     assert.equal(catalog.commands.length, 100);
     assert.equal(catalog.availableCount, 192);
     assert.equal(catalog.directCount, 99);
