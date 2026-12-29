@@ -16,24 +16,24 @@ import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 
 const FILE = path.resolve("./tickets-state.json");
 const DEFAULT_TYPES = {
-  affiliaciones: { label: "Affiliations", description: "Affiliation enquiries", emoji: "🔗" },
-  reportes: { label: "Reports", description: "Report a member or an incident", emoji: "🛡️" },
-  otro: { label: "Other", description: "Any other request", emoji: "📨" },
-  pedir_rol: { label: "Request a role", description: "Request a server role", emoji: "🏷️" },
-  reclamar_recompensa: { label: "Claim a reward", description: "Claim a pending reward", emoji: "🎁" }
+  affiliaciones: { label: "Afiliaciones", description: "Consultas sobre afiliaciones", emoji: "🔗" },
+  reportes: { label: "Reportes", description: "Reportar a un miembro o incidente", emoji: "🛡️" },
+  otro: { label: "Otros", description: "Cualquier otra solicitud", emoji: "📨" },
+  pedir_rol: { label: "Solicitar un rol", description: "Solicitar un rol del servidor", emoji: "🏷️" },
+  reclamar_recompensa: { label: "Reclamar recompensa", description: "Reclamar una recompensa pendiente", emoji: "🎁" }
 };
 const DEFAULT_QUICK_REPORT = Object.freeze({
-  title: "🚩 Report an issue",
-  intro: "Thank you for helping to keep the community safe. The team will review this information privately.",
-  fieldLabel: "What happened?",
-  fieldDescription: "Describe what happened clearly. Do not include passwords or private information.",
-  placeholder: "Explain what happened, which channel it occurred in and roughly when.",
+  title: "🚩 Reportar un problema",
+  intro: "Gracias por ayudar a mantener segura la comunidad. El equipo revisará esta información de forma privada.",
+  fieldLabel: "¿Qué ocurrió?",
+  fieldDescription: "Describe claramente lo ocurrido. No incluyas contraseñas ni información privada.",
+  placeholder: "Explica qué ocurrió, en qué canal sucedió y aproximadamente cuándo.",
   minLength: 20,
   maxLength: 1800,
   cooldownSeconds: 120,
   attachmentsEnabled: true,
   maxAttachments: 5,
-  successMessage: "Your report has been sent to the moderation team. No ticket has been created. Thank you for letting us know."
+  successMessage: "Tu reporte se ha enviado al equipo de moderación. No se ha creado ningún ticket. Gracias por avisarnos."
 });
 const quickReportCooldowns = new Map();
 const quickReportPending = new Set();
@@ -328,7 +328,7 @@ async function showQuickReportModal(interaction) {
       .setMaxValues(Math.max(1,Math.min(5,Number(settings.maxAttachments)||5)))
       .setRequired(false);
     labels.push(new LabelBuilder()
-      .setLabel("Evidence files")
+      .setLabel("Archivos de evidencia")
       .setDescription("Adjunta capturas o documentos relevantes (opcional).")
       .setFileUploadComponent(attachments));
   }
@@ -440,7 +440,7 @@ function quickReportRow(cfg) {
   const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
   return new ActionRowBuilder().addComponents(new ButtonBuilder()
     .setCustomId("bixie_quick_report")
-    .setLabel(String(settings.buttonLabel||"Report an issue").slice(0,80))
+    .setLabel(String(settings.buttonLabel||"Reportar un problema").slice(0,80))
     .setEmoji("🚩")
     .setStyle(ButtonStyle.Secondary));
 }
@@ -522,9 +522,9 @@ async function openTicket(interaction, key, description) {
       permissionOverwrites: overwrites, reason: "Ticket abierto por " + interaction.user.tag
     });
     const closeRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Claim").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Add").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Close").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Reclamar").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
     const mentions = validRoles.map(id => "<@&" + id + ">").join(" ");
     try {
@@ -621,7 +621,7 @@ async function requestTicketClose(interaction, channelId) {
   const modal = new ModalBuilder().setCustomId("molly_ticket_close_reason:" + channelId)
     .setTitle("Close ticket")
     .addComponents(new ActionRowBuilder().addComponents(
-      new TextInputBuilder().setCustomId("reason").setLabel("Closure reason")
+      new TextInputBuilder().setCustomId("reason").setLabel("Motivo del cierre")
         .setStyle(TextInputStyle.Paragraph).setMinLength(5).setMaxLength(500)
         .setPlaceholder("Summarise the resolution or reason for closing this request.")
         .setRequired(true)
@@ -655,7 +655,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
     await channel.setName(("closed-" + channel.name).slice(0, 100), "Ticket closed").catch(() => {});
     await interaction.editReply("🔒 Ticket closed. The channel will be kept as a record.");
     const reopenRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_reopen:" + channel.id).setLabel("Reopen").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_ticket_reopen:" + channel.id).setLabel("Reabrir").setStyle(ButtonStyle.Secondary)
     );
     if (interaction.message) await interaction.message.edit({ components: [reopenRow] }).catch(() => {});
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.error).setTitle("🔒 Ticket closed")
@@ -875,7 +875,7 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
       {label:"Design the ticket embed",value:"design_ticket",description:"Customise the embed shown inside each ticket"}
     ])));
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Back").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_dashboard_return:tickets:panel").setLabel("Volver").setStyle(ButtonStyle.Secondary)
   ));
   return rows;
 }
@@ -1066,7 +1066,7 @@ export async function handleTicketsInteraction(interaction) {
     if (!item || item.enabled === false) { await interaction.reply({ content: "That ticket type is not available.", flags: MessageFlags.Ephemeral }); return true; }
     const modal = new ModalBuilder().setCustomId("molly_ticket_description:" + key).setTitle(("Ticket: " + item.label).slice(0, 45))
       .addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description")
-        .setLabel("Briefly describe your situation").setStyle(TextInputStyle.Paragraph)
+        .setLabel("Describe brevemente tu situación").setStyle(TextInputStyle.Paragraph)
         .setPlaceholder("Explain what you need and include the relevant details...").setMinLength(5).setMaxLength(1000).setRequired(true)));
     await interaction.showModal(modal); return true;
   }
@@ -1085,12 +1085,12 @@ export async function handleTicketsInteraction(interaction) {
     if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"This ticket is already assigned to <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Claimed").setStyle(ButtonStyle.Success).setDisabled(true),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado").setStyle(ButtonStyle.Success).setDisabled(true),
       new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Add").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Close").setStyle(ButtonStyle.Danger)
     );
     await interaction.update({content:"🙋 Ticket claimed by <@" + interaction.user.id + ">.",components:[row]});
-    await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket assigned").setDescription("Channel: <#"+channelId+">\nAssigned to: <@"+interaction.user.id+">"));
+    await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket asignado").setDescription("Channel: <#"+channelId+">\nAssigned to: <@"+interaction.user.id+">"));
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_rating:")) {
@@ -1102,7 +1102,7 @@ export async function handleTicketsInteraction(interaction) {
     if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"This survey does not belong to your ticket.",flags: MessageFlags.Ephemeral});return true;}
     if(record.rating){await interaction.reply({content:"Your rating has already been recorded. Thank you.",flags: MessageFlags.Ephemeral});return true;}
     record.rating=score;record.ratedAt=Date.now();await save();
-    await log(guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⭐ Ticket rating").setDescription("Channel: <#"+channelId+">\nMember: <@"+interaction.user.id+">\nRating: **"+score+"/5**"));
+    await log(guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⭐ Valoración del ticket").setDescription("Channel: <#"+channelId+">\nMember: <@"+interaction.user.id+">\nRating: **"+score+"/5**"));
     await interaction.update({content:"Thank you for rating the support you received. Your response has been recorded.",components:[]});
     return true;
   }
