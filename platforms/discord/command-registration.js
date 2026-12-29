@@ -7,6 +7,7 @@
  */
 import { REST, Routes } from "discord.js";
 import { buildDiscordCommandCatalogue } from "./command-catalogue.js";
+import { DISCORD_COMMAND_SOURCES } from "./command-sources.js";
 
 async function syncSlashCommandScope(rest, route, expectedCommands, scopeLabel) {
   const expectedNames = new Set(
@@ -62,7 +63,7 @@ export async function registerDiscordCommandCatalogue(client, options = {}) {
       interactionCount,
       ttsCount,
       retiredCommandNames
-    } = buildDiscordCommandCatalogue();
+    } = buildDiscordCommandCatalogue(DISCORD_COMMAND_SOURCES);
     const removedRemoteCommands = [];
     if (syncGlobalCommands) {
       const globalRoute = Routes.applicationCommands(client.user.id);
