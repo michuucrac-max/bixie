@@ -172,7 +172,7 @@ function publicPanelEmbed(guild, config) {
   const category = config.categoryId ? guild.channels.cache.get(config.categoryId) : null;
   return new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Bixie · Crea tu sala de voz")
+    .setTitle("Bixie · Create your voice room")
     .setDescription([
       "Pulsa el botón para crear tu propia sala temporal.",
       "",
@@ -277,7 +277,7 @@ async function completePendingRoomSetup(interaction, setup, visibility, allowedU
     });
   } catch (error) {
     console.error("[BIXIE][TEMP-VOICE] Error completando la configuración de la sala:", error);
-    await interaction.editReply("No pude completar la creación de tu sala. Inténtalo otra vez y revisa que Bixie tenga los permisos necesarios.").catch(() => {});
+    await interaction.editReply("Your room could not be created. Try again and check that Bixie has the required permissions.").catch(() => {});
   } finally {
     clearPendingRoomSetup(setup.token);
   }
@@ -370,7 +370,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
     });
   } catch (error) {
     console.error("[BIXIE][TEMP-VOICE] No se pudo publicar el panel en el canal de voz:", error);
-    await interaction.editReply("No pude publicar el panel en ese canal de voz. Comprueba que Bixie pueda ver el canal, enviar mensajes e insertar enlaces en su chat.");
+    await interaction.editReply("The panel could not be posted in that voice channel. Check that Bixie can view the channel, send messages and embed links in its chat.");
     return true;
   }
 
@@ -381,7 +381,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
   } catch (error) {
     await published.edit({ components: [] }).catch(() => {});
     console.error("[BIXIE][TEMP-VOICE] No se pudo guardar el panel publicado:", error);
-    await interaction.editReply("El panel se publicó, pero no pude guardar su registro. No lo uses hasta volver a publicarlo con /voice-rooms.");
+    await interaction.editReply("The panel was posted, but its record could not be saved. Do not use it until you republish it with /voice-rooms.");
     return true;
   }
   await interaction.editReply({
@@ -470,7 +470,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
   const guild = interaction.guild;
   const member = await guild.members.fetch(interaction.user.id).catch(() => null);
   if (!member || member.user.bot) {
-    await interaction.editReply("No pude localizar tu cuenta como miembro del servidor.");
+    await interaction.editReply("Your account could not be found as a member of this server.");
     return;
   }
 
@@ -493,7 +493,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels) ||
       !bot.permissions.has(PermissionFlagsBits.MoveMembers)) {
-    await interaction.editReply("Bixie necesita Gestionar canales y Mover miembros para crear tu sala.");
+    await interaction.editReply("Bixie needs Manage Channels and Move Members to create your room.");
     return;
   }
 
@@ -507,7 +507,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
     } else {
       const parentPermissions = parent.permissionsFor(bot);
       if (!parentPermissions?.has(PermissionFlagsBits.ManageChannels)) {
-        await interaction.editReply("Bixie no tiene Gestionar canales en la categoría seleccionada. Pide a la administración que revise sus permisos o publique el panel en otra categoría.");
+        await interaction.editReply("Bixie does not have Manage Channels in the selected category. Ask a server administrator to review its permissions or publish the panel in another category.");
         return;
       }
     }
@@ -515,7 +515,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
 
   const roomName = formatTemporaryVoiceChannelName(name);
   if (!roomName) {
-    await interaction.editReply("Escribe un nombre válido para tu sala.");
+    await interaction.editReply("Enter a valid name for your room.");
     return;
   }
 
@@ -537,7 +537,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
     });
   } catch (error) {
     console.error("[BIXIE][TEMP-VOICE] No se pudo crear la sala:", error);
-    await interaction.editReply("No pude crear tu sala. Revisa los permisos y el espacio disponible en la categoría configurada.");
+    await interaction.editReply("Your room could not be created. Check the permissions and available space in the configured category.");
     return;
   }
 
@@ -558,7 +558,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
     console.error("[BIXIE][TEMP-VOICE] No se pudo guardar el registro de la sala:", error);
     await room.delete("Bixie: no se pudo registrar la sala temporal").catch(() => {});
     config.rooms = config.rooms.filter(item => item.channelId !== room.id);
-    await interaction.editReply("No pude guardar tu sala de forma segura. No se ha dejado el canal creado.");
+    await interaction.editReply("Your room could not be saved securely. The channel has not been left in place.");
     return;
   }
 
@@ -651,25 +651,25 @@ export async function initializeTemporaryVoiceStorage(client = null) {
 
 export async function configureOfficialTemporaryVoice(guild, panelChannel, category, verifiedRole, staffRoles = []) {
   if (!guild?.id || !isTemporaryVoicePanelChannel(panelChannel)) {
-    throw new Error("No se encontró el canal de voz para publicar el panel de salas temporales.");
+    throw new Error("The voice channel for the temporary-room panel could not be found.");
   }
   if (!category || category.type !== ChannelType.GuildCategory) {
-    throw new Error("No se encontró la categoría de salas temporales.");
+    throw new Error("The temporary-room category could not be found.");
   }
   if (!verifiedRole?.id || verifiedRole.guild?.id !== guild.id) {
-    throw new Error("No se encontró el rol Verificado del servidor.");
+    throw new Error("The server’s Verified role could not be found.");
   }
   await ensureStorage();
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (!bot?.permissions.has(PermissionFlagsBits.ManageChannels) ||
       !bot.permissions.has(PermissionFlagsBits.MoveMembers)) {
-    throw new Error("Bixie necesita Gestionar canales y Mover miembros para habilitar la voz temporal.");
+    throw new Error("Bixie needs Manage Channels and Move Members to enable temporary voice rooms.");
   }
   const permissions = panelChannel.permissionsFor(bot);
   if (!permissions?.has(PermissionFlagsBits.ViewChannel) ||
       !permissions?.has(PermissionFlagsBits.SendMessages) ||
       !permissions?.has(PermissionFlagsBits.EmbedLinks)) {
-    throw new Error("Bixie no puede publicar en el chat integrado del canal de voz seleccionado.");
+    throw new Error("Bixie cannot post in the integrated chat of the selected voice channel.");
   }
   const config = guildConfig(guild.id);
   config.categoryId = category.id;
