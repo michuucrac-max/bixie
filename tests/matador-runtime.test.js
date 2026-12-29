@@ -335,6 +335,30 @@ test("large Discord catalogs keep native commands and use /bixie-more autocomple
     assert.ok(choices.every(choice => typeof choice === "string"),
         "Matador autocomplete choices must be strings, not Discord-style choice objects");
 });
+test("logs candidate Matador member and boost gateway event types without dumping payloads", () => {
+    const client = new FakeMatadorClient();
+    const logger = createLogger();
+    const runtime = createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token" },
+        logger,
+        clientFactory: () => client
+    });
+
+    client.emit("event", {
+        type: "SERVER_MEMBER_ADD",
+        data: { server_id: "server-1", user: { id: "member-1" }, roles: [] }
+    });
+
+    const entry = logger.entries.find(item =>
+        item.join(" ").includes("[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]") &&
+        item.join(" ").includes("SERVER_MEMBER_ADD")
+    );
+    assert.ok(entry, "expected a diagnostic entry for a member lifecycle candidate");
+    assert.equal(JSON.stringify(entry).includes("member-1"), false,
+        "the diagnostic must not log member-identifying payload values");
+    runtime.stop();
+});
+
 test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", async () => {
     const client = new FakeMatadorClient();
     const messages = [];
