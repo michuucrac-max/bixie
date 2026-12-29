@@ -1487,5 +1487,9 @@
   "0.59.5": {
     "title": "Plataformas separadas · formularios nativos y permisos Matador",
     "description": "Se aíslan las entradas, runtimes, adaptadores, despachadores y ciclos de vida de Discord y Matador. Altare conserva el arranque combinado con npm start y añade npm run start:discord y npm run start:matador para depuración independiente. El editor de embeds usa formularios nativos Matador en vez de recolectores de mensajes de Discord. Las operaciones Matador consultan sus endpoints nativos para validar permisos efectivos del bot cuando READY entrega snapshots incompletos, manteniendo las comprobaciones de permisos del operador. Se añade una API de miembros para ban, kick, unban y gestión de roles. Se documenta que la sincronización del catálogo Matador aún usa temporalmente las definiciones de Discord para preservar el catálogo global completo, y que las salas de voz temporales no se habilitan en Matador hasta que su API esté documentada. No se modifica automáticamente la estructura de servidores Matador."
+  },
+  "0.59.6": {
+    "title": "Matador · caché de roles y canales en tiempo real",
+    "description": "La caché por servidor ya no queda congelada en el snapshot READY: se actualiza después de escrituras REST exitosas de Bixie y con eventos Gateway de creación, edición y eliminación de roles/canales reconocibles. Se conservan canales dentro de categorías, se actualizan contadores disponibles y los eventos sin server_id/recurso identificable no se aplican por aproximación a otra comunidad. El runtime registra las actualizaciones y los eventos incompletos para diagnóstico. No se reactiva la sincronización automática de estructura ni se copian recursos entre servidores."
   }
 }
