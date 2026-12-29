@@ -225,7 +225,7 @@ function voicePanelChannelPickerComponents() {
 async function showVoiceChannelPicker(interaction) {
   if (!interaction.guild || !canManageGuild(interaction)) {
     await interaction.reply({
-      content: "Necesitas Gestionar servidor para publicar el panel de salas temporales.",
+      content: "You need Manage Server to publish the temporary-room panel.",
       flags: MessageFlags.Ephemeral
     });
     return true;
@@ -326,7 +326,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
 
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!bot) {
-    await interaction.reply({ content: "No pude verificar los permisos de Bixie en este servidor.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "Bixie's permissions could not be checked in this server.", flags: MessageFlags.Ephemeral });
     return true;
   }
   if (!bot.permissions.has(PermissionFlagsBits.ManageChannels) ||
@@ -343,7 +343,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
       !permissions?.has(PermissionFlagsBits.SendMessages) ||
       !permissions?.has(PermissionFlagsBits.EmbedLinks)) {
     await interaction.reply({
-      content: "Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de voz seleccionado para publicar el panel.",
+      content: "Bixie needs View Channel, Send Messages and Embed Links in the selected voice channel to publish the panel.",
       flags: MessageFlags.Ephemeral
     });
     return true;
@@ -354,7 +354,7 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
 
   if (targetChannelOverride && interaction.isChannelSelectMenu?.()) {
     await interaction.update({
-      content: "Publicando el panel en el chat del canal de voz seleccionado...",
+      content: "Publishing the panel in the selected voice channel chat...",
       components: []
     });
   } else {
@@ -479,7 +479,7 @@ async function createMemberRoom(interaction, config, name, userLimit, roomOption
     const previousRoom = await guild.channels.fetch(previousRecord.channelId).catch(() => null);
     if (previousRoom?.type === ChannelType.GuildVoice && previousRoom.members.size > 0) {
       await interaction.editReply({
-        content: "You already have an active temporary room: <#" + previousRoom.id + ">. Cuando quede vacía podrás crear otra."
+        content: "You already have an active temporary room: <#" + previousRoom.id + ">. You can create another when it becomes empty."
       });
       return;
     }
@@ -700,7 +700,7 @@ export async function handleTemporaryVoiceSlash(interaction) {
   if (!interaction.isChatInputCommand?.() || interaction.commandName !== "voice-rooms") return false;
   if (interaction.__matador === true) {
     await interaction.reply({
-      content: "Las salas de voz temporales todavía no están disponibles en Matador. La documentación actual no especifica las operaciones necesarias para mover miembros y gestionar sus conexiones; no es un permiso faltante y no se ha cambiado nada."
+      content: "Temporary voice rooms are not yet available on Matador. The current documentation does not specify the operations required to move members or manage their voice connections. This is not a missing permission, and no changes have been made."
     });
     return true;
   }
@@ -714,7 +714,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
     (customId === "molly_dash_server_action" && interaction.values?.[0] === "temporary_voice")
   )) {
     await interaction.reply({
-      content: "Las salas de voz temporales todavía no están disponibles en Matador. La documentación actual no especifica las operaciones necesarias para mover miembros y gestionar sus conexiones; no es un permiso faltante y no se ha cambiado nada."
+      content: "Temporary voice rooms are not yet available on Matador. The current documentation does not specify the operations required to move members or manage their voice connections. This is not a missing permission, and no changes have been made."
     });
     return true;
   }
@@ -727,7 +727,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
 
   if (interaction.isChannelSelectMenu?.() && customId === "bixie_tempvoice:publish_channel") {
     if (!interaction.guild || !canManageGuild(interaction)) {
-      await interaction.reply({ content: "Necesitas Gestionar servidor para publicar el panel de salas temporales.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "You need Manage Server to publish the temporary-room panel.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const selectedId = interaction.values?.[0];
@@ -832,7 +832,7 @@ export async function handleTemporaryVoiceInteraction(interaction) {
       .map(member => member.id);
     if (allowedUserIds.length !== selectedIds.length || allowedUserIds.length === 0) {
       await interaction.update({
-        content: "Selecciona al menos a otra persona del servidor. No puedes invitar bots ni seleccionarte a ti mismo.",
+        content: "Select at least one other member of the server. You cannot invite bots or select yourself.",
         components: roomMemberSelectorComponents(setup.token)
       });
       return true;
