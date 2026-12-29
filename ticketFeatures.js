@@ -472,7 +472,7 @@ function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) 
   embed.addFields(
     { name: "Number", value: String(number).padStart(3, "0"), inline: true },
     { name: "Abierto por", value: "<@" + user.id + ">", inline: true },
-    { name: "Tipo", value: String(type.label).slice(0, 256), inline: true },
+    { name: "Type", value: String(type.label).slice(0, 256), inline: true },
     { name: "Submitted information", value: String(description || "Sin descripción").slice(0, 1024) }
   ).setTimestamp(new Date(date));
   if (saved) embed.setFooter(buildBixieFooterPayload("Bixie • " + saved.name, "tickets"));
