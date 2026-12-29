@@ -7,6 +7,7 @@
 import { PermissionFlagsBits, REST, Routes } from "discord.js";
 import { CORE_STANDALONE_COMMAND_NAMES } from "../../commands/registry.js";
 import { localizeSlashCommand } from "../../spanishCommands.js";
+import { DISCORD_COMMAND_SOURCES } from "./command-sources.js";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -73,7 +74,8 @@ function findSlashOptionOrderIssues(commands) {
   return issues;
 }
 
-export async function registerDiscordCommandCatalogue(client, options = {}, sources = {}) {
+export async function registerDiscordCommandCatalogue(client, options = {}) {
+  const sources = DISCORD_COMMAND_SOURCES;
   const {
     avatarSlashCommands = [], botProfileSlashCommands = [], ticketsSlashCommand = null,
     birthdaySlashCommands = [], prefixSlashCommands = [], economySlashCommands = [], raceSlashCommands = [],
