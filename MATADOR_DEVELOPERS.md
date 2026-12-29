@@ -208,9 +208,9 @@ Command registration replaces the application's list. Before making a catalogue 
 
 ### Bixie's current catalogue migration status
 
-Matador has its own sections and route allowlist in `platforms/matador/command-manifest.json` and `platforms/matador/command-registry.js`. Its live runtime reads the generated native snapshot in `platforms/matador/command-catalogue.json`; it does not import Discord's command registry, query Discord's registered commands or load Discord feature command builders as its runtime catalogue source.
+Matador has its own sections and route allowlist in `platforms/matador/command-manifest.json` and `platforms/matador/command-registry.js`. Its production command definitions are maintained directly in `platforms/matador/command-catalogue.json`. The live runtime reads that native catalogue and does not import Discord's command registry, query Discord's registered commands or load Discord feature command builders.
 
-The snapshot is generated from the build-only authoring source `platforms/matador/command-authoring-sources.js` by `scripts/build-matador-command-catalogue.mjs`. It preserves native option kinds, selectors, direct routes and the `/bixie-more` overflow route map. Run `npm run build:matador-catalogue` after changing a source definition, then run the Matador command-bridge tests. The `Build Matador native command catalogue` workflow also rebuilds and commits the snapshot when its source files change. Never edit the generated JSON by hand.
+The JSON catalogue is Matador's source of truth. Edit it when adding or changing a Matador command, option, selector or route; update the Matador manifest when changing the allowed root commands. The runtime validates both the catalogue structure and its route coverage against Matador's own allowlist. The current catalogue contains 100 native commands covering 192 routes, including 93 additional routes behind `/bixie-more`. Run the Matador command-bridge tests after changing it. Never use Discord's command catalogue as an automatic source for Matador.
 
 ## 7. Messages, cards and components
 
@@ -382,7 +382,7 @@ This does not mean every Discord component is available on Matador. Unsupported 
 
 ### Command and catalogue status
 
-Matador's production command source is the generated `command-catalogue.json` snapshot. `command-sources.js` loads only that JSON file; build-time command definitions are kept in `command-authoring-sources.js` and are not imported by the live runtime.
+Matador's production command source is the native `command-catalogue.json` file. `command-sources.js` loads and validates only that file and Matador's own allowlist. There is no runtime or build-time dependency on Discord command builders.
 
 ### What a successful startup proves
 
