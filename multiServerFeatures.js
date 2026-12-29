@@ -310,7 +310,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     if (value.footer !== undefined) data.anonymous.footer = clip(String(value.footer || "").trim() || DEFAULT_GUILD_CONFIG.anonymous.footer, 150);
     if (value.cooldownSeconds !== undefined) {
       const seconds = Number(value.cooldownSeconds);
-      if (!Number.isInteger(seconds) || seconds < 10 || seconds > 600) throw new Error("La pausa anónima debe estar entre 10 y 600 segundos.");
+      if (!Number.isInteger(seconds) || seconds < 10 || seconds > 600) throw new Error("The anonymous-message cooldown must be between 10 and 600 seconds.");
       data.anonymous.cooldownSeconds = seconds;
     }
   }
@@ -322,7 +322,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     if (value.footer !== undefined) data.confessions.footer = clip(String(value.footer || "").trim() || DEFAULT_GUILD_CONFIG.confessions.footer, 150);
     if (value.cooldownSeconds !== undefined) {
       const seconds = Number(value.cooldownSeconds);
-      if (!Number.isInteger(seconds) || seconds < 30 || seconds > 1800) throw new Error("La pausa de confesiones debe estar entre 30 y 1800 segundos.");
+      if (!Number.isInteger(seconds) || seconds < 30 || seconds > 1800) throw new Error("The confession cooldown must be between 30 and 1,800 seconds.");
       data.confessions.cooldownSeconds = seconds;
     }
   }
@@ -348,7 +348,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     if (value.outputChannelId !== undefined) data.museum.outputChannelId = String(value.outputChannelId || "");
     if (value.emoji !== undefined) {
       const emoji = String(value.emoji || "").trim();
-      if (!emoji || emoji.length > 100) throw new Error("El emoji del museo no es válido.");
+      if (!emoji || emoji.length > 100) throw new Error("The museum emoji is not valid.");
       data.museum.emoji = emoji;
     }
     if (data.museum.enabled && (!data.museum.sourceChannelId || !data.museum.outputChannelId)) {
@@ -360,7 +360,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     if (value.enabled !== undefined) data.suggestions.enabled = value.enabled === true;
     if (value.cooldownSeconds !== undefined) {
       const seconds = Number(value.cooldownSeconds);
-      if (!Number.isInteger(seconds) || seconds < 60 || seconds > 3600) throw new Error("La pausa de sugerencias debe estar entre 60 y 3600 segundos.");
+      if (!Number.isInteger(seconds) || seconds < 60 || seconds > 3600) throw new Error("The suggestion cooldown must be between 60 and 3,600 seconds.");
       data.suggestions.cooldownSeconds = seconds;
     }
   }
@@ -589,7 +589,7 @@ async function fetchRoleTargets(guild, targetUserId = null) {
   if (members.length > MAX_BULK_ROLE_TARGETS) {
     return {
       members: null,
-      error: "La operación masiva supera el límite de " + MAX_BULK_ROLE_TARGETS.toLocaleString("es-CO") +
+      error: "La operación masiva supera el límite de " + MAX_BULK_ROLE_TARGETS.toLocaleString("en-GB") +
         " miembros por ejecución. Indica una persona concreta para limitar el cambio."
     };
   }
@@ -1473,7 +1473,7 @@ export async function handleMultiServerInteraction(interaction) {
     data.anonymous.cooldownSeconds = seconds;
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "anonymous")).catch(() => {});
-    await interaction.followUp({ content: "Pausa de mensajes anónimos actualizada a " + seconds + " segundos.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Anonymous-message cooldown updated to " + seconds + " segundos.", ephemeral: true }).catch(() => {});
     return true;
   }
 
