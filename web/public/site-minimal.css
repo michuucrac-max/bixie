@@ -318,9 +318,7 @@ html body main :is(
   [class*="-card"], [class*="_card"], [class*="-panel"], [class*="_panel"],
   [class*="-tile"], [class*="_tile"], [class*="-widget"], [class*="_widget"],
   [class*="-surface"], [class*="_surface"], [class*="-box"], [class*="_box"]
-):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card)
- :not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back)
- :not(.babel-envelope-front):not(.babel-envelope-flap){
+):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card):not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back):not(.babel-envelope-front):not(.babel-envelope-flap){
   background:transparent!important;
   background-color:transparent!important;
   background-image:none!important;
