@@ -1,3 +1,4 @@
+import { translateBixieCopy } from "./bixieCopy.js";
 // Legacy Spanish aliases are retained for older saved interactions.
 // Public command names and descriptions are published in British English.
 const COMMAND_NAMES_ES = {
@@ -95,6 +96,67 @@ const OPTION_NAMES_ES = {
   emoji:"emoji", names:"nombres", all:"todos", image_url:"url_imagen", symbol:"simbolo", duration:"duracion", target:"destino", role_id:"id_rol", recipe:"receta", period:"periodo", text:"texto", text_channel:"canal_texto", voice_channel:"canal_voz", language:"idioma", voice:"voz", speed:"velocidad", volume:"volumen",
   channel_id:"id_canal", bot_id:"id_bot", "bot-id":"id-bot", "message_id":"id_mensaje", bag:"bolsa", catalog:"catalogo", collection:"coleccion", counting:"conteo", luck:"suerte", pickaxe:"pico", rod:"cana", start_number:"numero_inicial", job:"trabajo", work:"trabajo", market:"mercado", fishing:"pesca", archery:"tiro_arco", bow:"arco", area:"zona", bot_id:"id_bot", form:"formulario", item:"articulo", shift:"turno", resign:"renunciar", review:"revisar", nick:"apodo", modlog:"canal_registros", status:"estado", number:"numero", sides:"caras", collection:"coleccion", catalog:"catalogo"
 };
+
+// Convert legacy schema identifiers to stable English names for published commands.
+const normaliseCommandIdentifier = value => String(value ?? "")
+  .trim()
+  .toLowerCase()
+  .normalize("NFKD")
+  .replace(/[\\u0300-\\u036f]/g, "");
+
+const LEGACY_TO_ENGLISH_OPTIONS = new Map();
+for (const [english, legacy] of Object.entries(OPTION_NAMES_ES)) {
+  const key = normaliseCommandIdentifier(legacy);
+  if (english !== legacy && key && !LEGACY_TO_ENGLISH_OPTIONS.has(key)) {
+    LEGACY_TO_ENGLISH_OPTIONS.set(key, english);
+  }
+}
+const LEGACY_TO_ENGLISH_SUBCOMMANDS = new Map();
+for (const [english, legacy] of Object.entries(SUBCOMMAND_NAMES_ES)) {
+  const key = normaliseCommandIdentifier(legacy);
+  if (english !== legacy && key && !LEGACY_TO_ENGLISH_SUBCOMMANDS.has(key)) {
+    LEGACY_TO_ENGLISH_SUBCOMMANDS.set(key, english);
+  }
+}
+const MATADOR_OPTION_NAME_OVERRIDES = Object.freeze({
+  canal_panel: "panel_channel",
+  canal_logs: "log_channel",
+  formato_nombre: "name_format",
+  embed_panel: "panel_embed",
+  cantidad: "amount",
+  usuario: "user",
+  rol: "role",
+  categoria: "category"
+});
+const MATADOR_OPTION_NAME_PARTS = Object.freeze({
+  nombre: "name", categoria: "category", canal: "channel", rol: "role",
+  usuario: "user", cantidad: "amount", numero: "number", motivo: "reason",
+  titulo: "title", descripcion: "description", texto: "text", mensaje: "message",
+  fecha: "date", minutos: "minutes", segundos: "seconds", dias: "days",
+  tipo: "type", etiqueta: "label", premio: "prize", ganadores: "winners",
+  destino: "target", destinatario: "recipient", duracion: "duration",
+  id: "id", usuario: "user", permisos: "permissions", metodo: "method",
+  estado: "status", idioma: "language", url: "url", imagen: "image",
+  archivo: "file", respuesta: "response", frase: "phrase", rol_temporal: "temporary_role",
+  rol_final: "final_role", panel: "panel", embed: "embed"
+});
+
+export function getEnglishCommandOptionName(value) {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (!raw) return "";
+  if (MATADOR_OPTION_NAME_OVERRIDES[raw]) return MATADOR_OPTION_NAME_OVERRIDES[raw];
+  const direct = LEGACY_TO_ENGLISH_OPTIONS.get(normaliseCommandIdentifier(raw));
+  if (direct) return direct;
+  if (/^rol_(\\d+)$/.test(raw)) return raw.replace(/^rol_/, "role_");
+  if (/^desc_(.+)$/.test(raw)) return "description_" + getEnglishCommandOptionName(raw.slice(5));
+  return raw.split(/[_-]/).map(part => MATADOR_OPTION_NAME_PARTS[part] || part).join("_");
+}
+
+export function getEnglishCommandSubcommandName(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  return LEGACY_TO_ENGLISH_SUBCOMMANDS.get(normaliseCommandIdentifier(raw)) || raw;
+}
 
 const CHOICE_NAMES_ES = {
   Text:"Texto", Voice:"Voz", Spanish:"Español", English:"Inglés", Japanese:"Japonés", Portuguese:"Portugués", French:"Francés", German:"Alemán", "Forum (Community-enabled servers)":"Foro (servidores con Comunidad)",
@@ -909,7 +971,7 @@ function localizeOptions(options = [], command = "", parents = []) {
 }
 
 function cleanEnglishCommandText(value) {
-  return String(value ?? "")
+  return translateBixieCopy(String(value ?? ""))
     .replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}]/gu, "")
     .replace(/[\\uFE0E\\uFE0F\\u200D\\u20E3]/gu, "")
     .replace(/\\s{2,}/g, " ")
@@ -922,6 +984,11 @@ function cleanEnglishCommandOptions(options) {
     if (!option || typeof option !== "object") continue;
     if (typeof option.description === "string") {
       option.description = cleanEnglishCommandText(option.description);
+    }
+    if (Number(option.type) === 1 || Number(option.type) === 2) {
+      option.name = getEnglishCommandSubcommandName(option.name);
+    } else if (typeof option.name === "string") {
+      option.name = getEnglishCommandOptionName(option.name);
     }
     delete option.description_localizations;
     delete option.name_localizations;
@@ -938,6 +1005,12 @@ function cleanEnglishCommandOptions(options) {
 export function localizeSlashCommand(command) {
   const source = command && typeof command.toJSON === "function" ? command.toJSON() : command;
   const published = structuredClone(source || {});
+  if (typeof published.name === "string") {
+    const legacyName = Object.entries(COMMAND_NAMES_ES).find(([, alias]) =>
+      normaliseCommandIdentifier(alias) === normaliseCommandIdentifier(published.name)
+    )?.[0];
+    if (legacyName) published.name = legacyName;
+  }
   if (typeof published.description === "string") {
     published.description = cleanEnglishCommandText(published.description);
   }
