@@ -188,8 +188,8 @@ function birthdayPanelPayload(guild, userId, config) {
     new ButtonBuilder().setCustomId("molly_birthday:timezone:" + guild.id + ":" + userId).setLabel("Time zone").setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId("molly_birthday:template:" + guild.id + ":" + userId).setLabel("Edit template").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("molly_birthday:images:" + guild.id + ":" + userId).setLabel("Images").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_birthday:test:" + guild.id + ":" + userId).setLabel("Publicar prueba").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_birthday:refresh:" + guild.id + ":" + userId).setLabel("Actualizar").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_birthday:test:" + guild.id + ":" + userId).setLabel("Publish test").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("molly_birthday:refresh:" + guild.id + ":" + userId).setLabel("Refresh").setStyle(ButtonStyle.Secondary)
   );
   return { embeds: [birthdayPanelEmbed(guild, config)], components: [channelRow, buttons] };
 }
@@ -382,20 +382,20 @@ export async function handleBirthdayInteraction(interaction) {
     }
     if (action === "template") {
       const template = templateFor(config);
-      await interaction.showModal(birthdayModal("molly_birthday_modal:template:" + guildId + ":" + ownerId, "Editar plantilla", [
+      await interaction.showModal(birthdayModal("molly_birthday_modal:template:" + guildId + ":" + ownerId, "Edit template", [
         { id: "title", label: "Title", value: template.title, max: 256 },
         { id: "description", label: "Description", value: template.description, max: 3500, paragraph: true },
-        { id: "color", label: "Color hexadecimal", value: template.color, max: 7 },
-        { id: "author", label: "Autor", value: template.author, max: 256 },
-        { id: "footer", label: "Pie del embed", value: template.footer, max: 2048 }
+        { id: "color", label: "Hexadecimal colour", value: template.color, max: 7 },
+        { id: "author", label: "Author", value: template.author, max: 256 },
+        { id: "footer", label: "Embed footer", value: template.footer, max: 2048 }
       ]));
       return true;
     }
     if (action === "images") {
       const template = templateFor(config);
-      await interaction.showModal(birthdayModal("molly_birthday_modal:images:" + guildId + ":" + ownerId, "Imágenes de cumpleaños", [
-        { id: "image", label: "Imagen principal (HTTPS)", value: template.image, max: 500, placeholder: "https://... o limpiar" },
-        { id: "thumbnail", label: "Miniatura (HTTPS o {user})", value: template.thumbnail, max: 500, placeholder: "https://..., {user} o limpiar" }
+      await interaction.showModal(birthdayModal("molly_birthday_modal:images:" + guildId + ":" + ownerId, "Birthday images", [
+        { id: "image", label: "Main image (HTTPS)", value: template.image, max: 500, placeholder: "https://... or type clear" },
+        { id: "thumbnail", label: "Thumbnail (HTTPS or {user})", value: template.thumbnail, max: 500, placeholder: "https://..., {user} or type clear" }
       ]));
       return true;
     }
@@ -441,7 +441,7 @@ async function checkBirthdays(client) {
         if (!channel?.isTextBased()) continue;
         const embed = buildBirthdayEmbed(guild, channel, member, record, parts, templateFor(config));
         const sent = await channel.send({ embeds: [embed], allowedMentions: { parse: [], users: [userId] } }).catch(error => {
-          console.warn("[BIXIE][BIRTHDAY] No se pudo publicar una felicitación en " + guildId + ":", error.message);
+          console.warn("[BIXIE][BIRTHDAY] Could not publish a birthday message in " + guildId + ":", error.message);
           return null;
         });
         if (sent) {
