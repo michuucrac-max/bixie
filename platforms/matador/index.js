@@ -23,14 +23,14 @@ if (matadorRuntime) {
     const stop = signal => {
         if (stopping) return;
         stopping = true;
-        console.log("[BIXIE][MATADOR] Cerrando por " + signal + "...");
+        console.log("[BIXIE][MATADOR] Shutting down on " + signal + "...");
         matadorRuntime.stop();
     };
     process.once("SIGTERM", () => stop("SIGTERM"));
     process.once("SIGINT", () => stop("SIGINT"));
 
     matadorRuntime.start().catch(error => {
-        console.error("[BIXIE][MATADOR] La conexión no pudo iniciarse:", error?.stack || error?.message || error);
+        console.error("[BIXIE][MATADOR] The connection could not be started:", error?.stack || error?.message || error);
         matadorRuntime.stop();
         // Matador is an optional sidecar; keep Discord and the public website online.
     });
