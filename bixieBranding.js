@@ -27,12 +27,12 @@ export function readGifDimensions(value) {
 
 export function validateBixieGif(value, name = "image") {
   const buffer = Buffer.isBuffer(value) ? value : Buffer.from(value || []);
-  if (!buffer.length) throw new Error("The GIF for " + name + " is empty.");
-  if (buffer.length > MAX_GIF_BYTES) throw new Error("The GIF for " + name + " exceeds the 10 MB limit.");
+  if (!buffer.length) throw new Error("El GIF de " + name + " está vacío.");
+  if (buffer.length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
   const dimensions = readGifDimensions(buffer);
-  if (!dimensions) throw new Error("The " + name + " asset is not a valid GIF.");
+  if (!dimensions) throw new Error("El archivo de " + name + " no es un GIF válido.");
   if (dimensions.width < 1 || dimensions.height < 1) {
-    throw new Error("The GIF for " + name + " has invalid dimensions.");
+    throw new Error("El GIF de " + name + " tiene dimensiones inválidas.");
   }
   // 680×240 is a recommended canvas size, not a local upload requirement.
   // Let Discord validate the original GIF instead of rejecting smaller valid files.
@@ -44,10 +44,10 @@ export function validateBixieGif(value, name = "image") {
 function validateDiscordCdnUrl(value) {
   let url;
   try { url = new URL(String(value || "")); }
-  catch { throw new Error("The GIF URL is not valid."); }
+  catch { throw new Error("La URL del GIF no es válida."); }
   if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "cdn.discordapp.com" ||
       !/^\/attachments\/[0-9]{17,20}\/[0-9]{17,20}\//.test(url.pathname)) {
-    throw new Error("The image must be hosted as an attachment on cdn.discordapp.com.");
+    throw new Error("La imagen debe estar alojada como adjunto en cdn.discordapp.com.");
   }
   return url;
 }
@@ -69,7 +69,7 @@ export function getBixieBrandingSourceIdentity(value) {
 export async function refreshBixieAttachmentUrl(client, value) {
   const source = validateDiscordCdnUrl(value);
   if (typeof client?.rest?.post !== "function") {
-    throw new Error("The Discord REST client is unavailable to refresh the GIF link.");
+    throw new Error("El cliente REST de Discord no está disponible para renovar el enlace del GIF.");
   }
   const response = await client.rest.post("/attachments/refresh-urls", {
     body: { attachment_urls: [source.href] }
@@ -78,11 +78,11 @@ export async function refreshBixieAttachmentUrl(client, value) {
     ? response.refreshed_urls.find(entry => entry?.original === source.href) || response.refreshed_urls[0]
     : null;
   if (!refreshedEntry?.refreshed) {
-    throw new Error("Discord did not return a refreshed URL for the GIF.");
+    throw new Error("Discord no devolvió una URL renovada para el GIF.");
   }
   const refreshed = validateDiscordCdnUrl(refreshedEntry.refreshed);
   if (refreshed.pathname !== source.pathname) {
-    throw new Error("Discord returned an attachment different from the requested GIF.");
+    throw new Error("Discord devolvió un adjunto distinto del GIF solicitado.");
   }
   return refreshed.href;
 }
@@ -108,7 +108,7 @@ async function downloadBixieGif(client, url, name) {
         headers: { "User-Agent": "Bixie/Discord-Branding" }
       });
       if (!response.ok) {
-        const error = new Error("Discord CDN returned HTTP " + response.status + " while downloading the GIF for " + name + ".");
+        const error = new Error("El CDN de Discord devolvió HTTP " + response.status + " al descargar el GIF de " + name + ".");
         if ([401, 403, 404].includes(response.status) && index < candidates.length - 1) {
           lastError = error;
           continue;
@@ -116,7 +116,7 @@ async function downloadBixieGif(client, url, name) {
         throw error;
       }
       const finalUrl = validateDiscordCdnUrl(response.url || candidate.href);
-      if (finalUrl.hostname !== candidate.hostname) throw new Error("The GIF download for " + name + " left the permitted CDN.");
+      if (finalUrl.hostname !== candidate.hostname) throw new Error("La descarga del GIF de " + name + " salió del CDN permitido.");
       const length = Number(response.headers.get("content-length") || 0);
       if (length > MAX_GIF_BYTES) throw new Error("The GIF for " + name + " exceeds the 10 MB limit.");
       const buffer = Buffer.from(await response.arrayBuffer());
@@ -126,7 +126,7 @@ async function downloadBixieGif(client, url, name) {
       if (index >= candidates.length - 1) break;
     }
   }
-  throw lastError || new Error("The GIF for " + name + " could not be downloaded.");
+  throw lastError || new Error("No se pudo descargar el GIF de " + name + ".");
 }
 
 async function loadAppliedState() {
@@ -141,7 +141,7 @@ async function loadAppliedState() {
 async function persistAppliedState(state) {
   try { await setStoredJson(BRANDING_STORAGE_KEY, state); }
   catch (error) {
-    console.warn("[BIXIE][BRANDING] Could not save the branding state:", error.message);
+    console.warn("[BIXIE][BRANDING] No se pudo guardar el estado de branding:", error.message);
   }
 }
 
@@ -152,7 +152,7 @@ async function persistAppliedState(state) {
  */
 export async function applyGlobalBixieBranding(client) {
   console.info("[BIXIE][BRANDING] Iniciando comprobación del avatar y banner globales.");
-  if (!client?.user) return { skipped: true, reason: "Discord is not connected yet." };
+  if (!client?.user) return { skipped: true, reason: "Discord aún no está conectado." };
   if (typeof client.user.setAvatar !== "function" || typeof client.user.setBanner !== "function") {
     return { skipped: true, reason: "La versión actual de Discord.js no admite actualizar avatar y banner globales." };
   }
