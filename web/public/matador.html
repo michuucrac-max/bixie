@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="en-GB" data-animation="none" data-button-animation="none" data-background="solid" data-particles="none">
+<html lang="es-CO" data-background="solid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111214">
-<meta name="description" content="Bixie connection status across Matador servers.">
-<link rel="stylesheet" href="/seasonal.css?v=0.60.4">
+<meta name="theme-color" content="#050505">
+<meta name="description" content="Estado de conexión de Bixie en los servidores de Matador.">
+
 <link rel="stylesheet" href="/site-minimal.css?v=0.60.4">
-<title>Bixie · Matador status</title>
+<title>Bixie · Estado de Matador</title>
 <style>
-:root{color-scheme:dark;--ink:#e8e9ec;--muted:#a6a8af;--panel:#17191d;--line:#30333a;--accent:#b9aecb;--accent-soft:#202228}
+:root{color-scheme:dark;--ink:#f0f0f0;--muted:#a3a3a3;--panel:#0c0c0c;--line:#282828;--accent:#c7b8ee;--accent-soft:#141414}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#101113;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:#050505;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
 main{width:min(1080px,calc(100% - 36px));margin:32px auto 76px;position:relative;z-index:1}
 .hero{padding:32px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 .eyebrow{color:var(--accent);font-size:.76rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}
 h1{font-size:clamp(2.15rem,5.2vw,3.8rem);line-height:1.02;letter-spacing:-.055em;margin:9px 0 13px}
 .lead{max-width:690px;color:var(--muted);margin:0}
-.live{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:5px;padding:8px 11px;background:#17191d;font-size:.83rem;font-weight:750;white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:5px;padding:8px 11px;background:#0c0c0c;font-size:.83rem;font-weight:750;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#9b8da8;flex:none}
 .dot.online{background:#79b894}
 .dot.warning{background:#c6a46a}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 20px}
 .updated{font-size:.78rem;color:var(--muted)}
 button,a{font:inherit}
-.action{min-height:42px;padding:9px 15px;border:1px solid #c8a7ff55;border-radius:5px;background:#202228;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s}
+.action{min-height:42px;padding:9px 15px;border:1px solid #c8a7ff55;border-radius:2px;background:#111;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer}
 .action:hover{border-color:#555962;background:#26292f}
 .action:disabled{opacity:.55;cursor:wait;transform:none}
 .primary{background:#25272d}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 22px}
-.stat,.panel{min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:18px}
+.stat,.panel{min-width:0;border:1px solid var(--line);border-radius:2px;background:var(--panel);padding:18px}
 .stat small{display:block;color:var(--muted);font-size:.79rem}
 .stat strong{display:block;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.2;margin-top:6px;letter-spacing:-.04em;font-weight:850;font-variant-numeric:tabular-nums}
 .panel{margin-top:18px}
@@ -37,21 +37,21 @@ button,a{font:inherit}
 h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
 .panel-head p,.subtle{margin:5px 0 0;color:var(--muted);font-size:.84rem}
 .server-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.server-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;padding:12px;border:1px solid var(--line);border-radius:5px;background:#141619;color:var(--ink);cursor:pointer;transition:border-color .16s,background .16s}
-.server-card:hover,.server-card[aria-pressed=true]{border-color:#62666f;background:#202228}
+.server-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;padding:12px;border:1px solid var(--line);border-radius:2px;background:#080808;color:var(--ink);cursor:pointer}
+.server-card[aria-pressed=true]{border-color:#777;background:#141414}
 .server-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:5px;background:#25282e;color:#dedfe3;font-weight:900}
 .server-copy{min-width:0}
 .server-copy strong{display:block;overflow-wrap:anywhere;font-size:.91rem}
 .server-copy small{display:block;color:var(--muted);font-size:.73rem;margin-top:3px}
 .server-count{color:var(--muted);font-size:.73rem;white-space:nowrap}
 .home-tag{display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #c8a7ff44;border-radius:4px;color:#d8d9de;font-size:.63rem;vertical-align:2px}
-.empty{padding:18px;border:1px dashed var(--line);border-radius:11px;color:var(--muted);font-size:.86rem}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:2px;color:var(--muted);font-size:.86rem}
 .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .detail-head h2{font-size:1.25rem;overflow-wrap:anywhere}
 .pills{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
-.pill{padding:4px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:.72rem}
+.pill{padding:4px 8px;border:1px solid var(--line);border-radius:2px;color:var(--muted);font-size:.72rem}
 .detail-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
-.detail-stat{padding:11px;border-radius:10px;background:#ffffff06;border:1px solid #ffffff10;min-width:0}
+.detail-stat{padding:11px;border-radius:2px;background:#101010;border:1px solid #282828;min-width:0}
 .detail-stat small{display:block;color:var(--muted);font-size:.7rem}
 .detail-stat strong{display:block;font-size:1.18rem;margin-top:3px;font-variant-numeric:tabular-nums}
 .info-row{display:flex;justify-content:space-between;gap:15px;padding:10px 0;border-bottom:1px solid #ffffff12;font-size:.84rem}
@@ -66,83 +66,81 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
 [hidden]{display:none!important}
 @media(max-width:760px){main{margin-top:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.server-grid{grid-template-columns:1fr}.detail-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){main{width:calc(100% - 22px)}.stat,.panel{padding:14px}.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.server-card{grid-template-columns:34px minmax(0,1fr)}.server-icon{width:34px;height:34px}.server-count{grid-column:2}}
-@media(prefers-reduced-motion:reduce){.action,.server-card{transition:none}}
+*{animation:none!important;transition:none!important;scroll-behavior:auto!important;scroll-snap-type:none!important}
 </style>
 </head>
 <body>
 <main>
   <section class="hero">
     <div>
-      <div class="eyebrow">Bixie · cross-platform connection</div>
-      <h1>Matador status</h1>
-      <p class="lead">View every Matador server Bixie is connected to. Application commands are global; each community keeps its own server structure.</p>
+      <div class="eyebrow">Bixie · conexión entre plataformas</div>
+      <h1>Estado de Matador</h1>
+      <p class="lead">Consulta todos los servidores de Matador a los que está conectada Bixie. Los comandos de aplicación son globales y cada comunidad conserva su propia estructura.</p>
     </div>
-    <div class="live" aria-live="polite"><span class="dot" id="status-dot"></span><span id="status-label">Connecting to Matador…</span></div>
+    <div class="live" aria-live="polite"><span class="dot" id="status-dot"></span><span id="status-label">Conectando con Matador…</span></div>
   </section>
 
   <div class="toolbar">
-    <span class="updated" id="updated-at">Waiting for the first status update…</span>
-    <button class="action" id="refresh-status" type="button">Refresh status</button>
+    <span class="updated" id="updated-at">Esperando la primera actualización del estado…</span>
+    <button class="action" id="refresh-status" type="button">Actualizar estado</button>
   </div>
 
-  <section class="stats" aria-label="Totals across connected Matador servers">
-    <article class="stat"><small>Members · across all servers</small><strong id="members">—</strong></article>
-    <article class="stat"><small>Channels</small><strong id="channels">—</strong></article>
-    <article class="stat"><small>Categories</small><strong id="categories">—</strong></article>
+  <section class="stats" aria-label="Totales de los servidores conectados a Matador">
+    <article class="stat"><small>Miembros · todos los servidores</small><strong id="members">—</strong></article>
+    <article class="stat"><small>Canales</small><strong id="channels">—</strong></article>
+    <article class="stat"><small>Categorías</small><strong id="categories">—</strong></article>
     <article class="stat"><small>Roles</small><strong id="roles">—</strong></article>
   </section>
 
   <section class="panel">
     <div class="panel-head">
-      <div><h2>Connected servers</h2><p id="server-summary">Loading the servers Matador has supplied to Bixie…</p></div>
-      <span class="pill" id="command-scope">Commands: —</span>
+      <div><h2>Servidores conectados</h2><p id="server-summary">Cargando los servidores que Matador ha enviado a Bixie…</p></div>
+      <span class="pill" id="command-scope">Comandos: —</span>
     </div>
-    <div class="server-grid" id="server-list" aria-label="Matador server list">
-      <p class="empty">Loading servers…</p>
+    <div class="server-grid" id="server-list" aria-label="Lista de servidores de Matador">
+      <p class="empty">Cargando servidores…</p>
     </div>
-    <p class="note" id="gateway-diagnostics" aria-live="polite">Checking the Matador Gateway snapshot…</p>
+    <p class="note" id="gateway-diagnostics" aria-live="polite">Comprobando los datos recibidos del Gateway de Matador…</p>
   </section>
 
   <section class="panel" id="selected-server" aria-live="polite">
-    <div class="detail-head"><div><h2 id="selected-name">Select a server</h2><p class="subtle" id="selected-id">Server details will appear here.</p></div></div>
+    <div class="detail-head"><div><h2 id="selected-name">Selecciona un servidor</h2><p class="subtle" id="selected-id">Los detalles del servidor aparecerán aquí.</p></div></div>
     <div class="pills" id="selected-badges"></div>
     <div class="detail-stats">
       <div class="detail-stat"><small>Members</small><strong id="selected-members">—</strong></div>
-      <div class="detail-stat"><small>Channels</small><strong id="selected-channels">—</strong></div>
-      <div class="detail-stat"><small>Categories</small><strong id="selected-categories">—</strong></div>
+      <div class="detail-stat"><small>Canales</small><strong id="selected-channels">—</strong></div>
+      <div class="detail-stat"><small>Categorías</small><strong id="selected-categories">—</strong></div>
       <div class="detail-stat"><small>Roles</small><strong id="selected-roles">—</strong></div>
-      <div class="detail-stat"><small>Private channels</small><strong id="selected-private">—</strong></div>
+      <div class="detail-stat"><small>Canales privados</small><strong id="selected-private">—</strong></div>
     </div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><div><h2>Official server and synchronisation</h2><p>Automatic role and channel provisioning applies only to Bixie's official server.</p></div></div>
-    <div class="sync-state"><span class="dot" id="sync-dot"></span><div><strong id="sync-label">Checking the official server…</strong><p id="sync-message">—</p></div></div>
-    <div class="info-row"><span>Configured official server ID</span><strong id="home-server-id">—</strong></div>
-    <div class="info-row"><span>Last synchronisation</span><strong id="synced-at">—</strong></div>
-    <p class="note">Other Matador servers also receive the global command catalogue, but Bixie does not copy or automatically change their channels or roles. Their administrators can configure them with Bixie commands.</p>
+    <div class="panel-head"><div><h2>Servidor oficial y sincronización</h2><p>La configuración automática de roles y canales solo se aplica al servidor oficial de Bixie.</p></div></div>
+    <div class="sync-state"><span class="dot" id="sync-dot"></span><div><strong id="sync-label">Comprobando el servidor oficial…</strong><p id="sync-message">—</p></div></div>
+    <div class="info-row"><span>ID del servidor oficial configurado</span><strong id="home-server-id">—</strong></div>
+    <div class="info-row"><span>Última sincronización</span><strong id="synced-at">—</strong></div>
+    <p class="note">Los demás servidores de Matador también reciben el catálogo global de comandos, pero Bixie no copia ni modifica automáticamente sus canales o roles. Sus administradores pueden configurarlos mediante los comandos de Bixie.</p>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><div><h2>Bixie's Matador command catalogue</h2><p>Matador's command registry is separate from Discord's.</p></div></div>
-    <div class="info-row"><span>Published native commands</span><strong id="commands">—</strong></div>
-    <div class="info-row"><span>Bixie routes covered</span><strong id="covered-commands">—</strong></div>
-    <div class="info-row"><span>Messages mirrored in this session</span><strong id="mirrored">—</strong></div>
+    <div class="panel-head"><div><h2>Catálogo de comandos de Matador de Bixie</h2><p>El registro de comandos de Matador es independiente del de Discord.</p></div></div>
+    <div class="info-row"><span>Comandos nativos publicados</span><strong id="commands">—</strong></div>
+    <div class="info-row"><span>Rutas de Bixie cubiertas</span><strong id="covered-commands">—</strong></div>
+    <div class="info-row"><span>Mensajes replicados en esta sesión</span><strong id="mirrored">—</strong></div>
     <div class="bottom-actions">
-      <a class="action primary" href="https://matador.chat/i/s3QeMCHtPu" target="_blank" rel="noopener noreferrer">Open Bixie's Matador server</a>
-      <a class="action" href="/help">View commands</a>
+      <a class="action primary" href="https://matador.chat/i/s3QeMCHtPu" target="_blank" rel="noopener noreferrer">Abrir el servidor de Matador de Bixie</a>
+      <a class="action" href="/help">Ver comandos</a>
     </div>
   </section>
 </main>
-<script defer src="/site-effects.js?v=0.60.4"></script>
-<script defer src="/seasonal.js?v=0.60.4"></script>
 <script defer src="/global-nav.js?v=0.60.4"></script>
 <script>
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const number = value => Math.max(0, Number(value) || 0).toLocaleString("en-GB");
-  const date = value => value ? new Date(value).toLocaleString("en-GB") : "Pending";
+  const number = value => Math.max(0, Number(value) || 0).toLocaleString("es-CO");
+  const date = value => value ? new Date(value).toLocaleString("es-CO") : "Pendiente";
   let selectedServerId = "";
   let loading = false;
 
@@ -155,18 +153,18 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
 
   function renderServerDetail(server) {
     if (!server) {
-      $("selected-name").textContent = "No servers available";
-      $("selected-id").textContent = "Server details will appear here once Matador supplies its READY snapshot.";
+      $("selected-name").textContent = "No hay servidores disponibles";
+      $("selected-id").textContent = "Los detalles aparecerán cuando Matador envíe los datos del evento READY.";
       $("selected-badges").replaceChildren();
       for (const id of ["selected-members","selected-channels","selected-categories","selected-roles","selected-private"]) $(id).textContent = "—";
       return;
     }
-    $("selected-name").textContent = server.name || "Matador server";
-    $("selected-id").textContent = "ID: " + (server.id || "Unavailable");
+    $("selected-name").textContent = server.name || "Servidor de Matador";
+    $("selected-id").textContent = "ID: " + (server.id || "No disponible");
     const badges = $("selected-badges");
     badges.replaceChildren();
-    if (server.isHomeServer) addPill(badges, "Bixie official server");
-    addPill(badges, number(server.commands) + " commands available");
+    if (server.isHomeServer) addPill(badges, "Servidor oficial de Bixie");
+    addPill(badges, number(server.commands) + " comandos disponibles");
     addPill(badges, "Conectado");
     $("selected-members").textContent = number(server.members);
     $("selected-channels").textContent = number(server.channels);
@@ -179,20 +177,20 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     const servers = Array.isArray(status.servers) ? status.servers : [];
     const list = $("server-list");
     list.replaceChildren();
-    $("server-summary").textContent = number(servers.length) + (servers.length === 1 ? " connected server" : " connected servers") + " · the totals above include all these communities.";
+    $("server-summary").textContent = number(servers.length) + (servers.length === 1 ? " servidor conectado" : " servidores conectados") + " · los totales superiores incluyen todas estas comunidades.";
     if (!servers.length) {
       const empty = document.createElement("p");
       empty.className = "empty";
       if (!status.enabled) {
-        empty.textContent = "Matador is not configured. Check the MATADOR_TOKEN setting in the hosting environment.";
+        empty.textContent = "Matador no está configurado. Comprueba MATADOR_TOKEN en las variables de entorno del alojamiento.";
       } else if (!status.gatewayConnected) {
         empty.textContent = status.lastGatewayError
-          ? "The Matador Gateway is disconnected: " + status.lastGatewayError
-          : "The Matador Gateway is not connected yet. Check the connection log in the hosting console.";
+          ?  "El Gateway de Matador está desconectado: " + status.lastGatewayError
+          : "El Gateway de Matador aún no está conectado. Revisa el registro de conexión en la consola del alojamiento.";
       } else if (!status.gatewayReady) {
-        empty.textContent = "The Gateway connection is open, but Bixie has not received Matador's READY snapshot yet.";
+        empty.textContent = "La conexión con el Gateway está abierta, pero Bixie aún no ha recibido los datos READY de Matador.";
       } else {
-        empty.textContent = "Matador sent READY, but its snapshot did not contain a readable server collection.";
+        empty.textContent = "Matador envió READY, pero los datos recibidos no contienen una lista de servidores válida.";
       }
       list.append(empty);
       renderServerDetail(null);
@@ -213,19 +211,19 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
       const copy = document.createElement("span");
       copy.className = "server-copy";
       const title = document.createElement("strong");
-      title.textContent = server.name || "Matador server";
+      title.textContent = server.name || "Servidor de Matador";
       if (server.isHomeServer) {
         const home = document.createElement("span");
         home.className = "home-tag";
-        home.textContent = "OFFICIAL";
+        home.textContent = "OFICIAL";
         title.append(home);
       }
       const meta = document.createElement("small");
-      meta.textContent = number(server.members) + " members · " + number(server.channels) + " channels · " + number(server.roles) + " roles";
+      meta.textContent = number(server.members) + " miembros · " + number(server.channels) + " canales · " + number(server.roles) + " roles";
       copy.append(title, meta);
       const count = document.createElement("span");
       count.className = "server-count";
-      count.textContent = number(server.commands) + " commands";
+      count.textContent = number(server.commands) + " comandos";
       button.append(icon, copy, count);
       button.addEventListener("click", () => {
         selectedServerId = server.id;
@@ -241,37 +239,37 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     const gatewayConnected = Boolean(status.gatewayConnected);
     $("status-dot").classList.toggle("online", connected);
     $("status-dot").classList.toggle("warning", Boolean(status.enabled) && !connected);
-    $("status-label").textContent = connected ? "Bixie connected to Matador"
-      : !status.enabled ? "Matador not configured"
-        : gatewayConnected && !status.gatewayReady ? "Matador Gateway connected · waiting for READY"
-          : gatewayConnected && status.gatewayReady ? "Matador READY received · server data unavailable"
-            : "Matador disconnected";
+    $("status-label").textContent = connected ? "Bixie está conectada a Matador"
+      : !status.enabled ? "Matador no está configurado"
+        : gatewayConnected && !status.gatewayReady ? "Gateway de Matador conectado · esperando READY"
+          : gatewayConnected && status.gatewayReady ? "Se recibió READY de Matador · datos de servidores no disponibles"
+            : "Matador desconectado";
     const serverCount = Array.isArray(status.servers) ? status.servers.length : 0;
     const payloadKeys = Array.isArray(status.readyPayloadKeys) ? status.readyPayloadKeys : [];
     const diagnostics = $("gateway-diagnostics");
     if (diagnostics) {
-      if (!status.enabled) diagnostics.textContent = "The Matador runtime is not loaded. Check MATADOR_TOKEN and the [BIXIE][MATADOR] startup messages.";
-      else if (!gatewayConnected) diagnostics.textContent = "Gateway: disconnected. " + (status.lastGatewayError || status.lastGatewayWarning || "No Gateway error has been reported.");
-      else if (!status.gatewayReady) diagnostics.textContent = "Gateway: connected. Waiting for READY. Last event: " + (status.lastGatewayEventType || "none") + ".";
-      else if (!serverCount) diagnostics.textContent = "READY received at " + (status.gatewayReadyAt || "an unknown time") + ". Snapshot fields: " + (payloadKeys.join(", ") || "none") + ". Server collection: " + (status.readyServerCollectionType || "missing") + ".";
-      else diagnostics.textContent = "Gateway: connected · READY: received · server records: " + number(serverCount) + " · last event: " + (status.lastGatewayEventType || "unknown") + ".";
+      if (!status.enabled) diagnostics.textContent = "El entorno de Matador no se ha iniciado. Comprueba MATADOR_TOKEN y los mensajes de inicio [BIXIE][MATADOR].";
+      else if (!gatewayConnected) diagnostics.textContent =  "Gateway: desconectado. " + (status.lastGatewayError || status.lastGatewayWarning || "No se ha informado de ningún error del Gateway.");
+      else if (!status.gatewayReady) diagnostics.textContent =  "Gateway: conectado. Esperando READY. Último evento: " + (status.lastGatewayEventType || "ninguno") + ".";
+      else if (!serverCount) diagnostics.textContent =  "READY recibido el " + (status.gatewayReadyAt || "una hora desconocida") + ". Campos recibidos: " + (payloadKeys.join(", ") || "ninguno") + ". Lista de servidores: " + (status.readyServerCollectionType || "ausente") + ".";
+      else diagnostics.textContent =  "Gateway: conectado · READY: recibido · registros de servidores: " + number(serverCount) + " · last event: " + (status.lastGatewayEventType || "desconocido") + ".";
     }
     $("members").textContent = number(status.members);
     $("channels").textContent = number(status.channels);
     $("categories").textContent = number(status.categories);
     $("roles").textContent = number(status.roles);
-    $("command-scope").textContent = status.commandScope === "global" ? "Global catalogue" : "Test catalogue";
+    $("command-scope").textContent = status.commandScope === "global" ? "Catálogo global" : "Catálogo de prueba";
     $("commands").textContent = number(status.commands);
     $("covered-commands").textContent = number(status.coveredCommands);
     $("mirrored").textContent = number(status.mirroredMessages);
-    $("home-server-id").textContent = status.serverId || "Not configured";
+    $("home-server-id").textContent = status.serverId || "No configurado";
     $("synced-at").textContent = date(status.lastStructureSync);
     const syncStatus = String(status.structureSyncStatus || "pending");
     $("sync-dot").className = "dot " + (syncStatus === "synced" ? "online" : syncStatus === "not-installed" ? "warning" : "");
-    $("sync-label").textContent = syncStatus === "synced" ? "Official structure synchronised"
-      : syncStatus === "not-installed" ? "Official server not connected"
-      : "Official synchronisation pending";
-    $("sync-message").textContent = status.structureSyncMessage || "Structure synchronisation is pending.";
+    $("sync-label").textContent = syncStatus === "synced" ? "Estructura oficial sincronizada"
+      : syncStatus === "not-installed" ? "Servidor oficial no conectado"
+      : "Sincronización oficial pendiente";
+    $("sync-message").textContent = status.structureSyncMessage || "La sincronización de la estructura está pendiente.";
     renderServers(status);
   }
 
@@ -279,30 +277,29 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     if (loading) return;
     loading = true;
     $("refresh-status").disabled = true;
-    $("refresh-status").textContent = "Refreshing…";
+    $("refresh-status").textContent = "Actualizando…";
     try {
       const response = await fetch("/api/matador/status", { cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error("HTTP " + response.status);
       const payload = await response.json();
       if (!payload.ok || !payload.matador) throw new Error(payload.error || "No Matador status was returned.");
       renderStatus(payload.matador);
-      $("updated-at").textContent = "Last checked: " + new Date().toLocaleTimeString("en-GB");
+      $("updated-at").textContent =  "Última comprobación: " + new Date().toLocaleTimeString("es-CO");
     } catch (error) {
       $("status-dot").classList.remove("online");
-      $("status-label").textContent = "Could not check Matador";
-      $("updated-at").textContent = "Could not refresh the status.";
+      $("status-label").textContent = "No se pudo comprobar Matador";
+      $("updated-at").textContent = "No se pudo actualizar el estado.";
       const diagnostics = $("gateway-diagnostics");
-      if (diagnostics) diagnostics.textContent = "Status request failed: " + String(error?.message || error || "unknown error");
+      if (diagnostics) diagnostics.textContent =  "Falló la solicitud de estado: " + String(error?.message || error || "error desconocido");
     } finally {
       loading = false;
       $("refresh-status").disabled = false;
-      $("refresh-status").textContent = "Refresh status";
+      $("refresh-status").textContent = "Actualizar estado";
     }
   }
 
   $("refresh-status").addEventListener("click", refresh);
   refresh();
-  window.setInterval(refresh, 15000);
 })();
 </script>
 <script defer src="/language-preferences.js?v=0.60.4"></script>
