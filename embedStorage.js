@@ -176,8 +176,13 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
   const footerIcon = draft.footerIcon || (typeof draft.footer === "object" && draft.footer
     ? draft.footer.iconURL || draft.footer.icon_url
     : null);
-  if (footerSource || footerIcon) {
-    const footerText = text(footerSource)
+  const resolvedFooter = String(footerSource || "");
+  const footerEmoji = resolvedFooter.match(/<(a?):[a-z0-9_]{2,32}:(\\d{17,20})>/i);
+  const resolvedFooterIcon = footerIcon || (footerEmoji
+    ? "https://cdn.discordapp.com/emojis/" + footerEmoji[2] + (footerEmoji[1] ? ".gif" : ".webp")
+    : null);
+  if (footerSource || resolvedFooterIcon) {
+    const footerText = text(resolvedFooter)
       .replace(/<a?:[a-z0-9_]{2,32}:\d{17,20}>/gi, " ")
       .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, " ")
       .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
@@ -189,7 +194,7 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
       .slice(0, 2048) || "Bixie";
     embed.setFooter({
       text: footerText,
-      ...(footerIcon ? { iconURL: footerIcon } : {})
+      ...(resolvedFooterIcon ? { iconURL: resolvedFooterIcon } : {})
     });
   }
   if (draft.timestamp && Number.isFinite(Date.parse(draft.timestamp))) embed.setTimestamp(new Date(draft.timestamp));
