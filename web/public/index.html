@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-animation="seasonal" data-button-animation="glow" data-background="solid" data-particles="subtle">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png?ex=6b2af439&is=6b29a2b9&hm=1e58ab2e66a4e80faf6a79eedc15a6f593c5ce2271b0cef87de005e71c44cc94&">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Bixie — Discord Server Management">
-  <meta name="twitter:description" content="Herramientas de moderación y administración para servidores de Discord.">
+  <meta name="twitter:description" content="Moderation, security and administration tools for Discord servers.">
   <meta name="twitter:image" content="https://cdn.discordapp.com/attachments/1577415001180737605/1584693384692371546/Gatito_chibi_morado_con_campanita.png?ex=6b2af439&is=6b29a2b9&hm=1e58ab2e66a4e80faf6a79eedc15a6f593c5ce2271b0cef87de005e71c44cc94&">
   <script type="application/ld+json">
   {
@@ -226,51 +226,53 @@
 <link rel="stylesheet" href="/seasonal.css?v=0.60.3">
   <link rel="stylesheet" href="/site-minimal.css?v=0.60.3">
   <link rel="stylesheet" href="/homepage-redesign.css?v=0.60.3">
+  <link rel="stylesheet" href="/homepage-structure.css?v=0.60.4">
 </head>
 <body>
 <header class="home-header">
   <nav class="wrap home-nav" aria-label="Main navigation">
     <a class="molly-global-brand" href="/" aria-label="Bixie home">Bixie</a>
     <div class="home-nav-links">
-      <a href="#funciones">Features</a>
-      <a href="#estado">Status</a>
-      <a href="#equipo">Team</a>
+      <a href="#features">Features</a>
+      <a href="#services">Services</a>
+      <a href="#contributors">Contributors</a>
     </div>
     <div class="home-nav-actions">
-      <a class="home-nav-help" href="/help">Help</a>
-      <a class="btn primary" href="/dashboard">Dashboard</a>
+      <a class="home-nav-help" href="/matador">Matador</a>
+      <a class="home-nav-help" href="/help">Documentation</a>
+      <a class="home-primary" href="/dashboard">Dashboard</a>
     </div>
   </nav>
 </header>
 
 <main class="home-main">
-  <section class="home-hero" id="inicio">
+  <section class="home-hero" id="overview">
     <div class="wrap home-hero-grid">
       <div class="home-hero-copy">
-        <p class="home-kicker">DISCORD SERVER TOOLS</p>
-        <h1>Manage your server.<br><span>Keep it organised.</span></h1>
-        <p class="home-lead">Moderation, verification, roles and community tools for Discord servers.</p>
+        <p class="home-kicker">BIXIE · DISCORD</p>
+        <h1>Tools for running a <span>Discord server.</span></h1>
+        <p class="home-lead">Moderation, verification, roles and community features, managed from one dashboard.</p>
         <div class="home-hero-actions">
           <a class="home-primary" href="/dashboard">Open dashboard</a>
           <a class="home-secondary" id="molly-invite-button" href="#" hidden>Add Bixie to a server</a>
           <a class="home-secondary" id="molly-user-install-button" href="#" hidden>Install for your account</a>
-          <a class="home-secondary" href="/help">Documentation</a>
+          <a class="home-secondary" href="/help">Read documentation</a>
         </div>
       </div>
       <aside class="home-hero-aside" aria-label="Supported platforms">
         <p class="home-kicker">PLATFORMS</p>
-        <div class="home-platform-row"><strong>Discord</strong><span>Bot and dashboard</span></div>
-        <div class="home-platform-row"><strong>Matador</strong><span>Application commands</span></div>
-        <a href="/matador">View Matador status</a>
+        <div class="home-platform-row"><strong>Discord</strong><span>Bot and server dashboard</span></div>
+        <div class="home-platform-row"><strong>Matador</strong><span>Native commands and server tools</span></div>
+        <a href="/matador">Matador documentation</a>
       </aside>
     </div>
   </section>
 
-  <section class="home-status-section" id="estado">
+  <section class="home-section" id="services">
     <div class="wrap">
       <div class="home-section-heading">
-        <div><p class="home-kicker">STATUS</p><h2>Service status</h2></div>
-        <p>Current connection details for both supported platforms.</p>
+        <div><p class="home-kicker">SERVICE STATUS</p><h2>Connections</h2></div>
+        <p>Live connection information for the two supported platforms.</p>
       </div>
       <div class="home-service-grid">
         <article class="home-service">
@@ -280,7 +282,7 @@
               <div>
                 <h3>Discord</h3>
                 <p class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Checking status…</span></p>
-                <p class="status-sub" id="status-detail">Connecting to Discord and the database.</p>
+                <p class="status-sub" id="status-detail">Checking the bot and storage connection.</p>
               </div>
             </div>
             <button class="home-refresh" id="refresh" type="button">Refresh</button>
@@ -291,7 +293,7 @@
             <span><strong id="member-count-value">—</strong><small>Members reached*</small></span>
             <span><strong id="uptime-value">—</strong><small>Uptime</small></span>
           </div>
-          <p class="home-status-foot">Status is read directly from Bixie's service. *Member totals are approximate and may include the same person in more than one server.</p>
+          <p class="home-status-foot">*Member totals are approximate and may include people in more than one server.</p>
         </article>
         <article class="home-service">
           <div class="home-service-head">
@@ -300,7 +302,7 @@
               <div>
                 <h3>Matador</h3>
                 <p class="status-label"><span class="dot" id="matador-status-dot"></span><span id="matador-status-title">Checking Matador…</span></p>
-                <p class="status-sub" id="matador-status-detail">Checking Bixie's Matador connection.</p>
+                <p class="status-sub" id="matador-status-detail">Checking the Matador connection.</p>
               </div>
             </div>
             <button class="home-refresh" id="matador-refresh" type="button">Refresh</button>
@@ -311,42 +313,58 @@
             <span><strong id="matador-member-count">—</strong><small>Members reached*</small></span>
             <span><strong id="matador-uptime-value">—</strong><small>Uptime</small></span>
           </div>
-          <p class="home-status-foot">Matador status is read from its active connection. *Member totals are approximate and may include the same person in more than one server.</p>
+          <p class="home-status-foot">*Member totals are approximate and may include people in more than one server.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="home-features-section" id="funciones">
+  <section class="home-section" id="features">
     <div class="wrap">
       <div class="home-section-heading">
-        <div><p class="home-kicker">FEATURES</p><h2>Server tools</h2></div>
-        <p>Settings are managed separately for each server.</p>
+        <div><p class="home-kicker">FEATURES</p><h2>Server features</h2></div>
+        <p>Each server has its own settings and command access.</p>
       </div>
       <div class="home-feature-grid">
-        <article class="home-feature"><span>01</span><div><h3>Moderation and security</h3><p>Member actions, CAPTCHA verification, AutoMod, audit tools and server protection.</p></div></article>
-        <article class="home-feature"><span>02</span><div><h3>Roles and permissions</h3><p>Role panels, activity rewards, scheduled changes and member access controls.</p></div></article>
-        <article class="home-feature"><span>03</span><div><h3>Tickets and applications</h3><p>Support panels, private requests and application forms.</p></div></article>
-        <article class="home-feature"><span>04</span><div><h3>Community tools</h3><p>Welcome messages, suggestions, anonymous posts and event notices.</p></div></article>
-        <article class="home-feature"><span>05</span><div><h3>Economy and progression</h3><p>Balances, jobs, collections, experience and server leaderboards.</p></div></article>
-        <article class="home-feature"><span>06</span><div><h3>Babel Tower</h3><p>A shared message tower built from posts submitted by the community.</p><a href="/babel">Open Babel Tower</a></div></article>
+        <article class="home-feature"><span class="home-feature-mark">01</span><div><h3>Moderation and protection</h3><p>Member moderation, AutoMod, Honeypot, audit records and server safeguards.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">02</span><div><h3>Member verification</h3><p>CAPTCHA methods, role assignment, expiry settings and verification panels.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">03</span><div><h3>Roles and access</h3><p>Reaction roles, opt-in roles, scheduled changes and activity-based roles.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">04</span><div><h3>Community</h3><p>Welcome messages, suggestions, anonymous posts, events and giveaways.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">05</span><div><h3>Support</h3><p>Ticket panels, private requests, applications and forms.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">06</span><div><h3>Activity and economy</h3><p>Experience, levels, jobs, collections, balances and server leaderboards.</p></div></article>
+        <article class="home-feature"><span class="home-feature-mark">07</span><div><h3>Babel Tower</h3><p>A shared wall of messages submitted by visitors.</p><a href="/babel">Open Babel Tower</a></div></article>
+        <article class="home-feature"><span class="home-feature-mark">08</span><div><h3>Server tools</h3><p>Embeds, counters, automatic replies, voice rooms and utility commands.</p></div></article>
       </div>
     </div>
   </section>
 
-  <section class="home-team-section" id="equipo">
+  <section class="home-section" id="documentation">
     <div class="wrap">
       <div class="home-section-heading">
-        <div><p class="home-kicker">CONTRIBUTORS</p><h2>Development team</h2></div>
-        <p>People involved in Bixie's development and maintenance.</p>
+        <div><p class="home-kicker">RESOURCES</p><h2>Documentation and access</h2></div>
+        <p>Reference material and controls for each part of Bixie.</p>
       </div>
-      <div class="home-team-grid" id="developers"><div class="home-team-loading">Loading contributors…</div></div>
+      <div class="home-resource-grid">
+        <a class="home-resource" href="/help"><strong>General documentation</strong><span>Setup instructions, command reference and feature guides.</span><em>Open documentation</em></a>
+        <a class="home-resource" href="/matador"><strong>Matador documentation</strong><span>Native command structure, interactions, permissions and API notes.</span><em>View Matador guide</em></a>
+        <a class="home-resource" href="/dashboard"><strong>Server dashboard</strong><span>Configure features and review settings for a connected server.</span><em>Open dashboard</em></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-team-section" id="contributors">
+    <div class="wrap">
+      <div class="home-section-heading">
+        <div><p class="home-kicker">MAINTAINERS</p><h2>Development team</h2></div>
+        <p>People listed as contributors to Bixie.</p>
+      </div>
+      <div class="home-team-grid" id="developers"><div class="home-team-loading">Contributor details are being loaded.</div></div>
     </div>
   </section>
 
   <section class="home-closing">
     <div class="wrap home-closing-inner">
-      <div><p class="home-kicker">GET STARTED</p><h2>Configure Bixie for your server.</h2><p>Open the dashboard to review the available settings.</p></div>
+      <div><p class="home-kicker">SERVER MANAGEMENT</p><h2>Configure Bixie for your server.</h2><p>Open the dashboard to manage the available features.</p></div>
       <a class="home-primary" href="/dashboard">Open dashboard</a>
     </div>
   </section>
@@ -355,8 +373,8 @@
 <footer class="home-footer">
   <div class="wrap home-footer-inner">
     <a class="molly-global-brand" href="/">Bixie</a>
-    <div><a href="/help">Help</a><a href="/donate">Donations</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
-    <span>© <span id="year"></span> Bixie · Made with care.</span>
+    <div><a href="/help">Documentation</a><a href="/matador">Matador</a><a href="/donate">Donations</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
+    <span>© <span id="year"></span> Bixie</span>
   </div>
 </footer>
 <script>
@@ -439,14 +457,14 @@
         const card=document.createElement("article");card.className="dev reveal";
         const avatar=document.createElement("img");avatar.className="avatar";avatar.alt="";avatar.src=dev.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";
         const info=document.createElement("div");info.style.minWidth="0";
-        const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Bixie developer";
+        const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Bixie contributor";
         const badges=document.createElement("div");badges.className="badges";
-        const labels={verified:"Verified",developer:"Developer",security:"Security","molly-worker":"Bixie team member"};
+        const labels={verified:"Verified",developer:"Developer",security:"Security","molly-worker":"Bixie team"};
         for(const key of ["verified","developer","security","molly-worker"]){if(!(dev.badges||[]).includes(key))continue;const badge=document.createElement("span");badge.className="badge";badge.textContent=labels[key];badges.append(badge);}
         info.append(name,badges);card.append(avatar,info);root.append(card);
       }
       observeReveals();
-    }catch{root.textContent="The team could not be loaded at the moment.";}
+    }catch{root.textContent="Contributor details are unavailable." ;}
   }
 
   let revealObserver;
@@ -466,12 +484,11 @@
   setInterval(refreshStatus,30000);
   setInterval(refreshMatadorStatus,30000);
 </script>
-<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">Cookies and storage notice</h2><p>Bixie uses essential cookies to keep your session active and sign you in with Discord. It also stores display preferences and notices in your browser's local storage. </p><p style="margin-top:12px">This notice is for information only. Selecting “Got it” closes it. See the official policies for details about the data Bixie uses.</p><p style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap"><a href="/terms">Terms of Service</a><a href="/privacy#cookies">Cookie Policy</a><a href="/privacy">Privacy Policy</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Got it</button></div></section></div>
+<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">Cookies and storage notice</h2><p>Bixie uses essential cookies to keep your session active and sign you in with Discord. It also stores display preferences and notices in your browser's local storage.</p><p style="margin-top:12px">This notice is for information only. Selecting “Got it” closes it. See the official policies for details about the data Bixie uses.</p><p style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap"><a href="/terms">Terms of Service</a><a href="/privacy#cookies">Cookie Policy</a><a href="/privacy">Privacy Policy</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Got it</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v2";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script>
 <script defer src="/site-effects.js?v=0.60.3"></script>
 <script src="/seasonal.js?v=0.60.3" defer></script>
 <script defer src="/global-nav.js?v=0.60.3"></script>
-
 <script defer src="/language-preferences.js?v=0.60.3"></script>
 </body>
 </html>
