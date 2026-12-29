@@ -495,15 +495,15 @@ async function prepareInteractionMedia(url){
 }
 function interactionCountersEmbed(embed,senderName,targetName,action,sender,target,selfAction=false){
  const labels={
-  hug:"abrazos",kiss:"besos",pat:"caricias en la cabeza",cuddle:"momentos de acurrucarse",slap:"bofetadas de broma",
-  handhold:"momentos tomados de la mano",bite:"mordisquitos",poke:"toquecitos",hello:"saludos",
-  dance:"bailes",blush:"sonrojos",cry:"llantos",smile:"sonrisas",bonk:"golpecitos de broma",
-  cheer:"ánimos",laugh:"risas",wink:"guiños",nom:"comidas compartidas",love:"muestras de cariño",
-  comfort:"consuelos",celebrate:"celebraciones",thank:"agradecimientos",highfive:"choques de cinco",spin:"giros",
-  carry:"veces que cargó a alguien",feed:"veces que dio comida",shrug:"encogimientos de hombros",
-  facepalm:"gestos de vergüenza ajena",stare:"miradas fijas",handshake:"apretones de manos",
-  fistbump:"choques de puños",nuzzle:"roces de nariz",pout:"pucheros",nod:"asentimientos",
-  clap:"aplausos",happy:"momentos felices",confused:"momentos de confusión",scared:"momentos de susto",sleep:"momentos de sueño"
+  hug:"hugs",kiss:"kisses",pat:"head pats",cuddle:"cuddles",slap:"playful slaps",
+  handhold:"hand holds",bite:"playful nibbles",poke:"pokes",hello:"waves",
+  dance:"dances",blush:"blushes",cry:"cries",smile:"smiles",bonk:"playful bonks",
+  cheer:"cheers",laugh:"laughs",wink:"winks",nom:"shared meals",love:"acts of affection",
+  comfort:"comforts",celebrate:"celebrations",thank:"thanks",highfive:"high fives",spin:"spins",
+  carry:"times carrying someone",feed:"times feeding someone",shrug:"shrugs",
+  facepalm:"facepalms",stare:"stares",handshake:"handshakes",
+  fistbump:"fist bumps",nuzzle:"nuzzles",pout:"pouts",nod:"nods",
+  clap:"claps",happy:"happy moments",confused:"confused moments",scared:"scared moments",sleep:"sleepy moments"
  };
  const given=Number(sender.actions?.[action]||0);
  if(selfAction){
