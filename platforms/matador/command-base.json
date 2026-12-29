@@ -10,7 +10,7 @@
   },
   {
     "name": "embed",
-    "description": "Abre el creador interactivo de embeds en este canal.",
+    "description": "Open the embed editor in this channel.",
     "default_member_permissions": "8192"
   },
   {
@@ -224,12 +224,12 @@
   },
   {
     "name": "rank",
-    "description": "Consulta tu rango o el de otro miembro.",
+    "description": "View your rank or another member's rank.",
     "options": [
       {
         "type": 6,
         "name": "user",
-        "description": "Miembro cuyo rango quieres consultar.",
+        "description": "Member whose rank you want to view.",
         "required": false
       }
     ]
@@ -350,13 +350,13 @@
   },
   {
     "name": "rankup",
-    "description": "Activa, desactiva o consulta el sistema de niveles de este servidor.",
+    "description": "Enable, disable or check this server's levelling system.",
     "default_member_permissions": "32",
     "options": [
       {
         "type": 1,
         "name": "enable",
-        "description": "Activa la obtención de XP, niveles y recompensas."
+        "description": "Enable XP, levels and rewards."
       },
       {
         "type": 1,
@@ -366,7 +366,7 @@
       {
         "type": 1,
         "name": "status",
-        "description": "Consulta el estado del sistema de niveles."
+        "description": "View the current levelling status."
       }
     ]
   },
@@ -435,7 +435,7 @@
   },
   {
     "name": "alliances",
-    "description": "Abre la configuración del sistema de alianzas.",
+    "description": "Open the server partnership settings.",
     "default_member_permissions": "32"
   },
   {
@@ -502,7 +502,7 @@
   },
   {
     "name": "economy",
-    "description": "Abre el panel de Economía para configurar el mercado del servidor.",
+    "description": "Open the server economy settings and marketplace.",
     "default_member_permissions": "32"
   },
   {
