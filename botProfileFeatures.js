@@ -191,7 +191,7 @@ async function panelPayload(guild) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("Perfil de Bixie · " + profile.guildName)
-    .setDescription("Esta identidad solo se muestra en este servidor. El perfil global de Bixie no cambia.")
+    .setDescription("This identity is only shown in this server. Bixie global profile remains unchanged.")
     .setThumbnail(profile.avatarUrl)
     .addFields(
       { name: "Apodo", value: profile.nickname || "Nombre original de Bixie", inline: true },
@@ -201,7 +201,7 @@ async function panelPayload(guild) {
     );
   if (profile.bannerUrl) embed.setImage(profile.bannerUrl);
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Editar nombre y biografía").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Edit name and biography").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Restablecer perfil").setStyle(ButtonStyle.Danger),
     new ButtonBuilder().setLabel("Abrir dashboard web").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
   );
@@ -212,19 +212,19 @@ async function showEditModal(interaction) {
   const profile = await getGuildBotProfile(interaction.guild);
   const nickname = new TextInputBuilder()
     .setCustomId("nickname")
-    .setLabel("Apodo de Bixie en este servidor")
+    .setLabel("Bixie nickname in this server")
     .setStyle(TextInputStyle.Short)
     .setMaxLength(32)
     .setRequired(false)
-    .setPlaceholder("Vacío para usar el nombre original");
+    .setPlaceholder("Leave empty to use the original name");
   if (profile.nickname) nickname.setValue(profile.nickname);
   const bio = new TextInputBuilder()
     .setCustomId("bio")
-    .setLabel("Biografía de Bixie · máximo 190 caracteres")
+    .setLabel("Bixie biography · 190 characters maximum")
     .setStyle(TextInputStyle.Paragraph)
     .setMaxLength(190)
     .setRequired(false)
-    .setPlaceholder("Vacío para borrar la biografía");
+    .setPlaceholder("Leave empty to clear the biography");
   if (profile.bio) bio.setValue(profile.bio);
   const modal = new ModalBuilder()
     .setCustomId("molly_botprofile:save:" + interaction.guild.id)
@@ -239,7 +239,7 @@ async function showEditModal(interaction) {
 export const botProfileSlashCommands = [
   {
     name: "botprofile",
-    description: "Personaliza cómo aparece Bixie dentro de este servidor.",
+    description: "Customise how Bixie appears in this server.",
     default_member_permissions: String(PermissionFlagsBits.ManageGuild),
     options: [
       {
@@ -250,10 +250,10 @@ export const botProfileSlashCommands = [
       {
         type: 1,
         name: "edit",
-        description: "Cambia el apodo, la biografía, el avatar o el banner de Bixie.",
+        description: "Change Bixie nickname, biography, avatar or banner.",
         options: [
-          { type: 3, name: "nickname", description: "Apodo de Bixie en este servidor (máximo 32 caracteres).", required: false, max_length: 32 },
-          { type: 3, name: "bio", description: "Biografía visible en este servidor (máximo 190 caracteres).", required: false, max_length: 190 },
+          { type: 3, name: "nickname", description: "Bixie nickname in this server (up to 32 characters).", required: false, max_length: 32 },
+          { type: 3, name: "bio", description: "Biography shown in this server (up to 190 characters).", required: false, max_length: 190 },
           { type: 11, name: "avatar", description: "Imagen PNG, JPG, GIF o WebP para el avatar de Bixie.", required: false },
           { type: 11, name: "banner", description: "Imagen PNG, JPG, GIF o WebP para el banner de Bixie.", required: false }
         ]
@@ -261,7 +261,7 @@ export const botProfileSlashCommands = [
       {
         type: 1,
         name: "reset",
-        description: "Restablece el apodo, biografía, avatar y banner de Bixie."
+        description: "Reset Bixie nickname, biography, avatar and banner."
       }
     ]
   }
@@ -341,10 +341,10 @@ export async function handleBotProfileInteraction(interaction) {
       const nickname = interaction.fields.getTextInputValue("nickname").trim();
       const bio = interaction.fields.getTextInputValue("bio").trim();
       await updateGuildBotProfile(interaction.guild, { nickname, bio });
-      await interaction.editReply({ content: "Nombre y biografía actualizados. También puedes cargar un avatar o banner con /botprofile edit o desde el dashboard web." });
+      await interaction.editReply({ content: "Name and biography updated. You can also upload an avatar or banner with /botprofile edit or from the web dashboard." });
       return true;
     }
-    await interaction.reply({ content: "Acción de perfil no reconocida.", ephemeral: true });
+    await interaction.reply({ content: "Unrecognised profile action.", ephemeral: true });
     return true;
   } catch (error) {
     const message = errorText(error);
