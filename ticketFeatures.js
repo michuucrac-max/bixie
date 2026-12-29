@@ -580,7 +580,7 @@ async function buildTicketTranscript(channel, record) {
     const parts = [stamp + " · " + author];
     if (message.content) parts.push(String(message.content));
     for (const attachment of message.attachments.values()) {
-      parts.push("Adjunto: " + String(attachment.name || "archivo") + " · " + attachment.url);
+      parts.push("Attachment: " + String(attachment.name || "file") + " · " + attachment.url);
     }
     for (const item of message.embeds || []) {
       const summary = [item.title, item.description].filter(Boolean).join(" — ");
@@ -588,7 +588,7 @@ async function buildTicketTranscript(channel, record) {
     }
     const block = parts.join("\n") + "\n\n";
     if (length + block.length > 1_500_000) {
-      lines.push("[Transcript recortado por alcanzar el límite de tamaño.]");
+      lines.push("[Transcript truncated because it reached the size limit.]");
       break;
     }
     lines.push(block);
@@ -1001,7 +1001,7 @@ export async function handleTicketsInteraction(interaction) {
       const limits={title:256,description:4096,color:7};
       const labels={title:"title",description:"description",color:"colour"};
       await interaction.deferUpdate().catch(()=>{});
-      const value=await collectDashboardText(interaction,"Escribe el nuevo "+labels[field]+". Este cambio no afectará los otros campos.",limits[field]);
+      const value=await collectDashboardText(interaction,"Enter the new "+labels[field]+". This will not affect any other fields.",limits[field]);
       if(value!==null){
         const normalized=String(value).trim();
         if(field==="color"&&!/^#?[0-9a-f]{6}$/i.test(normalized)){
