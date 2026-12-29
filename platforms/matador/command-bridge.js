@@ -646,7 +646,11 @@ export async function loadMatadorCommandCatalog(options = {}) {
         }
         routes.set(String(name), route);
     }
-    if (routes.size !== Number(counts.availableRoutes) || !routes.has("ping")) {
+    const overflowRouteCount = routes.get(String(counts.overflowCommandName || ""))?.overflowRoutes?.size || 0;
+    const availableRouteCount = routes.size - (counts.overflowCommandName && routes.has(String(counts.overflowCommandName)) ? 1 : 0) + overflowRouteCount;
+    if (routes.size !== commands.length ||
+        availableRouteCount !== Number(counts.availableRoutes) ||
+        !routes.has("ping")) {
         throw new Error("[BIXIE][MATADOR] The native route snapshot is incomplete.");
     }
 
