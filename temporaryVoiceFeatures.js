@@ -174,20 +174,20 @@ function publicPanelEmbed(guild, config) {
     .setColor(BIXIE_COLORS.brand)
     .setTitle("Bixie · Create your voice room")
     .setDescription([
-      "Pulsa el botón para crear tu propia sala temporal.",
+      "Select the button to create your own temporary room.",
       "",
-      "**Personalízala al crearla:**",
-      "• Elige en el menú una sala pública o privada; no tendrás que rellenar formularios.",
-      "• En las salas privadas podrás seleccionar hasta 25 miembros y solo esas personas y tú tendrán acceso.",
-      "• Bixie asigna automáticamente el nombre y deja la sala sin límite de participantes.",
+      "**Customise it as you create it:**",
+      "• Choose a public or private room from the menu; there are no forms to fill in.",
+      "• For private rooms, you can select up to 25 members; only those members and you will have access.",
+      "• Bixie assigns a name automatically and leaves the room without a member limit.",
       "",
-      "**¿Qué ocurre después?**",
-      "Bixie crea tu canal y, si ya estás conectado a voz, te mueve automáticamente. Si no estás conectado, podrás entrar desde el canal que aparece en la confirmación.",
-      "Las salas públicas están disponibles para el servidor. Las privadas solo son visibles para ti y para los miembros que selecciones. Ambas se eliminan cuando quedan vacías. Cada miembro puede tener una sala activa a la vez.",
+      "**What happens next?**",
+      "Bixie creates your channel and moves you into it automatically if you are already connected to voice. Otherwise, you can join from the channel shown in the confirmation.",
+      "Public rooms are available to the whole server. Private rooms are only visible to you and the members you select. Both are deleted when empty. Each member can have one active room at a time.",
       "",
       "**Categoría:** " + (category ? category.name : "Channels without a category")
     ].join("\n"))
-    .setFooter(buildBixieFooterPayload("Bixie · Salas temporales de la comunidad", "server"));
+    .setFooter(buildBixieFooterPayload("Bixie · Temporary community rooms", "server"));
 }
 
 export function roomCreationMenuComponents() {
@@ -200,7 +200,7 @@ export function roomCreationMenuComponents() {
         .setMaxValues(1)
         .addOptions([
           { label: "Public room", description: "Visible and accessible to the entire server.", value: "public", emoji: "🌐" },
-          { label: "Sala privada", description: "Select up to 25 members who can join.", value: "private", emoji: "🔒" }
+          { label: "Private room", description: "Select up to 25 members who can join.", value: "private", emoji: "🔒" }
         ])
     )
   ];
@@ -380,12 +380,12 @@ async function publishPublicPanel(interaction, targetChannelOverride = null) {
     await saveStorage();
   } catch (error) {
     await published.edit({ components: [] }).catch(() => {});
-    console.error("[BIXIE][TEMP-VOICE] No se pudo guardar el panel publicado:", error);
+    console.error("[BIXIE][TEMP-VOICE] Could not save the published panel:", error);
     await interaction.editReply("The panel was posted, but its record could not be saved. Do not use it until you republish it with /voice-rooms.");
     return true;
   }
   await interaction.editReply({
-    content: "Public panel posted in the voice channel chat <#" + channel.id + ">. Todos los miembros pueden abrir ese chat y usar **Crear mi sala**."
+    content: "Public panel posted in the voice channel chat <#" + channel.id + ">. All members can open that chat and select **Create my room**."
   }).catch(() => {});
   return true;
 }
