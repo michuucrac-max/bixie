@@ -925,8 +925,6 @@ client.once(
             } catch (error) {
                 console.error("[BIXIE][MATADOR] No se pudo registrar el catálogo nativo:", error?.message || error);
             }
-            // Transitional catalogue importer only. Matador still owns its own
-            // runtime and route map; Discord structure and permissions are untouched.
         }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
