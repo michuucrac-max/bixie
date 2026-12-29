@@ -568,12 +568,12 @@ export function getWebApplicationForm(guildId,formId) {
  return {guildId:String(guildId),id:app.id,title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),questionCount:app.questions.length};
 }
 export async function submitWebApplication(guildId, respondentId, respondentName, answers,formId) {
- const app=formId?getApplication(String(guildId),formId):guildData(String(guildId)).application;if(!app)return {ok:false,status:404,error:"Este formulario ya no está disponible."};
- if(!app.enabled||app.mode==="discord"||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"Este cuestionario web no está disponible."};
- if(typeof respondentId!=="string"||! /^[a-zA-Z0-9_-]{12,80}$/.test(respondentId)) return {ok:false,status:400,error:"No se pudo validar esta respuesta. Recarga el formulario."};
- if(app.submissions.some(item=>item.webRespondentId===respondentId)) return {ok:false,status:409,error:"Ya enviaste una respuesta desde este navegador."};
- if(!Array.isArray(answers)||answers.length!==app.questions.length||answers.some(value=>typeof value!=="string"||!value.trim()||value.length>4000)) return {ok:false,status:400,error:"Completa todas las preguntas. Cada respuesta admite hasta 4.000 caracteres."};
- const name=safe(respondentName,64)||"Participante web";
+ const app=formId?getApplication(String(guildId),formId):guildData(String(guildId)).application;if(!app)return {ok:false,status:404,error:"This form is no longer available."};
+ if(!app.enabled||app.mode==="discord"||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"This web questionnaire is unavailable."};
+ if(typeof respondentId!=="string"||! /^[a-zA-Z0-9_-]{12,80}$/.test(respondentId)) return {ok:false,status:400,error:"This response could not be validated. Reload the form."};
+ if(app.submissions.some(item=>item.webRespondentId===respondentId)) return {ok:false,status:409,error:"You have already submitted a response from this browser."};
+ if(!Array.isArray(answers)||answers.length!==app.questions.length||answers.some(value=>typeof value!=="string"||!value.trim()||value.length>4000)) return {ok:false,status:400,error:"Complete every question. Each answer can contain up to 4,000 characters."};
+ const name=safe(respondentName,64)||"Website participant";
  const submission={id:Date.now().toString(36)+crypto.randomBytes(4).toString("hex"),userId:null,username:name,respondentName:name,webRespondentId:respondentId,source:"web",answers:answers.map(value=>safe(value,4000)),questions:[...app.questions],status:"pending",createdAt:Date.now()};
  app.submissions.push(submission);touchApplication(app);
  save(); await pendingWrite; return {ok:true,id:submission.id,formId:app.id,submission};
