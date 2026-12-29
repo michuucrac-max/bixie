@@ -483,10 +483,10 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
   app.get("/api/matador/status", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
     try {
-      const status = matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled", serverId: null, serverName: "Matador no configurado", members: 0, channels: 0, categories: 0, roles: 0, commands: 0, mirroredMessages: 0 };
+      const status = matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled", serverId: null, serverName: "Matador not configured", members: 0, channels: 0, categories: 0, roles: 0, commands: 0, mirroredMessages: 0 };
       return res.json({ ok: true, matador: status });
     } catch (error) {
-      return res.status(503).json({ ok: false, error: "No se pudo consultar el estado de Matador." });
+      return res.status(503).json({ ok: false, error: "Could not retrieve Matador status." });
     }
   });
 
