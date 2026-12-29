@@ -49,7 +49,7 @@ export async function loadPrefixConfig() {
         source=JSON.parse(Buffer.from(file.content.replace(/\\n/g,""),"base64").toString("utf8"));
       } else if (response.status===404) {
         source=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{};
-      } else throw new Error(`GitHub respondió ${response.status}`);
+      } else throw new Error(`GitHub returned ${response.status}`);
     } else {
       source=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{};
       console.warn("[BIXIE] GITHUB_TOKEN no configurado; usando respaldo local para prefijos.");
@@ -99,14 +99,14 @@ async function persist() {
     // a successful database save fail because GitHub is temporarily unavailable.
     if (!TOKEN) return false;
     try {
-      const body={message:"Bixie: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
+      const body={message:"Bixie: update per-server prefixes",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
       if(sha) body.sha=sha;
       let response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!response.ok && [409,422].includes(response.status)) {
         const latest=await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
         if(latest.ok){const file=await latest.json();sha=file.sha;body.sha=sha;response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});}
       }
-      if(!response.ok) throw new Error(`GitHub respondió ${response.status}`);
+      if(!response.ok) throw new Error(`GitHub returned ${response.status}`);
       const result=await response.json();sha=result.content?.sha||sha;return true;
     } catch(error) {
       console.warn("[BIXIE] Prefijos guardados en PostgreSQL; falló la copia de GitHub:",error.message);
@@ -117,14 +117,14 @@ async function persist() {
   // Legacy fallback while PostgreSQL is not configured.
   fs.writeFileSync(FILE,JSON.stringify(config,null,2));
   if(!TOKEN) return false;
-  const body={message:"Bixie: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
+  const body={message:"Bixie: update per-server prefixes",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
   if(sha) body.sha=sha;
   let response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!response.ok && [409,422].includes(response.status)) {
     const latest=await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
     if(latest.ok){const file=await latest.json();sha=file.sha;body.sha=sha;response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});}
   }
-  if(!response.ok) throw new Error(`GitHub no guardó el prefijo (${response.status})`);
+  if(!response.ok) throw new Error(`GitHub did not save the prefix (${response.status})`);
   const result=await response.json();sha=result.content?.sha||sha;return true;
 }
 
