@@ -195,7 +195,7 @@ export async function publishWebSelfRolePanel(guild) {
       {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false},
       {name:"Menos pings",value:quietOption?"Activa esta preferencia para retirar tus roles de avisos de Bixie. Si la activas, no podrás mantener roles de ping voluntarios a la vez.":"El equipo todavía no ha configurado el rol de menos avisos.",inline:false}
     )
-    .setFooter({text:"Bixie · Roles voluntarios"});
+    .setFooter({text:"Bixie · Self-assignable roles"});
   const rows=[];
   if(colorOptions.length)rows.push(new ActionRowBuilder().addComponents(
     new RoleSelectMenuBuilder().setCustomId("bixie_self_role:colors").setPlaceholder("Choose a colour").setMinValues(0).setMaxValues(1)
@@ -387,7 +387,7 @@ const isAdmin = interaction => Boolean(
 );
 const makeEmbed = (title, description) => new EmbedBuilder()
   .setColor(BIXIE_COLORS.brand).setTitle(resolveBixieEmojiText(title)).setDescription(resolveBixieEmojiText(description))
-  .setFooter(buildBixieFooterPayload("Bixie • Comunidad multi-servidor", "community"));
+  .setFooter(buildBixieFooterPayload("Bixie · Multi-server community", "community"));
 const clip = (value, max = 1800) => String(value || "").slice(0, max);
 
 // =============================================================
