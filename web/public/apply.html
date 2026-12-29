@@ -24,20 +24,20 @@ header{padding:18px 0;border-bottom:1px solid var(--line);background:#170f22d9}.
 <body>
 <header><div class="top"><a class="brand" href="/">♡ Bixie</a><a href="/">Volver a Bixie ↗</a></div></header>
 <main class="wrap">
-<section class="panel" id="loading"><p class="muted">Preparando el cuestionario…</p></section>
+<section class="panel" id="loading"><p class="muted">Preparing your questionnaire…</p></section>
 <section class="panel hidden" id="form-panel">
-<div class="eyebrow">UNA PREGUNTA DE TU COMUNIDAD</div><h1 id="form-title">Cuestionario</h1><p class="muted" id="form-description"></p>
+<div class="eyebrow">A QUESTION FROM YOUR COMMUNITY</div><h1 id="form-title">Questionnaire</h1><p class="muted" id="form-description"></p>
 <div class="progress"><span id="progress-fill"></span></div>
 <form id="public-form">
-<div class="field"><label for="respondent-name">Tu nombre (opcional)</label><input id="respondent-name" maxlength="64" autocomplete="name" placeholder="¿Cómo te llamás?"></div>
+<div class="field"><label for="respondent-name">Your name (optional)</label><input id="respondent-name" maxlength="64" autocomplete="name" placeholder="What should we call you?"></div>
 <div id="questions"></div>
 <div class="trap" aria-hidden="true"><label for="website">No completar</label><input id="website" tabindex="-1" autocomplete="off"></div>
-<button class="btn" id="submit" type="submit">Enviar respuestas</button>
+<button class="btn" id="submit" type="submit">Submit answers</button>
 <div class="message" id="form-message" role="status"></div>
 </form>
-<p class="muted" style="font-size:.82rem;margin-top:24px">Tus respuestas se envían al equipo del servidor para su revisión. No compartas información sensible.</p>
+<p class="muted" style="font-size:.82rem;margin-top:24px">Your answers are sent to the server team for review. Do not share sensitive information.</p>
 </section>
-<section class="panel hidden success" id="success"><div class="eyebrow">BIXIE · FORMULARIOS</div><strong>¡Respuesta enviada!</strong><p class="muted">Tu respuesta llegó a destino. El equipo del servidor podrá revisarla y continuar desde allí.</p><a href="/">Volver a Bixie</a></section>
+<section class="panel hidden success" id="success"><div class="eyebrow">BIXIE · FORMS</div><strong>Response submitted!</strong><p class="muted">Your response has been delivered. The server team can review it and follow up.</p><a href="/">Back to Bixie</a></section>
 </main>
 <script>
 const pathParts=location.pathname.split("/").filter(Boolean);const guildId=pathParts[1]||"";const formId=pathParts[2]||"";
