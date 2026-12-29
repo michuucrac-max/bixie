@@ -1448,7 +1448,7 @@ export async function handleMultiServerInteraction(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_confessions_cooldown") {
-    const value = await collectDashboardText(interaction, "Indica la pausa entre confesiones por persona, en segundos (30–1800).", 4);
+    const value = await collectDashboardText(interaction, "Enter the per-person confession cooldown in seconds (30–1,800).", 4);
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 30 || seconds > 1800) {
@@ -1463,7 +1463,7 @@ export async function handleMultiServerInteraction(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_anonymous_cooldown") {
-    const value = await collectDashboardText(interaction, "Indica la pausa entre mensajes anónimos, en segundos (10–600).", 4);
+    const value = await collectDashboardText(interaction, "Enter the per-person anonymous-message cooldown in seconds (10–600).", 4);
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 10 || seconds > 600) {
@@ -1478,7 +1478,7 @@ export async function handleMultiServerInteraction(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_suggestions_cooldown") {
-    const value = await collectDashboardText(interaction, "Indica la pausa entre sugerencias de una misma persona, en segundos (60–3600).", 4);
+    const value = await collectDashboardText(interaction, "Enter the per-person suggestion cooldown in seconds (60–3,600).", 4);
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 60 || seconds > 3600) {
@@ -1516,7 +1516,7 @@ export async function handleMultiServerInteraction(interaction) {
     existing.updatedAt = Date.now();
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "autoreply")).catch(() => {});
-    await interaction.followUp({ content: "Regla actualizada: **" + trigger + "**.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Rule updated: **" + trigger + "**.", ephemeral: true }).catch(() => {});
     return true;
   }
 
@@ -1555,7 +1555,7 @@ export async function handleMultiServerInteraction(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_museum_emoji") {
-    const emoji=await collectDashboardText(interaction,"Escribe el emoji que se usará para reconocer las publicaciones del museo.",100);
+    const emoji=await collectDashboardText(interaction,"Enter the emoji used to identify museum posts.",100);
     if(emoji===null)return true;
     if(!emoji||emoji.length>100){await interaction.followUp({content:"Enter a valid emoji.",ephemeral:true}).catch(()=>{});return true;}
     data.museum.emoji=emoji;await saveStore();
