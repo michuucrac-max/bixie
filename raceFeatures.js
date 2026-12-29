@@ -13,7 +13,7 @@ const races=[
 {id:"merfolk",name:"Merfolk",emoji:"🧜",rarity:"Uncommon",weight:10,description:"Born of the water and known for better catches.",bonus:"+8% fishing rewards"},
 {id:"neko",name:"Neko",emoji:"🐱",rarity:"Uncommon",weight:9,description:"Agile and curious, with a better chance of finding special events.",bonus:"+3 percentage points to event chance"},
 {id:"orc",name:"Orc",emoji:"👹",rarity:"Uncommon",weight:8,description:"Strong and resilient, suited to mining expeditions.",bonus:"+10% mining rewards"},
-{id:"vampire",name:"Vampiro",emoji:"🧛",rarity:"Raro",weight:6.5,description:"Una presencia nocturna que aprovecha mejor las misiones.",bonus:"+10% de recompensa en misiones"},
+{id:"vampire",name:"Vampire",emoji:"🧛",rarity:"Rare",weight:6.5,description:"A nocturnal presence with an advantage during missions.",bonus:"+10% mission rewards"},
 {id:"angel",name:"Angel",emoji:"👼",rarity:"Rare",weight:6,description:"Celestial precision helps with archery challenges.",bonus:"1 minute shorter archery cooldown"},
 {id:"dryad",name:"Dryad",emoji:"🌳",rarity:"Rare",weight:5.5,description:"A guardian of the forest who finds higher-quality natural resources.",bonus:"+12% gathering rewards"},
 {id:"demon",name:"Demon",emoji:"😈",rarity:"Epic",weight:4,description:"Intense energy strengthens special events.",bonus:"+15% event rewards"},
@@ -27,16 +27,16 @@ const races=[
 {id:"sharkman",name:"Sharkman",emoji:"🦈",rarity:"Uncommon",weight:7.5,description:"A deep-water resident with a natural instinct for fishing.",bonus:"2 minutes shorter fishing cooldown and +10% fishing rewards"}
 ];
 const mutations=[
-{id:"shiny",name:"Radiante",emoji:"✨",chance:.035,detail:"Un brillo luminoso envuelve tu raza"},
-{id:"shadow",name:"Umbría",emoji:"🌘",chance:.025,detail:"Una sombra antigua acompaña tu aura"},
-{id:"crystal",name:"Cristalina",emoji:"💎",chance:.02,detail:"Tu esencia toma una forma cristalina"},
-{id:"lunar",name:"Lunar",emoji:"🌙",chance:.018,detail:"La energía de la luna altera tu apariencia"},
-{id:"astral",name:"Astral",emoji:"🌌",chance:.015,detail:"Polvo estelar recorre tu aura"},
-{id:"solar",name:"Solar",emoji:"☀️",chance:.012,detail:"Una luz solar rodea tu forma"},
-{id:"infernal",name:"Infernal",emoji:"🔥",chance:.009,detail:"Tu aura adquiere un fulgor infernal"},
-{id:"divine",name:"Divina",emoji:"🪽",chance:.007,detail:"Una energía sagrada transforma tu aura"},
-{id:"ancient",name:"Ancestral",emoji:"🗝️",chance:.004,detail:"Despierta una energía de tiempos remotos"},
-{id:"prismatic",name:"Prismática",emoji:"🌈",chance:.002,detail:"Tu aura refleja todos los colores"}
+{id:"shiny",name:"Radiant",emoji:"✨",chance:.035,detail:"A bright glow surrounds your race"},
+{id:"shadow",name:"Shadow",emoji:"🌘",chance:.025,detail:"An ancient shadow follows your aura"},
+{id:"crystal",name:"Crystalline",emoji:"💎",chance:.02,detail:"Your essence takes on a crystalline form"},
+{id:"lunar",name:"Lunar",emoji:"🌙",chance:.018,detail:"Moonlight changes your appearance"},
+{id:"astral",name:"Astral",emoji:"🌌",chance:.015,detail:"Stardust moves through your aura"},
+{id:"solar",name:"Solar",emoji:"☀️",chance:.012,detail:"Sunlight surrounds your form"},
+{id:"infernal",name:"Infernal",emoji:"🔥",chance:.009,detail:"Your aura takes on an infernal glow"},
+{id:"divine",name:"Divine",emoji:"🪽",chance:.007,detail:"A sacred energy transforms your aura"},
+{id:"ancient",name:"Ancient",emoji:"🗝️",chance:.004,detail:"An energy from a distant age awakens"},
+{id:"prismatic",name:"Prismatic",emoji:"🌈",chance:.002,detail:"Your aura reflects every colour"}
 ];
 function profile(id){state.users[id]||={essence:6,slots:[],activeSlot:0};const p=state.users[id];p.essence=Number.isFinite(Number(p.essence))?Number(p.essence):6;p.slots=Array.isArray(p.slots)?p.slots.slice(0,3):[];p.activeSlot=Math.max(0,Math.min(2,Number(p.activeSlot)||0));return p;}
 async function save(){if(isDatabaseReady())await setStoredJson(KEY,state);try{const fs=await import("node:fs/promises");await fs.writeFile(FILE,JSON.stringify(state,null,2));}catch{}}
@@ -46,13 +46,13 @@ function show(r){return (r.mutation?.emoji||"")+r.emoji+" **"+r.name+"** · **"+
 function em(title,description){return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(title).setDescription(description).setFooter(buildBixieFooterPayload("Bixie · Races and essence","collectibles"));}
 function raceCloseRow(uid,token=null){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("race:"+uid+":close"+(token?":"+token:"")).setLabel("Close").setStyle(ButtonStyle.Secondary));}
 function chooseRows(uid,token,list){const menu=new StringSelectMenuBuilder().setCustomId("race:"+uid+":choose:"+token).setPlaceholder("Select the races you want to keep").setMinValues(1).setMaxValues(Math.min(list.length,3)).addOptions(list.map((r,n)=>({label:r.name+(r.mutation?" · "+r.mutation.name:""),value:String(n),description:r.rarity,emoji:r.emoji})));return [new ActionRowBuilder().addComponents(menu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("race:"+uid+":reject:"+token).setLabel("Reject all").setStyle(ButtonStyle.Secondary)),raceCloseRow(uid,token)];}
-export const raceSlashCommands=[new SlashCommandBuilder().setName("race").setDescription("Administra tus razas y tu esencia.").addSubcommand(s=>s.setName("roll").setDescription("Roll to discover new races.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de giros (1–5).").setMinValue(1).setMaxValue(5).setRequired(true))).addSubcommand(s=>s.setName("collection").setDescription("View the three slots in your collection.")).addSubcommand(s=>s.setName("catalog").setDescription("View races, their odds and abilities.")).addSubcommand(s=>s.setName("equip").setDescription("Choose the race you want to equip.").addIntegerOption(o=>o.setName("slot").setDescription("Race slot (1, 2 or 3).").setMinValue(1).setMaxValue(3).setRequired(true)))].map(x=>x.toJSON());
+export const raceSlashCommands=[new SlashCommandBuilder().setName("race").setDescription("Manage your races and essence.").addSubcommand(s=>s.setName("roll").setDescription("Roll to discover new races.").addIntegerOption(o=>o.setName("amount").setDescription("Number of rolls (1–5).").setMinValue(1).setMaxValue(5).setRequired(true))).addSubcommand(s=>s.setName("collection").setDescription("View the three slots in your collection.")).addSubcommand(s=>s.setName("catalog").setDescription("View races, their odds and abilities.")).addSubcommand(s=>s.setName("equip").setDescription("Choose the race you want to equip.").addIntegerOption(o=>o.setName("slot").setDescription("Race slot (1, 2 or 3).").setMinValue(1).setMaxValue(3).setRequired(true)))].map(x=>x.toJSON());
 export async function handleRaceSlash(i){if(!i.isChatInputCommand()||i.commandName!=="race")return false;const p=profile(i.user.id),sub=i.options.getSubcommand();
 if(sub==="catalog"){const total=races.reduce((sum,r)=>sum+r.weight,0);const lines=races.map(r=>"**"+r.emoji+" "+r.name+"** · "+r.rarity+" · **"+(r.weight/total*100).toFixed(2).replace(".",",")+"%**\n"+r.description+"\n_"+r.bonus+"_");await i.reply({embeds:[em("📚 Race catalogue",lines.join("\n\n").slice(0,4000))],components:[raceCloseRow(i.user.id)],ephemeral: i.context !== 1});return true;}if(sub==="collection"){const list=p.slots.map((r,n)=>(n===p.activeSlot?"⭐ ":"")+"**"+(n+1)+".** "+show(r)+"\n_"+r.bonus+"_").join("\n\n")||"You have no saved races yet.";await i.reply({embeds:[em("🧬 Your race collection",list+"\n\n✨ Esencia: **"+p.essence+"** · Espacios: **"+p.slots.length+"/3**")],components:[raceCloseRow(i.user.id)],ephemeral: i.context !== 1});return true;}
 if(sub==="equip"){const slot=i.options.getInteger("slot",true)-1;if(!p.slots[slot])await i.reply({content:"That slot is empty.",ephemeral: i.context !== 1});else{p.activeSlot=slot;await save();await i.reply({embeds:[em("⭐ Raza activa actualizada", "Your active race is "+show(p.slots[slot])+".")]});}return true;}
 const amount=i.options.getInteger("amount",true),cost=amount*2;if(p.essence<cost){await i.reply({content:"Necesitas "+cost+" de esencia para "+amount+" giros. Tienes "+p.essence+".",ephemeral: i.context !== 1});return true;}p.essence-=cost;const results=Array.from({length:amount},roll),token=Math.random().toString(36).slice(2,9);pending.set(token,{userId:i.user.id,results,createdAt:Date.now()});await save();await i.reply({embeds:[em("🎲 Roll results",results.map((r,n)=>"**"+(n+1)+".** "+show(r)+"\n_"+r.bonus+"_").join("\n\n")+"\n\nElige cuáles quieres guardar. Cada giro cuesta 2 de esencia.")],components:chooseRows(i.user.id,token,results),ephemeral: i.context !== 1});return true;}
 export async function handleRacePrefix(message,command,args=[]){if(!["race","razas","esencia"].includes(command))return false;const p=profile(message.author.id),sub=(args[0]||"collection").toLowerCase();if(["catalog","catalogo"].includes(sub)){const total=races.reduce((sum,r)=>sum+r.weight,0);const lines=races.map(r=>"**"+r.emoji+" "+r.name+"** · "+r.rarity+" · **"+(r.weight/total*100).toFixed(2).replace(".",",")+"%**\n"+r.description+"\n_"+r.bonus+"_");await message.reply({embeds:[em("📚 Race catalogue",lines.join("\n\n").slice(0,4000))],components:[raceCloseRow(message.author.id)]});return true;}if(["roll","girar"].includes(sub)){const amount=Math.max(1,Math.min(5,Number(args[1])||1)),cost=amount*2;if(p.essence<cost){await message.reply("Necesitas "+cost+" de esencia. Tienes "+p.essence+".");return true;}p.essence-=cost;const results=Array.from({length:amount},roll),token=Math.random().toString(36).slice(2,9);pending.set(token,{userId:message.author.id,results,createdAt:Date.now()});await save();await message.reply({embeds:[em("🎲 Roll results",results.map((r,n)=>"**"+(n+1)+".** "+show(r)).join("\n\n"))],components:chooseRows(message.author.id,token,results)});return true;}
-if(["equip","activar"].includes(sub)){const slot=Number(args[1])-1;if(!p.slots[slot])await message.reply("Ese espacio está vacío.");else{p.activeSlot=slot;await save();await message.reply( "⭐ Active race: "+show(p.slots[slot]));}return true;}
+if(["equip","activar"].includes(sub)){const slot=Number(args[1])-1;if(!p.slots[slot])await message.reply("That slot is empty.");else{p.activeSlot=slot;await save();await message.reply( "⭐ Active race: "+show(p.slots[slot]));}return true;}
 await message.reply({embeds:[em("🧬 Your race collection",(p.slots.map((r,n)=>(n===p.activeSlot?"⭐ ":"")+"**"+(n+1)+".** "+show(r)).join("\n\n")||"You have no saved races yet.")+"\n\n✨ Esencia: **"+p.essence+"** · Espacios: **"+p.slots.length+"/3**")],components:[raceCloseRow(message.author.id)]});return true;}
 export async function handleRaceInteraction(i){if(!i.customId?.startsWith("race:"))return false;const [,uid,action,token]=i.customId.split(":");if(i.user.id!==uid){await i.reply({content:"This menu belongs to someone else.",ephemeral: i.context !== 1});return true;}if(action==="close"){if(token)pending.delete(token);await i.deferUpdate();await i.message.delete().catch(()=>i.editReply({content:"List closed.",embeds:[],components:[]}).catch(()=>{}));return true;}const entry=pending.get(token);if(!entry||entry.userId!==uid||Date.now()-entry.createdAt>600000){pending.delete(token);await i.reply({content:"This roll has expired. Start a new one.",ephemeral: i.context !== 1});return true;}const p=profile(uid);
 if(action==="reject"){pending.delete(token);await i.update({embeds:[em("Rolls declined","You did not keep any races. The essence spent is not refunded.")],components:[]});return true;}
@@ -69,12 +69,12 @@ export function getRaceCatalog(){
 export function getRaceMutations(){return mutations.map(({chance,...mutation})=>({...mutation,probability:Number((chance*100).toFixed(3))}));}
 function getWebPending(userId,token){
  const entry=pending.get(String(token));
- if(!entry||entry.userId!==String(userId)||Date.now()-entry.createdAt>600000){pending.delete(String(token));throw new Error("Este giro expiró. Inicia uno nuevo.");}
+ if(!entry||entry.userId!==String(userId)||Date.now()-entry.createdAt>600000){pending.delete(String(token));throw new Error("This roll has expired. Start a new one.");}
  return entry;
 }
 export async function createWebRaceRoll(userId,amount=1){
  const uid=String(userId),count=Number(amount);
- if(!Number.isInteger(count)||count<1||count>5)throw new Error("Puedes hacer entre 1 y 5 giros.");
+ if(!Number.isInteger(count)||count<1||count>5)throw new Error("You can make between 1 and 5 rolls.");
  const p=profile(uid),cost=count*2;
  if(p.essence<cost)throw new Error("Necesitas "+cost+" de esencia. Tienes "+p.essence+".");
  p.essence-=cost;
@@ -86,10 +86,10 @@ export async function createWebRaceRoll(userId,amount=1){
 }
 export async function chooseWebRaceResults(userId,token,indexes=[]){
  const uid=String(userId),entry=getWebPending(uid,token),p=profile(uid);
- if(entry.source!=="web"||entry.stage)throw new Error("Este giro ya está siendo procesado.");
+ if(entry.source!=="web"||entry.stage)throw new Error("This roll is already being processed.");
  if(!Array.isArray(indexes)||!indexes.length||indexes.length>3)throw new Error("Puedes guardar hasta tres resultados por giro.");
  const chosen=[...new Set(indexes.map(Number))];
- if(chosen.length!==indexes.length||chosen.some(n=>!Number.isInteger(n)||n<0||n>=entry.results.length))throw new Error("La selección no es válida.");
+ if(chosen.length!==indexes.length||chosen.some(n=>!Number.isInteger(n)||n<0||n>=entry.results.length))throw new Error("The selection is not valid.");
  const fresh=[];
  for(const race of chosen.map(n=>entry.results[n])){
   if(p.slots.some(old=>old.id===race.id)||fresh.some(old=>old.id===race.id)){
@@ -114,7 +114,7 @@ export async function replaceWebRaceSlots(userId,token,slots=[]){
  if(entry.source!=="web"||entry.stage!=="replace")throw new Error("No hay razas pendientes de reemplazo.");
  if(!Array.isArray(slots)||slots.length!==entry.overflow)throw new Error("Selecciona exactamente "+entry.overflow+" espacio(s).");
  const indexes=[...new Set(slots.map(Number))];
- if(indexes.length!==slots.length||indexes.some(n=>!Number.isInteger(n)||n<0||n>=p.slots.length))throw new Error("Los espacios seleccionados no son válidos.");
+ if(indexes.length!==slots.length||indexes.some(n=>!Number.isInteger(n)||n<0||n>=p.slots.length))throw new Error("The selected slots are not valid.");
  indexes.sort((a,b)=>a-b);
  indexes.forEach((slot,n)=>{p.slots[slot]=entry.selected[n];});
  const remaining=entry.selected.slice(indexes.length);
@@ -126,7 +126,7 @@ export async function replaceWebRaceSlots(userId,token,slots=[]){
 }
 export async function rejectWebRaceRoll(userId,token){
  const uid=String(userId),entry=getWebPending(uid,token);
- if(entry.source!=="web")throw new Error("Este giro no pertenece al perfil web.");
+ if(entry.source!=="web")throw new Error("This roll does not belong to the web profile.");
  pending.delete(String(token));
  return {races:getRaceProfile(uid),essence:profile(uid).essence};
 }
