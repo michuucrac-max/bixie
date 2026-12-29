@@ -961,7 +961,7 @@ function countersDashboardEmbed(guild,c){
 }
 function countersDashboardRows(guildId,userId,c){
  const rows=[new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_st_counter:create:"+guildId+":"+userId).setLabel("Crear contador").setStyle(ButtonStyle.Primary),
+  new ButtonBuilder().setCustomId("molly_st_counter:create:"+guildId+":"+userId).setLabel("Create counter").setStyle(ButtonStyle.Primary),
   new ButtonBuilder().setCustomId("molly_st_counter:refresh:"+guildId+":"+userId).setLabel("Refresh counts").setStyle(ButtonStyle.Secondary)
  )];
  if(c.counters.length)rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_st_counter:unlink:"+guildId+":"+userId).setPlaceholder("Select a counter to unlink").setChannelTypes(ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildForum).setMinValues(1).setMaxValues(1)));
