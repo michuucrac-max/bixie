@@ -124,7 +124,7 @@ import { runTasksWithDeadline, closeHttpServerWithin } from "../../shutdownUtils
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-matador-native-adapter-0.59.4-2026-12-28";
+const BUILD_MARKER = "bixie-web-startup-isolation-flat-ui-0.59.7-2026-12-29";
 
 // Translate exact Bixie-owned response strings at the Discord boundary. This
 // leaves administrator templates, member posts and other custom content alone.
@@ -371,8 +371,10 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
     etag: true,
     maxAge: "1h",
     setHeaders(res, filePath) {
-        const file = path.basename(filePath);
-        if (["index.html", "help.html", "babel.html", "matador.html", "matador-docs.html", "matador-docs.js", "matador-docs.css", "global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.html", "music-player.js", "site-effects.js"].includes(file)) {
+        // HTML, CSS, JS and JSON must be revalidated so every page picks up fixes
+        // immediately after a deployment. Images and other static media stay cached.
+        const extension = path.extname(filePath).toLowerCase();
+        if ([".html", ".css", ".js", ".json"].includes(extension)) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
             res.setHeader("Pragma", "no-cache");
             res.setHeader("Expires", "0");
@@ -539,7 +541,15 @@ app.get("/ready", (_req, res) => {
     });
 });
 
-const httpServer = app.listen(PORT, '0.0.0.0');
+const httpServer = app.listen(PORT, "0.0.0.0", () => {
+    const address = httpServer.address();
+    const boundPort = address && typeof address === "object" ? address.port : PORT;
+    console.info(`[BIXIE][WEB] Public website listening on 0.0.0.0:${boundPort}.`);
+    console.info(`[BIXIE][WEB] Static root: ${path.join(__dirname, "web", "public")}`);
+});
+httpServer.on("error", error => {
+    console.error(`[BIXIE][WEB] HTTP server could not listen on port ${PORT}:`, error?.stack || error?.message || error);
+});
 
 
 // =========================================================
@@ -1587,7 +1597,10 @@ async function gracefulShutdown(signal) {
 process.once("SIGTERM", () => { void gracefulShutdown("SIGTERM"); });
 process.once("SIGINT", () => { void gracefulShutdown("SIGINT"); });
 
-client.login(TOKEN);
+client.login(TOKEN).catch(error => {
+    // Discord authentication must not take down the public website or the Matador sidecar.
+    console.error("[BIXIE][DISCORD] Login failed; the HTTP website will remain available:", error?.stack || error?.message || error);
+});
 
 
 
