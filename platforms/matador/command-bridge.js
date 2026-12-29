@@ -17,6 +17,28 @@ export const MATADOR_PERMISSION_BITS = new Map([
     ["manageevents", 1n << 25n], ["managenicknames", 1n << 26n]
 ]);
 
+/** Matador permission names, bit positions and decimal masks. */
+export const MATADOR_PERMISSION_REFERENCE = Object.freeze([
+    ["administrator", "Administrator"], ["manageguild", "Manage server"],
+    ["manageroles", "Manage roles"], ["managechannels", "Manage channels"],
+    ["createinstantinvite", "Create invites"], ["kickmembers", "Kick members"],
+    ["banmembers", "Ban members"], ["moderatemembers", "Time out members"],
+    ["viewauditlog", "View audit log"], ["managewebhooks", "Manage webhooks"],
+    ["viewchannel", "View channel"], ["sendmessages", "Send messages"],
+    ["managemessages", "Manage messages"], ["embedlinks", "Embed links"],
+    ["attachfiles", "Attach files"], ["readmessagehistory", "Read history"],
+    ["mentioneveryone", "Mention everyone"], ["addreactions", "Add reactions"],
+    ["useapplicationcommands", "Use app commands"], ["connect", "Connect"],
+    ["speak", "Speak"], ["stream", "Share screen and camera"],
+    ["mutemembers", "Mute members"], ["movemembers", "Move members"],
+    ["manageevents", "Manage events"], ["managenicknames", "Manage nicknames"]
+].map(([key, label]) => {
+    const value = MATADOR_PERMISSION_BITS.get(key);
+    const index = value === undefined ? -1 : value.toString(2).length - 1;
+    return Object.freeze({ key, label, index, value: value === undefined ? null : Number(value) });
+}));
+
+
 /**
  * Convierte el catálogo de comandos de Discord a la forma nativa de Matador.
  *
@@ -416,7 +438,20 @@ const MATADOR_PERMISSION_ALIASES = new Map([
     ["manageguildemojis", "manageguild"],
     ["manageemojisandstickers", "manageguild"],
     ["manageguildexpressions", "manageguild"],
-    ["createguildexpressions", "manageguild"]
+    ["createguildexpressions", "manageguild"],
+    ["createinvites", "createinstantinvite"],
+    ["viewchannel", "viewchannel"],
+    ["readhistory", "readmessagehistory"],
+    ["mentioneveryone", "mentioneveryone"],
+    ["addreactions", "addreactions"],
+    ["useappcommands", "useapplicationcommands"],
+    ["connect", "connect"],
+    ["speak", "speak"],
+    ["sharescreenandcamera", "stream"],
+    ["mute", "mutemembers"],
+    ["mutemembers", "mutemembers"],
+    ["movemembers", "movemembers"],
+    ["manageevents", "manageevents"]
 ]);
 
 function normalizePermissionKey(value) {
@@ -645,8 +680,9 @@ function userFrom(value, client = null) {
     const user = {
         ...source,
         id: String(id),
-        username: String(source.username || source.name || source.global_name || "Usuario Matador"),
-        globalName: String(source.global_name || source.globalName || source.username || source.name || "Usuario Matador"),
+        username: String(source.username || source.name || source.global_name || "Matador user"),
+        globalName: String(source.global_name || source.globalName || source.username || source.name || "Matador user"),
+        tag: String(source.tag || source.username || source.name || source.global_name || "Matador user"),
         bot: Boolean(source.bot ?? source.is_bot),
         displayAvatarURL: () => source.avatar_url || source.avatar || null
     };
@@ -2016,6 +2052,35 @@ function normalizeLegacyMatadorComponentId(value, userId = "") {
         return "molly_embed_page:" + ownerId + ":" + oldEmbedPage[1] + ":" + oldEmbedPage[2];
     }
     return id;
+}
+
+/**
+ * Build the member and guild facades for native Matador member events.
+ * A leave event can pass the previous member snapshot when Matador only sends
+ * server_id and user_id.
+ */
+export function createMatadorMemberFacade(serverId, memberData, client) {
+    const guildId = String(serverId || "").trim();
+    if (!guildId || !memberData || typeof memberData !== "object") return null;
+    const userData = memberData.user || memberData;
+    const rawUser = userFrom(userData, client);
+    const guildData = valuesFromCollection(client?.readyData?.servers).find(server =>
+        String(server?.id || server?.server_id || server?.serverId || "") === guildId
+    ) || {};
+    const guild = createMatadorGuildFacade({
+        guildId,
+        guildData,
+        memberData: { ...memberData, id: String(memberData.id || memberData.user_id || rawUser?.id || "") },
+        rawUser,
+        client
+    });
+    const memberId = String(memberData.id || memberData.user_id || rawUser?.id || "");
+    const member = guild?.members?.cache?.get?.(memberId) || null;
+    if (member) {
+        member.guild = guild;
+        member.client = { user: client?.bot || null, matadorNative: true, discordClient: client?.discordClient || null };
+    }
+    return member;
 }
 
 export function createMatadorInteractionFacade(raw, route, client) {
