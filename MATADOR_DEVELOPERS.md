@@ -208,9 +208,9 @@ Command registration replaces the application's list. Before making a catalogue 
 
 ### Bixie's current catalogue migration status
 
-Matador now has its own command sections and route registry in `platforms/matador/command-manifest.json` and `platforms/matador/command-registry.js`. The dispatcher no longer imports the Discord route registry. The combined Bixie startup still imports Discord's current command definitions and option schemas as a temporary source for Matador registration. Route classification is independent; the complete command definitions are not yet independent.
+Matador has its own sections and route allowlist in `platforms/matador/command-manifest.json` and `platforms/matador/command-registry.js`. Its live runtime reads the generated native snapshot in `platforms/matador/command-catalogue.json`; it does not import Discord's command registry, query Discord's registered commands or load Discord feature command builders as its runtime catalogue source.
 
-Do not remove the compatibility source or publish a partial native manifest. The remaining migration is to add every command definition, subcommand route and option schema to the Matador manifest, build the published list from it and run parity tests across all current handlers. The remaining limitation is recorded in [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md).
+The snapshot is generated from the build-only authoring source `platforms/matador/command-authoring-sources.js` by `scripts/build-matador-command-catalogue.mjs`. It preserves native option kinds, selectors, direct routes and the `/bixie-more` overflow route map. Run `npm run build:matador-catalogue` after changing a source definition, then run the Matador command-bridge tests. The `Build Matador native command catalogue` workflow also rebuilds and commits the snapshot when its source files change. Never edit the generated JSON by hand.
 
 ## 7. Messages, cards and components
 
@@ -382,7 +382,7 @@ This does not mean every Discord component is available on Matador. Unsupported 
 
 ### Command and catalogue status
 
-Matador's own dispatcher and route map are separate from Discord's. The combined startup still uses Discord's active command definitions as a temporary source for the Matador compatibility catalogue. Full native catalogue independence is a remaining migration task.
+Matador's production command source is the generated `command-catalogue.json` snapshot. `command-sources.js` loads only that JSON file; build-time command definitions are kept in `command-authoring-sources.js` and are not imported by the live runtime.
 
 ### What a successful startup proves
 
@@ -395,7 +395,7 @@ A log showing HTTP authentication, Gateway connection, READY and a registered ca
 | Business rules and calculations | Reuse where they do not depend on platform objects. |
 | Database models and application state | Reuse with an explicit platform and server context where needed. |
 | Handlers that depend directly on Discord.js | Extract the business logic and keep platform calls in the Discord adapter. |
-| Discord Slash catalogue | Convert to a separate Matador-native catalogue. |
+| Discord Slash catalogue | Keep it separate from the generated Matador-native snapshot and registry. |
 | Embeds and components | Convert to Matador cards, buttons, menus and forms. |
 | Permissions and overwrites | Rebuild the mapping; never copy Discord bitfields. |
 | Guild, role, channel and member cache | Rebuild from Matador snapshots and events. |
