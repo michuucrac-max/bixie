@@ -1317,11 +1317,44 @@
     
   ];
 
-  // El catálogo se conserva, pero ahora se aplica de inglés a español.
+  // El catálogo se conserva, pero se aplica de inglés a español.
   for (let index = 0; index < translations.length; index++) {
     const [spanish, english] = translations[index];
     translations[index] = [english, spanish];
   }
+
+  // Resolve ambiguous entries consistently; a duplicated English label must not
+  // alternate between different Spanish variants across pages.
+  const translationOverrides = new Map([
+    ["Settings", "Configuración"],
+    ["Delete", "Eliminar"],
+    ["Add", "Añadir"],
+    ["Enable", "Activar"],
+    ["Select", "Seleccionar"],
+    ["Selected", "Seleccionado"],
+    ["No results found.", "No se encontraron resultados."],
+    ["Open", "Abrir"],
+    ["Member", "Miembro"],
+    ["Already listed", "Ya publicado"],
+    ["Newest", "Más recientes"],
+    ["Add my server", "Añadir mi servidor"],
+    ["Follow", "Seguir"],
+    ["Developer centre", "Centro de desarrolladores"],
+    ["Fan art gallery", "Galería de fanarts"],
+    ["Bixie must be installed in the server.", "Bixie debe estar instalada en el servidor."],
+    ["Command and subcommand names, descriptions, options, menus and responses are all displayed in British English.", "Los nombres de los comandos y subcomandos se mantienen en inglés; sus descripciones, opciones, menús y respuestas se muestran en español."],
+    ["Edit your update:", "Editar el texto de tu novedad:"],
+    ["Website ↗", "Sitio web ↗"],
+    ["Report sent to the moderation team.", "Reporte enviado al equipo de moderación."]
+  ]);
+  const translationMap = new Map();
+  for (const [source, target] of translations) {
+    if (!translationMap.has(source)) translationMap.set(source, target);
+  }
+  for (const [source, target] of translationOverrides) translationMap.set(source, target);
+  const orderedTranslations = [...translationMap.entries()]
+    .sort((left, right) => right[0].length - left[0].length);
+  const isWordCharacter = character => Boolean(character && /[\\p{L}\\p{N}_]/u.test(character));
 
   const protectedSelector = [
     "script", "style", "noscript", "code", "pre", "kbd", "samp", "textarea",
@@ -1336,13 +1369,39 @@
 
   function translateValue(value) {
     let translated = String(value ?? "");
-    for (const [source, target] of translations) {
-      if (translated.includes(source)) translated = translated.split(source).join(target);
+    if (!translated.trim()) return translated;
+
+    const leading = translated.match(/^\\s*/u)?.[0] || "";
+    const trailing = translated.match(/\\s*$/u)?.[0] || "";
+    const core = translated.slice(leading.length, translated.length - trailing.length);
+    const exact = translationMap.get(core);
+    if (exact !== undefined) return leading + exact + trailing;
+
+    // Match complete phrases before short labels, and only at word boundaries.
+    // This prevents a short translation from splitting a longer interface phrase.
+    for (const [source, target] of orderedTranslations) {
+      const sourceChars = Array.from(source);
+      const needsLeadingBoundary = isWordCharacter(sourceChars[0]);
+      const needsTrailingBoundary = isWordCharacter(sourceChars[sourceChars.length - 1]);
+      let offset = 0;
+      while (offset <= translated.length - source.length) {
+        const index = translated.indexOf(source, offset);
+        if (index < 0) break;
+        const before = index > 0 ? translated[index - 1] : "";
+        const after = translated[index + source.length] || "";
+        const hasLeadingBoundary = !needsLeadingBoundary || !isWordCharacter(before);
+        const hasTrailingBoundary = !needsTrailingBoundary || !isWordCharacter(after);
+        if (hasLeadingBoundary && hasTrailingBoundary) {
+          translated = translated.slice(0, index) + target + translated.slice(index + source.length);
+          offset = index + target.length;
+        } else {
+          offset = index + source.length;
+        }
+      }
     }
-    translated = translated.replace(/^Page\s+(\d+)\s+of\s+(\d+)$/i, "Página $1 de $2");
+    translated = translated.replace(/^Page\\s+(\\d+)\\s+of\\s+(\\d+)$/i, "Página $1 de $2");
     return translated;
   }
-
   function isProtected(node) {
     const parent = node?.parentElement;
     if (!parent) return true;
