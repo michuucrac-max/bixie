@@ -6,10 +6,12 @@ This directory contains the editable organisation of Bixie's commands. Each sect
 
 - `manifest.json`: lists the sections and their files.
 - `../platforms/discord/command-base.json`: core Discord Slash command definitions; feature-specific definitions remain in their owning feature modules.
+- `../platforms/discord/command-catalogue.js`: builds and validates the complete global and per-server Discord catalogues before publication.
+- `../platforms/discord/retired-commands.json`: canonical list of legacy root commands that must never be republished.
 - `../platforms/discord/command-sources.js`: combines the feature-specific Discord command definitions; it is not imported by Matador.
 - `sections/*.json`: one file per dashboard section and personal command group.
 - `registry.js`: loads and validates the JSON files, checks that each controller exists, and exposes the sets used by the router.
-- `../platforms/discord/command-registration.js`: publishes and reconciles the Discord global and per-server Slash catalogues. `command-sources.js` owns the Discord feature definition list, and `platforms/discord/index.js` invokes the registrar directly. `communityFeatures.js` no longer aggregates commands or exposes a command-registration facade.
+- `../platforms/discord/command-registration.js`: publishes and reconciles the already-built Discord catalogues through REST. `platforms/discord/index.js` invokes it directly. `communityFeatures.js` no longer aggregates commands or exposes a command-registration facade.
 - `../scripts/validate-command-catalog.mjs`: checks that the catalogue remains consistent with the project.
 
 ## Editing the catalogue
@@ -19,7 +21,7 @@ This directory contains the editable organisation of Bixie's commands. Each sect
 3. Add a command to `commands.standalone` when it should remain a direct command.
 4. Personal modules belong in `commands.personalModules`. The Tools section keeps `/emoji` as the per-server manager for adding, editing and deleting emojis. Legacy emoji library commands are not part of the catalogue.
 
-The JSON files organise the catalogue and routing; they do not contain executable code. Feature logic remains in the JavaScript controllers listed in `controllers`. For example, economy rules live in `economyFeatures.js`, while their section and direct commands are listed in `sections/economy.json`. This keeps changes to the catalogue separate from feature implementation.
+The JSON files organise the catalogue, routing, core definitions and retirement rules; they do not contain executable code. Feature logic remains in the JavaScript controllers listed in `controllers`. For example, economy rules live in `economyFeatures.js`, while their section and direct commands are listed in `sections/economy.json`. This keeps changes to the catalogue separate from feature implementation.
 
 To add a section, create its JSON file, register it in `manifest.json`, and list its controllers. Validation stops startup if a file or controller is missing, or if command names are duplicated.
 
