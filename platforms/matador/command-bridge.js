@@ -177,7 +177,7 @@ function mapOptionAliases(options = []) {
     const aliases = {};
     for (const option of options || []) {
         const sourceName = cleanName(matadorName(option?.__matadorOriginalName || option?.name));
-        const publicName = cleanName(matadorName(option?.name));
+        const publicName = cleanName(getEnglishCommandOptionName(matadorName(option?.name)));
         if (sourceName && publicName && sourceName !== publicName) aliases[publicName] = sourceName;
     }
     return aliases;
