@@ -377,7 +377,7 @@ export async function handleBabelTowerSlash(interaction) {
       color
     });
     if (!result.ok && result.error === "cooldown") {
-      await interaction.editReply("Ya aportaste un bloque. Podrás añadir otro <t:" +
+      await interaction.editReply("You have already added a block. You can add another <t:" +
         Math.ceil((Date.now() + result.remainingMs) / 1000) + ":R>.");
       return true;
     }
