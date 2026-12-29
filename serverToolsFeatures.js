@@ -1368,7 +1368,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
    continue;
   }
   try{
-   await emoji.delete("Reemplazo de imagen completado desde Bixie");
+   await emoji.delete("Image replacement completed through Bixie");
    results.push({ok:true,detail:originalName+" → "+replacement.name+" (imagen reemplazada)",visual:replacement.toString()});
   }catch(error){
    await replacement.delete("Revert replacement because the previous emoji could not be removed").catch(()=>{});
@@ -1389,11 +1389,11 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
  for(const visual of visuals){
   const next=(visualChunk?" ":"")+visual;
   if(visualChunk&&visualChunk.length+next.length>1700){
-   await message.channel.send("**Emojis resultantes:**\n"+visualChunk).catch(()=>{});
+   await message.channel.send("**Resulting emojis:**\n"+visualChunk).catch(()=>{});
    visualChunk=visual;
   }else visualChunk+=next;
  }
- if(visualChunk)await message.channel.send("**Emojis resultantes:**\n"+visualChunk).catch(()=>{});
+ if(visualChunk)await message.channel.send("**Resulting emojis:**\n"+visualChunk).catch(()=>{});
  if(persistenceWarnings.length)await sendTextInChunks(message.channel,"**Avieres de persistencia del inventario**\n"+persistenceWarnings.map(item=>"• "+item.name+": "+item.error).join("\n"));
  return true;
 }
