@@ -1,18 +1,19 @@
 /* Bixie website · minimal visual system */
 :root{
   color-scheme:dark;
-  --bixie-site-bg:#101629;
-  --bixie-site-panel:#1a2038;
-  --bixie-site-panel-soft:#222a46;
-  --bixie-site-line:rgba(165,175,255,.18);
-  --bixie-site-text:#edf7fb;
-  --bixie-site-muted:#b8c4d7;
-  --bixie-site-accent:#a5afff;
+  --bixie-site-bg:#050505;
+  --bixie-site-panel:#0c0c0c;
+  --bixie-site-panel-soft:#141414;
+  --bixie-site-line:rgba(255,255,255,.14);
+  --bixie-site-text:#f0f0f0;
+  --bixie-site-muted:#a3a3a3;
+  --bixie-site-accent:#c7b8ee;
 }
-html{min-height:100%;scroll-behavior:smooth}
+html{min-height:100%;scroll-behavior:auto!important}
+*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;scroll-snap-type:none!important}
 body:not(.babel-page):not(.builder-page){
   min-height:100vh;
-  background:#101629!important;background-image:none!important;
+  background:#050505!important;background-image:none!important;
   background-attachment:fixed!important;
   color:var(--bixie-site-text);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
@@ -51,7 +52,7 @@ body:not(.babel-page):not(.builder-page) :where(.card,.panel,.panel-card,.featur
   border-color:var(--bixie-site-line)!important;
 }
 body:not(.babel-page):not(.builder-page) :where(.card,.panel,.panel-card,.feature-card,.server-card,.bot-card,.profile-card,.content-card,.dashboard-card,.settings-card,.modal-card,.stat-card,.support-card,.command-card,.category-card,.info-card,.guild-card,.surface,.widget-card){
-  background:#151a34d9!important;
+  background:#0c0c0c!important;
 }
 body:not(.babel-page):not(.builder-page) :where(hr){border-color:var(--bixie-site-line);opacity:1}
 body:not(.babel-page):not(.builder-page) :where(table){border-collapse:collapse}
