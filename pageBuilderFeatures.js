@@ -101,35 +101,35 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "The Discord account is not valid. Sign in again."
+      reason: "La cuenta de Discord no es válida. Inicia sesión de nuevo."
     };
   }
   if (PAGE_BUILDER_REQUIRED_INVITES <= 0) {
     return {
       enabled: false, unlocked: true, invitedCount: 0,
       requiredInvites: 0, homeGuildId, inviteUrl: "",
-      reason: "Bixie Studio is available without invite requirements."
+      reason: "Bixie Studio está disponible sin cuotas de invitaciones."
     };
   }
   if (isBixieDeveloper(inviterId)) {
     return {
       enabled: true, unlocked: true, developerBypass: true,
       invitedCount: 0, requiredInvites: PAGE_BUILDER_REQUIRED_INVITES,
-      homeGuildId, inviteUrl: "", reason: "Verified developer access."
+      homeGuildId, inviteUrl: "", reason: "Acceso de desarrollador verificado."
     };
   }
   if (!discordClient?.isReady?.()) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "Bixie cannot verify invites yet. Try again once the bot is connected."
+      reason: "Bixie todavía no puede verificar invitaciones. Inténtalo de nuevo cuando el bot esté conectado."
     };
   }
   if (!validSnowflake(homeGuildId)) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "The official server is not configured correctly. Contact the Bixie team."
+      reason: "El servidor oficial no está configurado correctamente. Contacta con el equipo de Bixie."
     };
   }
   const homeGuild = discordClient.guilds.cache.get(homeGuildId) ||
@@ -139,7 +139,7 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl,
-      reason: "Bixie cannot check the official server at the moment. Please try again later."
+      reason: "Bixie no puede consultar el servidor oficial en este momento. Inténtalo de nuevo más tarde."
     };
   }
   if (!inviteUrl) inviteUrl = await getPageBuilderHomeInvite(homeGuild);
@@ -148,14 +148,14 @@ async function getPageBuilderInviteStatus(userId) {
   const requiredInvites = PAGE_BUILDER_REQUIRED_INVITES;
   const unlocked = Boolean(member && invitedCount >= requiredInvites);
   let reason = "";
-  if (!member) reason = "Join the official Bixie server first.";
-  else if (invitedCount < requiredInvites) reason = "Invite " + requiredInvites + " people to the official server using an invite link you created. You have invited " + invitedCount + " of " + requiredInvites + ".";
+  if (!member) reason = "Primero, únete al servidor oficial de Bixie.";
+  else if (invitedCount < requiredInvites) reason = "Invita a " + requiredInvites + " personas al servidor oficial usando un enlace creado por ti. Has invitado a " + invitedCount + " de " + requiredInvites + ".";
   return { enabled: true, unlocked, invitedCount, requiredInvites, homeGuildId, inviteUrl, reason };
 }
 async function assertPageBuilderInviteAccess(userId) {
   const access = await getPageBuilderInviteStatus(userId);
   if (access.enabled && !access.unlocked) {
-    throw Object.assign(new Error(access.reason || "Meet the invite requirements to use Bixie Studio."), {
+    throw Object.assign(new Error(access.reason || "Cumple los requisitos de invitación para utilizar Bixie Studio."), {
       status: 403, access
     });
   }
