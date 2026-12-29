@@ -18,7 +18,7 @@ let birthdayTimer = null;
 let checking = false;
 
 const DEFAULT_TEMPLATE = Object.freeze({
-  title: "¡Feliz cumpleaños, {username}!",
+  title: "Happy birthday, {username}!",
   description: "Today we're celebrating {mention}. Wishing you a day filled with good moments, lovely surprises and plenty of cake. {emoji:birthday}\n\nYou're **{age} today**! {emoji:birthday}\n\n{birthday_date}",
   color: "E8A8D8",
   author: "Bixie · Celebraciones",
@@ -166,7 +166,7 @@ function birthdayPanelEmbed(guild, config) {
   return new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("Birthdays · Administration panel")
-    .setDescription("Choose where and how Bixie announces birthdays. Each member records their own date using **/birthday set**; the panel cannot view or change personal dates.")
+    .setDescription("Choose where and how Bixie announces birthdays. Each member records their own date using **/birthday set**; this panel cannot view or change personal dates.")
     .addFields(
       { name: "Announcement channel", value: config.channelId ? "<#" + config.channelId + ">" : "Not configured", inline: true },
       { name: "Time zone", value: config.timeZone || "UTC", inline: true },
