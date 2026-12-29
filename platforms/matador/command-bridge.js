@@ -658,6 +658,7 @@ export async function loadMatadorCommandCatalog(options = {}) {
         unsupportedContextCount: Number(counts.unsupportedContextCommands) || 0,
         overflowCount: Number(counts.overflowRoutes) || 0,
         overflowCommandName: counts.overflowCommandName || null,
+        language: MATADOR_COMMAND_SOURCES.language,
         omittedCount: 0,
         categoryCount: 0,
         source: "matador-native-snapshot"
