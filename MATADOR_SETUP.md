@@ -86,6 +86,7 @@ Después de conectar el Gateway, Bixie compara `MATADOR_SERVER_ID` con los servi
 - Catálogo global de la aplicación para todos los servidores Matador donde se instale Bixie.
 - Comandos nativos individuales hasta el límite de Matador; las rutas restantes se encuentran con `/bixie-more` y autocompletado. Los catálogos de Discord y Matador permanecen independientes.
 - Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
+- Caché dinámica por servidor para roles y canales: las escrituras HTTP exitosas de Bixie actualizan el snapshot y los eventos de recursos reconocidos del Gateway aplican creaciones, ediciones y eliminaciones. Las categorías anidadas también se mantienen al día.
 - Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
 - Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie. Las respuestas que tardan reciben un `wait` automático antes de cinco segundos y después se editan.
 - Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
@@ -94,7 +95,7 @@ Después de conectar el Gateway, Bixie compara `MATADOR_SERVER_ID` con los servi
 - Los eventos `MESSAGE_CREATE` de Matador se adaptan a la fachada de mensajes de Bixie y pasan por los manejadores de prefijo `b;`, `b!`, `bix` y `bixie`.
 - Sincronización automática de estructura desactivada: Bixie no crea, edita, mueve ni elimina roles, categorías, canales u overwrites al iniciar. Cada servidor Matador conserva su propia organización.
 
-La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY` y los eventos; si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
+La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY`, lo mantiene actualizado después de las escrituras exitosas de Bixie y aplica eventos de roles/canales del Gateway cuando incluyen servidor y recurso identificables. La documentación de Matador no enumera exhaustivamente esos eventos; los tipos o payloads desconocidos se registran y no se aplican a una comunidad por conjetura. Si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
 
 ## Estructura del servidor y permisos
 
