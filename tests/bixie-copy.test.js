@@ -31,3 +31,22 @@ test("keeps custom content and Matador component identifiers unchanged", () => {
     assert.equal(result.custom_id, componentId);
     assert.equal(result.value, value);
 });
+
+test("translates verification publishing errors and setup guidance into complete Spanish", () => {
+    assert.equal(
+        translateBixieCopy("No verification panel could be published: missing permissions"),
+        "No se pudo publicar el panel de verificación: missing permissions"
+    );
+    assert.equal(
+        translateBixieCopy("Save and enable CAPTCHA with a channel and at least one reward role before publishing the panel."),
+        "Guarda y activa CAPTCHA con un canal y al menos un rol de recompensa antes de publicar el panel."
+    );
+});
+
+test("translates form labels without leaving English copy behind", () => {
+    assert.equal(
+        translateBixieCopy("Open the interactive panel to manage all forms."),
+        "Abre el panel interactivo para administrar todos los formularios."
+    );
+    assert.equal(translateBixieCopy("Submitted information"), "Información enviada");
+});
