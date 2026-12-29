@@ -398,12 +398,12 @@ const clip = (value, max = 1800) => String(value || "").slice(0, max);
 function panelPayload(guildId, page = "anonymous") {
   const data = guildConfig(guildId);
   const pageOptions = [
-    { label: "Mensajes anónimos", value: "anonymous", emoji: getBixieSystemEmoji("community", "🕊️") },
-    { label: "Confesiones anónimas", value: "confessions", emoji: getBixieSystemEmoji("social", "🤫") },
-    { label: "Respuestas automáticas", value: "autoreply", emoji: getBixieSystemEmoji("social", "💬") },
-    { label: "Museo comunitario", value: "museum", emoji: getBixieSystemEmoji("collectibles", "🏛️") },
-    { label: "Autoroles y permroles", value: "roles", emoji: getBixieSystemEmoji("roles", "🎭") },
-    { label: "Sugerencias a programadores", value: "suggestions", emoji: getBixieSystemEmoji("info", "💡") }
+    { label: "Anonymous messages", value: "anonymous", emoji: getBixieSystemEmoji("community", "🕊️") },
+    { label: "Anonymous confessions", value: "confessions", emoji: getBixieSystemEmoji("social", "🤫") },
+    { label: "Automatic replies", value: "autoreply", emoji: getBixieSystemEmoji("social", "💬") },
+    { label: "Community museum", value: "museum", emoji: getBixieSystemEmoji("collectibles", "🏛️") },
+    { label: "Auto-roles and persistent roles", value: "roles", emoji: getBixieSystemEmoji("roles", "🎭") },
+    { label: "Developer suggestions", value: "suggestions", emoji: getBixieSystemEmoji("info", "💡") }
   ];
   const selector = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_tools_page")
@@ -414,49 +414,49 @@ function panelPayload(guildId, page = "anonymous") {
   let description = "";
 
   if (page === "anonymous") {
-    description = "**Mensajes anónimos**\nCanal: " + (data.anonymous.channelId ? "<#" + data.anonymous.channelId + ">" : "Sin configurar") +
+    description = "**Anonymous messages**\nChannel: " + (data.anonymous.channelId ? "<#" + data.anonymous.channelId + ">" : "Sin configurar") +
       "\nEstado: **" + (data.anonymous.enabled ? "Activado" : "Desactivado") + "**" +
-      "\nTítulo: **" + resolveBixieEmojiText(clip(data.anonymous.title, 100)) + "**" +
-      "\nPie: **" + clip(data.anonymous.footer, 150) + "**" +
-      "\nPausa por persona: **" + data.anonymous.cooldownSeconds + " segundos**\n\nUsa /anonymous para publicar sin mostrar tu identidad. Desde aquí puedes cambiar el canal, la presentación y el tiempo entre envíos.";
+      "\nTitle: **" + resolveBixieEmojiText(clip(data.anonymous.title, 100)) + "**" +
+      "\nFooter: **" + clip(data.anonymous.footer, 150) + "**" +
+      "\nPer-person cooldown: **" + data.anonymous.cooldownSeconds + " seconds**\n\nUse /anonymous to post without revealing your identity. Change the channel, presentation and posting interval here.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_anonymous_channel")
         .setPlaceholder("Choose the anonymous message channel").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:anonymous")
-        .setLabel(data.anonymous.enabled ? "Desactivar mensajes anónimos" : "Activar mensajes anónimos")
+        .setLabel(data.anonymous.enabled ? "Disable anonymous messages" : "Enable anonymous messages")
         .setEmoji(data.anonymous.enabled ? getBixieSystemEmoji("not_verified", "🔕") : getBixieSystemEmoji("community", "🕊️"))
         .setStyle(data.anonymous.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("molly_tools_anonymous_design").setLabel("Editar presentación").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_tools_anonymous_cooldown").setLabel("Cambiar pausa").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_tools_anonymous_design").setLabel("Edit presentation").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_tools_anonymous_cooldown").setLabel("Change cooldown").setStyle(ButtonStyle.Secondary)
     ));
   } else if (page === "confessions") {
-    description = "**Confesiones anónimas**\nCanal: " + (data.confessions.channelId ? "<#" + data.confessions.channelId + ">" : "Sin configurar") +
+    description = "**Anonymous confessions**\nChannel: " + (data.confessions.channelId ? "<#" + data.confessions.channelId + ">" : "Sin configurar") +
       "\nEstado: **" + (data.confessions.enabled ? "Activado" : "Desactivado") + "**" +
-      "\nPausa por persona: **" + data.confessions.cooldownSeconds + " segundos**" +
-      "\n\nUsa /confess para publicar una confesión sin mostrar tu identidad. El texto no se guarda junto al autor; configura aquí el canal y el intervalo.";
+      "\nPer-person cooldown: **" + data.confessions.cooldownSeconds + " seconds**" +
+      "\n\nUse /confess to post a confession without revealing your identity. The text is not stored alongside the author; configure the channel and interval here.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_confessions_channel")
         .setPlaceholder("Select the confessions channel").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:confessions")
-        .setLabel(data.confessions.enabled ? "Desactivar confesiones" : "Activar confesiones")
+        .setLabel(data.confessions.enabled ? "Disable confessions" : "Enable confessions")
         .setStyle(data.confessions.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("molly_tools_confessions_design").setLabel("Editar presentación").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_tools_confessions_cooldown").setLabel("Cambiar pausa").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_tools_confessions_design").setLabel("Edit presentation").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_tools_confessions_cooldown").setLabel("Change cooldown").setStyle(ButtonStyle.Secondary)
     ));
   } else if (page === "autoreply") {
-    description = "**Respuestas automáticas exactas**\nReglas configuradas: **" + data.autoReplies.length + "**\n\nUna regla solo responde si el mensaje completo coincide con el disparador. No responde si la palabra aparece dentro de otra frase.\n\nEjemplo: `Que` → `so` ✓ · `Que pasa con los leopardos` → sin respuesta · `Queremos` → sin respuesta.";
+    description = "**Exact-match automatic replies**\nConfigured rules: **" + data.autoReplies.length + "**\n\nA rule only responds when the entire message matches its trigger. It will not respond when the word appears inside a longer phrase.\n\nExample: `Queue` → `so` ✓ · `Queue up the music` → no reply · `Queued` → no reply.";
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_tools_autoreply_add").setLabel("Añadir regla").setEmoji(getBixieSystemEmoji("success", "➕")).setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("molly_tools_autoreply_list").setLabel("Ver reglas").setEmoji(getBixieSystemEmoji("help", "📋")).setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_tools_autoreply_add").setLabel("Add rule").setEmoji(getBixieSystemEmoji("success", "➕")).setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("molly_tools_autoreply_list").setLabel("View rules").setEmoji(getBixieSystemEmoji("help", "📋")).setStyle(ButtonStyle.Secondary)
     ));
     if (data.autoReplies.length) {
       const ruleOptions = data.autoReplies.slice(0, 25).map((rule, index) => ({
         label: clip(rule.trigger, 90), value: String(index),
-        description: "Respuesta: " + clip(rule.response, 80)
+        description: "Reply: " + clip(rule.response, 80)
       }));
       rows.push(new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_tools_autoreply_edit")
@@ -469,10 +469,10 @@ function panelPayload(guildId, page = "anonymous") {
     }
   } else if (page === "museum") {
     const museum = data.museum;
-    description = "**Museo comunitario**\nCanal observado: " + (museum.sourceChannelId ? "<#" + museum.sourceChannelId + ">" : "Sin configurar") +
+    description = "**Community museum**\nWatched channel: " + (museum.sourceChannelId ? "<#" + museum.sourceChannelId + ">" : "Sin configurar") +
       "\nCanal de exposición: " + (museum.outputChannelId ? "<#" + museum.outputChannelId + ">" : "Sin configurar") +
       "\nReacción: " + museum.emoji + "\nEstado: **" + (museum.enabled ? "Activado" : "Desactivado") +
-      "**\n\nCuando una publicación recibe la reacción elegida, Bixie crea una ficha en el museo y actualiza el contador de estrellas.";
+      "**\n\nWhen a post receives the selected reaction, Bixie creates an entry in the museum and updates the star count.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_museum_source")
         .setPlaceholder("1 · Channel where messages are posted").setChannelTypes(ChannelType.GuildText)
@@ -482,16 +482,16 @@ function panelPayload(guildId, page = "anonymous") {
         .setPlaceholder("2 · Channel where posts are displayed").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_tools_museum_emoji").setLabel("Cambiar emoji").setEmoji(getBixieSystemEmoji("collectibles", "⭐")).setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_tools_museum_emoji").setLabel("Change emoji").setEmoji(getBixieSystemEmoji("collectibles", "⭐")).setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_tools_toggle:museum")
-        .setLabel(museum.enabled ? "Desactivar museo" : "Activar museo")
+        .setLabel(museum.enabled ? "Disable museum" : "Enable museum")
         .setStyle(museum.enabled ? ButtonStyle.Danger : ButtonStyle.Success)
     ));
   } else if (page === "roles") {
-    description = "**Autoroles y roles permanentes**\nAutoroles asignados al entrar: " + data.roles.autoRoleIds.length +
-      "\nRoles permanentes: " + data.roles.persistentRoleIds.length +
-      "\nRestauración automática: **" + (data.roles.persistentEnabled ? "Activada" : "Desactivada") + "**" +
-      "\n\nLos autoroles se asignan automáticamente cuando una persona entra al servidor (puedes elegir varios, hasta cinco). Los roles permanentes se guardan al salir y se restauran al volver a entrar. Para asignaciones manuales también puedes usar b;roles add o b;roles remove.";
+    description = "**Auto-roles and persistent roles**\nAuto-roles assigned on join: " + data.roles.autoRoleIds.length +
+      "\nPersistent roles: " + data.roles.persistentRoleIds.length +
+      "\nAutomatic restoration: **" + (data.roles.persistentEnabled ? "Enabled" : "Disabled") + "**" +
+      "\n\nAuto-roles are assigned automatically when someone joins the server (you can choose up to five). Persistent roles are saved when a member leaves and restored when they return. For manual assignments, use b;roles add or b;roles remove.";
     rows.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_tools_roles_auto")
         .setPlaceholder("Choose up to five self-assignable roles").setMinValues(0).setMaxValues(5)
@@ -502,30 +502,30 @@ function panelPayload(guildId, page = "anonymous") {
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:persistent")
-        .setLabel(data.roles.persistentEnabled ? "Desactivar roles permanentes" : "Activar roles permanentes")
+        .setLabel(data.roles.persistentEnabled ? "Disable persistent roles" : "Enable persistent roles")
         .setStyle(data.roles.persistentEnabled ? ButtonStyle.Danger : ButtonStyle.Success)
     ));
   } else if (page === "suggestions") {
     const recent = data.suggestions.records.slice(-20);
     const counts = recent.reduce((result, item) => { result[item.status || "received"] = (result[item.status || "received"] || 0) + 1; return result; }, {});
-    description = "**Sistema profesional de sugerencias**\nEstado: **" + (data.suggestions.enabled ? "Activado" : "Desactivado") + "**" +
-      "\nPausa por persona: **" + data.suggestions.cooldownSeconds + " segundos**" +
-      "\nRegistros guardados: **" + data.suggestions.records.length + "**" +
+    description = "**Suggestion system**\nStatus: **" + (data.suggestions.enabled ? "Enabled" : "Disabled") + "**" +
+      "\nPer-person cooldown: **" + data.suggestions.cooldownSeconds + " seconds**" +
+      "\nSaved records: **" + data.suggestions.records.length + "**" +
       "\nEstados recientes: recibidas " + (counts.received || 0) + " · en revisión " + (counts.reviewing || 0) +
       " · planificadas " + (counts.planned || 0) + " · implementadas " + (counts.implemented || 0) +
       "\n\nUsa /suggestion para enviar una propuesta estructurada. El equipo recibe categoría, contexto e identificador; puede actualizar su estado y notificarte. Las sugerencias se mantienen privadas.";
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:suggestions")
-        .setLabel(data.suggestions.enabled ? "Desactivar sugerencias" : "Activar sugerencias")
+        .setLabel(data.suggestions.enabled ? "Disable suggestions" : "Enable suggestions")
         .setStyle(data.suggestions.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_tools_suggestions_cooldown")
-        .setLabel("Cambiar pausa").setStyle(ButtonStyle.Secondary)
+        .setLabel("Change cooldown").setStyle(ButtonStyle.Secondary)
     ));
   } else {
-    description = "**Configuración de comunidad**\nSelecciona un módulo en el menú para editar los ajustes disponibles.";
+    description = "**Community settings**\nSelect a module from the menu to edit its available settings.";
   }
 
-  return { embeds: [makeEmbed(getBixieSystemEmoji("furry", "🐾") + " Bixie • Configuración de comunidad", description)], components: rows };
+  return { embeds: [makeEmbed(getBixieSystemEmoji("furry", "🐾") + " Bixie · Community settings", description)], components: rows };
 }
 
 
@@ -546,19 +546,19 @@ export const multiServerSlashCommands = [
       .addUserOption(o => o.setName("user").setDescription("Persona destinataria; déjalo vacío para aplicarlo a los miembros que puedas gestionar.").setRequired(false)))
     .addSubcommand(sub => sub.setName("panel").setDescription("Abre la categoría Roles del dashboard.")),
   new SlashCommandBuilder().setName("anonymous")
-    .setDescription("Publica un mensaje anónimo en el canal configurado de este servidor.")
+    .setDescription("Post an anonymous message in this server’s configured channel.")
     .addStringOption(option => option.setName("message").setDescription("Texto que se publicará sin mostrar tu identidad.").setMaxLength(1800).setRequired(true)),
   new SlashCommandBuilder().setName("suggestion")
-    .setDescription("Envía una propuesta estructurada y privada al equipo de Bixie.")
-    .addStringOption(option => option.setName("idea").setDescription("Explica la propuesta, el problema y el resultado esperado.").setMaxLength(1800).setRequired(true))
-    .addStringOption(option => option.setName("title").setDescription("Título breve de la propuesta.").setMaxLength(100).setRequired(false))
-    .addStringOption(option => option.setName("category").setDescription("Tipo de propuesta.").setRequired(false).addChoices(
-      { name: "Nueva función", value: "feature" }, { name: "Mejora", value: "improvement" },
-      { name: "Error", value: "bug" }, { name: "Documentación", value: "documentation" },
-      { name: "Otro", value: "other" }
+    .setDescription("Send a structured, private proposal to the Bixie team.")
+    .addStringOption(option => option.setName("idea").setDescription("Describe the proposal, the problem and the expected outcome.").setMaxLength(1800).setRequired(true))
+    .addStringOption(option => option.setName("title").setDescription("A short proposal title.").setMaxLength(100).setRequired(false))
+    .addStringOption(option => option.setName("category").setDescription("Proposal category.").setRequired(false).addChoices(
+      { name: "New feature", value: "feature" }, { name: "Improvement", value: "improvement" },
+      { name: "Bug", value: "bug" }, { name: "Documentation", value: "documentation" },
+      { name: "Other", value: "other" }
     )),
   new SlashCommandBuilder().setName("confess")
-    .setDescription("Publica una confesión anónima en el canal configurado.")
+    .setDescription("Post an anonymous confession in the configured channel.")
     .addStringOption(option => option.setName("message").setDescription("Texto de la confesión; no se mostrará tu identidad.").setMaxLength(1800).setRequired(true))
 ].map(command => command.toJSON());
 
