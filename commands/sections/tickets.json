@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "tickets",
   "title": "Tickets",
-  "description": "Paneles, canales privados, solicitudes y seguimiento de soporte.",
+  "description": "Support panels, private channels, requests and ticket tracking.",
   "controllers": [
     "ticketFeatures.js",
     "engagementFeatures.js"
