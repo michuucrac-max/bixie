@@ -280,7 +280,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                         options: (option.options || []).map(mapOption)
                     }, {
                         commandName: source.name,
-                        subcommand: option.name,
+                        subcommand: getEnglishCommandSubcommandName(option.name),
                         optionAliases: mapOptionAliases(option.options || [])
                     }, sourceIndex);
                     continue;
@@ -294,9 +294,9 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                             options: (child.options || []).map(mapOption)
                         }, {
                             commandName: source.name,
-                            subcommandGroup: option.name,
-                            subcommand: child.name,
-                                optionAliases: mapOptionAliases(child.options || [])
+                            subcommandGroup: getEnglishCommandSubcommandName(option.name),
+                            subcommand: getEnglishCommandSubcommandName(child.name),
+                            optionAliases: mapOptionAliases(child.options || [])
                             }, sourceIndex);
                     }
                 }
