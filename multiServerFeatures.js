@@ -334,7 +334,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
       const trigger = clip(String(rule?.trigger || "").trim(), 100);
       const response = clip(String(rule?.response || "").trim(), 1800);
       const normalized = normalizeTrigger(trigger);
-      if (!normalized || !response) throw new Error("Cada respuesta automática necesita un disparador y una respuesta.");
+      if (!normalized || !response) throw new Error("Each automatic reply needs a trigger and a response.");
       if (seen.has(normalized)) throw new Error("No puede haber dos respuestas con el mismo disparador.");
       seen.add(normalized);
       next.push({ trigger, response, updatedAt: Date.now() });
@@ -368,7 +368,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     const value=patch.roles;
     for(const [key,max] of [["colorRoleIds",25],["pingRoleIds",25]]){
       if(value[key]===undefined)continue;
-      if(!Array.isArray(value[key])||value[key].length>max)throw new Error("La lista "+key+" no es válida.");
+      if(!Array.isArray(value[key])||value[key].length>max)throw new Error("The "+key+" list is not valid.");
       data.roles[key]=[...new Set(value[key].map(String).filter(Boolean))];
     }
     if(value.quietRoleId!==undefined)data.roles.quietRoleId=String(value.quietRoleId||"");
@@ -1452,13 +1452,13 @@ export async function handleMultiServerInteraction(interaction) {
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 30 || seconds > 1800) {
-      await interaction.followUp({ content: "La pausa debe ser un número entero entre 30 y 1800 segundos.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "The cooldown must be a whole number between 30 and 1,800 seconds.", ephemeral: true }).catch(() => {});
       return true;
     }
     data.confessions.cooldownSeconds = seconds;
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "confessions")).catch(() => {});
-    await interaction.followUp({ content: "Pausa de confesiones actualizada a " + seconds + " segundos.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Confession cooldown updated to " + seconds + " seconds.", ephemeral: true }).catch(() => {});
     return true;
   }
 
@@ -1467,13 +1467,13 @@ export async function handleMultiServerInteraction(interaction) {
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 10 || seconds > 600) {
-      await interaction.followUp({ content: "La pausa debe ser un número entero entre 10 y 600 segundos.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "The cooldown must be a whole number between 10 and 600 seconds.", ephemeral: true }).catch(() => {});
       return true;
     }
     data.anonymous.cooldownSeconds = seconds;
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "anonymous")).catch(() => {});
-    await interaction.followUp({ content: "Anonymous-message cooldown updated to " + seconds + " segundos.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Anonymous-message cooldown updated to " + seconds + " seconds.", ephemeral: true }).catch(() => {});
     return true;
   }
 
@@ -1482,13 +1482,13 @@ export async function handleMultiServerInteraction(interaction) {
     if (value === null) return true;
     const seconds = Number(value);
     if (!Number.isInteger(seconds) || seconds < 60 || seconds > 3600) {
-      await interaction.followUp({ content: "La pausa debe ser un número entero entre 60 y 3600 segundos.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "The cooldown must be a whole number between 60 and 3,600 seconds.", ephemeral: true }).catch(() => {});
       return true;
     }
     data.suggestions.cooldownSeconds = seconds;
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "suggestions")).catch(() => {});
-    await interaction.followUp({ content: "Pausa de sugerencias actualizada a " + seconds + " segundos.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Suggestion cooldown updated to " + seconds + " seconds.", ephemeral: true }).catch(() => {});
     return true;
   }
 
@@ -1496,19 +1496,19 @@ export async function handleMultiServerInteraction(interaction) {
     const index = Number(interaction.values[0]);
     const existing = data.autoReplies[index];
     if (!Number.isInteger(index) || !existing) {
-      await interaction.reply({ content: "Esa regla ya no existe. Actualiza el panel e inténtalo nuevamente.", ephemeral: true });
+      await interaction.reply({ content: "That rule no longer exists. Refresh the panel and try again.", ephemeral: true });
       return true;
     }
     const values = await collectDashboardFields(interaction, [
-      { key: "trigger", label: "disparador", maxLength: 100, prompt: "Escribe la nueva palabra o frase exacta que activará la respuesta." },
-      { key: "response", label: "respuesta", maxLength: 1800, prompt: "Escribe el nuevo mensaje que Bixie publicará al detectar la frase." }
+      { key: "trigger", label: "trigger", maxLength: 100, prompt: "Enter the exact new word or phrase that will trigger the reply." },
+      { key: "response", label: "reply", maxLength: 1800, prompt: "Enter the new message Bixie will post when it detects the phrase." }
     ]);
     if (!values) return true;
     const trigger = clip(values.trigger.trim(), 100);
     const response = clip(values.response.trim(), 1800);
     const normalized = normalizeTrigger(trigger);
     if (!normalized || !response || data.autoReplies.some((rule, ruleIndex) => ruleIndex !== index && normalizeTrigger(rule.trigger) === normalized)) {
-      await interaction.followUp({ content: "La frase no puede estar vacía, la respuesta debe tener texto y no puede existir otra regla con el mismo disparador.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "The phrase cannot be empty, the reply must contain text, and another rule cannot use the same trigger.", ephemeral: true }).catch(() => {});
       return true;
     }
     existing.trigger = trigger;
@@ -1522,30 +1522,30 @@ export async function handleMultiServerInteraction(interaction) {
 
   if (interaction.isButton() && interaction.customId === "molly_tools_autoreply_add") {
     const values=await collectDashboardFields(interaction,[
-      {key:"trigger",label:"disparador",maxLength:100,prompt:"Escribe el mensaje exacto que activará la respuesta automática."},
-      {key:"response",label:"respuesta",maxLength:1800,prompt:"Escribe la respuesta que Bixie publicará. Puedes incluir menciones."}
+      {key:"trigger",label:"trigger",maxLength:100,prompt:"Enter the exact message that will trigger the automatic reply."},
+      {key:"response",label:"reply",maxLength:1800,prompt:"Enter the reply Bixie will post. You can include mentions."}
     ]);
     if(!values)return true;
     const trigger=clip(values.trigger.trim(),100),response=clip(values.response.trim(),1800),normalized=normalizeTrigger(trigger);
     if(!normalized||!response||data.autoReplies.some(rule=>normalizeTrigger(rule.trigger)===normalized)){
-      await interaction.followUp({content:"El disparador está vacío, la respuesta está vacía o esa regla ya existe.",ephemeral:true}).catch(()=>{});return true;
+      await interaction.followUp({content:"The trigger is empty, the reply is empty or that rule already exists.",ephemeral:true}).catch(()=>{});return true;
     }
     data.autoReplies.push({trigger,response,createdAt:Date.now()});await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id,"autoreply")).catch(()=>{});
-    await interaction.followUp({content:"Regla añadida. Bixie solo responderá cuando el mensaje completo sea **"+trigger+"**.",ephemeral:true}).catch(()=>{});
+    await interaction.followUp({content:"Rule added. Bixie will only reply when the entire message matches **"+trigger+"**.",ephemeral:true}).catch(()=>{});
     return true;
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_autoreply_list") {
     const list = data.autoReplies.map((rule, index) => (index + 1) + ". **" + clip(rule.trigger, 100) + "** → " + clip(rule.response, 180)).join("\n");
-    await interaction.reply({ content: list || "Todavía no hay reglas configuradas.", ephemeral: true });
+    await interaction.reply({ content: list || "No rules have been configured yet.", ephemeral: true });
     return true;
   }
 
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_tools_autoreply_remove") {
     const index = Number(interaction.values[0]);
     if (!Number.isInteger(index) || !data.autoReplies[index]) {
-      await interaction.reply({ content: "Esa regla ya no existe.", ephemeral: true });
+      await interaction.reply({ content: "That rule no longer exists.", ephemeral: true });
       return true;
     }
     const [removed] = data.autoReplies.splice(index, 1);
@@ -1557,7 +1557,7 @@ export async function handleMultiServerInteraction(interaction) {
   if (interaction.isButton() && interaction.customId === "molly_tools_museum_emoji") {
     const emoji=await collectDashboardText(interaction,"Escribe el emoji que se usará para reconocer las publicaciones del museo.",100);
     if(emoji===null)return true;
-    if(!emoji||emoji.length>100){await interaction.followUp({content:"Ingresa un emoji válido.",ephemeral:true}).catch(()=>{});return true;}
+    if(!emoji||emoji.length>100){await interaction.followUp({content:"Enter a valid emoji.",ephemeral:true}).catch(()=>{});return true;}
     data.museum.emoji=emoji;await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id,"museum")).catch(()=>{});
     await interaction.followUp({content:"Emoji del museo actualizado a "+emoji+".",ephemeral:true}).catch(()=>{});
