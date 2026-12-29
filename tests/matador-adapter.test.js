@@ -74,6 +74,33 @@ test("opens a native Matador DM with POST /dms and the users list", async t => {
     assert.deepEqual(seen.body, { users: ["member-9"] });
 });
 
+test("sends a Matador direct message through the opened conversation", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        calls.push({
+            path: new URL(url).pathname,
+            method: init.method,
+            body: init.body ? JSON.parse(init.body) : null
+        });
+        return new Response(JSON.stringify({ id: calls.length === 1 ? "dm-channel-9" : "dm-message-1" }), {
+            status: 200,
+            headers: { "content-type": "application/json" }
+        });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    const dm = await client.dms.open({ users: ["member-9", "member-9", ""] });
+    const message = await client.dms.send(dm.id, { content: "Verification code: 123456" });
+
+    assert.equal(message.id, "dm-message-1");
+    assert.deepEqual(calls, [
+        { path: "/api/v1/dms", method: "POST", body: { users: ["member-9"] } },
+        { path: "/api/v1/channels/dm-channel-9/messages", method: "POST", body: { content: "Verification code: 123456" } }
+    ]);
+});
+
 test("applies MEMBER_JOIN, MEMBER_UPDATE and MEMBER_LEAVE to the correct server snapshot", () => {
     const client = new MatadorClient({ token: "unit-test-token" });
     client.readyData = {
