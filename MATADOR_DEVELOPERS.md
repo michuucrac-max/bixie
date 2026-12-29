@@ -208,9 +208,9 @@ Command registration replaces the application's list. Before making a catalogue 
 
 ### Bixie's current catalogue migration status
 
-Matador owns its own runtime, dispatcher and route map. However, the combined Bixie startup still imports the active Discord command definitions as a temporary source for the Matador compatibility catalogue. The definitions are therefore not yet completely independent.
+Matador now has its own command sections and route registry in `platforms/matador/command-manifest.json` and `platforms/matador/command-registry.js`. The dispatcher no longer imports the Discord route registry. The combined Bixie startup still imports Discord's current command definitions and option schemas as a temporary source for Matador registration. Route classification is independent; the complete command definitions are not yet independent.
 
-Do not remove this compatibility source or publish a partial native manifest. The full migration requires a Matador-native catalogue containing every command, subcommand route and option schema, with parity tests across all current handlers. The remaining limitation is recorded in [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md).
+Do not remove the compatibility source or publish a partial native manifest. The remaining migration is to add every command definition, subcommand route and option schema to the Matador manifest, build the published list from it and run parity tests across all current handlers. The remaining limitation is recorded in [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md).
 
 ## 7. Messages, cards and components
 
@@ -429,6 +429,8 @@ Automated tests check the local adapter contract and simulated API responses. Th
 - platforms/matador/adapter.js: HTTP API, Gateway, interaction responses and cache updates.
 - platforms/matador/command-bridge.js: command conversion, message payloads, permissions and platform facades.
 - platforms/matador/command-dispatcher.js: command, component and member-event routing.
+- platforms/matador/command-manifest.json: Matador-owned command sections and routes.
+- platforms/matador/command-registry.js: validation and access to Matador's own route sets.
 - platforms/matador/runtime.js: startup, events, reconnect, registration and status.
 - platforms/matador/server-sync.js: structure utilities, limited to explicitly requested official-server operations.
 - MATADOR_SETUP.md: Altare setup and current integration limits.
