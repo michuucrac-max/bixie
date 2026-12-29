@@ -8,11 +8,11 @@ function normalizeBaseUrl(value) {
     const parsed = new URL(value || "https://matador.chat");
 
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw new Error("MATADOR_URL debe utilizar HTTPS (HTTP solo para pruebas locales).");
+        throw new Error("MATADOR_URL must use HTTPS (HTTP is only allowed for local tests).");
     }
 
     if (parsed.protocol === "http:" && !["localhost", "127.0.0.1"].includes(parsed.hostname)) {
-        throw new Error("MATADOR_URL solo puede utilizar HTTP en localhost.");
+        throw new Error("MATADOR_URL can only use HTTP on localhost.");
     }
 
     return parsed.origin;
@@ -790,7 +790,7 @@ export class MatadorClient extends EventEmitter {
             const name = fileNameOf(file, index);
             const bytes = fileBytesOf(file);
             if (!bytes?.length) {
-                throw new Error("Matador no pudo leer el archivo adjunto «" + name + "» para subirlo como medio.");
+                throw new Error("Matador could not read the attachment “" + name + "” to upload it as media.");
             }
             const extension = name.split(".").pop()?.toLowerCase() || "bin";
             const contentType = String(file?.contentType || file?.content_type || file?.data?.contentType ||
@@ -816,7 +816,7 @@ export class MatadorClient extends EventEmitter {
         };
         inspect(resolved);
         if (unresolved.length) {
-            throw new Error("No se pudieron resolver referencias de medios: " + [...new Set(unresolved)].join(", "));
+            throw new Error("Could not resolve media references: " + [...new Set(unresolved)].join(", "));
         }
         return refreshDiscordAttachmentUrls(this.discordClient, resolved, { maxPages: 5 });
     }
