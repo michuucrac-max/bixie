@@ -119,7 +119,7 @@ body[data-profile-transparent="true"] #profile-editor .editor-group,body[data-pr
 <article id="profile" class="card" hidden>
 <div class="banner" id="banner"></div>
 <div class="identity">
-<div class="avatar" id="avatar" role="img" aria-label="Avatar del perfil"></div>
+<div class="avatar" id="avatar" role="img" aria-label="Avatar for l perfil"></div>
 <div class="name-line"><h1 class="name" id="name"></h1></div><div class="profile-badges" id="profile-badges" hidden aria-label="Insignias oficiales"></div><div class="handle" id="handle"></div>
 <div class="status" id="status"></div><p class="bio" id="bio"></p>
 <div class="stats"><button type="button" data-connections="followers"><strong id="followers">0</strong> followers</button><button type="button" data-connections="following"><strong id="following">0</strong> following</button></div>
@@ -143,44 +143,44 @@ body[data-profile-transparent="true"] #profile-editor .editor-group,body[data-pr
 <div class="edit-actions wide"><button class="btn" id="save-profile" type="submit">Save customisation</button><span class="muted" id="edit-feedback" role="status"></span></div>
 </form></section>
 <section class="section" id="economy-card" hidden>
-<h2>🪙 Economía global</h2>
-<div style="font-size:1.8rem;font-weight:850" id="wallet-coins">0 monedas</div>
-<p class="muted" id="wallet-items">0 objetos en la bolsa</p>
-<p class="muted" id="wallet-job">💼 Sin empleo activo</p>
-<p class="muted" id="wallet-rank">Puesto global: —</p>
+<h2>🪙 Economy global</h2>
+<div style="font-size:1.8rem;font-weight:850" id="wallet-coins">0 coins</div>
+<p class="muted" id="wallet-items">0 items in your inventory</p>
+<p class="muted" id="wallet-job">💼 No active job</p>
+<p class="muted" id="wallet-rank">Global rank: —</p>
 </section>
 <section class="section race-panel" id="race-card" hidden>
- <div class="race-heading"><div><span class="race-kicker">BIXIE · COLECCIÓN PERSONAL</span><h2>🧬 Tu universo de razas</h2><p class="muted">Explore new forms, discover rare finds and save up to three favourites to your collection.</p></div><button class="btn secondary" id="race-catalog-open" type="button">📖 Catálogo</button></div>
- <div class="race-stage"><div class="race-wheel" id="race-wheel"><span>🧬</span></div><div class="race-stage-copy"><strong id="race-wheel-title">Todo empieza con una elección</strong><p id="race-wheel-status">Cada giro abre una posibilidad. Cuesta 2 de esencia y puedes elegir entre 1 y 5 giros.</p><div class="race-essence-pill" id="race-essence">✨ 0 de esencia</div></div></div>
- <div class="race-controls"><label for="race-roll-count">Number of rolls<select id="race-roll-count"><option value="1">1 giro · 2 esencia</option><option value="2">2 giros · 4 esencia</option><option value="3">3 giros · 6 esencia</option><option value="4">4 giros · 8 esencia</option><option value="5">5 giros · 10 esencia</option></select></label><button class="btn race-roll-btn" id="race-roll-button" type="button">✨ Girar razas</button></div>
- <div id="race-roll-results" class="race-roll-results" hidden><h3>¡Estas son las nuevas luces de tu colección!</h3><p class="muted">Elige hasta tres razas para tu colección. Las repetidas se convierten en esencia.</p><div id="race-roll-options" class="race-results-grid"></div><div class="race-result-actions"><button class="btn" id="race-save-selection" type="button">Guardar selección</button><button class="btn secondary" id="race-reject-selection" type="button">Rechazar todos</button></div></div>
+ <div class="race-heading"><div><span class="race-kicker">BIXIE · COLECCIÓN PERSONAL</span><h2>🧬 Your race collection</h2><p class="muted">Explore new forms, discover rare finds and save up to three favourites to your collection.</p></div><button class="btn secondary" id="race-catalog-open" type="button">📖 Catalogue</button></div>
+ <div class="race-stage"><div class="race-wheel" id="race-wheel"><span>🧬</span></div><div class="race-stage-copy"><strong id="race-wheel-title">Todo empieza con una elección</strong><p id="race-wheel-status">Each roll opens up a possibility. Each roll costs two essence and you can choose between one and five rolls.</p><div class="race-essence-pill" id="race-essence">✨ 0 de esencia</div></div></div>
+ <div class="race-controls"><label for="race-roll-count">Number of rolls<select id="race-roll-count"><option value="1">1 giro · 2 esencia</option><option value="2">2 giros · 4 esencia</option><option value="3">3 giros · 6 esencia</option><option value="4">4 giros · 8 esencia</option><option value="5">5 giros · 10 esencia</option></select></label><button class="btn race-roll-btn" id="race-roll-button" type="button">✨ Roll races</button></div>
+ <div id="race-roll-results" class="race-roll-results" hidden><h3>¡Estas son las nuevas luces de tu colección!</h3><p class="muted">Elige hasta tres razas para tu colección. Las repetidas se convierten en esencia.</p><div id="race-roll-options" class="race-results-grid"></div><div class="race-result-actions"><button class="btn" id="race-save-selection" type="button">Save selección</button><button class="btn secondary" id="race-reject-selection" type="button">Reject todos</button></div></div>
  <div id="race-replace-panel" class="race-replace-panel" hidden><h3>Tu colección está llena</h3><p class="muted" id="race-replace-hint">Elige qué espacios deseas reemplazar.</p><div id="race-replace-options" class="race-replace-options"></div><button class="btn" id="race-confirm-replace" type="button">Reemplazar y guardar</button></div>
  <div class="race-collection-head"><div><h3>Tu colección</h3><p id="race-active" class="muted">Todavía no elegiste una raza para acompañarte.</p></div><span class="race-slots-count" id="race-slots-count">0/3</span></div><div id="race-slots" class="race-slots"></div>
  <p class="race-feedback" id="race-feedback" role="status" aria-live="polite"></p>
 </section>
 <section class="section" id="profile-details" hidden>
 <h2>📊 Información de Discord y Bixie</h2>
-<p class="muted">Datos compartidos con el comando /profile de Bixie.</p>
+<p class="muted">Metrics compartidos con el comando /profile de Bixie.</p>
 <div class="profile-data-grid" id="profile-data-grid"></div>
 <div class="profile-data-columns">
 <div><h3>📤 Interacciones realizadas</h3><div id="profile-given" class="profile-data-list"></div></div>
 <div><h3>📥 Interacciones recibidas</h3><div id="profile-received" class="profile-data-list"></div></div>
 <div><h3>🏅 Logros</h3><div id="profile-achievements" class="profile-data-list"></div></div>
-<div><h3>🐾 Mascotas</h3><div id="profile-pets" class="profile-data-list"></div></div>
+<div><h3>🐾 Pets</h3><div id="profile-pets" class="profile-data-list"></div></div>
 </div>
 </section>
-<section class="section" id="composer-section" hidden><h2>Compartir una novedad</h2><form id="composer"><textarea id="update-text" maxlength="280" placeholder="Tell your followers what's new…"></textarea><div class="update-compose-tools"><input id="update-images" class="update-images-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-label="Seleccionar imágenes"><label class="add-image-button" for="update-images" title="Añadir imágenes" aria-label="Añadir imágenes">+</label><span class="muted" id="update-files-label">Up to five images · 3 MB total</span></div><button class="btn" id="publish" type="submit">Publicar novedad</button><div class="muted">Tus seguidores recibirán un mensaje privado de Bixie. Máximo 3 publicaciones por hora.</div></form></section>
+<section class="section" id="composer-section" hidden><h2>Compartir una novedad</h2><form id="composer"><textarea id="update-text" maxlength="280" placeholder="Tell your followers what's new…"></textarea><div class="update-compose-tools"><input id="update-images" class="update-images-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-label="Select imágenes"><label class="add-image-button" for="update-images" title="Add imágenes" aria-label="Add imágenes">+</label><span class="muted" id="update-files-label">Up to five images · 3 MB total</span></div><button class="btn" id="publish" type="submit">Publish novedad</button><div class="muted">Tus followers recibirán un mensaje privado de Bixie. Máximo 3 publicaciones por hora.</div></form></section>
 <section class="section" id="updates-section" hidden><h2>♡ Novedades</h2><div id="updates"></div></section>
 </main>
 <div class="connections-modal" id="connections-modal" role="dialog" aria-modal="true" aria-labelledby="connections-title"><section class="connections-card"><div class="connections-head"><h2 id="connections-title">Followers</h2><button class="btn secondary" id="connections-close" type="button">Close</button></div><div class="muted" id="connections-count"></div><div class="connections-list" id="connections-list"><p class="muted">Loading…</p></div></section></div>
 <dialog id="pet-modal" class="pet-modal"><div class="pet-modal-inner"><button id="pet-modal-close" class="btn secondary pet-close" type="button">Close</button><h2 id="pet-modal-title">🐾 Mascota</h2><p id="pet-modal-probability"></p><p id="pet-modal-method" class="muted"></p></div></dialog>
-<dialog id="race-catalog-modal" class="race-catalog-modal"><div class="race-catalog-inner"><div class="race-catalog-head"><div><span class="race-kicker">ENCICLOPEDIA</span><h2>📖 Catálogo de razas</h2></div><button id="race-catalog-close" class="btn secondary" type="button">Close</button></div><p class="muted">Probabilidades aproximadas de cada raza por giro. Las mutaciones son independientes.</p><div id="race-catalog-list" class="race-catalog-list"></div></div></dialog>
+<dialog id="race-catalog-modal" class="race-catalog-modal"><div class="race-catalog-inner"><div class="race-catalog-head"><div><span class="race-kicker">ENCICLOPEDIA</span><h2>📖 Catalogue de razas</h2></div><button id="race-catalog-close" class="btn secondary" type="button">Close</button></div><p class="muted">Probabilidades aproximadas de cada raza por giro. Las mutaciones son independientes.</p><div id="race-catalog-list" class="race-catalog-list"></div></div></dialog>
 <dialog id="developer-metrics-modal" class="developer-metrics-modal" aria-labelledby="developer-metrics-title">
  <div class="developer-metrics-inner">
   <div class="developer-metrics-head"><div><span class="race-kicker">ACCESO PRIVADO · EQUIPO BIXIE</span><h2 id="developer-metrics-title">Developer centre</h2></div><button id="developer-metrics-close" class="btn secondary" type="button">Close</button></div>
-  <p class="developer-muted" id="developer-metrics-status" role="status">Cargando estadísticas…</p>
+  <p class="developer-muted" id="developer-metrics-status" role="status">Loading estadísticas…</p>
   <div class="developer-metrics-grid" id="developer-metrics-grid"></div>
-  <section class="developer-metric"><strong>🛡️ Progreso de insignia AutoMod</strong><div id="developer-automod-progress-copy" class="developer-muted">Calculando…</div><div class="developer-progress"><span id="developer-automod-progress-bar"></span></div></section>
+  <section class="developer-metric"><strong>🛡️ Progress de insignia AutoMod</strong><div id="developer-automod-progress-copy" class="developer-muted">Calculando…</div><div class="developer-progress"><span id="developer-automod-progress-bar"></span></div></section>
   <section class="developer-metric" style="margin-top:12px"><strong>🌐 Páginas más visitadas</strong><div class="developer-pages" id="developer-top-pages"></div></section>
    <section class="developer-metric" style="margin-top:12px"><strong>⌨️ Comandos más ejecutados</strong><div class="developer-pages" id="developer-top-commands"></div></section>
    <p class="developer-muted">Las visitas web y las ejecuciones de comandos se contabilizan desde esta actualización. No se guardan direcciones IP ni contenido de mensajes.</p>
