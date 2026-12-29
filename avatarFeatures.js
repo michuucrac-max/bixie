@@ -4,10 +4,10 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, SlashComman
 export const avatarSlashCommands = [
   new SlashCommandBuilder()
     .setName("avatar")
-    .setDescription("Muestra el avatar de tu cuenta o el de otra persona.")
+    .setDescription("View your account avatar or another member's avatar.")
     .addUserOption(option =>
       option.setName("user")
-        .setDescription("Usuario cuyo avatar quieres consultar.")
+        .setDescription("Member whose avatar you want to view.")
         .setRequired(false)
     )
     .toJSON()
@@ -23,7 +23,7 @@ function avatarPayload(target) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("Avatar de " + name)
-    .setDescription("Imagen de perfil de Discord en tamaño completo.")
+    .setDescription("Full-size Discord profile image.")
     .setImage(url)
     .setFooter(buildBixieFooterPayload(animated ? "Bixie · Avatar animado" : "Bixie · Avatar", "avatar"));
   const link = new ActionRowBuilder().addComponents(
