@@ -385,7 +385,16 @@ export class MatadorClient extends EventEmitter {
             return false;
         }
 
-        if (!Array.isArray(server.members)) server.members = [];
+        // READY snapshots may expose members as an array, Map or keyed object.
+        // Normalise the collection without discarding entries before applying
+        // this event; the cache remains scoped to the event's server.
+        const cachedMembers = Array.isArray(server.members)
+            ? [...server.members]
+            : server.members instanceof Map
+                ? [...server.members.values()]
+                : server.members && typeof server.members === "object"
+                    ? Object.values(server.members)
+                    : [];
         const incoming = data.member && typeof data.member === "object" ? data.member : data;
         const incomingUser = incoming.user && typeof incoming.user === "object" ? incoming.user : data.user || {};
         const userId = String(
@@ -401,12 +410,12 @@ export class MatadorClient extends EventEmitter {
             return false;
         }
 
-        const index = server.members.findIndex(member =>
+        const index = cachedMembers.findIndex(member =>
             String(member?.user?.id || member?.user_id || member?.id || "") === userId
         );
-        const before = index >= 0 ? server.members[index] : null;
+        const before = index >= 0 ? cachedMembers[index] : null;
         if (action === "leave") {
-            server.members = server.members.filter(member =>
+            server.members = cachedMembers.filter(member =>
                 String(member?.user?.id || member?.user_id || member?.id || "") !== userId
             );
             this.emit("memberCacheUpdate", {
@@ -425,8 +434,9 @@ export class MatadorClient extends EventEmitter {
                 id: userId
             }
         };
-        if (index >= 0) server.members[index] = member;
-        else server.members.push(member);
+        if (index >= 0) cachedMembers[index] = member;
+        else cachedMembers.push(member);
+        server.members = cachedMembers;
 
         this.emit("memberCacheUpdate", {
             type: normalized, action, serverId, userId, before, member
