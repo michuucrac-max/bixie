@@ -232,6 +232,124 @@ test("retries Matador slow_down responses after one second", async t => {
     assert.equal(calls, 2);
 });
 
+test("keeps the per-server READY snapshot current after successful role and channel writes", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        const path = new URL(url).pathname;
+        calls.push({ path, method: init.method });
+        let response = { ok: true };
+        if (init.method === "POST" && path.endsWith("/servers/server-a/roles")) {
+            response = { id: "role-2", name: "New role", permissions: "0" };
+        } else if (init.method === "PATCH" && path.endsWith("/servers/server-a/roles/role-1")) {
+            response = { id: "role-1", name: "Renamed role" };
+        } else if (init.method === "POST" && path.endsWith("/servers/server-a/channels")) {
+            response = { id: "channel-2", name: "new-room", kind: "text" };
+        } else if (init.method === "PATCH" && path.endsWith("/channels/channel-1")) {
+            response = { id: "channel-1", name: "renamed-room", kind: "text" };
+        }
+        return new Response(JSON.stringify(response), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    client.readyData = {
+        servers: [
+            {
+                id: "server-a",
+                role_count: 1,
+                channel_count: 1,
+                roles: [{ id: "role-1", name: "Old role", permissions: "0" }],
+                channels: [{ id: "channel-1", name: "old-room", kind: "text" }]
+            },
+            {
+                id: "server-b",
+                role_count: 0,
+                channel_count: 0,
+                roles: [],
+                channels: []
+            }
+        ]
+    };
+
+    await client.request("servers/server-a/roles", { method: "POST", body: { name: "New role" } });
+    await client.request("servers/server-a/roles/role-1", { method: "PATCH", body: { name: "Renamed role" } });
+    await client.request("servers/server-a/channels", { method: "POST", body: { name: "new-room", kind: "text" } });
+    await client.request("channels/channel-1", { method: "PATCH", body: { name: "renamed-room" } });
+    await client.request("servers/server-a/roles/role-2", { method: "DELETE" });
+    await client.request("channels/channel-2", { method: "DELETE" });
+
+    const [serverA, serverB] = client.readyData.servers;
+    assert.deepEqual(serverA.roles.map(role => role.id), ["role-1"]);
+    assert.equal(serverA.roles[0].name, "Renamed role");
+    assert.equal(serverA.role_count, 1);
+    assert.deepEqual(serverA.channels.map(channel => channel.id), ["channel-1"]);
+    assert.equal(serverA.channels[0].name, "renamed-room");
+    assert.equal(serverA.channel_count, 1);
+    assert.deepEqual(serverB.roles, []);
+    assert.deepEqual(serverB.channels, []);
+    assert.deepEqual(calls.map(call => call.method), ["POST", "PATCH", "POST", "PATCH", "DELETE", "DELETE"]);
+});
+
+test("applies role and channel Gateway resource events to only their Matador server snapshot", async () => {
+    const client = new MatadorClient({ token: "unit-test-token" });
+    client.readyData = {
+        servers: [
+            {
+                id: "server-a",
+                role_count: 1,
+                channel_count: 1,
+                roles: [{ id: "role-1", name: "Staff" }],
+                categories: [{ id: "category-1", name: "Main", kind: "category", channels: [
+                    { id: "channel-nested", name: "before", kind: "text" }
+                ] }],
+                channels: [{ id: "channel-1", name: "general", kind: "text" }]
+            },
+            { id: "server-b", roles: [], channels: [] }
+        ]
+    };
+    const updates = [];
+    client.on("resourceCacheUpdate", update => updates.push(update));
+
+    assert.equal(client.applyGatewayResourceEvent("SERVER_ROLE_CREATED", {
+        server_id: "server-a",
+        role: { id: "role-2", name: "Moderator", permissions: "0" }
+    }), true);
+    assert.equal(client.applyGatewayResourceEvent("ROLE_UPDATE", {
+        server_id: "server-a",
+        role: { id: "role-1", name: "Administrators" }
+    }), true);
+    assert.equal(client.applyGatewayResourceEvent("ROLE_DELETE", {
+        server_id: "server-a",
+        role_id: "role-2"
+    }), true);
+    assert.equal(client.applyGatewayResourceEvent("CHANNEL_CREATED", {
+        server_id: "server-a",
+        channel: { id: "channel-2", name: "new-room", kind: "text" }
+    }), true);
+    assert.equal(client.applyGatewayResourceEvent("CHANNEL_UPDATE", {
+        server_id: "server-a",
+        channel: { id: "channel-nested", name: "renamed-nested", kind: "text" }
+    }), true);
+    assert.equal(client.applyGatewayResourceEvent("CHANNEL_DELETE", {
+        server_id: "server-a",
+        channel_id: "channel-1"
+    }), true);
+
+    const [serverA, serverB] = client.readyData.servers;
+    assert.deepEqual(serverA.roles.map(role => role.id), ["role-1"]);
+    assert.equal(serverA.roles[0].name, "Administrators");
+    assert.deepEqual(serverA.channels.map(channel => channel.id), ["channel-2"]);
+    assert.equal(serverA.categories[0].channels[0].name, "renamed-nested");
+    assert.deepEqual(serverB.roles, []);
+    assert.deepEqual(serverB.channels, []);
+    assert.equal(updates.length, 6);
+    assert.ok(updates.every(update => update.serverId === "server-a"));
+    assert.equal(client.applyGatewayResourceEvent("ROLE_CREATE", {
+        role: { id: "role-unsafe", name: "No server specified" }
+    }), false, "an event without a server ID must not pollute another server");
+});
+
 test("connects to the Gateway with authorization and emits READY and MESSAGE_CREATE", async t => {
     const server = createServer((req, res) => {
         if (req.url !== "/api/v1/bot") {
@@ -259,10 +377,21 @@ test("connects to the Gateway with authorization and emits READY and MESSAGE_CRE
     });
 
     gateway.on("connection", socket => {
-        socket.send(JSON.stringify({ t: "READY", d: { bot: { id: "bixie-local" } } }));
+        socket.send(JSON.stringify({ t: "READY", d: {
+            bot: { id: "bixie-local" },
+            servers: [{ id: "server-1", roles: [], channels: [] }]
+        } }));
         socket.send(JSON.stringify({
             t: "MESSAGE_CREATE",
             d: { id: "message-1", channel_id: "channel-1", content: "hola Bixie" }
+        }));
+        socket.send(JSON.stringify({
+            t: "ROLE_CREATE",
+            d: { server_id: "server-1", role: { id: "role-live", name: "Live role" } }
+        }));
+        socket.send(JSON.stringify({
+            t: "CHANNEL_UPDATE",
+            d: { server_id: "server-1", channel: { id: "channel-live", name: "live-room", kind: "text" } }
         }));
     });
 
@@ -283,14 +412,20 @@ test("connects to the Gateway with authorization and emits READY and MESSAGE_CRE
 
     const readyPromise = once(client, "ready");
     const messagePromise = once(client, "MESSAGE_CREATE");
+    const firstResourceUpdate = once(client, "resourceCacheUpdate");
+    const secondResourceUpdate = once(client, "resourceCacheUpdate");
 
     await client.start();
     const [ready] = await readyPromise;
     const [message] = await messagePromise;
+    const resourceUpdates = await Promise.all([firstResourceUpdate, secondResourceUpdate]);
 
-    assert.deepEqual(ready, { bot: { id: "bixie-local" } });
+    assert.equal(ready.bot.id, "bixie-local");
     assert.equal(message.channel_id, "channel-1");
     assert.equal(message.content, "hola Bixie");
+    assert.deepEqual(resourceUpdates.map(([update]) => update.kind), ["role", "channel"]);
+    assert.equal(client.readyData.servers[0].roles[0].name, "Live role");
+    assert.equal(client.readyData.servers[0].channels[0].name, "live-room");
 });
 
  
