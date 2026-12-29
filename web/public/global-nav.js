@@ -227,7 +227,7 @@
       const data = await response.json();
       if (!data.authenticated || !data.user) return;
       const avatarUrl = data.user.avatarUrl || "https://cdn.discordapp.com/embed/avatars/0.png";
-      const displayName = data.user.globalName || data.user.username || "Mi cuenta";
+      const displayName = data.user.globalName || data.user.username || "My account";
       if (dashboardAccount) {
         const dashboardAvatar = document.getElementById("avatar");
         const dashboardName = document.getElementById("username");
