@@ -49,7 +49,7 @@ const routes = [...catalogue.routes.entries()].map(([name, route]) => [
 const snapshot = {
     schemaVersion: 1,
     platform: "matador",
-    language: "en-GB",
+    language: "es-CO",
     generatedBy: "scripts/build-matador-command-catalogue.mjs",
     counts: {
         nativeCommands: catalogue.commands.length,
