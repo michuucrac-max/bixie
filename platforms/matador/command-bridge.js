@@ -2574,7 +2574,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
             void interaction.update({}).catch(() => {});
         } else {
             void interaction.wait({
-                content: privateVerificationFlow ? "Checking verification." : "Bixie is processing your request…",
+                content: privateVerificationFlow ? "Checking verification." : "Bixie está procesando tu solicitud…",
                 ...(privateVerificationFlow ? { private: true } : {})
             }).catch(() => {});
         }
