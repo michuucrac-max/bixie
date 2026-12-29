@@ -695,7 +695,7 @@ test("preserves already-native Matador buttons and menus when updating a message
         menus: [{ id: "panel:select", hint: "Elige", choices: [{ label: "A", value: "a" }] }]
     });
 
-    assert.deepEqual(payload.buttons, [{ label: "\u2060Volver", id: "panel:back", main: true }]);
+    assert.deepEqual(payload.buttons, [{ label: "\u2060Back", id: "panel:back", main: true }]);
     assert.deepEqual(payload.menus, [{
         id: "panel:select",
         hint: "Elige",
