@@ -48,6 +48,11 @@ test("publishes British English command, subcommand, option and choice descripti
             type: 1,
             name: "catalog",
             description: "Consulta el catálogo de razas."
+        }, {
+            type: 3,
+            name: "type",
+            description: "Dato que quieres contabilizar.",
+            choices: [{ name: "Público", value: "public" }]
         }]
     });
 
@@ -55,6 +60,7 @@ test("publishes British English command, subcommand, option and choice descripti
     assert.equal(command.options[0].description, "Roll to discover races. Duplicates can be converted into essence.");
     assert.equal(command.options[0].options[0].description, "Number of race rolls to make, from 1 to 5.");
     assert.equal(command.options[1].description, "View available races, rarity, odds and abilities.");
+    assert.equal(command.options[2].choices[0].name, "Public");
     const allDescriptions = [
         command.description,
         ...command.options.flatMap(option => [option.description, ...(option.options || []).map(child => child.description)])
