@@ -1670,28 +1670,6 @@ function cleanEnglishCommandOptions(options, command = "", parents = []) {
     }
   }
 }
-  if (!Array.isArray(options)) return;
-  for (const option of options) {
-    if (!option || typeof option !== "object") continue;
-    if (typeof option.description === "string") {
-      option.description = cleanEnglishCommandText(option.description);
-    }
-    if (Number(option.type) === 1 || Number(option.type) === 2) {
-      option.name = getEnglishCommandSubcommandName(option.name);
-    } else if (typeof option.name === "string") {
-      option.name = getEnglishCommandOptionName(option.name);
-    }
-    delete option.description_localizations;
-    delete option.name_localizations;
-    if (Array.isArray(option.choices)) {
-      for (const choice of option.choices) {
-        if (choice && typeof choice.name === "string") choice.name = cleanEnglishCommandText(choice.name);
-        if (choice && typeof choice === "object") delete choice.name_localizations;
-      }
-    }
-    cleanEnglishCommandOptions(option.options);
-  }
-}
 
 export function localizeSlashCommand(command) {
   const source = command && typeof command.toJSON === "function" ? command.toJSON() : command;
