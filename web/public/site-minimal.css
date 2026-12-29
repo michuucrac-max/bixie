@@ -223,3 +223,75 @@ body:not(.babel-page):not(.builder-page) :where(.stat small,.detail-stat small,.
 body:not(.babel-page):not(.builder-page) :where(.stat strong,.detail-stat strong,.tile strong,.feature strong,.server-row strong){
   color:var(--bixie-site-text)!important;
 }
+
+
+/* Bixie flat UI — shared by every public page, including the Babel Tower.
+   Keep functional imagery and avatars, but remove decorative depth from UI surfaces. */
+body :where(
+  .card,.panel,.panel-card,.feature-card,.server-card,.bot-card,.profile-card,
+  .content-card,.dashboard-card,.settings-card,.modal-card,.stat-card,
+  .support-card,.command-card,.category-card,.info-card,.guild-card,
+  .surface,.widget-card,.gate-card,.stat,.detail-stat,.tile,.feature,
+  .server-row,.notice,.callout,.warning,.success,.hint,.info-row,
+  .height-card,.babel-world,.tower-scene,.tower-block,.tower-foundation,
+  .contribute-panel,.babel-letter-paper,.babel-envelope
+){
+  border-radius:2px!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body :where(button,.button,.btn,[role=button],input[type=button],input[type=submit]){
+  border-radius:2px!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  background-image:none!important;
+  transform:none!important;
+}
+body :where(input,select,textarea){
+  border-radius:2px!important;
+  box-shadow:none!important;
+}
+body :where(dialog,.modal,.popover,.dropdown-menu){
+  border-radius:2px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body :where(.card,.panel,.panel-card,.feature-card,.server-card,.bot-card,.profile-card,
+  .content-card,.dashboard-card,.settings-card,.modal-card,.stat-card,.support-card,
+  .command-card,.category-card,.info-card,.guild-card,.surface,.widget-card,.gate-card,
+  .stat,.detail-stat,.tile,.feature,.server-row,.notice,.callout,.warning,.success,.hint){
+  background-image:none!important;
+}
+
+/* Babel Tower keeps its own colour identity while using flat, level surfaces. */
+body.babel-page .height-card,
+body.babel-page .babel-world,
+body.babel-page .tower-scene,
+body.babel-page .tower-block,
+body.babel-page .tower-foundation,
+body.babel-page .contribute-panel,
+body.babel-page .babel-letter-paper,
+body.babel-page .babel-envelope{
+  border-radius:2px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body.babel-page .tower-block,
+body.babel-page .tower-foundation,
+body.babel-page .babel-envelope-back,
+body.babel-page .babel-envelope-front,
+body.babel-page .babel-envelope-flap{
+  background-image:none!important;
+}
+body.babel-page .tower-block.tone-0{background:#87996d!important}
+body.babel-page .tower-block.tone-1{background:#849b8d!important}
+body.babel-page .tower-block.tone-2{background:#b99a70!important}
+body.babel-page .tower-block.tone-3{background:#7899a5!important}
+body.babel-page .tower-block.tone-4{background:#a18482!important}
+body.babel-page .tower-foundation{background:#62503d!important}
+body.babel-page .babel-letter-paper{background:#fffdf5!important}
+body.babel-page .babel-letter-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
