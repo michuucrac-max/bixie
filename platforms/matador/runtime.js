@@ -631,7 +631,7 @@ export function createMatadorRuntime({
             (result.sourceCategories + result.sourceChannels) + " channels/categories (" +
             (result.createdCategories + result.createdChannels) + " creados, " +
             (result.updatedCategories + result.updatedChannels) + " actualizados), " +
-            result.appliedRoleOverwrites + " permisos aplicados, " +
+            result.appliedRoleOverwrites + " permissions applied, " +
             result.duplicatesRemoved + " duplicados retirados, " +
             result.restrictedChannelsSkipped + " canales privados pendientes.");
         if (result.warnings?.length) {
