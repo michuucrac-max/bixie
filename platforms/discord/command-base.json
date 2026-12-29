@@ -19,148 +19,6 @@
       "default_member_permissions": "8192"
     },
     {
-      "name": "autoreact",
-      "description": "Manage emojis Bixie applies when it detects words or phrases.",
-      "default_member_permissions": "32",
-      "options": [
-        {
-          "type": 1,
-          "name": "add",
-          "description": "Save a word or phrase and the emoji Bixie will add when it is detected.",
-          "options": [
-            {
-              "type": 3,
-              "name": "word",
-              "description": "Text to look for in the message.",
-              "required": true
-            },
-            {
-              "type": 3,
-              "name": "emoji",
-              "description": "Emoji Bixie should react with.",
-              "required": true
-            }
-          ]
-        },
-        {
-          "type": 1,
-          "name": "remove",
-          "description": "Delete the auto-reaction rule for a word or phrase.",
-          "options": [
-            {
-              "type": 3,
-              "name": "word",
-              "description": "Text to remove.",
-              "required": true
-            }
-          ]
-        },
-        {
-          "type": 1,
-          "name": "list",
-          "description": "View the active auto-reaction rules in this server."
-        }
-      ]
-    },
-    {
-      "name": "verification",
-      "description": "Configure CAPTCHA and the roles members receive when they verify.",
-      "default_member_permissions": "268435488",
-      "options": [
-        {
-          "type": 1,
-          "name": "setup",
-          "description": "Choose the channel, role and CAPTCHA options for new members.",
-          "options": [
-            {
-              "type": 7,
-              "name": "channel",
-              "description": "Public channel where members will complete verification.",
-              "required": true,
-              "channel_types": [
-                0
-              ]
-            },
-            {
-              "type": 8,
-              "name": "role",
-              "description": "Role given to members who complete verification.",
-              "required": true
-            },
-            {
-              "type": 8,
-              "name": "temporary_role",
-              "description": "Temporary role assigned when a member joins the server.",
-              "required": false
-            },
-            {
-              "type": 8,
-              "name": "final_role",
-              "description": "Role given when the temporary period ends.",
-              "required": false
-            },
-            {
-              "type": 8,
-              "name": "remove_role",
-              "description": "Role removed after CAPTCHA is completed.",
-              "required": false
-            },
-            {
-              "type": 4,
-              "name": "duration_minutes",
-              "description": "Temporary role duration after joining, in minutes.",
-              "required": false,
-              "min_value": 1,
-              "max_value": 43200
-            },
-            {
-              "type": 3,
-              "name": "style",
-              "description": "CAPTCHA challenge type.",
-              "required": false,
-              "choices": [
-                {
-                  "name": "Private code",
-                  "value": "code"
-                },
-                {
-                  "name": "Math challenge",
-                  "value": "math"
-                },
-                {
-                  "name": "Button challenge",
-                  "value": "buttons"
-                },
-                {
-                  "name": "Web · Button sequence",
-                  "value": "web_sequence"
-                },
-                {
-                  "name": "Web · Cloudflare Turnstile",
-                  "value": "web_turnstile"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": 1,
-          "name": "disable",
-          "description": "Disable CAPTCHA without deleting its saved settings."
-        },
-        {
-          "type": 1,
-          "name": "status",
-          "description": "View the verification channel, roles and current status."
-        },
-        {
-          "type": 1,
-          "name": "panel",
-          "description": "Open the interactive dashboard for this feature."
-        }
-      ]
-    },
-    {
       "name": "bump-reminder",
       "description": "View when the next bump reminder is due."
     },
@@ -260,100 +118,6 @@
       ]
     },
     {
-      "name": "security-config",
-      "description": "Configure Honeypot and custom anti-spab; view the overall status with /security.",
-      "default_member_permissions": "32",
-      "options": [
-        {
-          "type": 1,
-          "name": "configure",
-          "description": "Set the honeypot channel, action and anti-spam filter limits.",
-          "options": [
-            {
-              "type": 7,
-              "name": "honeypot_channel",
-              "description": "Honeypot channel that should not be used normally.",
-              "required": false,
-              "channel_types": [
-                0
-              ]
-            },
-            {
-              "type": 3,
-              "name": "honeypot_action",
-              "description": "Action Bixie will take when activity is detected in that channel.",
-              "required": false,
-              "choices": [
-                {
-                  "name": "Ban immediately",
-                  "value": "ban"
-                },
-                {
-                  "name": "Delete the message only",
-                  "value": "delete"
-                }
-              ]
-            },
-            {
-              "type": 4,
-              "name": "history_days",
-              "description": "Days of messages to delete when banning (0–7).",
-              "required": false,
-              "min_value": 0,
-              "max_value": 7
-            },
-            {
-              "type": 5,
-              "name": "anti_spam",
-              "description": "Enable or disable repeated-message detection.",
-              "required": false
-            },
-            {
-              "type": 4,
-              "name": "max_messages",
-              "description": "Maximum messages allowed in a six-second window.",
-              "required": false,
-              "min_value": 3,
-              "max_value": 20
-            },
-            {
-              "type": 4,
-              "name": "timeout_minutes",
-              "description": "Timeout duration applied by the anti-spam filter.",
-              "required": false,
-              "min_value": 1,
-              "max_value": 1440
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "tag-role",
-      "description": "Configure the automatic role for members with a server tag.",
-      "default_member_permissions": "32",
-      "options": [
-        {
-          "type": 1,
-          "name": "set",
-          "description": "Set the role Bixie assigns when a server tag is detected.",
-          "options": [
-            {
-              "type": 8,
-              "name": "role",
-              "description": "Role to assign.",
-              "required": true
-            }
-          ]
-        },
-        {
-          "type": 1,
-          "name": "disable",
-          "description": "Disable automatic role assignment."
-        }
-      ]
-    },
-    {
       "name": "rankup",
       "description": "Activa, desactiva o consulta el sistema de niveles de este servidor.",
       "default_member_permissions": "32",
@@ -374,11 +138,6 @@
           "description": "Consulta el estado del sistema de niveles."
         }
       ]
-    },
-    {
-      "name": "interactionrole",
-      "description": "Link message reactions to roles members can obtain.",
-      "default_member_permissions": "268435456"
     },
     {
       "name": "giveaway",
@@ -437,11 +196,6 @@
           ]
         }
       ]
-    },
-    {
-      "name": "alliances",
-      "description": "Abre la configuración del sistema de alianzas.",
-      "default_member_permissions": "32"
     },
     {
       "name": "community",
