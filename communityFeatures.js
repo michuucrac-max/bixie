@@ -6333,12 +6333,12 @@ export async function handleVerificationInteraction(interaction) {
   const maxAttempts = Math.max(1, Math.min(10, Number(settings.maxAttempts) || 5));
   const expiresAt = Date.now() + expiresSeconds * 1000;
   const challengePrompt = challengeStyle === "math"
-    ? "Solve this sum to verify your account: **" + left + " + " + right + " = ?**"
-    : "Your Bixie verification code is: **" + code + "**";
+    ? "Verification check: **" + left + " + " + right + " = ?**"
+    : "Verification code: **" + code + "**";
   const challengeInstructions =
-    "\nThis code can be used once and expires in " + Math.ceil(expiresSeconds / 60) +
-    " minute(s). Enter your answer in <#" + interaction.channelId +
-    "** in **" + guild.name + "**. You have " + maxAttempts + " attempts.";
+    "\nThis check can be used once and expires in " + Math.ceil(expiresSeconds / 60) +
+    " minutes. Enter your answer in <#" + interaction.channelId +
+    "> in **" + guild.name + "**. You have " + maxAttempts + " attempts.";
   let dm = null;
   let dmPrompt = null;
   let delivery = "dm";
@@ -6357,7 +6357,7 @@ export async function handleVerificationInteraction(interaction) {
     try {
       await interaction.reply({
         content: challengePrompt + challengeInstructions +
-          "\n\nMatador could not open a direct message. The challenge is shown here privately.",
+          "\n\nMatador could not open a direct message. The challenge is shown here as a private response.",
         private: true,
         allowedMentions: { parse: [] }
       });
@@ -6391,8 +6391,8 @@ export async function handleVerificationInteraction(interaction) {
   if (delivery === "dm") {
     await interaction.reply({
       content: challengeStyle === "math"
-        ? "The sum has been sent by direct message. Enter the result in this channel before it expires."
-        : "The code has been sent by direct message. Enter its six digits in this channel before it expires.",
+        ? "The verification check has been sent to your direct messages. Enter the result in this channel before it expires."
+        : "A verification code has been sent to your direct messages. Enter its six digits in this channel before it expires.",
       private: true,
       allowedMentions: { parse: [] }
     });

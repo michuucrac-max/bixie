@@ -1712,3 +1712,12 @@ test("maps Matador's complete role permission labels to Bixie capabilities witho
     assert.equal(permissions.has(PermissionFlagsBits.CreatePrivateThreads), false);
     assert.equal(permissions.has(PermissionFlagsBits.SendMessagesInThreads), false);
 });
+
+
+test("resolves Matador DM channels from nested API response envelopes", () => {
+    assert.equal(resolveMatadorDmChannelId({ data: { id: "dm-data-1" } }), "dm-data-1");
+    assert.equal(resolveMatadorDmChannelId({ result: { channel: { channel_id: "dm-result-2" } } }), "dm-result-2");
+    assert.equal(resolveMatadorDmChannelId({ data: { dm_channel: { id: "dm-nested-3" } } }), "dm-nested-3");
+    assert.equal(resolveMatadorDmChannelId({ conversation: { conversation_id: "dm-conversation-4" } }), "dm-conversation-4");
+    assert.equal(resolveMatadorDmChannelId({ data: { user: { id: "not-a-channel" } } }), "");
+});

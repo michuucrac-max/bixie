@@ -685,7 +685,8 @@ function userFrom(value, client = null) {
     const source = typeof value === "string" || typeof value === "number"
         ? { id: String(value), username: "Usuario Matador", bot: false }
         : value;
-    const id = source.id ?? source.user_id ?? source.user?.id;
+    const id = source.id ?? source.user_id ?? source.user?.id ??
+        source.data?.user_id ?? source.data?.user?.id ?? source.actor?.id;
     if (!id) return source;
     const user = {
         ...source,
@@ -1005,31 +1006,44 @@ function matadorChannelKind(type) {
 }
 
 function safeId(value) {
-    if (value && typeof value === "object") return String(value.id || value.value || value.channel_id || value.channelId || "");
+    if (value && typeof value === "object") {
+        return String(
+            value.id || value.value || value.channel_id || value.channelId ||
+            value.dm_channel_id || value.dmChannelId ||
+            value.conversation_id || value.conversationId || ""
+        );
+    }
     return String(value || "");
 }
 
-/** Extracts the conversation channel from the response returned by POST /dms. */
+/** Extracts the conversation channel from documented and wrapped POST /dms response shapes. */
 export function resolveMatadorDmChannelId(response) {
-    const candidates = [
-        response?.channel?.id,
-        response?.channel?.channel_id,
-        response?.channel_id,
-        response?.channelId,
-        response?.dm?.channel?.id,
-        response?.dm?.channel_id,
-        response?.dm?.channelId,
-        response?.dm?.id,
-        response?.conversation?.channel_id,
-        response?.conversation?.id,
-        response?.id,
-        response?.value,
-        response?.channel,
-        response?.dm
+    const queue = [response];
+    const visited = new Set();
+    const nestedKeys = [
+        "data", "result", "channel", "dm", "conversation",
+        "dm_channel", "dmChannel", "conversation_channel"
     ];
-    for (const candidate of candidates) {
-        const id = safeId(candidate);
-        if (id) return id;
+    while (queue.length) {
+        const current = queue.shift();
+        if (!current || typeof current !== "object" || visited.has(current)) continue;
+        visited.add(current);
+
+        const directCandidates = [
+            current.channel_id, current.channelId, current.dm_channel_id, current.dmChannelId,
+            current.channel?.id, current.channel?.channel_id, current.channel?.channelId,
+            current.dm?.channel?.id, current.dm?.channel_id, current.dm?.channelId, current.dm?.id,
+            current.conversation?.channel_id, current.conversation?.channelId, current.conversation?.id,
+            current.id, current.value
+        ];
+        for (const candidate of directCandidates) {
+            const id = safeId(candidate);
+            if (id) return id;
+        }
+        for (const key of nestedKeys) {
+            const nested = current[key];
+            if (nested && typeof nested === "object") queue.push(nested);
+        }
     }
     return "";
 }
@@ -2116,7 +2130,8 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const rawMember = firstObject(raw?.member, data.member, raw?.actor?.member);
     const memberData = rawMember;
     const rawUser = userFrom(firstValue(
-        raw?.user, raw?.author, memberData.user, data.user,
+        raw?.user, raw?.author, raw?.user_id, raw?.userId,
+        memberData.user, memberData, data.user, data.user_id, data.userId,
         data.author, raw?.actor, data.actor
     ), client);
     const guildData = firstObject(raw?.server, raw?.guild, data.server, data.guild);
