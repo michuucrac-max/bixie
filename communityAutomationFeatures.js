@@ -44,7 +44,7 @@ export async function handleCommunityAutomationSlash(i){
   if(!key){await i.reply({content:"The phrase cannot be empty.",ephemeral:true});return true;}
   const old=d.autoMessages.find(x=>x.channelId===ch.id&&normalize(x.trigger)===key);
   if(old){old.response=response;old.roleId=role?.id||null;}else d.autoMessages.push({id:Date.now().toString(36),channelId:ch.id,trigger,response,roleId:role?.id||null});
-  await save();await i.reply({content:getBixieSystemEmoji("success", "✅")+" Automatic reply configured in "+ch+" for **"+trigger+"**"+(role?" · Rol: "+role:"")+".",ephemeral:true});
+  await save();await i.reply({content:getBixieSystemEmoji("success", "✅")+" Automatic reply configured in "+ch+" for **"+trigger+"**"+(role?" · Role: "+role:"")+".",ephemeral:true});
  }else if(sub==="edit"){
   const channel=i.options.getChannel("channel",true),trigger=normalize(i.options.getString("phrase",true));
   const existing=d.autoMessages.find(x=>x.channelId===channel.id&&normalize(x.trigger)===trigger);
@@ -56,7 +56,7 @@ export async function handleCommunityAutomationSlash(i){
  }else if(sub==="remove"){
   const trigger=normalize(i.options.getString("phrase",true)),before=d.autoMessages.length;
   d.autoMessages=d.autoMessages.filter(x=>normalize(x.trigger)!==trigger);await save();
-  await i.reply({content:before===d.autoMessages.length?"That phrase could not be found.":getBixieSystemEmoji("not_verified", "🗑️")+" Respuesta eliminada.",ephemeral:true});
+  await i.reply({content:before===d.autoMessages.length?"That phrase could not be found.":getBixieSystemEmoji("not_verified", "🗑️")+" Reply deleted.",ephemeral:true});
  }else{
   await i.reply({embeds:[{color:BIXIE_COLORS.brand,title:getBixieSystemEmoji("social", "💬")+" Automatic replies",description:d.autoMessages.map((x,n)=>(n+1)+". **"+x.trigger+"** · <#"+x.channelId+"> · "+(x.roleId?"<@&"+x.roleId+">":"No role")).join("\n")||"No replies have been configured."}],ephemeral:true});
  }
