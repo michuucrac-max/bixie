@@ -69,3 +69,4 @@ const destination = path.resolve(here, "../platforms/matador/command-catalogue.j
 fs.writeFileSync(destination, JSON.stringify(snapshot, null, 2) + "\n", "utf8");
 console.info("[BIXIE][MATADOR][CATALOGUE] Wrote " + catalogue.commands.length +
     " native commands covering " + catalogue.availableCount + " routes to " + destination);
+process.exit(0);
