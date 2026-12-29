@@ -576,13 +576,13 @@ function workCategoryMenu(userId,category=null){
  const selected=normalizeJobCategory(category),categories=Object.entries(JOB_CATEGORIES);
  if(!JOB_CATEGORIES[selected]){
   const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" positions)").join("\n");
-  return {embeds:[workEmbed("🧰 Bolsa de empleo · Categorías","Elige una categoría para consultar sus puestos.\n\n"+description+"\n\nCada categoría muestra únicamente los trabajos que pertenecen a ella.")],
+  return {embeds:[workEmbed("🧰 Job board · Categories","Choose a category to browse available positions.\n\n"+description+"\n\nEach category only shows the jobs assigned to it.")],
    components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Select a job category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
  }
  const group=JOB_CATEGORIES[selected];
- const jobOptions=group.jobs.map(id=>{const job=JOB_CATALOG[id];return {label:(job.emoji+" "+job.name).slice(0,100),value:id,description:(job.description+" · "+fmt(job.pay)+" Bolts · ambiente "+job.risk).slice(0,100)};});
+ const jobOptions=group.jobs.map(id=>{const job=JOB_CATALOG[id];return {label:(job.emoji+" "+job.name).slice(0,100),value:id,description:(job.description+" · "+fmt(job.pay)+" Bolts · work environment "+job.risk).slice(0,100)};});
  const list=group.jobs.map(id=>{const job=JOB_CATALOG[id];return job.emoji+" **"+job.name+"** — "+job.description+"\nPago por turno: **"+fmt(job.pay)+" Bolts** · Ambiente: **"+job.risk+"**";}).join("\n\n");
- return {embeds:[workEmbed(group.emoji+" "+group.label,list+"\n\nSelecciona un puesto para probarlo. Solo puedes mantener un empleo activo.")],
+ return {embeds:[workEmbed(group.emoji+" "+group.label,list+"\n\nSelect a position to apply for. You can only hold one active job.")],
   components:[
    new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workapply:select").setPlaceholder("Select a position to apply for").addOptions(jobOptions)),
    new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Change category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,default:id===selected})))),
@@ -1063,7 +1063,7 @@ export async function handleEconomySlash(i){
   else{
    const zone=i.options.getString("area")||(n==="mine"?"surface":"river");
     const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Target range":"🌿 Whispering woods";
-   const desc=n==="mine"?"Explore tunnels, identify mineral veins and collect ores of different rarities.":n==="fish"?"Elige el momento adecuado y descubre qué especies habitan esta zona.":n==="archery"?"Solve target patterns and earn medals and enchanted fragments.":"Find resources in the forest.";
+   const desc=n==="mine"?"Explore tunnels, identify mineral veins and collect ores of different rarities.":n==="fish"?"Choose the right moment and discover which species live in this area.":n==="archery"?"Solve target patterns and earn medals and enchanted fragments.":"Find resources in the forest.";
    const pool=n==="mine"?(miningZones[zone]||miningZones.surface).pool:n==="fish"?(fishingZones[zone]||fishingZones.river).pool:n==="archery"?["target_medal","rune_fragment","moonstone"]:["forest_herb","sealed_letter","moonstone"];
    const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardian of the depths":n==="mine"?"🪨 Crystal golem":"✨ Guardian of the targets"):event?actionEvents[n][0]:title,boss?"An ancient guardian appears. Complete its challenges to earn an extraordinary reward.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
