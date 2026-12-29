@@ -197,7 +197,7 @@ export async function moveOpenTicketsToConfiguredCategory(guild) {
     if (!channel || channel.type !== ChannelType.GuildText) { skipped++; continue; }
     if (channel.parentId === category.id) continue;
     try {
-      await channel.edit({ parent: category.id }, "Bixie · mover ticket abierto a la categoría Tickets");
+      await channel.edit({ parent: category.id }, "Bixie · move open ticket to the Tickets category");
       moved++;
     } catch (error) {
       skipped++;
@@ -328,7 +328,7 @@ async function showQuickReportModal(interaction) {
       .setMaxValues(Math.max(1,Math.min(5,Number(settings.maxAttachments)||5)))
       .setRequired(false);
     labels.push(new LabelBuilder()
-      .setLabel("Archivos de prueba")
+      .setLabel("Evidence files")
       .setDescription("Adjunta capturas o documentos relevantes (opcional).")
       .setFileUploadComponent(attachments));
   }
@@ -539,7 +539,7 @@ async function openTicket(interaction, key, description) {
     cfg.records[channel.id] = { userId: interaction.user.id, category: key, categoryLabel: type.label, description, number, openedAt, status: "open", roleIds: validRoles, participantIds: [] };
     await save();
     await interaction.editReply("✅ Your ticket is ready: " + channel);
-    await log(guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🎟️ Ticket abierto")
+    await log(guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🎟️ Ticket opened")
       .setDescription("Channel: " + channel + "\nUsuario: <@" + interaction.user.id + ">\nTipo: " + type.label)
       .addFields({ name: "Information", value: String(description).slice(0, 1024) }).setTimestamp(new Date(openedAt)));
   } catch (e) {
@@ -1061,7 +1061,7 @@ export async function handleTicketsInteraction(interaction) {
     return submitQuickReport(interaction);
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_open") {
-    if (!interaction.guild) { await interaction.reply({ content: "Este panel solo funciona en un servidor.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.guild) { await interaction.reply({ content: "This panel only works inside a server.", flags: MessageFlags.Ephemeral }); return true; }
     const cfg = cfgFor(interaction.guild.id), key = interaction.values[0], item = cfg.types[key];
     if (!item || item.enabled === false) { await interaction.reply({ content: "That ticket type is not available.", flags: MessageFlags.Ephemeral }); return true; }
     const modal = new ModalBuilder().setCustomId("molly_ticket_description:" + key).setTitle(("Ticket: " + item.label).slice(0, 45))
