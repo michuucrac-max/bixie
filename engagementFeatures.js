@@ -444,7 +444,7 @@ export async function handleEngagementInteraction(i){
 
 const ACHIEVEMENTS=[
  {id:"first_message",label:"First conversation",emoji:"🐣",description:"Send your first message",kind:"messages",at:1,pet:"🐥"},
- {id:"social_50",label:"Parte de la comunidad",emoji:"🐾",description:"Participa 50 veces",kind:"messages",at:50,pet:"🐱"},
+ {id:"social_50",label:"Part of the community",emoji:"🐾",description:"Take part 50 times",kind:"messages",at:50,pet:"🐱"},
  {id:"chat_250",label:"Community regular",emoji:"🌟",description:"Take part 250 times",kind:"messages",at:250,pet:"🐰"},
  {id:"commands_25",label:"Bixie explorer",emoji:"🧭",description:"Use 25 commands",kind:"commands",at:25,pet:"🦊"}
 ];
@@ -459,7 +459,7 @@ export function recordEngagement(guildId,userId,kind){
 }
 export function getEngagementProfile(guildId,userId){
  const u=guildData(guildId).engagement?.[userId]||{messages:0,commands:0,achievements:[],pets:[]};
- const catalog={"🐥":{id:"chick",name:"Pollito",emoji:"🐥",probability:"100% al enviar tu primer mensaje",method:"Se obtiene al desbloquear el logro «Primera charla»."},"🐱":{id:"cat",name:"Gatito",emoji:"🐱",probability:"100% al llegar a 50 mensajes",method:"Se obtiene al desbloquear «Parte de la comunidad»."},"🐰":{id:"bunny",name:"Conejito",emoji:"🐰",probability:"100% al llegar a 250 mensajes",method:"Se obtiene al desbloquear «Corazón del servidor»."},"🦊":{id:"fox",name:"Zorrito",emoji:"🦊",probability:"100% al usar 25 comandos",method:"Se obtiene al desbloquear «Explorador de Bixie»."}};
+ const catalog={"🐥":{id:"chick",name:"Chick",emoji:"🐥",probability:"100% after sending your first message",method:"Unlocked by earning the “First conversation” achievement."},"🐱":{id:"cat",name:"Kitty",emoji:"🐱",probability:"100% after reaching 50 messages",method:"Unlocked by earning the “Part of the community” achievement."},"🐰":{id:"bunny",name:"Bunny",emoji:"🐰",probability:"100% after reaching 250 messages",method:"Unlocked by earning the “Heart of the server” achievement."},"🦊":{id:"fox",name:"Fox",emoji:"🦊",probability:"100% after using 25 commands",method:"Unlocked by earning the “Bixie explorer” achievement."}};
  return {messages:u.messages||0,commands:u.commands||0,achievements:(u.achievements||[]).map(id=>ACHIEVEMENTS.find(a=>a.id===id)).filter(Boolean),pets:u.pets||[],petDetails:(u.pets||[]).map(p=>catalog[p]||{id:p,name:p,emoji:p,probability:"No disponible",method:"Mascota registrada en tu historial."})};
 }
 
@@ -468,7 +468,7 @@ export function engagementDashboardRows(guildId,target){
  if(target==="apply")return applicationMenuPayload(guildId).components;
  if(target==="invites")return [
   new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_invites_channel").setPlaceholder("Select the invite channel").setChannelTypes(ChannelType.GuildText)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("✏️ Edit messages").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"🔕 Desactivar":"🔔 Activar").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("✏️ Edit messages").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"🔕 Disable":"🔔 Enable").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success)),
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:community:invites").setLabel("Back to Community").setStyle(ButtonStyle.Secondary))
  ];
  return [];
