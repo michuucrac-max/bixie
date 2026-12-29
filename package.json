@@ -1,7 +1,7 @@
 {
   "name": "bixie",
   "version": "0.59.6",
-  "description": "Bixie — bot de Discord para comunidad, seguridad y administración",
+  "description": "Bixie — moderation, verification and server management for Discord and Matador",
   "main": "index.js",
   "type": "module",
   "scripts": {
