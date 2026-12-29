@@ -189,8 +189,8 @@ function socialEditModal(userId) {
   const p = ensureSocial(userId);
   const modal = new ModalBuilder().setCustomId("molly_social_edit:" + userId).setTitle("Customise my profile");
   const fields = [
-    ["bio", "Biografía (máx. 190 caracteres)", TextInputStyle.Paragraph, p.bio, false, 190],
-    ["status", "Estado (máx. 60 caracteres)", TextInputStyle.Short, p.status, false, 60],
+    ["bio", "Bio (max. 190 characters)", TextInputStyle.Paragraph, p.bio, false, 190],
+    ["status", "Status (max. 60 characters)", TextInputStyle.Short, p.status, false, 60],
     ["color", "Color hexadecimal (ej. E8A8D8)", TextInputStyle.Short, p.color, false, 6],
     ["avatar", "HTTPS URL for a profile image, GIF or video", TextInputStyle.Short, p.avatarUrl || "", false, 500],
     ["banner", "HTTPS URL for a banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
