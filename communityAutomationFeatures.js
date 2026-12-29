@@ -37,18 +37,18 @@ export const communityAutomationSlashCommands=[
 
 export async function handleCommunityAutomationSlash(i){
  if(!i.isChatInputCommand()||i.commandName!=="automessage")return false;
- if(!i.guild||!admin(i)){await i.reply({content:"Necesitas el permiso Administrar servidor para configurar esto.",ephemeral:true});return true;}
+ if(!i.guild||!admin(i)){await i.reply({content:"You need the Manage Server permission to configure this.",ephemeral:true});return true;}
  const d=guildData(i.guild.id),sub=i.options.getSubcommand();
  if(sub==="add"){
   const ch=i.options.getChannel("channel",true),trigger=clean(i.options.getString("phrase",true),100),response=clean(i.options.getString("response",true),1600),role=i.options.getRole("role"),key=normalize(trigger);
-  if(!key){await i.reply({content:"La frase no puede estar vacía.",ephemeral:true});return true;}
+  if(!key){await i.reply({content:"The phrase cannot be empty.",ephemeral:true});return true;}
   const old=d.autoMessages.find(x=>x.channelId===ch.id&&normalize(x.trigger)===key);
   if(old){old.response=response;old.roleId=role?.id||null;}else d.autoMessages.push({id:Date.now().toString(36),channelId:ch.id,trigger,response,roleId:role?.id||null});
-  await save();await i.reply({content:getBixieSystemEmoji("success", "✅")+" Respuesta configurada en "+ch+" para **"+trigger+"**"+(role?" · Rol: "+role:"")+".",ephemeral:true});
+  await save();await i.reply({content:getBixieSystemEmoji("success", "✅")+" Automatic reply configured in "+ch+" for **"+trigger+"**"+(role?" · Rol: "+role:"")+".",ephemeral:true});
  }else if(sub==="edit"){
   const channel=i.options.getChannel("channel",true),trigger=normalize(i.options.getString("phrase",true));
   const existing=d.autoMessages.find(x=>x.channelId===channel.id&&normalize(x.trigger)===trigger);
-  if(!existing){await i.reply({content:"No encontré esa regla en el canal seleccionado. Usa /automessage list para revisar las reglas guardadas.",ephemeral:true});return true;}
+  if(!existing){await i.reply({content:"That rule could not be found in the selected channel. Use /automessage list to review the saved rules.",ephemeral:true});return true;}
   const response=clean(i.options.getString("response",true),1600),role=i.options.getRole("role");
   if(!response){await i.reply({content:"La respuesta no puede quedar vacía.",ephemeral:true});return true;}
   existing.response=response;existing.roleId=role?.id||null;existing.updatedAt=Date.now();await save();
@@ -58,7 +58,7 @@ export async function handleCommunityAutomationSlash(i){
   d.autoMessages=d.autoMessages.filter(x=>normalize(x.trigger)!==trigger);await save();
   await i.reply({content:before===d.autoMessages.length?"No encontré esa frase.":getBixieSystemEmoji("not_verified", "🗑️")+" Respuesta eliminada.",ephemeral:true});
  }else{
-  await i.reply({embeds:[{color:BIXIE_COLORS.brand,title:getBixieSystemEmoji("social", "💬")+" Respuestas automáticas",description:d.autoMessages.map((x,n)=>(n+1)+". **"+x.trigger+"** · <#"+x.channelId+"> · "+(x.roleId?"<@&"+x.roleId+">":"Sin rol")).join("\n")||"No hay respuestas configuradas."}],ephemeral:true});
+  await i.reply({embeds:[{color:BIXIE_COLORS.brand,title:getBixieSystemEmoji("social", "💬")+" Automatic replies",description:d.autoMessages.map((x,n)=>(n+1)+". **"+x.trigger+"** · <#"+x.channelId+"> · "+(x.roleId?"<@&"+x.roleId+">":"No role")).join("\n")||"No replies have been configured."}],ephemeral:true});
  }
  return true;
 }
