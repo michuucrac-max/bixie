@@ -921,9 +921,9 @@ client.once(
         const matadorRuntime = getMatadorRuntime();
         if (matadorRuntime) {
             try {
-                await matadorRuntime.registerDiscordCommands(readyClient);
+                await matadorRuntime.registerMatadorCommands(readyClient);
             } catch (error) {
-                console.error("[BIXIE][MATADOR][COMPAT] No se pudo importar el catálogo de compatibilidad:", error?.message || error);
+                console.error("[BIXIE][MATADOR] No se pudo registrar el catálogo nativo:", error?.message || error);
             }
             // Transitional catalogue importer only. Matador still owns its own
             // runtime and route map; Discord structure and permissions are untouched.
