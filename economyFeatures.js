@@ -20,67 +20,67 @@ const sessions=new Map();
 const defaults={guilds:{},globalUsers:{},globalMigrationVersion:1};
 const defaultConfig={market:{enabled:true,chancePerCheck:0.002,durationMs:300000},cooldowns:{work:2400000,mine:300000,fish:300000,gather:600000,archery:300000,crime:1800000},attempts:3,eventChance:0.18};
 const defaultItems={
- rusty_pickaxe:{name:"Worn pickaxe",emoji:"⛏️",price:180,sell:45,rarity:"Common",description:"Required for mining."},
- willow_rod:{name:"Willow fishing rod",emoji:"🎣",price:220,sell:55,rarity:"Common",description:"Required for fishing."},
- canvas_bag:{name:"Explorer's bag",emoji:"🎒",price:140,sell:35,rarity:"Common",description:"Required for gathering."},
- astral_bow:{name:"Runic bow",emoji:"🏹",price:380,sell:95,rarity:"Uncommon",description:"A bow used in target challenges."},
- gold_ore:{name:"Gold ore",emoji:"🟡",price:0,sell:240,rarity:"Rare",description:"A gold vein found in the caverns."},
- crystal_shard:{name:"Crystal shard",emoji:"💎",price:0,sell:195,rarity:"Uncommon",description:"A shard from a luminous vein."},
- ancient_gem:{name:"Ancient gem",emoji:"🔮",price:0,sell:680,rarity:"Epic",description:"An old gem found in the depths."},
- target_medal:{name:"Target medal",emoji:"🎯",price:0,sell:130,rarity:"Uncommon",description:"A medal awarded for runic target challenges."},
- rune_fragment:{name:"Runic fragment",emoji:"🔹",price:0,sell:290,rarity:"Rare",description:"A fragment recovered from enchanted targets."},
- bow_upgrade_kit:{name:"Bow upgrade kit",emoji:"🧰",price:820,sell:160,rarity:"Rare",description:"Materials for improving the runic bow."},
- focus_charm:{name:"Focus charm",emoji:"✨",price:300,sell:65,rarity:"Uncommon",description:"Improves target challenges for a short time."},
- lucky_charm:{name:"Lucky charm",emoji:"🍀",price:650,sell:180,rarity:"Rare",description:"A small charm said to bring good luck."},
- moonstone:{name:"Moonstone",emoji:"🌙",price:0,sell:420,rarity:"Rare",description:"A softly glowing stone."},
- copper_ore:{name:"Copper ore",emoji:"🟠",price:0,sell:65,rarity:"Common",description:"Freshly mined ore."},
- silver_ore:{name:"Silver ore",emoji:"🥈",price:0,sell:155,rarity:"Uncommon",description:"A vein of silver."},
- river_fish:{name:"River fish",emoji:"🐟",price:0,sell:75,rarity:"Common",description:"A fresh catch."},
- golden_koi:{name:"Golden koi",emoji:"🐠",price:0,sell:360,rarity:"Epic",description:"An exceptional catch."},
- forest_herb:{name:"Glowing herb",emoji:"🌿",price:0,sell:90,rarity:"Uncommon",description:"Grows in quiet, secluded places."},
- iron_ingot:{name:"Iron ingot",emoji:"🔩",price:0,sell:125,rarity:"Uncommon",description:"A worked iron ingot."},
- sealed_letter:{name:"Sealed letter",emoji:"✉️",price:0,sell:210,rarity:"Rare",description:"A letter whose contents remain unknown."},
- starlight_relic:{name:"Starlight relic",emoji:"✨",price:0,sell:900,rarity:"Legendary",description:"A unique Bixie reward."},
- cracked_crown:{name:"Cracked crown",emoji:"👑",price:0,sell:1250,rarity:"Legendary",description:"An extraordinary find."},
- mystery_crate:{name:"Market crate",emoji:"📦",price:480,sell:120,rarity:"Special",description:"A crate with an unknown selection of contents."},
- river_trout:{name:"Rainbow trout",emoji:"🐟",price:0,sell:125,rarity:"Uncommon",description:"A quick fish from clear water."},
- silver_salmon:{name:"Silver salmon",emoji:"🐠",price:0,sell:210,rarity:"Rare",description:"A bright fish from cold currents."},
- crystal_carp:{name:"Crystal carp",emoji:"🐡",price:0,sell:275,rarity:"Epic",description:"Its scales look as though they are made of crystal."},
- moon_jelly:{name:"Moon jellyfish",emoji:"🪼",price:0,sell:390,rarity:"Epic",description:"It drifts beneath the moonlight."},
- star_whale:{name:"Star whale",emoji:"🐋",price:0,sell:780,rarity:"Legendary",description:"A majestic presence in the deep water."},
- rod_upgrade_kit:{name:"Rod upgrade kit",emoji:"🧰",price:850,sell:170,rarity:"Rare",description:"Materials for strengthening your fishing rod."},
- pickaxe_upgrade_kit:{name:"Pickaxe upgrade kit",emoji:"🔧",price:780,sell:150,rarity:"Rare",description:"Materials for strengthening your pickaxe."},
- bag_upgrade_kit:{name:"Bag upgrade kit",emoji:"🎒",price:650,sell:130,rarity:"Rare",description:"Materials for expanding your explorer's bag."},
- lucky_bait:{name:"Glowing bait",emoji:"✨",price:260,sell:55,rarity:"Uncommon",description:"Attracts uncommon fish for a short time."},
- glow_bait:{name:"Moonlit bait",emoji:"🌙",price:420,sell:90,rarity:"Rare",description:"Bait that lights up deep water."},
- supply_crate:{name:"Supply crate",emoji:"🎁",price:0,sell:90,rarity:"Special",description:"A crate that may appear during your activities."},
- sakura_hairpin:{name:"Sakura hairpin",emoji:"🌸",price:980,sell:240,rarity:"Rare",category:"cosmetics",description:"A floral accessory from a special edition."},
- starry_background:{name:"Starry background",emoji:"🌌",price:2400,sell:600,rarity:"Epic",category:"cosmetics",description:"A night-sky background for your collection."},
- festival_bento:{name:"Festival bento",emoji:"🍱",price:360,sell:90,rarity:"Uncommon",category:"consumables",description:"Increases Bolts rewards by 20% for 30 minutes."},
- lucky_tea:{name:"Fortune tea",emoji:"🍵",price:520,sell:130,rarity:"Rare",category:"consumables",description:"Temporarily improves the chance of finding blessed items."},
- expedition_pass:{name:"Expedition pass",emoji:"🎟️",price:760,sell:180,rarity:"Rare",category:"consumables",description:"Reduces active cooldowns by five minutes."},
- silk_thread:{name:"Silk thread",emoji:"🧵",price:110,sell:55,rarity:"Common",category:"materials",description:"Fine thread used to make accessories."},
- starlight_shard:{name:"Starlight shard",emoji:"🌠",price:0,sell:175,rarity:"Rare",category:"materials",description:"A glowing fragment that holds celestial energy."},
- moon_dust:{name:"Moon dust",emoji:"🌙",price:140,sell:70,rarity:"Uncommon",category:"materials",description:"Bright dust collected during night expeditions."},
- enchanted_wood:{name:"Enchanted wood",emoji:"🪵",price:130,sell:65,rarity:"Uncommon",category:"materials",description:"Light wood with a faint magical quality."},
- moon_lantern:{name:"Table lantern",emoji:"🏮",price:0,sell:620,rarity:"Epic",category:"collectibles",description:"A handmade lantern for your room."},
- fox_mask:{name:"Decorative mask",emoji:"🎭",price:0,sell:850,rarity:"Epic",category:"collectibles",description:"A decorative mask for your collection."},
- lunar_profile_frame:{name:"Minimalist profile frame",emoji:"🖼️",price:0,sell:1100,rarity:"Legendary",category:"cosmetics",description:"A special-edition profile frame."},
- small_sofa:{name:"Two-seater sofa",emoji:"🛋️",price:1250,sell:260,rarity:"Uncommon",category:"housing",description:"A comfortable sofa for welcoming visitors to your virtual home."},
- moon_lamp:{name:"Floor lamp",emoji:"🏮",price:840,sell:170,rarity:"Uncommon",category:"housing",description:"A soft lamp for a quiet corner of the room."},
- star_window:{name:"Panoramic window",emoji:"🪟",price:1850,sell:370,rarity:"Rare",category:"housing",description:"A decorative window overlooking a night sky."},
- lunar_rug:{name:"Geometric rug",emoji:"🧶",price:980,sell:190,rarity:"Uncommon",category:"housing",description:"A woven rug with small celestial patterns."},
- oak_bookshelf:{name:"Oak bookcase",emoji:"📚",price:1150,sell:230,rarity:"Uncommon",category:"housing",description:"A bookcase for a quiet reading corner."},
- tiny_tea_table:{name:"Tea table",emoji:"🍵",price:760,sell:150,rarity:"Common",category:"housing",description:"A small table for sharing a quiet afternoon."},
- glass_planter:{name:"Indoor planter",emoji:"🪴",price:1420,sell:280,rarity:"Rare",category:"housing",description:"A small indoor planter with bright leaves."},
- aurora_canvas:{name:"Aurora wall art",emoji:"🖼️",price:1600,sell:320,rarity:"Rare",category:"housing",description:"A wall piece in the colours of the aurora."},
- avatar_fox_ears:{name:"Simple headband",emoji:"🎀",price:1250,sell:250,rarity:"Uncommon",category:"avatar",description:"An accessory for your home avatar."},
- avatar_star_crown:{name:"Cap",emoji:"🧢",price:2400,sell:480,rarity:"Epic",category:"avatar",description:"A small crown for your personal avatar."},
- avatar_lunar_cape:{name:"Jacket",emoji:"🧥",price:1950,sell:390,rarity:"Rare",category:"avatar",description:"A virtual cape with silver highlights."},
- small_key:{name:"Small key",emoji:"🔑",price:0,sell:55,rarity:"Common",category:"materials",description:"A simple key for opening locked boxes."},
- security_key:{name:"Reinforced key",emoji:"🗝️",price:0,sell:145,rarity:"Uncommon",category:"materials",description:"A sturdy key for opening security cases."},
- locked_toolbox:{name:"Locked toolbox",emoji:"🧰",price:0,sell:180,rarity:"Special",category:"crates",description:"Requires a small key to open."},
- locked_case:{name:"Security case",emoji:"💼",price:0,sell:350,rarity:"Special",category:"crates",description:"Requires a reinforced key to open."}
+ rusty_pickaxe:{name:"Pico gastado",emoji:"⛏️",price:180,sell:45,rarity:"Común",description:"Necesario para minar."},
+ willow_rod:{name:"Caña de sauce",emoji:"🎣",price:220,sell:55,rarity:"Común",description:"Necesaria para pescar."},
+ canvas_bag:{name:"Bolsa de explorador",emoji:"🎒",price:140,sell:35,rarity:"Común",description:"Necesaria para recolectar."},
+ astral_bow:{name:"Arco de luz rúnica",emoji:"🏹",price:380,sell:95,rarity:"Poco común",description:"Un arco mágico para desafíos de dianas."},
+ gold_ore:{name:"Mineral de oro",emoji:"🟡",price:0,sell:240,rarity:"Raro",description:"Una veta dorada de las cavernas."},
+ crystal_shard:{name:"Fragmento de cristal",emoji:"💎",price:0,sell:195,rarity:"Poco común",description:"Un cristal de vetas luminosas."},
+ ancient_gem:{name:"Gema ancestral",emoji:"🔮",price:0,sell:680,rarity:"Épico",description:"Una gema antigua de las profundidades."},
+ target_medal:{name:"Medalla de diana",emoji:"🎯",price:0,sell:130,rarity:"Poco común",description:"Una medalla de los desafíos rúnicos."},
+ rune_fragment:{name:"Fragmento rúnico",emoji:"🔹",price:0,sell:290,rarity:"Raro",description:"Un fragmento de las dianas encantadas."},
+ bow_upgrade_kit:{name:"Kit de mejora de arco",emoji:"🧰",price:820,sell:160,rarity:"Raro",description:"Materiales para mejorar el arco rúnico."},
+ focus_charm:{name:"Amuleto de concentración",emoji:"✨",price:300,sell:65,rarity:"Poco común",description:"Potencia los desafíos de dianas durante un rato."},
+ lucky_charm:{name:"Amuleto de la suerte",emoji:"🍀",price:650,sell:180,rarity:"Raro",description:"Un talismán curioso."},
+ moonstone:{name:"Piedra lunar",emoji:"🌙",price:0,sell:420,rarity:"Raro",description:"Una piedra luminosa."},
+ copper_ore:{name:"Mineral de cobre",emoji:"🟠",price:0,sell:65,rarity:"Común",description:"Mineral recién extraído."},
+ silver_ore:{name:"Mineral de plata",emoji:"🥈",price:0,sell:155,rarity:"Poco común",description:"Una veta de plata."},
+ river_fish:{name:"Pez de río",emoji:"🐟",price:0,sell:75,rarity:"Común",description:"Una captura fresca."},
+ golden_koi:{name:"Koi dorado",emoji:"🐠",price:0,sell:360,rarity:"Épico",description:"Una captura extraordinaria."},
+ forest_herb:{name:"Hierba luminosa",emoji:"🌿",price:0,sell:90,rarity:"Poco común",description:"Crece en rincones apartados."},
+ iron_ingot:{name:"Lingote de hierro",emoji:"🔩",price:0,sell:125,rarity:"Poco común",description:"Un lingote trabajado."},
+ sealed_letter:{name:"Carta sellada",emoji:"✉️",price:0,sell:210,rarity:"Raro",description:"Una carta misteriosa."},
+ starlight_relic:{name:"Reliquia estelar",emoji:"✨",price:0,sell:900,rarity:"Legendario",description:"Recompensa única de Bixie."},
+ cracked_crown:{name:"Corona agrietada",emoji:"👑",price:0,sell:1250,rarity:"Legendario",description:"Un hallazgo extraordinario."},
+ mystery_crate:{name:"Caja del bazar",emoji:"📦",price:480,sell:120,rarity:"Especial",description:"Una caja de contenido inesperado."},
+ river_trout:{name:"Trucha arcoíris",emoji:"🐟",price:0,sell:125,rarity:"Poco común",description:"Una trucha ágil de aguas claras."},
+ silver_salmon:{name:"Salmón plateado",emoji:"🐠",price:0,sell:210,rarity:"Raro",description:"Un pez brillante de corriente fría."},
+ crystal_carp:{name:"Carpa cristalina",emoji:"🐡",price:0,sell:275,rarity:"Épico",description:"Sus escamas parecen hechas de cristal."},
+ moon_jelly:{name:"Medusa lunar",emoji:"🪼",price:0,sell:390,rarity:"Épico",description:"Flota bajo el resplandor de la luna."},
+ star_whale:{name:"Ballena estelar",emoji:"🐋",price:0,sell:780,rarity:"Legendario",description:"Una presencia majestuosa de las aguas profundas."},
+ rod_upgrade_kit:{name:"Kit de mejora de caña",emoji:"🧰",price:850,sell:170,rarity:"Raro",description:"Materiales para reforzar tu caña de pescar."},
+ pickaxe_upgrade_kit:{name:"Kit de mejora de pico",emoji:"🔧",price:780,sell:150,rarity:"Raro",description:"Materiales para reforzar tu pico."},
+ bag_upgrade_kit:{name:"Kit de mejora de bolsa",emoji:"🎒",price:650,sell:130,rarity:"Raro",description:"Materiales para ampliar tu bolsa de explorador."},
+ lucky_bait:{name:"Cebo brillante",emoji:"✨",price:260,sell:55,rarity:"Poco común",description:"Atrae peces poco comunes durante un rato."},
+ glow_bait:{name:"Cebo lunar",emoji:"🌙",price:420,sell:90,rarity:"Raro",description:"Un cebo que ilumina las aguas profundas."},
+ supply_crate:{name:"Caja de suministros",emoji:"🎁",price:0,sell:90,rarity:"Especial",description:"Una caja que puede aparecer durante tus actividades."},
+ sakura_hairpin:{name:"Horquilla de sakura",emoji:"🌸",price:980,sell:240,rarity:"Raro",category:"cosmetics",description:"Un accesorio floral de edición especial."},
+ starry_background:{name:"Fondo de cielo estrellado",emoji:"🌌",price:2400,sell:600,rarity:"Épico",category:"cosmetics",description:"Un fondo nocturno para una colección distinguida."},
+ festival_bento:{name:"Bento del festival",emoji:"🍱",price:360,sell:90,rarity:"Poco común",category:"consumables",description:"Aumenta un 20% las recompensas en Bolts durante 30 minutos."},
+ lucky_tea:{name:"Té de la fortuna",emoji:"🍵",price:520,sell:130,rarity:"Raro",category:"consumables",description:"Mejora temporalmente la posibilidad de encontrar objetos benditos."},
+ expedition_pass:{name:"Pase de expedición",emoji:"🎟️",price:760,sell:180,rarity:"Raro",category:"consumables",description:"Reduce cinco minutos los enfriamientos activos."},
+ silk_thread:{name:"Hilo de seda",emoji:"🧵",price:110,sell:55,rarity:"Común",category:"materials",description:"Un hilo fino utilizado para confeccionar accesorios."},
+ starlight_shard:{name:"Esquirla estelar",emoji:"🌠",price:0,sell:175,rarity:"Raro",category:"materials",description:"Un fragmento luminoso que conserva energía celeste."},
+ moon_dust:{name:"Polvo lunar",emoji:"🌙",price:140,sell:70,rarity:"Poco común",category:"materials",description:"Polvo brillante recogido durante las expediciones nocturnas."},
+ enchanted_wood:{name:"Madera encantada",emoji:"🪵",price:130,sell:65,rarity:"Poco común",category:"materials",description:"Madera ligera con una tenue esencia mágica."},
+ moon_lantern:{name:"Lámpara de mesa",emoji:"🏮",price:0,sell:620,rarity:"Épico",category:"collectibles",description:"Una lámpara artesanal para decorar tu espacio."},
+ fox_mask:{name:"Máscara decorativa",emoji:"🎭",price:0,sell:850,rarity:"Épico",category:"collectibles",description:"Una máscara decorativa para tu colección."},
+ lunar_profile_frame:{name:"Marco minimalista",emoji:"🖼️",price:0,sell:1100,rarity:"Legendario",category:"cosmetics",description:"Un marco de perfil de edición especial."},
+ small_sofa:{name:"Sofá de dos plazas",emoji:"🛋️",price:1250,sell:260,rarity:"Poco común",category:"housing",description:"Un sofá cómodo para recibir visitas en tu casa virtual."},
+ moon_lamp:{name:"Lámpara de pie",emoji:"🏮",price:840,sell:170,rarity:"Poco común",category:"housing",description:"Una lámpara suave que ilumina una esquina de la habitación."},
+ star_window:{name:"Ventana panorámica",emoji:"🪟",price:1850,sell:370,rarity:"Raro",category:"housing",description:"Una ventana decorativa con vista a un cielo nocturno."},
+ lunar_rug:{name:"Alfombra geométrica",emoji:"🧶",price:980,sell:190,rarity:"Poco común",category:"housing",description:"Una alfombra tejida con pequeños patrones celestes."},
+ oak_bookshelf:{name:"Estantería de roble",emoji:"📚",price:1150,sell:230,rarity:"Poco común",category:"housing",description:"Una estantería para dar vida a tu rincón de lectura."},
+ tiny_tea_table:{name:"Mesa de té",emoji:"🍵",price:760,sell:150,rarity:"Común",category:"housing",description:"Una mesa pequeña para compartir una tarde tranquila."},
+ glass_planter:{name:"Maceta de interior",emoji:"🪴",price:1420,sell:280,rarity:"Raro",category:"housing",description:"Un pequeño jardín interior de hojas luminosas."},
+ aurora_canvas:{name:"Cuadro decorativo",emoji:"🖼️",price:1600,sell:320,rarity:"Raro",category:"housing",description:"Una obra de pared con colores de aurora."},
+ avatar_fox_ears:{name:"Diadema sencilla",emoji:"🎀",price:1250,sell:250,rarity:"Poco común",category:"avatar",description:"Un accesorio para el avatar de tu casa virtual."},
+ avatar_star_crown:{name:"Gorra",emoji:"🧢",price:2400,sell:480,rarity:"Épico",category:"avatar",description:"Una corona pequeña para tu avatar personal."},
+ avatar_lunar_cape:{name:"Chaqueta",emoji:"🧥",price:1950,sell:390,rarity:"Raro",category:"avatar",description:"Una capa virtual con reflejos plateados."},
+ small_key:{name:"Llave pequeña",emoji:"🔑",price:0,sell:55,rarity:"Común",category:"materials",description:"Llave sencilla para abrir cajas cerradas."},
+ security_key:{name:"Llave reforzada",emoji:"🗝️",price:0,sell:145,rarity:"Poco común",category:"materials",description:"Llave resistente para abrir maletines de seguridad."},
+ locked_toolbox:{name:"Caja de herramientas cerrada",emoji:"🧰",price:0,sell:180,rarity:"Especial",category:"crates",description:"Necesita una llave pequeña para abrirse."},
+ locked_case:{name:"Maletín de seguridad",emoji:"💼",price:0,sell:350,rarity:"Especial",category:"crates",description:"Necesita una llave reforzada para abrirse."}
 };
 function readLocal(file,fallback){try{return {...fallback,...JSON.parse(fs.readFileSync(file,"utf8"))};}catch{return structuredClone(fallback);}}
 async function loadDocument(key,file,fallback){
@@ -295,7 +295,7 @@ const CRAFTING_RECIPES={
  small_key:{output:"small_key",materials:{iron_ingot:1,copper_ore:2},cost:100},
  security_key:{output:"security_key",materials:{iron_ingot:3,silver_ore:1},cost:250}
 };
-const ITEM_CATEGORY_LABELS={all:"All",tools:"Tools",consumables:"Consumables",cosmetics:"Cosmetics",materials:"Materials",collectibles:"Collectables",crates:"Crates"};
+const ITEM_CATEGORY_LABELS={all:"Todos",tools:"Herramientas",consumables:"Consumibles",cosmetics:"Personalización",materials:"Materiales",collectibles:"Coleccionables",crates:"Cajas"};
 const RETIRED_HOUSING_ITEM_IDS = new Set([
   "small_sofa","moon_lamp","star_window","lunar_rug","oak_bookshelf","tiny_tea_table",
   "glass_planter","aurora_canvas","avatar_fox_ears","avatar_star_crown","avatar_lunar_cape"
@@ -362,11 +362,11 @@ function createMissionSet(period,weekly=false){
   {id:"activity",label:"Completa 10 actividades",target:10,progress:0},
   {id:"craft",label:"Fabrica 2 objetos",target:2,progress:0},
   {id:"sell",label:"Vende 4 objetos",target:4,progress:0},
-  {id:"work",label:"Complete 3 work shifts",target:3,progress:0}
+  {id:"work",label:"Completa 3 turnos de trabajo",target:3,progress:0}
  ]:[
   {id:"activity",label:"Completa 2 actividades",target:2,progress:0},
   {id:"sell",label:"Vende 1 objeto",target:1,progress:0},
-  {id:"work",label:"Complete 1 work shift",target:1,progress:0}
+  {id:"work",label:"Completa 1 turno de trabajo",target:1,progress:0}
  ];
  return {period,claimed:false,tasks};
 }
@@ -386,18 +386,18 @@ function recordMissionProgress(u,type,amount=1){
 function missionSetText(label,period){
  const rows=period.tasks.map(t=>(t.progress>=t.target?"✅":"▫️")+" "+t.label+" — **"+Math.min(t.progress,t.target)+"/"+t.target+"**").join("\n");
  const complete=period.tasks.every(t=>t.progress>=t.target);
- return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Daily"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Ready to claim":"");
+ return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Diarias"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Lista para reclamar":"");
 }
 function claimMissionReward(u,kind){
  refreshMissionPeriods(u);
- if(!["daily","weekly"].includes(kind))return "Select a daily or weekly mission.";
+ if(!["daily","weekly"].includes(kind))return "Selecciona una misión diaria o semanal.";
  const period=u.missions[kind];
- if(period.claimed)return "You have already claimed this period’s reward.";
- if(!period.tasks.every(t=>t.progress>=t.target))return "You have not completed all the objectives yet.";
+ if(period.claimed)return "Ya reclamaste la recompensa de este periodo.";
+ if(!period.tasks.every(t=>t.progress>=t.target))return "Todavía no completaste todos los objetivos.";
  period.claimed=true;
  const amount=kind==="daily"?420:2200,id=kind==="daily"?"moon_dust":"starlight_shard";
  u.coins+=amount;add(u,id);u.stats.missionClaims=(Number(u.stats.missionClaims)||0)+1;
- return "🎉 "+(kind==="daily"?"Daily":"Weekly")+" reward claimed: **"+fmt(amount)+" Bolts** and "+items[id].emoji+" **"+items[id].name+"**.";
+ return "🎉 Recompensa "+(kind==="daily"?"diaria":"semanal")+" recibida: **"+fmt(amount)+" Bolts** y "+items[id].emoji+" **"+items[id].name+"**.";
 }
 function blackMarketPrice(id){
  const fixed={mystery_crate:850,moonstone:720,lucky_charm:900,starlight_relic:2500,cracked_crown:3600,moon_lantern:1650,fox_mask:2100,lunar_profile_frame:3200,starry_background:2900,sakura_hairpin:1350};
@@ -412,30 +412,30 @@ function useEconomyItem(u,id){
  };
  if(lockedContainers[id]){
   const container=lockedContainers[id];
-  if(normalCount(u,id)<1)return "You do not have that container in your inventory.";
-  if(normalCount(u,container.key)<1)return "You need **"+items[container.key].name+"** to open "+items[id].name+". You can craft the key with b;craft recipes.";
+  if(normalCount(u,id)<1)return "No tienes ese contenedor en tu inventario.";
+  if(normalCount(u,container.key)<1)return "Necesitas **"+items[container.key].name+"** para abrir "+items[id].name+". Puedes fabricar la llave con b;craft recipes.";
   take(u,id,"normal");take(u,container.key,"normal");
   const found=container.pool[Math.floor(Math.random()*container.pool.length)];
-  return "You opened "+items[id].emoji+" **"+items[id].name+"** using "+items[container.key].emoji+" **"+items[container.key].name+"** and found "+reward(u,found)+".";
+  return "Abriste "+items[id].emoji+" **"+items[id].name+"** usando "+items[container.key].emoji+" **"+items[container.key].name+"** y encontraste "+reward(u,found)+".";
  }
  if(["mystery_crate","supply_crate"].includes(id)){
-  if(!take(u,id,"normal"))return "You do not have that crate in your inventory.";
+  if(!take(u,id,"normal"))return "No tienes esa caja en tu inventario.";
   const pool=["lucky_charm","moonstone","silver_ore","golden_koi","forest_herb","iron_ingot","sealed_letter","starlight_relic","cracked_crown"];
   const found=Math.random()<.04?(Math.random()<.5?"small_key":"security_key"):pool[Math.floor(Math.random()*pool.length)];
-  return "🎁 You opened "+items[id].emoji+" **"+items[id].name+"** and found "+reward(u,found)+".";
+  return "🎁 Abriste "+items[id].emoji+" **"+items[id].name+"** y encontraste "+reward(u,found)+".";
  }
- if(!["festival_bento","lucky_tea","expedition_pass"].includes(id)||!take(u,id,"normal"))return "That usable item is not available in your inventory.";
+ if(!["festival_bento","lucky_tea","expedition_pass"].includes(id)||!take(u,id,"normal"))return "No tienes ese objeto utilizable disponible en tu inventario.";
  u.boosts||={};
- if(id==="festival_bento"){u.boosts.rewardUntil=Math.max(Date.now(),Number(u.boosts.rewardUntil)||0)+30*60*1000;return "🍱 Bento activated: +20% Bolts for 30 minutes.";}
- if(id==="lucky_tea"){u.boosts.luckUntil=Math.max(Date.now(),Number(u.boosts.luckUntil)||0)+30*60*1000;return "🍵 Lucky tea activated: an improved chance of finding blessed items for 30 minutes.";}
+ if(id==="festival_bento"){u.boosts.rewardUntil=Math.max(Date.now(),Number(u.boosts.rewardUntil)||0)+30*60*1000;return "🍱 Bento activado: +20% de Bolts durante 30 minutos.";}
+ if(id==="lucky_tea"){u.boosts.luckUntil=Math.max(Date.now(),Number(u.boosts.luckUntil)||0)+30*60*1000;return "🍵 Té de la fortuna activado: mejores posibilidades de hallar objetos benditos durante 30 minutos.";}
  for(const key of ["work","mine","fish","gather","archery","crime"])if(u.cooldowns[key])u.cooldowns[key]=Math.max(0,Number(u.cooldowns[key])-5*60*1000);
- return "🎟️ Expedition pass used: active cooldowns have been reduced by five minutes.";
+ return "🎟️ Pase de expedición utilizado: redujiste cinco minutos los enfriamientos activos.";
 }
 function collectionReport(u){
  const sets=[
-  {id:"minerals",name:"Mining collection",items:["copper_ore","silver_ore","gold_ore","ancient_gem"],reward:650},
-  {id:"waters",name:"Water dwellers",items:["river_fish","river_trout","silver_salmon","golden_koi"],reward:700},
-  {id:"forest",name:"Enchanted garden",items:["forest_herb","blue_flower","moonstone"],reward:550}
+  {id:"minerals",name:"Colección minera",items:["copper_ore","silver_ore","gold_ore","ancient_gem"],reward:650},
+  {id:"waters",name:"Habitantes del agua",items:["river_fish","river_trout","silver_salmon","golden_koi"],reward:700},
+  {id:"forest",name:"Jardín encantado",items:["forest_herb","blue_flower","moonstone"],reward:550}
  ];
  u.collections||={claimed:[]};u.collections.claimed||=[];
  const lines=[];let gained=0;
@@ -444,15 +444,15 @@ function collectionReport(u){
   lines.push((complete?"🌟":"▫️")+" **"+set.name+"** — "+owned+"/"+set.items.length);
   if(complete&&!u.collections.claimed.includes(set.id)){u.collections.claimed.push(set.id);u.coins+=set.reward;gained+=set.reward;}
  }
- if(gained)lines.push("\n🏆 New collections: bonus of **"+fmt(gained)+" Bolts**.");
- lines.push("\nEach collection is rewarded only once, and you keep your items.");
+ if(gained)lines.push("\n🏆 Nuevas colecciones: bonificación de **"+fmt(gained)+" Bolts**.");
+ lines.push("\nCada conjunto se recompensa una sola vez y conserva tus objetos.");
  return lines.join("\n");
 }
 
-const conditionName=c=>c==="blessed"?" ✨ Blessed":c==="cursed"?" ☠️ Cursed":"";
+const conditionName=c=>c==="blessed"?" ✨ Bendito":c==="cursed"?" ☠️ Maldito":"";
 const price=(n,c)=>Math.round(n*(c==="blessed"?1.35:c==="cursed"?0.65:1));
 function count(u,id){return (u.inventory[id]||[]).reduce((a,s)=>a+s.amount,0);}
-function merchantComment(id,condition){if(condition==="blessed")return "“What a lovely item! It has a special shine. I’ll keep it.”";const lines={river_fish:"“Fresh catch! Just what I needed for the stall.”",golden_koi:"“A golden koi! You do not see these every day.”",copper_ore:"“Good ore. I can work with this.”",silver_ore:"“The silver is fairly clean. Deal.”",forest_herb:"“These herbs are hard to find. I’m interested.”",iron_ingot:"“A well-made ingot. I’ll take it.”",sealed_letter:"“I won’t ask questions about this letter… deal.”",honey_bread:"“Smells lovely. I’ll take one.”",blue_flower:"“What a lovely colour. Straight to the display.”",parcel:"“The parcel arrived intact. Good work.”"};return lines[id]||"“Not bad. I think we can agree on a price.”";}
+function merchantComment(id,condition){if(condition==="blessed")return "«¡Qué pieza tan bonita! Tiene un brillo especial. Me la quedo»";const lines={river_fish:"«¡Fresquito! Justo lo que buscaba para el puesto»",golden_koi:"«¡Un koi dorado! Esto no se ve todos los días»",copper_ore:"«Buen mineral. Puedo trabajar con esto»",silver_ore:"«La plata está bastante limpia. Trato hecho»",forest_herb:"«Estas hierbas son difíciles de encontrar. Me interesan»",iron_ingot:"«Un lingote bien trabajado. Acepto»",sealed_letter:"«No haré preguntas sobre esta carta... trato hecho»",honey_bread:"«Huele delicioso. Me llevo uno»",blue_flower:"«Qué color tan bonito. Va directo al escaparate»",parcel:"«El paquete llegó intacto. Buen trabajo»"};return lines[id]||"«No está mal. Creo que podemos llegar a un acuerdo»";}
 function add(u,id,c="normal"){u.inventory[id]||=[];const s=u.inventory[id].find(x=>x.condition===c);if(s)s.amount++;else u.inventory[id].push({amount:1,condition:c});}
 function take(u,id,c){const a=u.inventory[id]||[],s=a.find(x=>x.condition===c&&x.amount>0);if(!s)return false;s.amount--;u.inventory[id]=a.filter(x=>x.amount>0);if(!u.inventory[id].length)delete u.inventory[id];return true;}
 function stacks(u){return Object.entries(u.inventory).flatMap(([id,a])=>a.map(s=>({id,...s})).filter(s=>s.amount>0));}
@@ -480,7 +480,7 @@ function embed(title,description,extra={}){
   title,
   description,
   color: brandHex,
-  footer:"Bixie · Economy",
+  footer:"Bixie · Economía",
   timestamp:new Date().toISOString(),
   ...extra
  },resolveBixieEmojiText);
@@ -490,7 +490,7 @@ function embed(title,description,extra={}){
   const startsWithEmoji = /^(?:<a?:[a-z0-9_]{2,32}:\d{17,20}>|\p{Extended_Pictographic})/u.test(resolvedTitle);
   result.setTitle(startsWithEmoji ? resolvedTitle : getBixieSystemEmoji("economy", "🪙") + " " + resolvedTitle);
  }
- result.setFooter(buildBixieFooterPayload(String(data.footer?.text || "Bixie · Economy"), "economy"));
+ result.setFooter(buildBixieFooterPayload(String(data.footer?.text || "Bixie · Economía"), "economy"));
  return result;
 }
 
@@ -500,7 +500,7 @@ function workEmbed(title, description, extra = {}) {
  return result;
 }
 function row(uid,action,opts){return new ActionRowBuilder().addComponents(opts.map(([v,label])=>new ButtonBuilder().setCustomId("econ:"+uid+":"+action+":"+v).setLabel(label).setStyle(ButtonStyle.Primary)));}
-function inventoryText(u){const a=stacks(u);return a.length?a.map(s=>items[s.id].emoji+" **"+items[s.id].name+"** ×"+s.amount+conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" Bolts\nID: `"+itemDisplayId(s.id)+"`").join("\n").slice(0,3900):"Your inventory is empty.";}
+function inventoryText(u){const a=stacks(u);return a.length?a.map(s=>items[s.id].emoji+" **"+items[s.id].name+"** ×"+s.amount+conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" Bolts\nID: `"+itemDisplayId(s.id)+"`").join("\n").slice(0,3900):"Tu inventario está vacío.";}
 
 function shopEmbedFor(category="all"){
  const selected=Object.prototype.hasOwnProperty.call(ITEM_CATEGORY_LABELS,category)?category:"all";
@@ -514,11 +514,11 @@ function shopEmbedFor(category="all"){
  const categoryEmoji=selected==="all"?getBixieSystemEmoji("shop","🛍️"):getBixieSystemEmoji(emojiKey,fallback);
  const lines=listed.map(([id,item])=>item.emoji+" **"+item.name+"** — **"+fmt(item.price)+" Bolts** · "+item.rarity+"\nID: `"+itemDisplayId(id)+"` · "+String(item.description||"").slice(0,180));
  const intro=selected==="all"
-  ?"Welcome to Bixie’s shop! Browse adventure items, tools and cosmetics. Choose a category from the menu, then select what you would like to buy."
-  :"Browse "+ITEM_CATEGORY_LABELS[selected].toLowerCase()+" and their prices, then choose an item from the menu below.";
- let description=intro+"\n\n**Items available:** "+listed.length+"\n\n"+(lines.join("\n\n")||"There are no items in this category at the moment. Try another section.");
- if(listed.length>25)description+="\n\nThis list is long; the menu shows up to 25 items in this category.";
- const shopEmbed = embed(categoryEmoji+" Bixie’s shop · "+ITEM_CATEGORY_LABELS[selected],description.slice(0,3900),{footer:"Bixie · Spend your Bolts and enjoy your collection"});
+  ?"¡Bienvenido a la tiendita! Aquí encontrarás cositas para tus aventuras, herramientas y personalización. Elige una categoría en el menú y luego selecciona lo que quieras comprar."
+  :"¡Vamos con "+ITEM_CATEGORY_LABELS[selected].toLowerCase()+"! Revisa los artículos y sus precios; puedes elegir uno directamente en el menú de abajo.";
+ let description=intro+"\n\n**Artículos disponibles:** "+listed.length+"\n\n"+(lines.join("\n\n")||"Por ahora no hay artículos en esta categoría. Prueba con otra sección.");
+ if(listed.length>25)description+="\n\nLa lista es larga; el menú te muestra hasta 25 opciones de esta categoría.";
+ const shopEmbed = embed(categoryEmoji+" Tiendita de Bixie · "+ITEM_CATEGORY_LABELS[selected],description.slice(0,3900),{footer:"Bixie · Compra con tus Bolts y disfruta tu colección"});
  if (economyVisualAssets.shop) shopEmbed.setImage(economyVisualAssets.shop);
  return {embed:shopEmbed,listed,category:selected};
 }
@@ -528,76 +528,76 @@ function economyCloseRow(userId){
 function shopComponentsFor(userId,category="all"){
  const listing=shopEmbedFor(category);
  const categories=Object.entries(ITEM_CATEGORY_LABELS).map(([value,label])=>({label,value,default:value===listing.category}));
- const rows=[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":shopcategory:select").setPlaceholder("Select a category").addOptions(categories))];
+ const rows=[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":shopcategory:select").setPlaceholder("Selecciona una categoría").addOptions(categories))];
  const options=listing.listed.slice(0,25).map(([id,item])=>({label:String(item.name).slice(0,100),value:id,description:("ID: "+itemDisplayId(id)+" · "+fmt(item.price)+" Bolts · "+item.rarity).slice(0,100)}));
- if(options.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":buy:select").setPlaceholder("Select an item to buy").addOptions(options)));
+ if(options.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":buy:select").setPlaceholder("Selecciona un artículo para comprar").addOptions(options)));
  rows.push(economyCloseRow(userId));
  return rows;
 }
 function sellComponentsFor(userId,u,filterId=null){
  const available=stacks(u).filter(stack=>items[stack.id]?.sell>0&&(!filterId||stack.id===filterId));
  const options=available.slice(0,25).map(stack=>({label:(items[stack.id].name+" ×"+stack.amount).slice(0,100),value:stack.id+":"+stack.condition,description:("ID: "+itemDisplayId(stack.id)+" · "+conditionName(stack.condition)+" · "+fmt(price(items[stack.id].sell,stack.condition))+" Bolts").slice(0,100)}));
- const rows=options.length?[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":sell:select").setPlaceholder("Select the item you want to sell").addOptions(options))]:[];
+ const rows=options.length?[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":sell:select").setPlaceholder("Selecciona el objeto que quieres vender").addOptions(options))]:[];
  rows.push(economyCloseRow(userId));return rows;
 }
 const JOB_CATEGORIES={
- home:{label:"Home and outdoors",description:"Jobs in gardens, homes and maintenance.",emoji:"🌿",jobs:["maid","gardener","plumber"]},
- crafts:{label:"Trades and crafts",description:"Workshop roles, practical repairs and skilled work.",emoji:"🛠️",jobs:["blacksmith","tailor","electrician","mechanic"]},
- service:{label:"Service and culture",description:"Work in cafés, libraries and community services.",emoji:"☕",jobs:["baker","barista","librarian","nurse_assistant"]},
- logistics:{label:"Trade and delivery",description:"Delivery routes, flower orders and local errands.",emoji:"📦",jobs:["courier","florist"]},
- public:{label:"Public services",description:"Team-based work, public projects and safety duties.",emoji:"🚒",jobs:["firefighter","security_guard","construction_worker"]}
- };
+ home:{label:"Hogar y naturaleza",description:"Turnos entre mansiones, jardines caprichoeres y tuberías temperamentales.",emoji:"🌿",jobs:["maid","gardener","plumber"]},
+ crafts:{label:"Talleres y oficios",description:"Encargos extraños, herramientas con carácter y clientes indecieres.",emoji:"🛠️",jobs:["blacksmith","tailor","electrician","mechanic"]},
+ service:{label:"Atención y cultura",description:"Cafeterías, bibliotecas y turnos que se pagan con Bolts y paciencia.",emoji:"☕",jobs:["baker","barista","librarian","nurse_assistant"]},
+ logistics:{label:"Comercio y entregas",description:"Paquetes misterioeres, ramos delicados y rutas con sorpresas.",emoji:"📦",jobs:["courier","florist"]},
+ public:{label:"Servicios y equipo",description:"Simulacros, proyectos y situaciones curiosas que se resuelven en equipo.",emoji:"🚒",jobs:["firefighter","security_guard","construction_worker"]}
+};
 const JOB_CATALOG={
- maid:{name:"Mansion maid",emoji:"🧹",category:"home",description:"Keep rooms in order, look after the house and finish the daily cleaning list.",pay:140,risk:"Calm"},
- gardener:{name:"Gardener",emoji:"🌱",category:"home",description:"Care for plants, maintain garden paths and collect seasonal produce.",pay:150,risk:"Calm"},
- plumber:{name:"Plumber",emoji:"🔧",category:"home",description:"Repair taps, pipes and household fittings.",pay:205,risk:"Busy"},
- blacksmith:{name:"Blacksmith",emoji:"🔨",category:"crafts",description:"Make and repair tools, fittings and custom metalwork.",pay:215,risk:"Busy"},
- tailor:{name:"Tailor",emoji:"🧵",category:"crafts",description:"Mend garments, prepare orders and make clothing to measure.",pay:185,risk:"Calm"},
- electrician:{name:"Electrician",emoji:"⚡",category:"crafts",description:"Inspect wiring, repair lights and keep equipment working.",pay:255,risk:"Busy"},
- mechanic:{name:"Motor mechanic",emoji:"🚗",category:"crafts",description:"Inspect engines, repair vehicles and carry out routine maintenance.",pay:235,risk:"Busy"},
- baker:{name:"Baker",emoji:"🥐",category:"service",description:"Prepare baked goods, manage the oven and serve daily orders.",pay:165,risk:"Busy"},
- barista:{name:"Barista",emoji:"☕",category:"service",description:"Prepare drinks and manage the café during busy periods.",pay:170,risk:"Busy"},
- librarian:{name:"Librarian",emoji:"📚",category:"service",description:"Sort books, help visitors find titles and keep the shelves in order.",pay:155,risk:"Calm"},
- nurse_assistant:{name:"Nursing assistant",emoji:"🩺",category:"service",description:"Support the care team and keep supplies organised.",pay:245,risk:"Busy"},
- courier:{name:"Courier",emoji:"📮",category:"logistics",description:"Deliver parcels and follow assigned routes.",pay:195,risk:"Busy"},
- florist:{name:"Florist",emoji:"💐",category:"logistics",description:"Prepare flower arrangements and fulfil customer orders.",pay:175,risk:"Calm"},
- firefighter:{name:"Fire drill assistant",emoji:"🚒",category:"public",description:"Take part in team drills and follow safety procedures.",pay:310,risk:"Busy"},
- security_guard:{name:"Security guard",emoji:"🛡️",category:"public",description:"Monitor entrances, check incidents and support site safety.",pay:205,risk:"Calm"},
- construction_worker:{name:"Construction assistant",emoji:"👷",category:"public",description:"Help assemble projects and follow construction plans.",pay:265,risk:"Busy"},
- // Legacy IDs remain available so saved jobs continue to work.
- observatory:{name:"Observatory assistant",emoji:"🔭",category:"crafts",description:"Track constellations and maintain observation charts.",pay:185,risk:"Calm"},
- anomaly_mapper:{name:"Anomaly mapper",emoji:"🧭",category:"public",description:"Map unusual routes, record anomalies and verify field reports.",pay:285,risk:"Busy"},
- relic_restorer:{name:"Relic restorer",emoji:"🪑",category:"crafts",description:"Restore old objects and catalogue the details found inside them.",pay:225,risk:"Busy"},
- storm_listener:{name:"Storm monitor",emoji:"📞",category:"public",description:"Review weather reports and record changes in local conditions.",pay:315,risk:"Busy"}
- };
+ maid:{name:"Maid de la mansión",emoji:"🧹",category:"home",description:"Lidio con habitaciones imposibles, mascotas con opiniones y una mopa que ya pide vacaciones.",pay:140,risk:"Caótico"},
+ gardener:{name:"Jardinero",emoji:"🌱",category:"home",description:"Persigo caracoles veloces, flores dramáticas y plantas que parecen cambiarse de sitio.",pay:150,risk:"Tranquilo"},
+ plumber:{name:"Fontanero",emoji:"🔧",category:"home",description:"Cada grifo tiene una historia y ninguno entiende el concepto de esperar hasta mañana.",pay:205,risk:"Movido"},
+ blacksmith:{name:"Herrero",emoji:"🔨",category:"crafts",description:"Fabrico encargos para caballeros indecieres, clientes diminutos y dragones impacientes.",pay:215,risk:"Caótico"},
+ tailor:{name:"Sastre",emoji:"🧵",category:"crafts",description:"Coso prendas que cambian de talla, botones fugitivos y pedidos de último minuto.",pay:185,risk:"Tranquilo"},
+ electrician:{name:"Electricista",emoji:"⚡",category:"crafts",description:"Los focos parpadean como si tuvieran una banda y tú solo querías cobrar el turno.",pay:255,risk:"Movido"},
+ mechanic:{name:"Mecánico automotriz",emoji:"🚗",category:"crafts",description:"Escucho motores gruñones, bocinas teatrales y vehículos que no quieren volver a arrancar.",pay:235,risk:"Movido"},
+ baker:{name:"Panadero",emoji:"🥐",category:"service",description:"La masa tiene más personalidad que algunos clientes y el horno siempre tiene prisa.",pay:165,risk:"Movido"},
+ barista:{name:"Barista",emoji:"☕",category:"service",description:"Preparo bebidas con nombres larguísimos y sobrevivo a la hora punta con café.",pay:170,risk:"Caótico"},
+ librarian:{name:"Bibliotecario",emoji:"📚",category:"service",description:"Ordeno libros rebeldes, busco títulos misterioeres y trato de no discutir con los estantes.",pay:155,risk:"Tranquilo"},
+ nurse_assistant:{name:"Auxiliar de enfermería",emoji:"🩺",category:"service",description:"Acompaño al equipo, organizo material y evito que el carrito se escape por el pasillo.",pay:245,risk:"Movido"},
+ courier:{name:"Repartidor",emoji:"📮",category:"logistics",description:"Persigo direcciones extrañas, paquetes misterioeres y mapas que parecen dibujados por gatos.",pay:195,risk:"Caótico"},
+ florist:{name:"Florista",emoji:"💐",category:"logistics",description:"Armo ramos para clientes indecieres y flores que se creen protagonistas de una película.",pay:175,risk:"Tranquilo"},
+ firefighter:{name:"Bombero de simulacros",emoji:"🚒",category:"public",description:"Participo en prácticas de equipo con alarmas inesperadas, señales confusas y mucho compañerismo.",pay:310,risk:"Movido"},
+ security_guard:{name:"Guardia de seguridad",emoji:"🛡️",category:"public",description:"Vigilo puertas, reviso situaciones curiosas y hago compañía a máquinas expendedoras nocturnas.",pay:205,risk:"Tranquilo"},
+ construction_worker:{name:"Ayudante de construcción",emoji:"👷",category:"public",description:"Armo proyectos enormes pieza por pieza mientras los planos intentan confundirme.",pay:265,risk:"Movido"},
+ // IDs antiguos conservados para que los empleos ya guardados sigan funcionando.
+ observatory:{name:"Auxiliar del observatorio",emoji:"🔭",category:"crafts",description:"Persigo constelaciones cambiantes y mapas celestes que nunca se quedan quietos.",pay:185,risk:"Tranquilo"},
+ anomaly_mapper:{name:"Cartógrafo de anomalías",emoji:"🧭",category:"public",description:"Exploro mapas imposibles, portales caprichoeres y señales que aparecen con confeti.",pay:285,risk:"Caótico"},
+ relic_restorer:{name:"Restaurador de reliquias",emoji:"🪑",category:"crafts",description:"Restauro objetos antiguos que esconden notas, secretos y etiquetas misteriosas.",pay:225,risk:"Movido"},
+ storm_listener:{name:"Oyente de tormentas",emoji:"📞",category:"public",description:"Escucho reportes meteorológicos extraños y traduzco el humor cambiante del cielo.",pay:315,risk:"Movido"}
+};
 const JOB_CATEGORY_ALIASES={hogar:"home",naturaleza:"home",oficios:"crafts",artesania:"crafts","artesanía":"crafts",servicios:"service",cultura:"service",comercio:"logistics",entregas:"logistics",logistica:"logistics","logística":"logistics",exploracion:"public","exploración":"public",astral:"public"};
 function normalizeJobCategory(value){const key=String(value||"").trim().toLowerCase();return JOB_CATEGORY_ALIASES[key]||key;}
 function workCategoryMenu(userId,category=null){
  const selected=normalizeJobCategory(category),categories=Object.entries(JOB_CATEGORIES);
  if(!JOB_CATEGORIES[selected]){
-  const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" positions)").join("\n");
-  return {embeds:[workEmbed("🧰 Job board · Categories","Choose a category to browse available positions.\n\n"+description+"\n\nEach category only shows the jobs assigned to it.")],
-   components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Select a job category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
+  const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" puestos)").join("\n");
+  return {embeds:[workEmbed("🧰 Bolsa de empleo · Categorías","Elige una categoría para consultar sus puestos.\n\n"+description+"\n\nCada categoría muestra únicamente los trabajos que pertenecen a ella.")],
+   components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Selecciona una categoría de trabajo").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
  }
  const group=JOB_CATEGORIES[selected];
- const jobOptions=group.jobs.map(id=>{const job=JOB_CATALOG[id];return {label:(job.emoji+" "+job.name).slice(0,100),value:id,description:(job.description+" · "+fmt(job.pay)+" Bolts · work environment "+job.risk).slice(0,100)};});
- const list=group.jobs.map(id=>{const job=JOB_CATALOG[id];return job.emoji+" **"+job.name+"** — "+job.description+"\nPay per shift: **"+fmt(job.pay)+" Bolts** · Work setting: **"+job.risk+"**";}).join("\n\n");
- return {embeds:[workEmbed(group.emoji+" "+group.label,list+"\n\nSelect a position to apply for. You can only hold one active job.")],
+ const jobOptions=group.jobs.map(id=>{const job=JOB_CATALOG[id];return {label:(job.emoji+" "+job.name).slice(0,100),value:id,description:(job.description+" · "+fmt(job.pay)+" Bolts · ambiente "+job.risk).slice(0,100)};});
+ const list=group.jobs.map(id=>{const job=JOB_CATALOG[id];return job.emoji+" **"+job.name+"** — "+job.description+"\nPago por turno: **"+fmt(job.pay)+" Bolts** · Ambiente: **"+job.risk+"**";}).join("\n\n");
+ return {embeds:[workEmbed(group.emoji+" "+group.label,list+"\n\nSelecciona un puesto para probarlo. Solo puedes mantener un empleo activo.")],
   components:[
-   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workapply:select").setPlaceholder("Select a position to apply for").addOptions(jobOptions)),
-   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Change category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,default:id===selected})))),
+   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workapply:select").setPlaceholder("Selecciona un puesto para solicitarlo").addOptions(jobOptions)),
+   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Cambiar de categoría").addOptions(categories.map(([id,x])=>({label:x.label,value:id,default:id===selected})))),
    economyCloseRow(userId)
   ]};
 }
 function applyForJob(u,id){
  const job=JOB_CATALOG[id];
- if(!job)return {ok:false,title:"Position unavailable",message:"Choose a job from one of the employment categories."};
+ if(!job)return {ok:false,title:"Puesto no disponible",message:"Selecciona un trabajo de una de las categorías de la bolsa de empleo."};
  const now=Date.now();
  if(u.job&&now-Number(u.job.lastShiftAt||u.job.hiredAt||now)>=72*60*60*1000){u.job=null;u.jobExpired=true;}
- if(u.job)return {ok:false,title:"You already have a job",message:"You currently work as **"+(JOB_CATALOG[u.job.id]?.name||u.job.id)+"**. Resign before applying for another one."};
- if(now<(Number(u.jobReapplyAt)||0))return {ok:false,title:"Waiting period",message:"You can apply for another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>."};
+ if(u.job)return {ok:false,title:"Ya tienes un empleo",message:"Actualmente trabajas como **"+(JOB_CATALOG[u.job.id]?.name||u.job.id)+"**. Renuncia antes de solicitar otro."};
+ if(now<(Number(u.jobReapplyAt)||0))return {ok:false,title:"Periodo de espera",message:"Podrás solicitar otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>."};
  u.job={id,hiredAt:now,lastShiftAt:now,shifts:0,combo:0,tipsEarned:0};u.jobExpired=false;
- return {ok:true,title:"You got the job!",message:"You are now working as "+job.emoji+" **"+job.name+"**. It may not be your dream job, but you will earn **"+fmt(job.pay)+" Bolts** per shift.\nShift conditions: **"+job.risk+"**. You will face three quick situations from behind the counter; one may earn you an extra tip.\nUse b;work shift or /work shift when you are ready to begin."};
+ return {ok:true,title:"¡Conseguiste el puesto!",message:"Te toca trabajar como "+job.emoji+" **"+job.name+"**. No era tu sueño, pero son **"+fmt(job.pay)+" Bolts** por turno y eso ayuda.\nAmbiente del turno: **"+job.risk+"**. Tendrás tres situaciones rápidas desde tu lado del mostrador; una puede darte propina extra.\nUsa b;work shift o /work shift cuando quieras empezar."};
 }
 
 function cooldown(u,k){const base=k==="work"?2400000:(config.cooldowns[k]||600000),mods=getRaceModifiers(u.userId);const reduction=k==="work"?mods.cooldownReductionMs:(mods.cooldownReductionByActivity?.[k]||0);const ms=Math.max(60000,base-reduction);return Math.max(0,ms-(Date.now()-(u.cooldowns[k]||0)));}
@@ -607,130 +607,128 @@ function sessionEmbed(s){
  const makeEmbed = s.type === "work" ? workEmbed : embed;
  if(s.mode==="word"){
   const blanks=Array.from(s.word||"").map((letter,index)=>index<(s.letterProgress||0)?letter:"＿").join(" ");
-  return makeEmbed(s.title,s.description+"\n\n🔤 **Form the word:** "+blanks+"\nPress the letters in the correct order.\n**Progress:** "+(s.letterProgress||0)+"/"+s.word.length+" · **Attempts:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
+  return makeEmbed(s.title,s.description+"\n\n🔤 **Forma la palabra:** "+blanks+"\nPulsa las letras en el orden correcto.\n**Progreso:** "+(s.letterProgress||0)+"/"+s.word.length+" · **Intentos:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
  }
  if(s.mode==="sequence"){
-  const preview=s.phase==="memorize"
-   ? "\n\n👀 **Memorise this sequence:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPress “I’ve memorised it” when you are ready."
-   : "\n\n🧠 **Repeat the sequence without looking.**\n**Step:** "+(s.step+1)+"/"+s.sequence.length+" · **Attempts:** "+s.lives+(s.notice?"\n"+s.notice:"");
+  const preview=s.phase==="memorize"?"\n\n👀 **Memoriza esta secuencia:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPulsa «Ya la memoricé» cuando estés listo.":"\n\n🧠 **Repite la secuencia sin verla.**\n**Paso:** "+(s.step+1)+"/"+s.sequence.length+" · **Intentos:** "+s.lives+(s.notice?"\n"+s.notice:"");
   return makeEmbed(s.title,s.description+preview);
  }
  if(s.challenge){
   const q=s.challenge[s.step];
-  return makeEmbed(s.title,s.description+"\n\n**"+q.question+"**\n"+q.options.map((v,k)=>String.fromCharCode(65+k)+") "+v).join("\n")+"\n\n**Question "+(s.step+1)+"/"+s.challenge.length+"** · Correct answers: "+s.score+" · Attempts: "+s.lives);
+  return makeEmbed(s.title,s.description+"\n\n**"+q.question+"**\n"+q.options.map((v,k)=>String.fromCharCode(65+k)+") "+v).join("\n")+"\n\n**Pregunta "+(s.step+1)+"/"+s.challenge.length+"** · Aciertos: "+s.score+" · Intentos: "+s.lives);
  }
- return makeEmbed(s.title,s.description+"\n\n**Memorise the sequence:** "+s.sequence.map(x=>String(x).toUpperCase()).join(" → ")+"\n**Step "+(s.step+1)+"/3** · Correct answers: "+s.score+" · Attempts: "+s.lives+"\nRepeat the sequence using the buttons.");
+ return makeEmbed(s.title,s.description+"\n\n**Memorizá la secuencia:** "+s.sequence.map(x=>String(x).toUpperCase()).join(" → ")+"\n**Paso "+(s.step+1)+"/3** · Aciertos: "+s.score+" · Intentos: "+s.lives+"\nRepetí la secuencia con los botones.");
 }
-function challengeRows(uid,s){let controls;if(s.mode==="word")controls=row(uid,"letter",s.letterOptions.map((letter,index)=>[String(index),"🔤 "+letter]));else if(s.mode==="sequence"&&s.phase==="memorize")controls=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ:"+uid+":sequence:start").setLabel("👀 I’ve memorised it").setStyle(ButtonStyle.Success));else if(s.mode==="sequence")controls=row(uid,"sequence",s.sequenceOptions.map(option=>[option.value,option.label]));else{const q=s.challenge?.[s.step];controls=q?row(uid,"step",q.options.map((v,k)=>[String.fromCharCode(97+k),"🔹 "+v.slice(0,76)])):row(uid,"step",[["a","🔵 Blue"],["b","🟣 Violet"]]);}return s.type==="work"?[controls,economyCloseRow(uid)]:[controls];}
+function challengeRows(uid,s){let controls;if(s.mode==="word")controls=row(uid,"letter",s.letterOptions.map((letter,index)=>[String(index),"🔤 "+letter]));else if(s.mode==="sequence"&&s.phase==="memorize")controls=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ:"+uid+":sequence:start").setLabel("👀 Ya la memoricé").setStyle(ButtonStyle.Success));else if(s.mode==="sequence")controls=row(uid,"sequence",s.sequenceOptions.map(option=>[option.value,option.label]));else{const q=s.challenge?.[s.step];controls=q?row(uid,"step",q.options.map((v,k)=>[String.fromCharCode(97+k),"🔹 "+v.slice(0,76)])):row(uid,"step",[["a","🔵 Azul"],["b","🟣 Violeta"]]);}return s.type==="work"?[controls,economyCloseRow(uid)]:[controls];}
 const jobChallenges={
  maid:[
-  {question:"The boss asks me to clean a table that is already shining. What do I think?",options:["One more round… for the Bolts.","The table cleans itself.","I declare a holiday for the mop."],correct:0},
-  {question:"The cat sits on the folded laundry. What do I do?",options:["I prepare another blanket for it.","I appoint it as supervisor.","I charge it rent."],correct:0},
-  {question:"I want an extra tip from the boss. What should I do?",options:["I bow politely and say thank you.","I put on a tragic expression.","I chase the boss with the mop."],correct:0,tip:true}
+  {question:"El patrón pide limpiar una mesa que ya brilla. ¿Qué pienso?",options:["Otra vuelta… por los Bolts.","La mesa se limpia sola.","Declaro vacaciones a la mopa."],correct:0},
+  {question:"El gato se sienta sobre la ropa doblada. ¿Qué hago?",options:["Le preparo otra manta.","Lo nombro supervisor.","Le cobro alquiler."],correct:0},
+  {question:"Quiero una propina extra del patrón. ¿Qué hago?",options:["Me inclino tiernamente y agradezco.","Pongo cara de tragedia.","Persigo al patrón con la mopa."],correct:0,tip:true}
  ],
  gardener:[
-  {question:"A flower refuses to bloom today. What do I do?",options:["I play it some gentle music.","I give it a quiet telling-off.","I give it a new name."],correct:0},
-  {question:"A snail has taken my label. What do I do?",options:["I follow it and retrieve the label.","I give it the tools.","I pretend I did not see anything."],correct:0},
-  {question:"I want a tip from the customer. What should I do?",options:["I explain how to look after their plant.","I sell them the snail.","I ask them to water me instead."],correct:0,tip:true}
+  {question:"Una flor se niega a abrir justo hoy. ¿Qué hago?",options:["Le pongo música suave.","La regaño bajito.","Le cambio el nombre."],correct:0},
+  {question:"Un caracol se llevó mi etiqueta. ¿Qué hago?",options:["Lo sigo y recupero la etiqueta.","Le doy las herramientas.","Me hago el que no vio nada."],correct:0},
+  {question:"Quiero una propina del cliente. ¿Qué hago?",options:["Le explico cómo cuidar su planta.","Le vendo el caracol.","Le pido que me riegue a mí."],correct:0,tip:true}
  ],
  plumber:[
-  {question:"The tap drips in time with a song. What do I do?",options:["I report it and check the job details.","I give it a stage name.","I join the concert."],correct:0},
-  {question:"The customer says the pipe is making strange noises.",options:["I log the report and check with the team.","I answer with another noise.","I pretend I did not hear it."],correct:0},
-  {question:"I want the customer to reward my shift with a tip.",options:["I leave everything tidy and explain the work.","I take the spanner with me.","I demand compulsory applause."],correct:0,tip:true}
+  {question:"El grifo gotea justo al ritmo de una canción. ¿Qué hago?",options:["Aviso y reviso el encargo.","Le pongo nombre artístico.","Me uno al concierto."],correct:0},
+  {question:"El cliente dice que la tubería hace ruidos raros.",options:["Registro el aviso y consulto al equipo.","Le respondo con otro ruido.","Finjo que no escuché."],correct:0},
+  {question:"Quiero que valoren mi turno con una propina.",options:["Dejo todo ordenado y explico el trabajo.","Me llevo la llave inglesa.","Pido aplaueres obligatorios."],correct:0,tip:true}
  ],
  blacksmith:[
-  {question:"A gnome asks for a sword made to measure. What do I do?",options:["I adapt the order to their size.","I offer them a spoon.","I tell them to grow taller."],correct:0},
-  {question:"The customer changes the design for the third time.",options:["I take a breath and confirm the new order.","I change everything behind their back.","I hide behind the anvil."],correct:0},
-  {question:"I want a tip for my piece. What should I do?",options:["I deliver it polished and say thank you.","I tell them about my charcoal troubles.","I charge them for looking at it."],correct:0,tip:true}
+  {question:"Un gnomo pide una espada a su medida. ¿Qué hago?",options:["Adapto el encargo a su tamaño.","Le ofrezco una cuchara.","Le digo que crezca."],correct:0},
+  {question:"El cliente cambia el diseño por tercera vez.",options:["Respiro y confirmo el nuevo pedido.","Cambio todo a escondidas.","Me escondo tras el yunque."],correct:0},
+  {question:"Quiero una propina por mi pieza. ¿Qué hago?",options:["La entrego pulida y agradezco.","Le cuento mi drama con el carbón.","Le cobro por mirarla."],correct:0,tip:true}
  ],
  tailor:[
-  {question:"The mannequin appears with a new scarf. What do I do?",options:["I check whether it is part of the order.","I ask where it bought it.","I hire it as a model."],correct:0},
-  {question:"The customer changes the colour at the last minute.",options:["I confirm the change before carrying on.","I use the colour I like.","I close the workshop."],correct:0},
-  {question:"I want a tip for the alteration. What should I do?",options:["I show the detail and say thank you.","I say the needle was difficult to work with.","I take the buttons."],correct:0,tip:true}
+  {question:"El maniquí aparece con una bufanda nueva. ¿Qué hago?",options:["Reviso si forma parte del encargo.","Le pregunto dónde la compró.","Lo contrato como modelo."],correct:0},
+  {question:"El cliente cambia el color al final.",options:["Confirmo el cambio antes de seguir.","Uso el color que me gusta.","Cierro el taller."],correct:0},
+  {question:"Quiero una propina por el arreglo. ¿Qué hago?",options:["Muestro el detalle y agradezco.","Digo que la aguja fue difícil.","Me llevo los botones."],correct:0,tip:true}
  ],
  electrician:[
-  {question:"A light flickers in time with the music. What do I do?",options:["I report it and wait for an authorised inspection.","I organise a dance.","I declare it an artist."],correct:0},
-  {question:"I am asked to improvise a task without authorisation.",options:["I ask the responsible staff member to review it.","I say yes to everything.","I pretend I did not hear."],correct:0},
-  {question:"I want a tip for my service. What should I do?",options:["I explain the result politely.","I promise free coloured lights.","I keep the switch."],correct:0,tip:true}
+  {question:"Un foco parpadea al ritmo de la música. ¿Qué hago?",options:["Aviso y espero la revisión autorizada.","Organizo un baile.","Lo declaro artista."],correct:0},
+  {question:"Me piden improvisar una tarea sin autorización.",options:["Pido que la revise el personal responsable.","Digo que sí a todo.","Hago como que no oí."],correct:0},
+  {question:"Quiero una propina por mi atención. ¿Qué hago?",options:["Explico el resultado con amabilidad.","Prometo luces de colores gratis.","Me quedo con el interruptor."],correct:0,tip:true}
  ],
  mechanic:[
-  {question:"A car honks every time you look at it.",options:["I make a note of it and check the order.","I wave back.","I give it an imaginary parking ticket."],correct:0},
-  {question:"The customer cannot remember which noise they heard.",options:["I ask them to describe it carefully.","I guess from their expression.","I replace a random part."],correct:0},
-  {question:"I want a tip for my shift. What should I do?",options:["I hand everything back neatly and explain the inspection.","I tell them a very long joke.","I charge it for the horn."],correct:0,tip:true}
+  {question:"Un coche toca la bocina cada vez que lo miras.",options:["Anoto el detalle y reviso el pedido.","Le devuelvo el saludo.","Le pongo una multa imaginaria."],correct:0},
+  {question:"El cliente no recuerda qué ruido escuchó.",options:["Le pido que lo describa con calma.","Adivino por su cara.","Cambio una pieza al azar."],correct:0},
+  {question:"Quiero una propina por mi turno. ¿Qué hago?",options:["Entrego todo ordenado y explico la revisión.","Le cuento un chiste larguísimo.","Le cobro por la bocina."],correct:0,tip:true}
  ],
  baker:[
-  {question:"The dough looks like a cloud. What do I do?",options:["I turn it into the special bread of the day.","I accuse it of trying to escape.","I put it in a drawer."],correct:0},
-  {question:"An order comes with a note covered in stars.",options:["I confirm the design before decorating it.","I put stars everywhere.","I ignore the note."],correct:0},
-  {question:"I want a tip for the order. What should I do?",options:["I take care with the presentation and say thank you.","I keep the cherry for myself.","I ask them to rate my hairstyle."],correct:0,tip:true}
+  {question:"La masa quedó con forma de nube. ¿Qué hago?",options:["La convierto en el pan especial del día.","La acuso de escaparse.","La guardo en un cajón."],correct:0},
+  {question:"Un pedido trae una nota con muchas estrellas.",options:["Confirmo el diseño antes de decorarlo.","Pongo estrellas por todas partes.","Ignoro la nota."],correct:0},
+  {question:"Quiero una propina por el pedido. ¿Qué hago?",options:["Cuido la presentación y doy las gracias.","Me guardo la cereza.","Pido que puntúen mi peinado."],correct:0,tip:true}
  ],
  barista:[
-  {question:"Someone orders a coffee with star-shaped foam.",options:["I try to draw a star.","I serve them a cloud without warning.","I hand them a spoon."],correct:0},
-  {question:"The queue is growing and someone changes their order.",options:["I take a breath and confirm the order.","I guess what they wanted.","I hide behind the coffee machine."],correct:0},
-  {question:"I want an extra tip. What should I do?",options:["I make a pretty design and say thank you.","I fill it with foam right up to the lid.","I charge them for smiling."],correct:0,tip:true}
+  {question:"Alguien pide un café con espuma de estrella.",options:["Intento dibujar una estrella.","Le sirvo una nube sin avisar.","Le entrego una cuchara."],correct:0},
+  {question:"La fila crece y alguien cambia su pedido.",options:["Respiro y confirmo la comanda.","Adivino lo que quería.","Me escondo tras la cafetera."],correct:0},
+  {question:"Quiero una propina extra. ¿Qué hago?",options:["Hago una figura bonita y agradezco.","Le pongo espuma hasta la tapa.","Le cobro por sonreír."],correct:0,tip:true}
  ],
  librarian:[
-  {question:"A book is returned with a mysterious note.",options:["I hand it in at the desk.","I use it as a bookmark.","I hide it in another book."],correct:0},
-  {question:"Someone is looking for a book they describe as blue and magical.",options:["I look for clues in the catalogue.","I point to a random shelf.","I tell them to imagine it."],correct:0},
-  {question:"I want a tip for helping a reader.",options:["I recommend something that suits their tastes.","I hide their favourite book.","I charge them for every page."],correct:0,tip:true}
+  {question:"Un libro vuelve con una nota misteriosa.",options:["La entrego en el mostrador.","La uso de marcapáginas.","La escondo en otro libro."],correct:0},
+  {question:"Alguien busca un libro que describe como azul y mágico.",options:["Busco pistas en el catálogo.","Le señalo cualquier estante.","Le digo que lo imagine."],correct:0},
+  {question:"Quiero una propina por ayudar a un lector.",options:["Le recomiendo algo que encaje con sus gustos.","Le escondo el libro favorito.","Le cobro por cada página."],correct:0,tip:true}
  ],
  nurse_assistant:[
-  {question:"The equipment trolley squeaks at every turn.",options:["I report it and organise it with the team.","I put a bell on it.","I leave it in the middle of the corridor."],correct:0},
-  {question:"Someone asks for medical advice.",options:["I accompany them and notify the qualified professional.","I make up a clinical answer.","I change the subject."],correct:0},
-  {question:"A family thanks you for your help and offers money.",options:["I say thank you and follow the facility rules.","I accept without checking.","I hide it in the trolley."],correct:0,tip:false}
+  {question:"El carrito de material chirría en cada curva.",options:["Aviso y lo organizo con el equipo.","Le pongo un cascabel.","Lo dejo en medio del pasillo."],correct:0},
+  {question:"Una persona pide consejo médico.",options:["La acompaño y aviso al profesional.","Improviso una respuesta clínica.","Cambio de tema."],correct:0},
+  {question:"Una familia agradece tu ayuda y ofrece dinero.",options:["Agradezco y sigo las normas del centro.","Acepto sin consultar.","Lo escondo en el carrito."],correct:0,tip:false}
  ],
  courier:[
-  {question:"The GPS sends you to a fountain in the middle of the park.",options:["I check the parcel address.","I leave the parcel with a duck.","I follow the first cyclist."],correct:0},
-  {question:"A friendly dog wants to inspect the parcel.",options:["I complete the delivery carefully.","I ask it to sign.","I appoint it as a courier."],correct:0},
-  {question:"I want a tip for my delivery. What should I do?",options:["I let them know I have arrived and hand it over politely.","I leave the parcel at any door.","I ask for a tip in advance."],correct:0,tip:true}
+  {question:"El GPS te manda a una fuente en medio del parque.",options:["Verifico la dirección del paquete.","Dejo el paquete a un pato.","Sigo al primer ciclista."],correct:0},
+  {question:"Un perro amistoso quiere inspeccionar la caja.",options:["Confirmo la entrega con cuidado.","Le pido que firme.","Lo nombro repartidor."],correct:0},
+  {question:"Quiero una propina por mi entrega. ¿Qué hago?",options:["Aviso al llegar y entrego con amabilidad.","Dejo el paquete en cualquier puerta.","Pido una propina por adelantado."],correct:0,tip:true}
  ],
  florist:[
-  {question:"A flower falls out just as I finish the bouquet.",options:["I arrange it and check the whole bouquet.","I declare it an independent flower.","I hide it under the ribbon."],correct:0},
-  {question:"The customer changes the colour of the bouquet.",options:["I confirm the new design.","I keep the bouquet.","I choose at random."],correct:0},
-  {question:"I want a tip for the bouquet. What should I do?",options:["I add a carefully written card and say thank you.","I tell them the flowers get offended.","I take the vase."],correct:0,tip:true}
+  {question:"Una flor se cae justo al terminar el ramo.",options:["La acomodo y reviso el conjunto.","La nombro flor independiente.","La escondo bajo la cinta."],correct:0},
+  {question:"El cliente cambia el color del ramo.",options:["Confirmo el nuevo diseño.","Me quedo con el ramo.","Elijo por sorteo."],correct:0},
+  {question:"Quiero una propina por el ramo. ¿Qué hago?",options:["Añado una tarjeta cuidada y agradezco.","Le digo que las flores se ofenden.","Me llevo el jarrón."],correct:0,tip:true}
  ],
  firefighter:[
-  {question:"During the drill, the alarm sounds like a song.",options:["I confirm the signal with the team.","I start dancing.","I switch it off because it is annoying."],correct:0},
-  {question:"The exercise plan changes halfway through the shift.",options:["I listen to the new instructions.","I follow my own script.","I go and get a coffee."],correct:0},
-  {question:"The team receives a thank-you message.",options:["I share it with the whole team.","I take all the credit.","I ask for money for every round of applause."],correct:0,tip:false}
+  {question:"En el simulacro, la alarma suena como una canción.",options:["Confirmo la señal con el equipo.","Empiezo a bailar.","La desconecto por molesta."],correct:0},
+  {question:"El ejercicio cambia de plan a mitad del turno.",options:["Escucho la nueva indicación.","Sigo mi propio guion.","Me voy por café."],correct:0},
+  {question:"El equipo recibe un agradecimiento.",options:["Lo comparto con todo el equipo.","Me atribuyo todo el mérito.","Pido dinero por cada aplauso."],correct:0,tip:false}
  ],
  security_guard:[
-  {question:"A mannequin appears sitting at the entrance.",options:["I check the situation before reporting it.","I ask for its identification.","I invite it to the café."],correct:0},
-  {question:"The vending machine is making a suspicious noise.",options:["I report it and continue my patrol.","I interrogate it.","I give it my card."],correct:0},
-  {question:"Someone offers money to skip the check-in process.",options:["I decline the offer and follow the rules.","I accept and look the other way.","I ask them to come back tomorrow."],correct:0,tip:false}
+  {question:"Un maniquí aparece sentado en la entrada.",options:["Compruebo la situación antes de reportar.","Le pido su identificación.","Lo invito a la cafetería."],correct:0},
+  {question:"La máquina expendedora hace un ruido erespechoso.",options:["Aviso y sigo la ronda.","La interrogo.","Le doy mi tarjeta."],correct:0},
+  {question:"Alguien ofrece dinero para saltarse el registro.",options:["Rechazo la oferta y sigo las reglas.","Acepto y miro a otro lado.","Le pido que vuelva mañana."],correct:0,tip:false}
  ],
  construction_worker:[
-  {question:"The blueprint looks like a maze. What do you do?",options:["I ask the team to check the key.","I turn the blueprint at random.","I use it as a tablecloth."],correct:0},
-  {question:"One of the project parts seems to be a different colour.",options:["I check the material before using it.","I paint it without checking.","I put it in my pocket."],correct:0},
-  {question:"I want a tip for my help. What should I do?",options:["I leave the area tidy and say thank you.","I write my name on every brick.","I ask to be paid for looking at the blueprint."],correct:0,tip:true}
+  {question:"El plano parece un laberinto. ¿Qué haces?",options:["Pido revisar la leyenda con el equipo.","Giro el plano al azar.","Lo uso de mantel."],correct:0},
+  {question:"Una pieza del proyecto parece de otro color.",options:["Confirmo el material antes de usarlo.","La pinto sin consultar.","La guardo en el bolsillo."],correct:0},
+  {question:"Quiero una propina por mi ayuda. ¿Qué hago?",options:["Dejo el área ordenada y agradezco.","Pongo mi nombre en cada ladrillo.","Pido pago por mirar el plano."],correct:0,tip:true}
  ],
  observatory:[
-  {question:"Two stars seem to have swapped places.",options:["I check the star chart.","I send them a complaint.","I rename them both."],correct:0},
-  {question:"The telescope shows a cloud shaped like a rabbit.",options:["I record the discovery and share it.","I declare it a planet.","I close the observatory."],correct:0},
-  {question:"I want recognition for my discovery.",options:["I share the discovery and thank the team.","I make up three more stars.","I keep the telescope."],correct:0,tip:true}
+  {question:"Dos estrellas parecen haberse cambiado de sitio.",options:["Compruebo el mapa celeste.","Les mando una queja.","Cambio el nombre de ambas."],correct:0},
+  {question:"El telescopio muestra una nube con forma de conejo.",options:["Registro el hallazgo y lo comparto.","La declaro planeta.","Cierro el observatorio."],correct:0},
+  {question:"Quiero reconocimiento por mi descubrimiento.",options:["Comparto el hallazgo y agradezco al equipo.","Me invento tres estrellas más.","Me quedo con el telescopio."],correct:0,tip:true}
  ],
  anomaly_mapper:[
-  {question:"A portal drops confetti onto the map.",options:["I mark the area and notify the team.","I start dancing.","I draw a fake exit."],correct:0},
-  {question:"The arrows on the map change direction.",options:["I compare the clues before choosing.","I follow the brightest one without checking.","I turn the map upside down."],correct:0},
-  {question:"I want an extra reward for the map.",options:["I submit a clear report and say thank you.","I hide a route.","I charge the portal."],correct:0,tip:true}
+  {question:"Un portal deja caer confeti sobre el mapa.",options:["Marco la zona y aviso al equipo.","Me pongo a bailar.","Dibujo una salida falsa."],correct:0},
+  {question:"Las flechas del mapa cambian de dirección.",options:["Comparo las pistas antes de elegir.","Sigo la más brillante sin mirar.","Doy vuelta al mapa."],correct:0},
+  {question:"Quiero una recompensa extra por el mapa.",options:["Entrego el informe claro y agradezco.","Oculto una ruta.","Le cobro al portal."],correct:0,tip:true}
  ],
  relic_restorer:[
-  {question:"An old statue seems to be ticklish.",options:["I record the detail and notify the team.","I tickle it as well.","I cover it with a sheet."],correct:0},
-  {question:"You find a label with an impossible date.",options:["I compare it with the catalogue.","I replace it with today’s date.","I throw it away."],correct:0},
-  {question:"I would like a tip for my restoration work.",options:["I show the result and say thank you.","I tell them the brush is famous.","I take the plaque."],correct:0,tip:true}
+  {question:"Una estatua antigua parece tener cosquillas.",options:["Documento el detalle y aviso al equipo.","Le hago cosquillas también.","La tapo con una sábana."],correct:0},
+  {question:"Encuentras una etiqueta con una fecha imposible.",options:["La comparo con el catálogo.","La cambio por la fecha de hoy.","La tiro."],correct:0},
+  {question:"Quiero una propina por mi restauración.",options:["Muestro el resultado y agradezco.","Le cuento que la brocha es famosa.","Me llevo la placa."],correct:0,tip:true}
  ],
  storm_listener:[
-  {question:"The report predicts a meteor shower… and popcorn.",options:["I verify the information before recording it.","I ask for butter.","I open a popcorn umbrella."],correct:0},
-  {question:"Three signals arrive at the same time.",options:["I put them in order and notify the team.","I choose one at random.","I switch off the panel."],correct:0},
-  {question:"I would like recognition for my shift.",options:["I submit a clear report and say thank you.","I make up some thunder.","I keep the radar."],correct:0,tip:true}
+  {question:"El reporte anuncia lluvia de estrellas… y palomitas.",options:["Confirmo el dato antes de registrarlo.","Pido mantequilla.","Abro un paraguas de palomitas."],correct:0},
+  {question:"Tres señales llegan al mismo tiempo.",options:["Las ordeno y aviso al equipo.","Elijo una al azar.","Apago el panel."],correct:0},
+  {question:"Quiero reconocimiento por mi turno.",options:["Entrego el reporte claro y doy las gracias.","Añado truenos inventados.","Me quedo con el radar."],correct:0,tip:true}
  ]
 };
 
-const miningZones={surface:{label:"Surface mine",pool:["copper_ore","crystal_shard","silver_ore"]},cavern:{label:"Silver mine",pool:["silver_ore","gold_ore","crystal_shard"]},core:{label:"Deep cavern",pool:["gold_ore","ancient_gem","moonstone","crystal_shard"]}};
+const miningZones={surface:{label:"Mina superficial",pool:["copper_ore","crystal_shard","silver_ore"]},cavern:{label:"Mina de plata",pool:["silver_ore","gold_ore","crystal_shard"]},core:{label:"Galería profunda",pool:["gold_ore","ancient_gem","moonstone","crystal_shard"]}};
 const miningChallenges=[{question:"La galería se divide en vetas señaladas por minerales.",options:["Sigues la marca del mineral del mapa","Eliges una veta sin revisar","Abandonas la galería"],correct:0},{question:"Encuentras fragmentos de distintos colores.",options:["Clasificas cada mineral por su símbolo","Mezclas todos los fragmentos","Los dejas en el suelo"],correct:0},{question:"Una veta antigua revela un sello luminoso.",options:["Resuelves el patrón rúnico","Ignoras las runas","Reclamas al azar"],correct:0}];
 const miningBossChallenges=[{question:"El gólem de cristal protege la cámara.",options:["Resuelves el patrón de runas","Eliges símbolos al azar","Abandonas la cámara"],correct:0},{question:"Tres cristales se iluminan en orden.",options:["Repites el orden del mural","Pulsas todos a la vez","Ignoras la secuencia"],correct:0},{question:"El sello del guardián comienza a brillar.",options:["Seleccionas el símbolo de la pista","Cambias todos los símbolos","Te marchas"],correct:0}];
 const archeryChallenges=[{question:"Las dianas muestran tres colores. ¿Qué medalla corresponde al sello azul?",options:["La medalla azul","La medalla dorada","La medalla violeta"],correct:0},{question:"El tablero mágico enciende los anillos en una secuencia.",options:["Azul, plata, azul","Dorado, rojo, verde","Violeta, violeta, negro"],correct:0},{question:"La última diana cambia su símbolo.",options:["Eliges el anillo que coincide con la runa","Seleccionas cualquier anillo","Cierras el tablero"],correct:0}];
 const archeryBossChallenges=[{question:"El guardián activa un tablero de luz.",options:["Resuelves la combinación de runas","Seleccionas símbolos al azar","Abandonas el desafío"],correct:0},{question:"Aparecen tres anillos encantados.",options:["Identificas el anillo que repite el patrón","Eliges uno sin pistas","Ignoras el tablero"],correct:0},{question:"La diana final muestra una constelación.",options:["Seleccionas la constelación indicada","Cambias todos los símbolos","Te retiras"],correct:0}];
-const fishingZones={river:{label:"Willow River",pool:["river_fish","river_trout","silver_salmon","golden_koi"]},lake:{label:"Mirror Lake",pool:["river_trout","crystal_carp","golden_koi","moon_jelly"]},deep:{label:"Deep Waters",pool:["silver_salmon","moon_jelly","star_whale","moonstone"]}};
+const fishingZones={river:{label:"Río de los Sauces",pool:["river_fish","river_trout","silver_salmon","golden_koi"]},lake:{label:"Lago Espejo",pool:["river_trout","crystal_carp","golden_koi","moon_jelly"]},deep:{label:"Aguas profundas",pool:["silver_salmon","moon_jelly","star_whale","moonstone"]}};
 const fishingChallenges=[
  {question:"La corriente se acelera. ¿Dónde colocas el anzuelo?",options:["Junto a las piedras tranquilas","En medio del remolino","Fuera del agua"],correct:0},
  {question:"Ves una sombra bajo el reflejo de la luna.",options:["Esperas a que se acerque y recoges con calma","Tiras de golpe","Cambias de zona inmediatamente"],correct:0},
@@ -742,27 +740,27 @@ const bossChallenges=[
  {question:"El guardián deja caer una perla antigua.",options:["La recoges cuando el agua se calma","La persigues a ciegas","La dejas caer al fondo"],correct:0}
 ];
 const missionChallenges={
- crime:[{question:"The old map shows three symbols. Which one matches the mark on the parchment?",options:["The blue star","The empty circle","The red leaf"],correct:0},{question:"Una puerta encantada responde a una secuencia de luces.",options:["Azul, dorado, azul","Rojo, rojo, negro","Verde, negro, rojo"],correct:0},{question:"El guardián ofrece un último acertijo.",options:["La respuesta está en las pistas anteriores","Elegir al azar","Ignorar el acertijo"],correct:0}],
- prank:[{question:"The festival is about to begin. What do you prepare first?",options:["A surprise with confetti and music","A prank that frightens everyone","Cancel the celebration"],correct:0},{question:"The band is ready, but the cue is missing.",options:["I wait for the agreed beat","I interrupt the song","I leave"],correct:0},{question:"The surprise went well. How do you end the event?",options:["Say thank you and hand out sweets","Leave everything in a mess","Turn off the lights"],correct:0}],
- vault:[{question:"The vault displays three runes: sun, moon and star.",options:["I follow the order engraved on the wall","I press them all at once","I choose one at random"],correct:0},{question:"The second riddle refers to the light that appears at night.",options:["The moon","The sun","The torch"],correct:0},{question:"The final lock asks for the rune that guides travellers.",options:["The star","The stone","The cloud"],correct:0}],
- museum:[{question:"The empty display case has dust in the shape of a spiral.",options:["Check the exhibition clues","Close the museum","Accuse the first visitor"],correct:0},{question:"A label mentions a date and a constellation.",options:["Look for the astronomy room","Go to the café","Ignore the label"],correct:0},{question:"You find the item in a restoration room.",options:["Notify the museum team","Keep it for yourself","Move it elsewhere"],correct:0}]
+ crime:[{question:"El mapa antiguo muestra tres símbolos. ¿Cuál coincide con la marca del pergamino?",options:["La estrella azul","El círculo vacío","La hoja roja"],correct:0},{question:"Una puerta encantada responde a una secuencia de luces.",options:["Azul, dorado, azul","Rojo, rojo, negro","Verde, negro, rojo"],correct:0},{question:"El guardián ofrece un último acertijo.",options:["La respuesta está en las pistas anteriores","Elegir al azar","Ignorar el acertijo"],correct:0}],
+ prank:[{question:"El festival está por comenzar. ¿Qué preparas primero?",options:["Una sorpresa de confeti y música","Una broma que asuste a todos","Cancelar la celebración"],correct:0},{question:"La banda está lista, pero falta la señal.",options:["Esperas el compás acordado","Interrumpes la canción","Te marchas"],correct:0},{question:"La sorpresa salió bien. ¿Cómo cierras el evento?",options:["Agradeces y repartes dulces","Dejas todo desordenado","Apagas las luces"],correct:0}],
+ vault:[{question:"La bóveda muestra tres runas: sol, luna y estrella.",options:["Sigues el orden grabado en la pared","Pulsas todas a la vez","Eliges una al azar"],correct:0},{question:"El segundo acertijo habla de la luz que aparece de noche.",options:["La luna","El sol","La antorcha"],correct:0},{question:"La cerradura final pide la runa que guía a los viajeros.",options:["La estrella","La piedra","La nube"],correct:0}],
+ museum:[{question:"La vitrina vacía conserva polvo con forma de espiral.",options:["Revisas las pistas de la exposición","Cierras el museo","Acusas al primer visitante"],correct:0},{question:"Una etiqueta menciona una fecha y una constelación.",options:["Buscas la sala de astronomía","Vas a la cafetería","Ignoras la etiqueta"],correct:0},{question:"Encuentras la pieza en una sala de restauración.",options:["Avisas al equipo del museo","Te la guardas","La cambias de sitio"],correct:0}]
 };
 const JOB_SHIFT_OPENERS = {
  maid:["La escoba está convencida de que hoy le toca ser supervisora. No le discutas: tiene más antigüedad que tú.","El cliente dejó una lista de tareas y un dibujo de un gato con casco. El dibujo parece tener prioridades propias."],
- gardener:["A daisy has been elected garden spokesperson and insists on being watered first.","The greenhouse snail has taken the labels again. It has more incident reports than the manager."],
- plumber:["The hallway tap whistles whenever you walk past. Human Resources insists it is not a sign.","A pipe is making trumpet noises, and the customer wants to know whether they can request songs."],
+ gardener:["Una margarita ha sido elegida portavoz del jardín y exige que la rieguen primero.","El caracol del invernadero vuelve a llevarse las etiquetas. Ya tiene más expedientes que el encargado."],
+ plumber:["El grifo del pasillo silba cada vez que pasas. Recureres Humanos insiste en que no es una señal.","Una tubería hace sonidos de trompeta y el cliente quiere saber si puede pedir canciones."],
  blacksmith:["El yunque amaneció con una nota que dice «hoy no». El carbón, por suerte, sí vino a trabajar.","Un gnomo pidió una pieza diminuta y trajo un plano de tamaño póster. El taller está intentando no reírse."],
- tailor:["The mannequin appeared wearing a different scarf. Nobody saw it move, but everyone suspects it.","A customer wants a button to match her mood. The sample book is worried."],
+ tailor:["El maniquí apareció con una bufanda distinta. Nadie lo vio moverse, pero todos erespechan de él.","Una clienta quiere un botón que combine con su estado de ánimo. El muestrario está preocupado."],
  electrician:["El interruptor de la sala hace un pequeño efecto dramático cada vez que lo encienden.","Una lámpara parpadea como si intentara comunicarse en código morse. El equipo solo entiende café."],
- mechanic:["Today’s car is making a noise that sounds suspiciously like a duck. The customer insists it did not do that before.","The toolbox is arranged by colour… and someone has moved the rainbow."],
- baker:["The dough has risen so much that the baker is treating it like a celebrity guest.","The oven is in a good mood, but it only accepts orders written neatly."],
- barista:["A customer ordered a coffee with foam, cinnamon and “a little bit of the universe”. The coffee machine is considering it.","The queue is moving to the rhythm of a teaspoon tapping a mug. Nobody knows who started it."],
- librarian:["A book moved to a different shelf overnight and left a note saying “I needed a change of scenery”.","There is a reader in the library who returns books with five-star reviews and little duck drawings."],
+ mechanic:["El coche del día hace un ruido que suena erespechosamente a pato. El cliente asegura que antes no lo hacía.","La caja de herramientas está ordenada por colores… y alguien cambió el arcoíris de sitio."],
+ baker:["La masa ha subido tanto que el panadero la trata como a una celebridad invitada.","El horno está de buen humor, pero solo acepta pedidos escritos con buena letra."],
+ barista:["Un cliente pidió un café con espuma, canela y «un poquito de universo». La cafetera está pensándolo.","La fila avanza al ritmo de una cucharita golpeando una taza. Nadie sabe quién empezó."],
+ librarian:["Un libro se ha cambiado de estante durante la noche y dejó una nota que dice «necesitaba otro ambiente».","En la biblioteca hay un lector que devuelve los libros con reseñas de cinco estrellas y dibujos de patitos."],
  nurse_assistant:["El carrito de material chirría como si quisiera participar en la conversación. El equipo ya le puso nombre.","Una caja de guantes apareció etiquetada como «para manos con prisa». Hoy toca organizarlo todo con calma."],
- courier:["The GPS suggests delivering a parcel to “the usual corner”. There are twelve corners and none of them is called that.","A duck seems to be following the delivery route. It is not employed here, but it knows the shortcuts."],
- florist:["A bouquet asked to appear in the catalogue photo. The tallest flower has been posing for ten minutes.","A customer wants flowers that say “thank you” without looking too formal. The bouquet is negotiating."],
- firefighter:["The drill alarm is so catchy that the team has nearly started humming it.","Today’s exercise includes a theatrical prop smoke cloud with quite a personality."],
- security_guard:["The entrance mannequin has changed pose. Nobody admits moving it.","The vending machine has been making mysterious noises for three rounds. It may be asking for a break."],
+ courier:["El GPS propone entregar un paquete en «la esquina de siempre». Hay doce esquinas y ninguna se llama así.","Un pato parece seguir la ruta de reparto. No está contratado, pero conoce atajos."],
+ florist:["Un ramo pidió salir en la foto del catálogo. La flor más alta está posando desde hace diez minutos.","Una clienta quiere flores que digan «gracias» sin parecer demasiado formales. El ramo está negociando."],
+ firefighter:["La alarma del simulacro tiene un tono tan pegadizo que el equipo casi la tararea.","El ejercicio de hoy incluye una nube de humo de utilería con una personalidad bastante teatral."],
+ security_guard:["El maniquí de la entrada ha cambiado de postura. Nadie admite haberlo movido.","La máquina expendedora lleva tres rondas haciendo ruidos misterioeres. Se erespecha que quiere un descanso."],
  construction_worker:["El plano parece un mapa del tesoro y alguien dibujó una X sobre la cafetería.","Un ladrillo tiene una etiqueta que dice «frágil: sueños de arquitecto». El equipo no sabe quién la puso."],
  observatory:["Una constelación parece un conejo eresteniendo una taza. El telescopio exige que la registren.","El mapa celeste tiene una estrella nueva llamada provisionalmente «Punto de luz que nadie pidió»."],
  anomaly_mapper:["El portal de hoy devuelve confeti y una nota que dice «vuelva mañana». El mapa no sabe qué hacer con eso.","Una brújula apunta a la cafetería. Puede ser una anomalía o una pista demasiado honesta."],
@@ -774,23 +772,23 @@ const ACTIVITY_OPENERS = {
  fish:["El agua está tranquila; algo bajo la superficie acaba de hacer una burbuja con mucha actitud.","La caña vibra y el pez parece estar evaluando tu currículum."],
  gather:["El bosque dejó pequeñas pistas entre las hojas. Una ardilla parece estar supervisando la expedición.","La cesta está vacía, pero el bosque tiene otros planes para ti."],
  archery:["La diana encantada se mueve un poquito, solo para comprobar si estás atento.","El tablero de tiro ha encendido sus runas. No le gusta que le silben."],
- crime:["La misión ficticia viene con acertijos, pistas y un plan que parece dibujado en una servilleta.","Today’s mystery has more twists than a mountain road. Follow the game clues."],
+ crime:["La misión ficticia viene con acertijos, pistas y un plan que parece dibujado en una servilleta.","El misterio de hoy tiene más giros que un camino de montaña. Sigue las pistas del juego."],
  prank:["El festival necesita una sorpresa simpática y un equipo que sepa recoger el confeti después.","La organización del festival te ha dado una caja de serpentinas y demasiada confianza."],
  vault:["La bóveda presenta un acertijo nuevo. La cerradura asegura que esta vez sí es el último.","Tres runas brillan en la puerta. Una parece estar haciéndote ojitos."],
- museum:["The museum received a strange clue and the staff have started looking at the display cases suspiciously.","A label has moved. The museum requests a very patient investigation."]
+ museum:["El museo recibió una pista extraña y el personal ha empezado a mirar las vitrinas con erespecha.","Una etiqueta cambió de lugar. El museo solicita una investigación con mucha paciencia."]
 };
 const actionEvents={
- archery:["🏹 ¡La diana tiene opinión propia!","The runes have moved and the board is waiting for you to decipher their pattern. Get it right and you could earn a medal."],
- work:["🧰 ¡Tu turno acaba de desbloquear una escena extra!","An unexpected task has landed on the desk. Solve three quick situations and see whether you earn a tip."],
- mine:["💎 ¡La montaña escondía un secreto!","A curious vein has left clues among the minerals. Study the symbols to claim the find."],
- fish:["🐟 ¡Algo está jugando con el anzuelo!","A curious silhouette is approaching the surface. Read the signs and reel in calmly."],
- gather:["🌿 ¡El bosque dejó una nota!","There is an uncommon resource among the leaves. Follow the clues before the squirrel takes it."],
- crime:["🕵️ Fictional case: the mystery of the empty box!","The puzzle adventure has taken a turn. Sort the clues and solve the game sequence."]
+ archery:["🏹 ¡La diana tiene opinión propia!","Las runas cambiaron de sitio y el tablero espera que descifres su patrón. Si aciertas, habrá medalla."],
+ work:["🧰 ¡Tu turno acaba de desbloquear una escena extra!","Una tarea inesperada cayó sobre el escritorio. Resuelve tres situaciones rápidas y comprueba si cae una propina."],
+ mine:["💎 ¡La montaña escondía un secreto!","Una veta peculiar dejó pistas entre los minerales. Observa los símbolos para reclamar el hallazgo."],
+ fish:["🐟 ¡Algo está jugando con el anzuelo!","Una silueta curiosa se acerca a la superficie. Lee las señales y recoge con calma."],
+ gather:["🌿 ¡El bosque dejó una nota!","Hay un recurso poco común entre las hojas. Sigue las pistas antes de que la ardilla se lo lleve."],
+ crime:["🕵️ ¡Caso ficticio: el misterio de la caja vacía!","La aventura de acertijos cambió de rumbo. Ordena las pistas y resuelve la secuencia del juego."]
 };
 jobChallenges.observatory=[{question:"El mapa celeste muestra una constelación desplazada.",options:["Actualizas la carta y registras el cambio","Borras la observación","Cambias la fecha sin comprobar"],correct:0},{question:"Dos estrellas parecen tener el mismo brillo.",options:["Comparas las mediciones del registro","Anotas un dato al azar","Ignoras el instrumento"],correct:0},{question:"La última señal coincide con el catálogo antiguo.",options:["Guardas el hallazgo con su referencia","Reemplazas el catálogo entero","Cierras el observatorio"],correct:0}];
-jobChallenges.anomaly_mapper=[{question:"El mapa de la expedición cambia sus símbolos.",options:["Sigues las pistas y reconstruyes el patrón","Eliges una ruta al azar","Ignoras las marcas"],correct:0},{question:"Una puerta astral muestra cuatro luces.",options:["Repites la combinación indicada en el diario","I press them all at once","Te inventas una clave"],correct:0},{question:"La ruta segura queda marcada en el mapa.",options:["Registras las coordenadas ficticias y regresas","Borras el mapa","I leave the mission unfinished"],correct:0}];
-jobChallenges.relic_restorer=[{question:"A relic has an unreadable label.",options:["I compare it with the historical inventory","I rename it without checking","I store it without recording it"],correct:0},{question:"Two pieces appear to belong to the same set.",options:["I check their markings before joining them","I glue them together straight away","I swap them"],correct:0},{question:"The conservation record is complete.",options:["I file the work and update the catalogue","I hide the record","I hand it in blank"],correct:0}];
-jobChallenges.storm_listener=[{question:"A fictional aurora shows three pulses of light.",options:["I note the order and compare the pattern","I ignore the phenomenon","I change the record"],correct:0},{question:"The sky shows an irregular signal.",options:["I wait for another reading and confirm the result","I raise the alarm without checking","I close the panel"],correct:0},{question:"The map indicates that the phenomenon has ended.",options:["I save the report and claim the mission reward","I delete the report","Dejas el turno abierto"],correct:0}];
+jobChallenges.anomaly_mapper=[{question:"El mapa de la expedición cambia sus símbolos.",options:["Sigues las pistas y reconstruyes el patrón","Eliges una ruta al azar","Ignoras las marcas"],correct:0},{question:"Una puerta astral muestra cuatro luces.",options:["Repites la combinación indicada en el diario","Pulsas todas a la vez","Te inventas una clave"],correct:0},{question:"La ruta segura queda marcada en el mapa.",options:["Registras las coordenadas ficticias y regresas","Borras el mapa","Dejas la misión incompleta"],correct:0}];
+jobChallenges.relic_restorer=[{question:"Una reliquia tiene una etiqueta ilegible.",options:["La comparas con el inventario histórico","La renombras sin revisar","La guardas sin registrar"],correct:0},{question:"Dos piezas parecen pertenecer al mismo conjunto.",options:["Compruebas sus marcas antes de unirlas","Las pegas de inmediato","Las intercambias"],correct:0},{question:"La ficha de conservación está completa.",options:["Archivas el trabajo y actualizas el catálogo","Ocultas la ficha","La entregas vacía"],correct:0}];
+jobChallenges.storm_listener=[{question:"Una aurora ficticia muestra tres puleres de luz.",options:["Anotas el orden y comparas el patrón","Ignoras el fenómeno","Cambias el registro"],correct:0},{question:"El cielo presenta una señal irregular.",options:["Esperas otra lectura y confirmas el dato","Das la alerta sin comprobar","Cierras el panel"],correct:0},{question:"El mapa indica que el fenómeno terminó.",options:["Guardas el informe y cobras la misión","Borras el informe","Dejas el turno abierto"],correct:0}];
 function startWorkSession(g,uid,u){
  const jobId=String(u.job?.id||""),job=JOB_CATALOG[jobId];
  if(!job)return null;
@@ -798,9 +796,9 @@ function startWorkSession(g,uid,u){
  const openers = JOB_SHIFT_OPENERS[jobId] || [];
  const sceneOpener = openers.length
    ? openers[Math.floor(Math.random() * openers.length)]
-   : "There is a little surprise waiting on the other side of the counter today.";
- const intro = "Another shift… you are not here for the uniform, you are here for the Bolts. Solve three quick situations from your side of the job. Choose A, B or C; one may earn you an extra tip.\n\n" + sceneOpener;
- const s=start(g,uid,"work","Your shift · "+job.emoji+" "+job.name,intro,pools[jobId]||pools.maid,jobChallenges[jobId]||jobChallenges.maid);
+   : "Hoy hay una pequeña sorpresa esperando al otro lado del mostrador.";
+ const intro = "Otra jornada… no viniste por amor al uniforme, viniste por los Bolts. Resuelve tres situaciones cortas desde tu lado del trabajo. Elige A, B o C; una de ellas puede darte una propina extra.\n\n" + sceneOpener;
+ const s=start(g,uid,"work","Tu turno · "+job.emoji+" "+job.name,intro,pools[jobId]||pools.maid,jobChallenges[jobId]||jobChallenges.maid);
  s.jobId=jobId;
  s.mode="quiz";
  s.tipEarned=false;
@@ -809,13 +807,13 @@ function startWorkSession(g,uid,u){
 function reward(u,id){const c=rollCondition(u);add(u,id,c);return items[id].emoji+" **"+items[id].name+conditionName(c)+"**";}
 function normalCount(u,id){return (u.inventory[id]||[]).filter(s=>s.condition==="normal").reduce((n,s)=>n+(Number(s.amount)||0),0);}
 function upgradeTool(u,target){
- const defs={rod:{key:"rodLevel",kit:"rod_upgrade_kit",material:"iron_ingot",amount:2,cost:500,name:"Fishing rod"},pickaxe:{key:"pickaxeLevel",kit:"pickaxe_upgrade_kit",material:"copper_ore",amount:2,cost:500,name:"Pickaxe"},bag:{key:"bagLevel",kit:"bag_upgrade_kit",material:"forest_herb",amount:2,cost:450,name:"Bag"},bow:{key:"bowLevel",kit:"bow_upgrade_kit",material:"rune_fragment",amount:2,cost:550,name:"Runic bow"}};
- const d=defs[target];if(!d)return "Invalid tool. Use rod, pickaxe, bag or bow.";
+ const defs={rod:{key:"rodLevel",kit:"rod_upgrade_kit",material:"iron_ingot",amount:2,cost:500,name:"Caña"},pickaxe:{key:"pickaxeLevel",kit:"pickaxe_upgrade_kit",material:"copper_ore",amount:2,cost:500,name:"Pico"},bag:{key:"bagLevel",kit:"bag_upgrade_kit",material:"forest_herb",amount:2,cost:450,name:"Bolsa"},bow:{key:"bowLevel",kit:"bow_upgrade_kit",material:"rune_fragment",amount:2,cost:550,name:"Arco rúnico"}};
+ const d=defs[target];if(!d)return "Herramienta no válida. Usa rod, pickaxe, bag o bow.";
  u.upgrades||={};u.upgrades[d.key]??=0;
- if(u.upgrades[d.key]>=3)return "✨ "+d.name+" has reached the maximum level.";
- if(normalCount(u,d.kit)<1||normalCount(u,d.material)<d.amount||u.coins<d.cost)return "You need 1 "+items[d.kit].name+", "+d.amount+" "+items[d.material].name+" and "+fmt(d.cost)+" coins.";
+ if(u.upgrades[d.key]>=3)return "✨ "+d.name+" ya alcanzó el nivel máximo.";
+ if(normalCount(u,d.kit)<1||normalCount(u,d.material)<d.amount||u.coins<d.cost)return "Necesitas 1 "+items[d.kit].name+", "+d.amount+" "+items[d.material].name+" y "+fmt(d.cost)+" monedas.";
  take(u,d.kit,"normal");for(let i=0;i<d.amount;i++)take(u,d.material,"normal");u.coins-=d.cost;u.upgrades[d.key]++;
- return "✨ "+d.name+" upgraded! Level **"+u.upgrades[d.key]+"/3**. Its rewards and finds have improved.";
+ return "✨ ¡"+d.name+" mejorado! Nivel **"+u.upgrades[d.key]+"/3**. Sus recompensas y hallazgos han mejorado.";
 }
 function chooseReward(session,u){
  const r=Math.random();
@@ -863,107 +861,107 @@ function runAuctionCommand(guildId,userId,request={}){
  const wallet=user(guildId,String(userId)),sub=String(request.sub||"list").toLowerCase();
  if(sub==="list"||sub==="lista"){
   const rows=data.auctions.filter(item=>item.status==="active").sort((a,b)=>Number(a.endsAt)-Number(b.endsAt)).slice(0,15);
-  if(!rows.length)return "There are no active auctions in this server. You can list an item with /auction create.";
+  if(!rows.length)return "No hay subastas activas en este servidor. Puedes publicar un objeto con /auction create.";
   return rows.map(item=>{
    const current=Number(item.highestBid)>0?Number(item.highestBid):Number(item.startingPrice),minimum=Number(item.highestBid)>0?Number(item.highestBid)+1:Number(item.startingPrice);
-   return "**#"+item.id+" · "+(Number(item.quantity)||1)+" × "+(items[item.itemId]?.name||item.itemId)+"**\nCurrent bid: **"+fmt(current)+" Bolts** · Next minimum: **"+fmt(minimum)+" Bolts**\nSeller: <@"+item.sellerId+"> · Ends <t:"+Math.ceil(Number(item.endsAt)/1000)+":R>";
+   return "**#"+item.id+" · "+(Number(item.quantity)||1)+" × "+(items[item.itemId]?.name||item.itemId)+"**\nPuja actual: **"+fmt(current)+" Bolts** · Siguiente mínima: **"+fmt(minimum)+" Bolts**\nVendedor: <@"+item.sellerId+"> · Finaliza <t:"+Math.ceil(Number(item.endsAt)/1000)+":R>";
   }).join("\n\n");
  }
  if(sub==="create"||sub==="crear"){
-  if(!guildId||guildId==="dm")return "Auctions are only available inside a server.";
+  if(!guildId||guildId==="dm")return "Las subastas solo funcionan dentro de un servidor.";
   const itemId=resolveEconomyItemId(request.item),item=itemId?items[itemId]:null,quantity=Math.max(1,Math.min(20,Math.floor(Number(request.quantity)||1))),startingPrice=Math.floor(Number(request.startingPrice)),durationMinutes=Math.max(5,Math.min(1440,Math.floor(Number(request.durationMinutes)||60)));
-  if(!itemId||!item)return "I do not recognise that item. Use its numeric ID or check your inventory.";
-  if(itemId==="bolts"||item.category==="currency")return "That item cannot be auctioned.";
-  if(!Number.isSafeInteger(startingPrice)||startingPrice<1||startingPrice>1000000)return "The starting price must be between 1 and 1,000,000 Bolts.";
-  if(normalCount(wallet,itemId)<quantity)return "You do not have enough normal-condition **"+item.name+"** items to list this auction.";
+  if(!itemId||!item)return "No reconozco ese objeto. Usa su ID numérico o consulta tu inventario.";
+  if(itemId==="bolts"||item.category==="currency")return "Ese objeto no se puede subastar.";
+  if(!Number.isSafeInteger(startingPrice)||startingPrice<1||startingPrice>1000000)return "El precio inicial debe estar entre 1 y 1.000.000 Bolts.";
+  if(normalCount(wallet,itemId)<quantity)return "No tienes suficientes unidades normales de **"+item.name+"** para publicar la subasta.";
   for(let n=0;n<quantity;n++)take(wallet,itemId,"normal");
   const auction={id:data.nextAuctionId++,guildId:String(guildId),sellerId:String(userId),itemId,quantity,condition:"normal",startingPrice,highestBid:0,highestBidderId:null,createdAt:Date.now(),endsAt:Date.now()+durationMinutes*60000,status:"active"};
   data.auctions.push(auction);
-  return "Auction **#"+auction.id+"** created: **"+quantity+" × "+item.name+"**.\nStarting price: **"+fmt(startingPrice)+" Bolts** · Duration: **"+durationMinutes+" minutes**.\nThe items are reserved until the auction ends.";
+  return "Subasta **#"+auction.id+"** creada: **"+quantity+" × "+item.name+"**.\nPrecio inicial: **"+fmt(startingPrice)+" Bolts** · Duración: **"+durationMinutes+" minutos**.\nLos objetos quedan reservados hasta el cierre.";
  }
  if(sub==="bid"||sub==="pujar"){
   const auction=data.auctions.find(item=>Number(item.id)===Number(request.auctionId)&&item.status==="active");
-  if(!auction)return "There is no active auction with that number.";
-  if(Number(auction.endsAt)<=Date.now()){settleExpiredAuctions(guildId);return "The auction has ended. Check the active auctions.";}
-  if(String(auction.sellerId)===String(userId))return "You cannot bid on an item you listed yourself.";
+  if(!auction)return "No existe una subasta activa con ese número.";
+  if(Number(auction.endsAt)<=Date.now()){settleExpiredAuctions(guildId);return "La subasta ya terminó. Consulta las subastas activas.";}
+  if(String(auction.sellerId)===String(userId))return "No puedes pujar por un artículo que tú mismo publicaste.";
   const amount=Math.floor(Number(request.amount)),previousBid=Number(auction.highestBid)||0,minimum=previousBid>0?previousBid+1:Number(auction.startingPrice);
-  if(!Number.isSafeInteger(amount)||amount<minimum||amount>1000000)return "Your bid must be at least **"+fmt(minimum)+" Bolts** and must not exceed 1,000,000.";
+  if(!Number.isSafeInteger(amount)||amount<minimum||amount>1000000)return "La puja debe ser al menos **"+fmt(minimum)+" Bolts** y no superar 1.000.000.";
   const sameBidder=String(auction.highestBidderId||"")===String(userId),required=sameBidder?amount-previousBid:amount;
-  if(wallet.coins<required)return "You do not have enough Bolts to place that bid.";
+  if(wallet.coins<required)return "No tienes suficientes Bolts para realizar esa puja.";
   wallet.coins-=required;
   if(auction.highestBidderId&&!sameBidder){const oldWallet=user(guildId,String(auction.highestBidderId));oldWallet.coins=Math.min(BANK_LIMIT,Number(oldWallet.coins||0)+previousBid);}
   auction.highestBid=amount;auction.highestBidderId=String(userId);auction.updatedAt=Date.now();
-  return "Bid placed on auction **#"+auction.id+"** for **"+fmt(amount)+" Bolts**. If someone outbids you, your reserved balance will be returned.";
+  return "Puja registrada en la subasta **#"+auction.id+"** por **"+fmt(amount)+" Bolts**. Si otra persona supera tu oferta, el saldo reservado se te devolverá.";
  }
  if(sub==="cancel"||sub==="cancelar"){
   const auction=data.auctions.find(item=>Number(item.id)===Number(request.auctionId)&&item.status==="active");
-  if(!auction)return "There is no active auction with that number.";
-  if(String(auction.sellerId)!==String(userId))return "Only the person who listed the auction can cancel it.";
-  if(auction.highestBidderId)return "You cannot cancel an auction that has already received bids.";
+  if(!auction)return "No existe una subasta activa con ese número.";
+  if(String(auction.sellerId)!==String(userId))return "Solo quien publicó la subasta puede cancelarla.";
+  if(auction.highestBidderId)return "No puedes cancelar una subasta que ya recibió pujas.";
   for(let n=0;n<Math.min(20,Number(auction.quantity)||1);n++)add(wallet,auction.itemId,auction.condition||"normal");
-  auction.status="cancelled";auction.completedAt=Date.now();return "Auction **#"+auction.id+"** cancelled. The items have been returned to your inventory.";
+  auction.status="cancelled";auction.completedAt=Date.now();return "Subasta **#"+auction.id+"** cancelada. Los objetos volvieron a tu inventario.";
  }
- return "Use /auction list, /auction create, /auction bid or /auction cancel.";
+ return "Usa /auction list, /auction create, /auction bid o /auction cancel.";
 }
 export const economySlashCommands=[
- new SlashCommandBuilder().setName("balance").setDescription("View your global Bolts balance."),
- new SlashCommandBuilder().setName("inventory").setDescription("View the items in your global inventory."),
- new SlashCommandBuilder().setName("wordgame").setDescription("Solve a word challenge."),
- new SlashCommandBuilder().setName("mine").setDescription("Explore a mining area and collect ore.").addStringOption(o=>o.setName("area").setDescription("Choose a mining area.").setRequired(false).addChoices({name:"Surface mine",value:"surface"},{name:"Silver mine",value:"cavern"},{name:"Deep gallery",value:"core"})),
- new SlashCommandBuilder().setName("archery").setDescription("Complete archery target challenges."),
- new SlashCommandBuilder().setName("fish").setDescription("🎣 Explore waters and discover rare fish.").addStringOption(o=>o.setName("area").setDescription("Choose a fishing area.").setRequired(false).addChoices({name:"Willow River",value:"river"},{name:"Mirror Lake",value:"lake"},{name:"Deep waters",value:"deep"})),
- new SlashCommandBuilder().setName("gather").setDescription("Gather resources and finds from the forest."),
- new SlashCommandBuilder().setName("shop").setDescription("Browse items, tools and accessories.").addStringOption(o=>o.setName("category").setDescription("Filter items by category.").setRequired(false).addChoices({name:"All",value:"all"},{name:"Tools",value:"tools"},{name:"Consumables",value:"consumables"},{name:"Cosmetics",value:"cosmetics"},{name:"Materials",value:"materials"},{name:"Collectables",value:"collectibles"},{name:"Crates",value:"crates"})),
- new SlashCommandBuilder().setName("buy").setDescription("Buy an item using Bolts.").addStringOption(o=>o.setName("item").setDescription("Numeric ID or name of the item.").setRequired(true)),
- new SlashCommandBuilder().setName("sell").setDescription("Sell items from your inventory."),
- new SlashCommandBuilder().setName("daily").setDescription("Claim your daily reward."),
- new SlashCommandBuilder().setName("coin-leaderboard").setDescription("View the economy leaderboard."),
- new SlashCommandBuilder().setName("market").setDescription("Configure the night market channel.")
+ new SlashCommandBuilder().setName("balance").setDescription("🪙 Consulta tu saldo global de Bolts."),
+ new SlashCommandBuilder().setName("inventory").setDescription("🎒 Consulta los objetos de tu inventario global."),
+ new SlashCommandBuilder().setName("wordgame").setDescription("🔤 Resuelve un desafío de palabras."),
+ new SlashCommandBuilder().setName("mine").setDescription("⛏️ Explora una galería y consigue minerales.").addStringOption(o=>o.setName("area").setDescription("Elige una zona minera.").setRequired(false).addChoices({name:"Mina superficial",value:"surface"},{name:"Mina de plata",value:"cavern"},{name:"Galería profunda",value:"core"})),
+ new SlashCommandBuilder().setName("archery").setDescription("🏹 Resuelve desafíos de dianas."),
+ new SlashCommandBuilder().setName("fish").setDescription("🎣 Explora aguas y encuentra peces raros.").addStringOption(o=>o.setName("area").setDescription("Elige una zona de pesca.").setRequired(false).addChoices({name:"Río de los Sauces",value:"river"},{name:"Lago Espejo",value:"lake"},{name:"Aguas profundas",value:"deep"})),
+ new SlashCommandBuilder().setName("gather").setDescription("🌿 Reúne recureres y hallazgos del bosque."),
+ new SlashCommandBuilder().setName("shop").setDescription("🛍️ Explora objetos, herramientas y accesorios.").addStringOption(o=>o.setName("category").setDescription("Filtra los artículos por categoría.").setRequired(false).addChoices({name:"Todos",value:"all"},{name:"Herramientas",value:"tools"},{name:"Consumibles",value:"consumables"},{name:"Personalización",value:"cosmetics"},{name:"Materiales",value:"materials"},{name:"Coleccionables",value:"collectibles"},{name:"Cajas",value:"crates"})),
+ new SlashCommandBuilder().setName("buy").setDescription("🪙 Compra un artículo con Bolts.").addStringOption(o=>o.setName("item").setDescription("ID numérico o nombre del artículo.").setRequired(true)),
+ new SlashCommandBuilder().setName("sell").setDescription("💰 Vende objetos de tu inventario."),
+ new SlashCommandBuilder().setName("daily").setDescription("🎁 Reclama tu recompensa diaria."),
+ new SlashCommandBuilder().setName("coin-leaderboard").setDescription("🏆 Consulta la clasificación económica."),
+ new SlashCommandBuilder().setName("market").setDescription("🌙 Configura el canal del mercado nocturno.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand(s=>s.setName("channel").setDescription("Configure the announcement channel.").addChannelOption(o=>o.setName("channel").setDescription("Channel where announcements will be posted.").setRequired(true))),
- new SlashCommandBuilder().setName("bank").setDescription("View and manage your global bank.")
-  .addSubcommand(s=>s.setName("balance").setDescription("View your wallet and bank."))
-  .addSubcommand(s=>s.setName("deposit").setDescription("Deposit Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Amount of Bolts to deposit.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true)))
-  .addSubcommand(s=>s.setName("withdraw").setDescription("Withdraw Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Amount of Bolts to withdraw.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true))),
- new SlashCommandBuilder().setName("craft").setDescription("🧵 Craft special items using materials.")
-  .addSubcommand(s=>s.setName("recipes").setDescription("View available recipes."))
-  .addSubcommand(s=>s.setName("make").setDescription("Craft the selected item.").addStringOption(o=>o.setName("recipe").setDescription("Choose a recipe.").setRequired(true).addChoices({name:"Table lamp",value:"moon_lantern"},{name:"Decorative mask",value:"fox_mask"},{name:"Minimalist frame",value:"lunar_profile_frame"},{name:"Small key",value:"small_key"},{name:"Reinforced key",value:"security_key"}))),
- new SlashCommandBuilder().setName("missions").setDescription("View your daily and weekly missions.")
-  .addSubcommand(s=>s.setName("view").setDescription("Check your mission progress."))
-  .addSubcommand(s=>s.setName("claim").setDescription("Claim a completed mission.").addStringOption(o=>o.setName("period").setDescription("Choose the mission period.").setRequired(true).addChoices({name:"Daily",value:"daily"},{name:"Weekly",value:"weekly"}))),
- new SlashCommandBuilder().setName("collection").setDescription("View your collections."),
- new SlashCommandBuilder().setName("use").setDescription("🎁 Use consumables and items, and open crates.")
-  .addStringOption(o=>o.setName("item").setDescription("Select an item using its numeric ID.").setRequired(true).addChoices(
+  .addSubcommand(s=>s.setName("channel").setDescription("Configura el canal de anuncios.").addChannelOption(o=>o.setName("channel").setDescription("Canal donde se publicarán los avieres.").setRequired(true))),
+ new SlashCommandBuilder().setName("bank").setDescription("🏦 Consulta y administra tu banco global.")
+  .addSubcommand(s=>s.setName("balance").setDescription("Consulta tu billetera y banco."))
+  .addSubcommand(s=>s.setName("deposit").setDescription("Deposita Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de Bolts que quieres depositar.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true)))
+  .addSubcommand(s=>s.setName("withdraw").setDescription("Retira Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de Bolts que quieres retirar.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true))),
+ new SlashCommandBuilder().setName("craft").setDescription("🧵 Fabrica objetos especiales con materiales.")
+  .addSubcommand(s=>s.setName("recipes").setDescription("Consulta las recetas disponibles."))
+  .addSubcommand(s=>s.setName("make").setDescription("Fabrica el objeto elegido.").addStringOption(o=>o.setName("recipe").setDescription("Elige una receta.").setRequired(true).addChoices({name:"Lámpara de mesa",value:"moon_lantern"},{name:"Máscara decorativa",value:"fox_mask"},{name:"Marco minimalista",value:"lunar_profile_frame"},{name:"Llave pequeña",value:"small_key"},{name:"Llave reforzada",value:"security_key"}))),
+ new SlashCommandBuilder().setName("missions").setDescription("📜 Consulta misiones diarias y semanales.")
+  .addSubcommand(s=>s.setName("view").setDescription("Revisa el progreso de tus misiones."))
+  .addSubcommand(s=>s.setName("claim").setDescription("🎁 Reclama una misión completada.").addStringOption(o=>o.setName("period").setDescription("Elige el periodo de la misión.").setRequired(true).addChoices({name:"Daily",value:"daily"},{name:"Weekly",value:"weekly"}))),
+ new SlashCommandBuilder().setName("collection").setDescription("🏅 Consulta tus colecciones."),
+ new SlashCommandBuilder().setName("use").setDescription("🎁 Usa consumibles u objetos y abre cajas.")
+  .addStringOption(o=>o.setName("item").setDescription("Selecciona un objeto por su ID numérico.").setRequired(true).addChoices(
    ...["mystery_crate","supply_crate","locked_toolbox","locked_case","festival_bento","lucky_tea","expedition_pass"].map(id=>({name:("ID "+itemDisplayId(id)+" · "+items[id].name).slice(0,100),value:itemDisplayId(id)}))
   )),
- new SlashCommandBuilder().setName("upgrade").setDescription("🧰 Upgrade your tools.")
-  .addSubcommand(s=>s.setName("rod").setDescription("Upgrade your fishing rod."))
-  .addSubcommand(s=>s.setName("pickaxe").setDescription("Upgrade your mining pickaxe."))
-  .addSubcommand(s=>s.setName("bag").setDescription("Upgrade your gathering bag."))
-  .addSubcommand(s=>s.setName("bow").setDescription("Upgrade your runic bow.")),
- new SlashCommandBuilder().setName("boost").setDescription("Activate a temporary boost.")
-  .addSubcommand(s=>s.setName("luck").setDescription("Increase the chance of finding blessed items."))
-  .addSubcommand(s=>s.setName("fishing").setDescription("Attract rare fish for 30 minutes."))
-  .addSubcommand(s=>s.setName("archery").setDescription("Improve archery target challenges for 30 minutes.")),
- new SlashCommandBuilder().setName("work").setDescription("View and manage your job.")
-  .addSubcommand(s=>s.setName("list").setDescription("Explore jobs and their conditions."))
-  .addSubcommand(s=>s.setName("apply").setDescription("Apply for the selected position.").addStringOption(o=>o.setName("job").setDescription("Choose the job you want to apply for.").setRequired(true).addChoices({name:"Cleaner",value:"maid"},{name:"Blacksmith",value:"blacksmith"},{name:"Baker",value:"baker"},{name:"Gardener",value:"gardener"},{name:"Courier",value:"courier"},{name:"Barista",value:"barista"},{name:"Librarian",value:"librarian"},{name:"Tailor",value:"tailor"},{name:"Florist",value:"florist"},{name:"Plumber",value:"plumber"},{name:"Electrician",value:"electrician"},{name:"Mechanic",value:"mechanic"},{name:"Nursing assistant",value:"nurse_assistant"},{name:"Firefighter",value:"firefighter"},{name:"Security guard",value:"security_guard"},{name:"Construction worker",value:"construction_worker"})))
-  .addSubcommand(s=>s.setName("shift").setDescription("Start an interactive shift."))
-  .addSubcommand(s=>s.setName("status").setDescription("View your job, pay and next shift."))
-  .addSubcommand(s=>s.setName("resign").setDescription("Resign from your current job.")),
- new SlashCommandBuilder().setName("auction").setDescription("Auction items to other members using in-game Bolts.")
-  .addSubcommand(s=>s.setName("list").setDescription("View this server's active auctions."))
-  .addSubcommand(s=>s.setName("create").setDescription("List items from your inventory in an auction.")
-   .addStringOption(o=>o.setName("item").setDescription("Numeric ID or name of the item.").setRequired(true))
-   .addIntegerOption(o=>o.setName("starting_price").setDescription("Starting price in Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true))
-   .addIntegerOption(o=>o.setName("quantity").setDescription("Number of items (1–20).").setMinValue(1).setMaxValue(20))
-   .addIntegerOption(o=>o.setName("duration_minutes").setDescription("Duration in minutes (5–1,440).").setMinValue(5).setMaxValue(1440)))
-  .addSubcommand(s=>s.setName("bid").setDescription("Place or increase your bid on an auction.")
-   .addIntegerOption(o=>o.setName("auction_id").setDescription("Auction number.").setMinValue(1).setRequired(true))
-   .addIntegerOption(o=>o.setName("amount").setDescription("Your total bid in Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true)))
-  .addSubcommand(s=>s.setName("cancel").setDescription("Cancel one of your auctions if it has no bids.")
-   .addIntegerOption(o=>o.setName("auction_id").setDescription("Auction number.").setMinValue(1).setRequired(true))),
- ...["crime","prank","courier","vault","museum"].map(name=>new SlashCommandBuilder().setName(name).setDescription(({crime:"Take part in an adventure activity.",prank:"Take part in an entertainment activity.",courier:"Complete a delivery.",vault:"Solve a logic challenge.",museum:"View museum activity."})[name]))
+ new SlashCommandBuilder().setName("upgrade").setDescription("🧰 Mejora tus herramientas.")
+  .addSubcommand(s=>s.setName("rod").setDescription("Mejora tu caña de pescar."))
+  .addSubcommand(s=>s.setName("pickaxe").setDescription("Mejora tu pico de minería."))
+  .addSubcommand(s=>s.setName("bag").setDescription("Mejora tu bolsa de exploración."))
+  .addSubcommand(s=>s.setName("bow").setDescription("Mejora tu arco rúnico.")),
+ new SlashCommandBuilder().setName("boost").setDescription("✨ Activa una ventaja temporal.")
+  .addSubcommand(s=>s.setName("luck").setDescription("Aumenta la posibilidad de objetos benditos."))
+  .addSubcommand(s=>s.setName("fishing").setDescription("Atrae peces raros durante 30 minutos."))
+  .addSubcommand(s=>s.setName("archery").setDescription("Mejora los desafíos de dianas durante 30 minutos.")),
+ new SlashCommandBuilder().setName("work").setDescription("💼 Consulta y administra tu empleo.")
+  .addSubcommand(s=>s.setName("list").setDescription("Explora los trabajos y sus condiciones."))
+  .addSubcommand(s=>s.setName("apply").setDescription("Solicita el puesto elegido.").addStringOption(o=>o.setName("job").setDescription("Elige el empleo que quieres solicitar.").setRequired(true).addChoices({name:"Personal de limpieza",value:"maid"},{name:"Herrero",value:"blacksmith"},{name:"Panadero",value:"baker"},{name:"Jardinero",value:"gardener"},{name:"Mensajero",value:"courier"},{name:"Barista",value:"barista"},{name:"Bibliotecario",value:"librarian"},{name:"Sastre",value:"tailor"},{name:"Florista",value:"florist"},{name:"Fontanero",value:"plumber"},{name:"Electricista",value:"electrician"},{name:"Mecánico automotriz",value:"mechanic"},{name:"Auxiliar de enfermería",value:"nurse_assistant"},{name:"Bombero",value:"firefighter"},{name:"Guardia de seguridad",value:"security_guard"},{name:"Obrero de construcción",value:"construction_worker"})))
+  .addSubcommand(s=>s.setName("shift").setDescription("🧩 Inicia un turno interactivo."))
+  .addSubcommand(s=>s.setName("status").setDescription("Consulta tu empleo, pago y próximo turno."))
+  .addSubcommand(s=>s.setName("resign").setDescription("Renuncia a tu empleo actual.")),
+ new SlashCommandBuilder().setName("auction").setDescription("Subasta objetos a otros miembros usando Bolts del juego.")
+  .addSubcommand(s=>s.setName("list").setDescription("Consulta las subastas activas de este servidor."))
+  .addSubcommand(s=>s.setName("create").setDescription("Publica objetos de tu inventario en una subasta.")
+   .addStringOption(o=>o.setName("item").setDescription("ID numérico o nombre del objeto.").setRequired(true))
+   .addIntegerOption(o=>o.setName("starting_price").setDescription("Precio inicial en Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true))
+   .addIntegerOption(o=>o.setName("quantity").setDescription("Cantidad de objetos (1–20).").setMinValue(1).setMaxValue(20))
+   .addIntegerOption(o=>o.setName("duration_minutes").setDescription("Duración en minutos (5–1.440).").setMinValue(5).setMaxValue(1440)))
+  .addSubcommand(s=>s.setName("bid").setDescription("Realiza o mejora tu puja por una subasta.")
+   .addIntegerOption(o=>o.setName("auction_id").setDescription("Número de la subasta.").setMinValue(1).setRequired(true))
+   .addIntegerOption(o=>o.setName("amount").setDescription("Tu oferta total en Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true)))
+  .addSubcommand(s=>s.setName("cancel").setDescription("Cancela una subasta tuya que todavía no tiene pujas.")
+   .addIntegerOption(o=>o.setName("auction_id").setDescription("Número de la subasta.").setMinValue(1).setRequired(true))),
+ ...["crime","prank","courier","vault","museum"].map(name=>new SlashCommandBuilder().setName(name).setDescription(({crime:"Emprende una actividad de aventura.",prank:"Prepara una actividad de entretenimiento.",courier:"Realiza un encargo.",vault:"Resuelve un desafío de lógica.",museum:"Consulta la actividad del museo."})[name]))
 ].map(x=>x.toJSON());
 
 export async function handleEconomySlash(i){
@@ -971,18 +969,18 @@ export async function handleEconomySlash(i){
  const ephemeral=i.context!==1;
  const g=i.guildId||"dm";user(g,i.user.id);await recordGlobalEconomyIdentity(i.user);
  if(i.commandName==="auction"){
-  if(!i.guildId){await i.reply({content:"Auctions are only available inside a server.",ephemeral:true});return true;}
+  if(!i.guildId){await i.reply({content:"Las subastas solo funcionan dentro de un servidor.",ephemeral:true});return true;}
   const sub=i.options.getSubcommand(),result=runAuctionCommand(i.guildId,i.user.id,{sub,item:i.options.getString("item"),quantity:i.options.getInteger("quantity")||1,startingPrice:i.options.getInteger("starting_price"),durationMinutes:i.options.getInteger("duration_minutes")||60,auctionId:i.options.getInteger("auction_id"),amount:i.options.getInteger("amount")});
-  await save();await i.reply({embeds:[embed("Server auctions",result)],ephemeral});return true;
+  await save();await i.reply({embeds:[embed("Subastas del servidor",result)],ephemeral});return true;
  }
  if(i.commandName==="upgrade"||i.commandName==="boost"){
   const u=user(g,i.user.id);
   if(i.commandName==="upgrade"){
-   const result=upgradeTool(u,i.options.getSubcommand());await save();await i.reply({embeds:[embed("🧰 Tool upgrade",result)]});
+   const result=upgradeTool(u,i.options.getSubcommand());await save();await i.reply({embeds:[embed("🧰 Mejora de herramienta",result)]});
   }else{
    u.boosts||={};const sub=i.options.getSubcommand(),id=sub==="luck"?"lucky_bait":sub==="archery"?"focus_charm":"glow_bait";
-   if(!take(u,id,"normal"))await i.reply({content:"You are missing **"+items[id].name+"**. You can find it in /shop.",ephemeral});
-   else{if(sub==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(sub==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await save();await i.reply({embeds:[embed("✨ Booster activated","**"+items[id].name+"** will be active for 30 minutes.")]});}
+   if(!take(u,id,"normal"))await i.reply({content:"Te falta **"+items[id].name+"**. Puedes conseguirlo en /tienda.",ephemeral});
+   else{if(sub==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(sub==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await save();await i.reply({embeds:[embed("✨ Potenciador activado","**"+items[id].name+"** estará activo durante 30 minutos.")]});}
   }
   return true;
  }
@@ -991,15 +989,15 @@ export async function handleEconomySlash(i){
   if(u.job&&now-Number(u.job.lastShiftAt||u.job.hiredAt||now)>=72*60*60*1000){u.job=null;u.jobExpired=true;}
   if(sub==="list")await i.reply({...workCategoryMenu(i.user.id),ephemeral});
   else if(sub==="apply"){const result=applyForJob(u,i.options.getString("job"));if(result.ok)await save();await i.reply({embeds:[embed(result.title,result.message)],ephemeral});}
-  else if(sub==="status"){if(!u.job)await i.reply({content:"💼 You do not have an active job. Use /work list to browse positions.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Your saved position is no longer available. Use /work resign to leave it and /work list to choose another.",ephemeral});else{const job=JOB_CATALOG[u.job.id];const wait=cooldown(u,"work");await i.reply({embeds:[embed("💼 Your current job",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pay per shift: **"+fmt(job.pay)+" Bolts**\n🎭 Work setting: **"+job.risk+"**\n📊 Shifts: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Tips earned: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Next shift <t:"+Math.ceil((now+wait)/1000)+":R>.":"✅ You can start your shift now."))],ephemeral});}}
-  else if(sub==="resign"){if(!u.job)await i.reply({content:"💼 You do not have an active job.",ephemeral});else{const oldJob=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await save();await i.reply({embeds:[embed("📨 Resignation recorded","You have resigned from **"+oldJob+"**. You can apply for another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.")]});}}
-  else if(sub==="shift"){if(!u.job)await i.reply({content:u.jobExpired?"💼 Your previous job ended due to inactivity. You can apply for another one with /work apply.":"💼 You do not have a job yet. Check /work list and apply using /work apply.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Your saved position is no longer available. Use /work resign to leave it and /work list to choose another.",ephemeral});else if(cooldown(u,"work"))await i.reply({content:"⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.",ephemeral});else{const ss=startWorkSession(g,i.user.id,u);if(!ss)await i.reply({content:"I could not start the shift because your job is no longer available.",ephemeral});else await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(i.user.id,ss)});}}
+  else if(sub==="status"){if(!u.job)await i.reply({content:"💼 No tienes un empleo activo. Usa /work list para explorar puestos.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Tu puesto guardado ya no está disponible. Usa /work resign para liberarlo y /work list para elegir otro.",ephemeral});else{const job=JOB_CATALOG[u.job.id];const wait=cooldown(u,"work");await i.reply({embeds:[embed("💼 Tu empleo actual",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno <t:"+Math.ceil((now+wait)/1000)+":R>.":"✅ Puedes iniciar tu turno ahora."))],ephemeral});}}
+  else if(sub==="resign"){if(!u.job)await i.reply({content:"💼 No tienes un empleo activo.",ephemeral});else{const oldJob=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await save();await i.reply({embeds:[embed("📨 Renuncia registrada","Has renunciado a **"+oldJob+"**. Podrás solicitar otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.")]});}}
+  else if(sub==="shift"){if(!u.job)await i.reply({content:u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con /work apply.":"💼 Todavía no tienes empleo. Consulta /work list y solicita uno con /work apply.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Tu puesto guardado ya no está disponible. Usa /work resign para liberarlo y /work list para elegir otro.",ephemeral});else if(cooldown(u,"work"))await i.reply({content:"⏳ Tu próximo turno estará disponible <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.",ephemeral});else{const ss=startWorkSession(g,i.user.id,u);if(!ss)await i.reply({content:"No pude iniciar el turno porque tu empleo ya no está disponible.",ephemeral});else await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(i.user.id,ss)});}}
   await save();return true;
  }
  if(["crime","prank","courier","vault","museum"].includes(i.commandName)){
   const uid=i.user.id,u=user(g,uid);
-  if(cooldown(u,"crime"))await i.reply({content:"⏳ You can start another mission <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral});
-  else{const names={crime:"🗝️ Secret assignment",prank:"🎭 The great prank",courier:"📦 The missing parcel",vault:"🧩 Vault puzzle",museum:"🏛️ Museum mystery"},descs={crime:"A new opportunity has arrived. Follow the clues and discover what awaits you.",prank:"The festival is about to begin. Prepare a surprise and complete the challenges.",courier:"A sealed parcel must reach its destination. Follow the sender’s clues.",vault:"The old vault holds a riddle. Solve its clues to claim the prize.",museum:"An exhibit has gone missing. Investigate the clues and uncover the mystery."};const boss=Math.random()<0.12;const s=start(g,uid,"crime",boss?"🐉 The threshold guardian":names[i.commandName],boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":descs[i.commandName],["sealed_letter","moonstone","starlight_relic"],boss?bossChallenges:(missionChallenges[i.commandName]||missionChallenges.crime));if(boss)s.boss=true;await i.reply({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});}
+  if(cooldown(u,"crime"))await i.reply({content:"⏳ Podrás emprender otra misión <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral});
+  else{const names={crime:"🗝️ Encargo secreto",prank:"🎭 La gran travesura",courier:"📦 El paquete perdido",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"},descs={crime:"Una nueva oportunidad ha llegado. Sigue las pistas y descubre qué te espera.",prank:"El festival está por comenzar. Prepara una sorpresa y supera los desafíos.",courier:"Un paquete sellado debe llegar a su destino. Sigue las pistas del remitente.",vault:"La antigua bóveda guarda un enigma. Resuelve sus pistas para reclamar el premio.",museum:"Una pieza desapareció de la exposición. Investiga las pistas y descubre el misterio."};const boss=Math.random()<0.12;const s=start(g,uid,"crime",boss?"🐉 El guardián del umbral":names[i.commandName],boss?"Un guardián aparece y bloquea el camino. Supera sus pruebas para reclamar la recompensa.":descs[i.commandName],["sealed_letter","moonstone","starlight_relic"],boss?bossChallenges:(missionChallenges[i.commandName]||missionChallenges.crime));if(boss)s.boss=true;await i.reply({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});}
   return true;
  }
  const groupedRoots=new Set(["bank","craft","missions","market"]);
@@ -1009,75 +1007,75 @@ export async function handleEconomySlash(i){
  const sub=i.options.getSubcommand(false)||i.commandName;
  const uid=i.user.id,u=user(g,uid);
  if(group==="bank"){
-  if(sub==="balance")await i.reply({embeds:[embed("🏦 Bixie bank","**Wallet:** "+fmt(u.coins)+" Bolts\n**Bank:** "+fmt(u.bank)+" Bolts\n**Net worth:** "+fmt(u.coins+u.bank)+" Bolts.")],ephemeral});
+  if(sub==="balance")await i.reply({embeds:[embed("🏦 Banco de Bixie","**Billetera:** "+fmt(u.coins)+" Bolts\n**Banco:** "+fmt(u.bank)+" Bolts\n**Patrimonio:** "+fmt(u.coins+u.bank)+" Bolts.")],ephemeral});
   else{
    const amount=i.options.getInteger("amount");
-   if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Enter a valid whole number.",ephemeral});
+   if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Indica una cantidad entera válida.",ephemeral});
    else if(sub==="deposit"){
-    if(amount>u.coins||amount>BANK_LIMIT-u.bank)await i.reply({content:"That amount exceeds your wallet balance or the bank limit.",ephemeral});
-    else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Deposit complete","You deposited **"+fmt(amount)+" Bolts**. Your bank balance is **"+fmt(u.bank)+" Bolts**.")],ephemeral});}
-   }else if(amount>u.bank)await i.reply({content:"You do not have that many Bolts in the bank.",ephemeral});
-   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Withdrawal complete","You withdrew **"+fmt(amount)+" Bolts**. Your wallet balance is **"+fmt(u.coins)+" Bolts**.")],ephemeral});}
+    if(amount>u.coins||amount>BANK_LIMIT-u.bank)await i.reply({content:"La cantidad supera tu billetera o el límite del banco.",ephemeral});
+    else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Depósito realizado","Guardaste **"+fmt(amount)+" Bolts**. Tu banco tiene **"+fmt(u.bank)+" Bolts**.")],ephemeral});}
+   }else if(amount>u.bank)await i.reply({content:"No tienes tantos Bolts en el banco.",ephemeral});
+   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Retiro realizado","Retiraste **"+fmt(amount)+" Bolts**. Tu billetera tiene **"+fmt(u.coins)+" Bolts**.")],ephemeral});}
   }
   await save();return true;
  }
  if(group==="craft"){
   if(sub==="recipes"){
    const lines=Object.values(CRAFTING_RECIPES).map(r=>"**"+items[r.output].emoji+" "+items[r.output].name+"**\n"+Object.entries(r.materials).map(([id,n])=>n+" × "+items[id].name).join(" · ")+" · "+fmt(r.cost)+" Bolts");
-   await i.reply({embeds:[embed("🧵 Bixie recipe book",lines.join("\n\n"))],components:[economyCloseRow(uid)],ephemeral});
+   await i.reply({embeds:[embed("🧵 Recetario de Bixie",lines.join("\n\n"))],components:[economyCloseRow(uid)],ephemeral});
   }else{
    const recipe=CRAFTING_RECIPES[i.options.getString("recipe")];
    const missing=recipe?Object.entries(recipe.materials).filter(([id,n])=>(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0)<n):[];
-   if(!recipe)await i.reply({content:"That recipe does not exist.",ephemeral});
+   if(!recipe)await i.reply({content:"Esa receta no existe.",ephemeral});
    else if(missing.length||u.coins<recipe.cost){
     const lacking=missing.map(([id,n])=>{const have=(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0);return (n-have)+" × "+items[id].name;}).join(", ");
-    await i.reply({content:"You are missing materials"+(lacking?": "+lacking:"")+(u.coins<recipe.cost?". You also need "+fmt(recipe.cost-u.coins)+" Bolts.":""),ephemeral});
+    await i.reply({content:"Te faltan materiales"+(lacking?": "+lacking:"")+(u.coins<recipe.cost?". También necesitas "+fmt(recipe.cost-u.coins)+" Bolts.":""),ephemeral});
    }else{
     for(const [id,n] of Object.entries(recipe.materials))for(let k=0;k<n;k++)take(u,id,"normal");
     u.coins-=recipe.cost;add(u,recipe.output);u.stats.crafted=(Number(u.stats.crafted)||0)+1;recordMissionProgress(u,"craft",1);
-    await i.reply({embeds:[embed("✨ Crafting complete","You crafted "+items[recipe.output].emoji+" **"+items[recipe.output].name+"** for "+fmt(recipe.cost)+" Bolts.")]});
+    await i.reply({embeds:[embed("✨ Fabricación completada","Creaste "+items[recipe.output].emoji+" **"+items[recipe.output].name+"** por "+fmt(recipe.cost)+" Bolts.")]});
    }
   }
   await save();return true;
  }
  if(group==="missions"){
   refreshMissionPeriods(u);
-  if(sub==="view")await i.reply({embeds:[embed("📜 Economy missions",missionSetText("Daily",u.missions.daily)+"\n\n"+missionSetText("Weekly",u.missions.weekly))],components:[economyCloseRow(uid)],ephemeral});
-  else await i.reply({embeds:[embed("🎁 Mission reward",claimMissionReward(u,i.options.getString("period")))],ephemeral});
+  if(sub==="view")await i.reply({embeds:[embed("📜 Misiones económicas",missionSetText("Diarias",u.missions.daily)+"\n\n"+missionSetText("Semanales",u.missions.weekly))],components:[economyCloseRow(uid)],ephemeral});
+  else await i.reply({embeds:[embed("🎁 Recompensa de misiones",claimMissionReward(u,i.options.getString("period")))],ephemeral});
   await save();return true;
  }
  const n=group==="market"?"market":({info:"economy",daily:"coin-daily",leaderboard:"coin-leaderboard"}[sub]||sub);
- if(n==="economy")await i.reply({embeds:[embed("📖 Bixie economy","**Commands:** /balance · /inventory · /work list · /work apply · /work shift · /mine · /fish · /gather · /shop · /buy · /sell · /crime · /prank · /courier · /vault · /museum · /daily · /coin-leaderboard · /wordgame\n\n**Trabajos:** Maid, herrero, panadero, jardinero, mensajero, barista, bibliotecario, sastre y florista. Cada puesto tiene tareas propias; solo puedes tener uno activo.\n**Actividades:** minería por galerías, pesca por zonas, tiro con arco rúnico y recolección.\n**Herramientas:** pico, caña, bolsa y arco rúnico; todas admiten mejoras.\n**Eventos:** pueden aparecer sorpresas durante cada actividad. Configura intentos y frecuencia desde el dashboard.\n**Condiciones:** objetos normales, benditos y malditos.")],components:[economyCloseRow(uid)],ephemeral});
- else if(n==="balance")await i.reply({embeds:[embed("🪙 Your balance","Wallet: **"+fmt(u.coins)+" Bolts** · Bank: **"+fmt(u.bank)+" Bolts** · Net worth: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
- else if(n==="inventory")await i.reply({embeds:[embed("🎒 Your inventory",inventoryText(u))],components:[economyCloseRow(uid)]});
- else if(n==="wordgame"){const q=[{question:"Which word can be made from L O M A?",options:["MALO","LOMA","AMOR"],correct:1},{question:"Which word is an anagram of ROMA?",options:["AMOR","MESA","LUNA"],correct:0}][Math.floor(Math.random()*2)];const ss=start(g,uid,"wordgame","🔤 Word game","Choose the correct answer.",[],[q]);await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
+ if(n==="economy")await i.reply({embeds:[embed("📖 Economía de Bixie","**Comandos:** /saldo · /inventario · /trabajo listar · /trabajo solicitar · /trabajo turno · /minar · /pescar · /recolectar · /tienda · /comprar · /vender · /crime · /prank · /courier · /vault · /museum · /diario · /clasificacion-economia · /juego-palabras\n\n**Trabajos:** Maid, herrero, panadero, jardinero, mensajero, barista, bibliotecario, sastre y florista. Cada puesto tiene tareas propias; solo puedes tener uno activo.\n**Actividades:** minería por galerías, pesca por zonas, tiro con arco rúnico y recolección.\n**Herramientas:** pico, caña, bolsa y arco rúnico; todas admiten mejoras.\n**Eventos:** pueden aparecer sorpresas durante cada actividad. Configura intentos y frecuencia desde el dashboard.\n**Condiciones:** objetos normales, benditos y malditos.")],components:[economyCloseRow(uid)],ephemeral});
+ else if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Billetera: **"+fmt(u.coins)+" Bolts** · Banco: **"+fmt(u.bank)+" Bolts** · Patrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+ else if(n==="inventory")await i.reply({embeds:[embed("🎒 Tu bolsa",inventoryText(u))],components:[economyCloseRow(uid)]});
+ else if(n==="wordgame"){const q=[{question:"¿Qué palabra se forma con L O M A?",options:["MALO","LOMA","AMOR"],correct:1},{question:"¿Cuál es un anagrama de ROMA?",options:["AMOR","MESA","LUNA"],correct:0}][Math.floor(Math.random()*2)];const ss=start(g,uid,"wordgame","🔤 Juego de palabras","Elige la respuesta correcta.",[],[q]);await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
  else if(n==="shop"){
   const listing=shopEmbedFor(i.options.getString("category")||"all");
   await i.reply({embeds:[listing.embed],components:shopComponentsFor(uid,listing.category),ephemeral});
  }
- else if(n==="buy"){const id=resolveEconomyItemId(i.options.getString("item")),it=id?items[id]:null;if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price||u.coins<it.price)await i.reply({content:"You cannot buy this item or you do not have enough coins.",ephemeral});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Purchase complete","You bought **"+it.name+"** for "+fmt(it.price)+" coins.")]});}}
+ else if(n==="buy"){const id=resolveEconomyItemId(i.options.getString("item")),it=id?items[id]:null;if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price||u.coins<it.price)await i.reply({content:"No puedes comprarlo o no tienes suficientes monedas.",ephemeral});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"** por "+fmt(it.price)+" monedas.")]});}}
  else if(n==="work"||n==="mine"||n==="fish"||n==="gather"||n==="archery"){
   const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":n==="gather"?"canvas_bag":n==="archery"?"astral_bow":null;
-  if(tool&&!count(u,tool))await i.reply({content:"You need "+items[tool].emoji+" **"+items[tool].name+"**. Find it in /shop.",ephemeral});
-  else if(cooldown(u,n))await i.reply({content:"⏳ You can try again <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral});
+  if(tool&&!count(u,tool))await i.reply({content:"Necesitas "+items[tool].emoji+" **"+items[tool].name+"**. Consíguelo en /tienda.",ephemeral});
+  else if(cooldown(u,n))await i.reply({content:"⏳ Podrás volver <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral});
   else{
    const zone=i.options.getString("area")||(n==="mine"?"surface":"river");
-    const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Target range":"🌿 Whispering woods";
-   const desc=n==="mine"?"Explore tunnels, identify mineral veins and collect ores of different rarities.":n==="fish"?"Choose the right moment and discover which species live in this area.":n==="archery"?"Solve target patterns and earn medals and enchanted fragments.":"Find resources in the forest.";
+    const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Campo de dianas":"🌿 Bosque de los susurros";
+   const desc=n==="mine"?"Explora galerías, identifica vetas y reúne minerales de distinta rareza.":n==="fish"?"Elige el momento adecuado y descubre qué especies habitan esta zona.":n==="archery"?"Resuelve patrones de dianas y gana medallas y fragmentos encantados.":"Encuentra recureres en el bosque.";
    const pool=n==="mine"?(miningZones[zone]||miningZones.surface).pool:n==="fish"?(fishingZones[zone]||fishingZones.river).pool:n==="archery"?["target_medal","rune_fragment","moonstone"]:["forest_herb","sealed_letter","moonstone"];
-   const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardian of the depths":n==="mine"?"🪨 Crystal golem":"✨ Guardian of the targets"):event?actionEvents[n][0]:title,boss?"An ancient guardian appears. Complete its challenges to earn an extraordinary reward.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
+   const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardián de las profundidades":n==="mine"?"🪨 Gólem de cristal":"✨ Guardián de las dianas"):event?actionEvents[n][0]:title,boss?"Un guardián ancestral aparece. Supera sus pruebas para obtener una recompensa extraordinaria.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
  }
- else if(n==="collection")await i.reply({embeds:[embed("🏅 Collections",collectionReport(u))],components:[economyCloseRow(uid)],ephemeral});
- else if(n==="use")await i.reply({embeds:[embed("🎒 Item",useEconomyItem(u,i.options.getString("item")))],ephemeral});
+ else if(n==="collection")await i.reply({embeds:[embed("🏅 Colecciones",collectionReport(u))],components:[economyCloseRow(uid)],ephemeral});
+ else if(n==="use")await i.reply({embeds:[embed("🎒 Consumible",useEconomyItem(u,i.options.getString("item")))],ephemeral});
  else if(n==="sell"){
   const available=stacks(u).filter(stack=>items[stack.id]?.sell>0);
-  if(!available.length)await i.reply({content:"You have no items to sell.",ephemeral});
-  else await i.reply({embeds:[embed("💰 Travelling trader","Select an item from your inventory. The trader may refuse cursed items.")],components:sellComponentsFor(uid,u),ephemeral});
+  if(!available.length)await i.reply({content:"No tienes objetos para vender.",ephemeral});
+  else await i.reply({embeds:[embed("💰 Vendedor ambulante","Selecciona un objeto de tu inventario. El vendedor puede rechazar objetos malditos.")],components:sellComponentsFor(uid,u),ephemeral});
  }
- else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 You have already claimed your reward. Return <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Daily reward","You received **"+fmt(coins)+" Bolts**."+extra)]});}}
- else if(n==="coin-leaderboard"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await i.reply({embeds:[embed("🏆 Economy leaderboard",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"There is no data yet.")],components:[economyCloseRow(i.user.id)],ephemeral});}
- else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Market channel configured: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"The night market is only available inside a server.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 The night market is closed. It may appear overnight.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" coins"}));await i.reply({embeds:[embed("🌑 Black market","The vendor will leave <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Buy a rare item").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
+ else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","Recibiste **"+fmt(coins)+" Bolts**."+extra)]});}}
+ else if(n==="coin-leaderboard"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")],components:[economyCloseRow(i.user.id)],ephemeral});}
+ else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"Esta configuración requiere un servidor.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"Necesitas Administrar servidor.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"El mercado nocturno se consulta desde un servidor.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado temporal está cerrado. Puede aparecer durante la noche.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
  await save();return true;
 }
 
@@ -1087,9 +1085,9 @@ export async function handleEconomyPrefix(message,command,args=[]){
  const rawReply=message.reply.bind(message);
  const send=payload=>{
   let outgoing=typeof payload==="string"
-   ? {embeds:[embed("🪙 Bixie · Economy",payload.slice(0,3900))]}
+   ? {embeds:[embed("🪙 Bixie • Economía",payload.slice(0,3900))]}
    : payload&&typeof payload==="object"&&typeof payload.content==="string"&&!payload.embeds
-    ? (()=>{const {content,...rest}=payload;return {...rest,embeds:[embed("🪙 Bixie · Economy",String(content).slice(0,3900))]};})()
+    ? (()=>{const {content,...rest}=payload;return {...rest,embeds:[embed("🪙 Bixie • Economía",String(content).slice(0,3900))]};})()
     : payload;
   const closeableCommands=new Set(["economy","economia","craft","fabricar","missions","misiones","collection","coleccion","inventory","inv","bag","shop","tienda","sell","vender","market","mercado","economy-top","topmoney","coin-leaderboard","work"]);
   if(closeableCommands.has(command)&&outgoing&&typeof outgoing==="object"){
@@ -1104,87 +1102,87 @@ export async function handleEconomyPrefix(message,command,args=[]){
   const activePrefix=message.guild?.id?getGuildPrefix(message.guild.id):"b;";
  const g=message.guild?.id||"dm",uid=message.author.id,u=user(g,uid);u.discordIdentity={username:String(message.author.username||""),globalName:String(message.author.globalName||message.author.username||""),avatarUrl:message.author.displayAvatarURL({size:128,extension:"png"})};
  if(["auction","subasta","subastas"].includes(command)){
-  if(!message.guild?.id){await send("Auctions are only available inside a server.");return true;}
+  if(!message.guild?.id){await send("Las subastas solo funcionan dentro de un servidor.");return true;}
   const sub=(args[0]||"list").toLowerCase(),result=runAuctionCommand(g,uid,{sub,item:args[1],quantity:args[2]||1,startingPrice:args[3],durationMinutes:args[4]||60,auctionId:args[1],amount:args[2]});
-  await save();await send({embeds:[embed("Server auctions",result)]});return true;
+  await save();await send({embeds:[embed("Subastas del servidor",result)]});return true;
  }
  if(["economy","economia"].includes(command))await send([
-  "📖 **Bixie economy**",
-  "**Balance and inventory:** "+activePrefix+"balance · "+activePrefix+"inventory.",
-  "**Global bank:** "+activePrefix+"bank balance · "+activePrefix+"bank deposit AMOUNT · "+activePrefix+"bank withdraw AMOUNT.",
-  "**Jobs:** "+activePrefix+"work list · "+activePrefix+"work apply JOB · "+activePrefix+"work shift · "+activePrefix+"work resign.",
-  "**Activities:** "+activePrefix+"mine · "+activePrefix+"fish · "+activePrefix+"archery · "+activePrefix+"gather.",
-  "**Shop:** "+activePrefix+"shop · "+activePrefix+"buy ID or name · "+activePrefix+"sell ID or name · "+activePrefix+"use ID.",
-  "**Tools and boosts:** "+activePrefix+"upgrade · "+activePrefix+"boost.",
-  "**Crafting and missions:** "+activePrefix+"craft recipes · "+activePrefix+"craft make RECIPE_ID · "+activePrefix+"missions · "+activePrefix+"missions claim daily/weekly.",
-  "**Collections and adventures:** "+activePrefix+"collection · "+activePrefix+"crime · "+activePrefix+"prank · "+activePrefix+"courier · "+activePrefix+"vault · "+activePrefix+"museum."
+  "📖 **Economía de Bixie**",
+  "**Saldo e inventario:** "+activePrefix+"saldo · "+activePrefix+"inventario.",
+  "**Banco global:** "+activePrefix+"banco saldo · "+activePrefix+"banco depositar CANTIDAD · "+activePrefix+"banco retirar CANTIDAD.",
+  "**Empleos:** "+activePrefix+"trabajo listar · "+activePrefix+"trabajo solicitar PUESTO · "+activePrefix+"trabajo turno · "+activePrefix+"trabajo renunciar.",
+  "**Actividades:** "+activePrefix+"minar · "+activePrefix+"pescar · "+activePrefix+"tiro-arco · "+activePrefix+"recolectar.",
+  "**Tienda:** "+activePrefix+"tienda · "+activePrefix+"buy ID o nombre · "+activePrefix+"sell ID o nombre · "+activePrefix+"use ID.",
+  "**Herramientas y ventajas:** "+activePrefix+"mejorar · "+activePrefix+"potenciadores.",
+  "**Fabricación y misiones:** "+activePrefix+"fabricar recetas · "+activePrefix+"fabricar crear ID · "+activePrefix+"misiones · "+activePrefix+"misiones reclamar diaria/semanal.",
+  "**Colecciones y aventuras:** "+activePrefix+"coleccion · "+activePrefix+"mision · "+activePrefix+"travesura · "+activePrefix+"encargo · "+activePrefix+"boveda · "+activePrefix+"museo."
  ].join("\n"))
- else if(["balance","bal"].includes(command))await send({embeds:[embed("🪙 Your balance","Wallet: **"+fmt(u.coins)+" Bolts** · Bank: **"+fmt(u.bank)+" Bolts** · Net worth: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+ else if(["balance","bal"].includes(command))await send({embeds:[embed("🪙 Tu saldo","Billetera: **"+fmt(u.coins)+" Bolts** · Banco: **"+fmt(u.bank)+" Bolts** · Patrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
  else if(["bank","banco"].includes(command)){
   const sub=(args[0]||"saldo").toLowerCase(),amount=Math.floor(Number(args[1]));
-  if(["balance","saldo"].includes(sub))await send({embeds:[embed("🏦 Bixie bank","Billetera: **"+fmt(u.coins)+" Bolts**\nBanco: **"+fmt(u.bank)+" Bolts**\nPatrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+  if(["balance","saldo"].includes(sub))await send({embeds:[embed("🏦 Banco de Bixie","Billetera: **"+fmt(u.coins)+" Bolts**\nBanco: **"+fmt(u.bank)+" Bolts**\nPatrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
   else if(["deposit","depositar"].includes(sub)){
-   if(!Number.isSafeInteger(amount)||amount<1||amount>u.coins||amount>BANK_LIMIT-u.bank)await send("Enter a valid amount within your wallet balance and the bank limit.");
-   else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 You deposited **"+fmt(amount)+" Bolts**.");}
+   if(!Number.isSafeInteger(amount)||amount<1||amount>u.coins||amount>BANK_LIMIT-u.bank)await send("Indica una cantidad válida que no supere tu billetera ni el límite del banco.");
+   else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 Guardaste **"+fmt(amount)+" Bolts**.");}
   }else if(["withdraw","retirar"].includes(sub)){
-   if(!Number.isSafeInteger(amount)||amount<1||amount>u.bank)await send("Enter a valid amount within your bank balance.");
-   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 You withdrew **"+fmt(amount)+" Bolts**.");}
-  }else await send("Use b;bank balance, b;bank deposit AMOUNT or b;bank withdraw AMOUNT.");
+   if(!Number.isSafeInteger(amount)||amount<1||amount>u.bank)await send("Indica una cantidad válida que no supere tu saldo bancario.");
+   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 Retiraste **"+fmt(amount)+" Bolts**.");}
+  }else await send("Usa b;banco saldo, b;banco depositar CANTIDAD o b;banco retirar CANTIDAD.");
  }
  else if(["craft","fabricar"].includes(command)){
   const sub=(args[0]||"").toLowerCase(),recipe=CRAFTING_RECIPES[args[1]];
-  if(["list","recipes","recetas","listar"].includes(sub))await send("🧵 **Recipes**\n"+Object.entries(CRAFTING_RECIPES).map(([id,r])=>items[r.output].name+" — "+Object.entries(r.materials).map(([m,n])=>n+" × "+items[m].name).join(", ")+" + "+fmt(r.cost)+" Bolts").join("\n"));
+  if(["list","recipes","recetas","listar"].includes(sub))await send("🧵 **Recetas**\n"+Object.entries(CRAFTING_RECIPES).map(([id,r])=>items[r.output].name+" — "+Object.entries(r.materials).map(([m,n])=>n+" × "+items[m].name).join(", ")+" + "+fmt(r.cost)+" Bolts").join("\n"));
   else if(["make","crear","fabricar"].includes(sub)){
-   if(!recipe)await send("Enter a valid recipe. Use b;craft recipes.");
+   if(!recipe)await send("Indica una receta válida. Usa b;fabricar recetas.");
    else{
     const missing=Object.entries(recipe.materials).filter(([id,n])=>(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0)<n);
-    if(missing.length||u.coins<recipe.cost)await send("You are missing materials or Bolts to craft "+items[recipe.output].name+".");
+    if(missing.length||u.coins<recipe.cost)await send("Te faltan materiales normales o Bolts para fabricar "+items[recipe.output].name+".");
     else{for(const [id,n] of Object.entries(recipe.materials))for(let k=0;k<n;k++)take(u,id,"normal");u.coins-=recipe.cost;add(u,recipe.output);u.stats.crafted=(Number(u.stats.crafted)||0)+1;recordMissionProgress(u,"craft",1);await send("✨ Fabricaste **"+items[recipe.output].name+"**.");}
    }
-  }else await send("Use b;craft recipes or b;craft make RECIPE_ID.");
+  }else await send("Usa b;fabricar recetas o b;fabricar crear ID_RECETA.");
  }
  else if(["missions","misiones"].includes(command)){
   refreshMissionPeriods(u);
   if(["claim","reclamar"].includes((args[0]||"view").toLowerCase())){const period=(args[1]||"daily").toLowerCase();await send(claimMissionReward(u,["weekly","semanal","semanales"].includes(period)?"weekly":"daily"));}
-  else await send({embeds:[embed("📜 Economy missions",missionSetText("Daily",u.missions.daily)+"\n\n"+missionSetText("Weekly",u.missions.weekly))]});
+  else await send({embeds:[embed("📜 Misiones económicas",missionSetText("Diarias",u.missions.daily)+"\n\n"+missionSetText("Semanales",u.missions.weekly))]});
  }
- else if(["collection","coleccion"].includes(command))await send({embeds:[embed("🏅 Collections",collectionReport(u))]});
- else if(["use","usar"].includes(command))await send({embeds:[embed("🎒 Item",useEconomyItem(u,args.join(" ").toLowerCase()))]});
- else if(["inventory","inv","bag"].includes(command))await send({embeds:[embed("🎒 Your inventory",inventoryText(u))],components:[economyCloseRow(uid)]});
+ else if(["collection","coleccion"].includes(command))await send({embeds:[embed("🏅 Colecciones",collectionReport(u))]});
+ else if(["use","usar"].includes(command))await send({embeds:[embed("🎒 Consumible",useEconomyItem(u,args.join(" ").toLowerCase()))]});
+ else if(["inventory","inv","bag"].includes(command))await send({embeds:[embed("🎒 Tu bolsa",inventoryText(u))],components:[economyCloseRow(uid)]});
  else if(command==="upgrade"){await send(upgradeTool(u,(args[0]||"").toLowerCase()));}
-  else if(command==="boost"){const target=(args[0]||"").toLowerCase();u.boosts||={};const id=target==="luck"?"lucky_bait":target==="fishing"?"glow_bait":target==="archery"?"focus_charm":null;if(!id)await send("Use b;boost luck, b;boost fishing or b;boost archery.");else if(!take(u,id,"normal"))await send("You are missing "+items[id].name+". You can find it in b;shop.");else{if(target==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(target==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await send("✨ **"+items[id].name+"** activated for 30 minutes.");}}
+  else if(command==="boost"){const target=(args[0]||"").toLowerCase();u.boosts||={};const id=target==="luck"?"lucky_bait":target==="fishing"?"glow_bait":target==="archery"?"focus_charm":null;if(!id)await send("Usa b;potenciadores suerte, b;potenciadores pesca o b;potenciadores tiro-arco.");else if(!take(u,id,"normal"))await send("Te falta "+items[id].name+". Puedes conseguirlo en b;tienda.");else{if(target==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(target==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await send("✨ **"+items[id].name+"** activado durante 30 minutos.");}}
   else if(command==="work"){
    const sub=(args[0]||"").toLowerCase(),id=(args[1]||"").toLowerCase(),now=Date.now();
    if(u.job&&now-Number(u.job.lastShiftAt||u.job.hiredAt||now)>=72*60*60*1000){u.job=null;u.jobExpired=true;}
    if(["","status","estado"].includes(sub)){
-    if(!u.job)await send({embeds:[embed("💼 Employment status",u.jobExpired?"Your previous job ended due to inactivity. Use "+activePrefix+"work list to find another.":"You do not have a job yet. Use "+activePrefix+"work list to browse available positions.")],components:[economyCloseRow(uid)]});
-    else if(!JOB_CATALOG[u.job.id])await send({embeds:[embed("💼 Position unavailable","Your saved position is no longer in the current catalogue. Use "+activePrefix+"work resign to leave it and "+activePrefix+"work list to choose another.")],components:[economyCloseRow(uid)]});
-    else{const job=JOB_CATALOG[u.job.id],wait=cooldown(u,"work");await send({embeds:[embed("💼 Your current job",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pay per shift: **"+fmt(job.pay)+" Bolts**\n🎭 Work setting: **"+job.risk+"**\n📊 Shifts: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Tips earned: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Next shift in "+Math.ceil(wait/60000)+" min.":"✅ Puedes iniciar tu turno con "+activePrefix+"work shift."))],components:[economyCloseRow(uid)]});}
+    if(!u.job)await send({embeds:[embed("💼 Estado laboral",u.jobExpired?"Tu empleo anterior terminó por inactividad. Usa "+activePrefix+"work list para buscar otro.":"Todavía no tienes empleo. Usa "+activePrefix+"work list para explorar la bolsa de trabajo.")],components:[economyCloseRow(uid)]});
+    else if(!JOB_CATALOG[u.job.id])await send({embeds:[embed("💼 Puesto no disponible","El empleo guardado ya no existe en el catálogo actual. Usa "+activePrefix+"work resign para liberarlo y "+activePrefix+"work list para elegir uno nuevo.")],components:[economyCloseRow(uid)]});
+    else{const job=JOB_CATALOG[u.job.id],wait=cooldown(u,"work");await send({embeds:[embed("💼 Tu empleo actual",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno en "+Math.ceil(wait/60000)+" min.":"✅ Puedes iniciar tu turno con "+activePrefix+"work shift."))],components:[economyCloseRow(uid)]});}
    }else if(["list","listar"].includes(sub)){const view=workCategoryMenu(uid,args[1]);await send(view);}
    else if(["apply","solicitar"].includes(sub)){const result=applyForJob(u,id);if(result.ok)await save();await send({embeds:[embed(result.title,result.message)],components:[economyCloseRow(uid)]});}
-   else if(["resign","renunciar"].includes(sub)){if(!u.job)await send("💼 You do not have an active job.");else{const old=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await send("📨 You resigned from **"+old+"**. You can choose another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.");}}
-   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 You do not have a job. Use "+activePrefix+"work list to browse positions.");else if(!JOB_CATALOG[u.job.id])await send("Your saved position is no longer available. Use "+activePrefix+"work resign and apply for another one.");else if(cooldown(u,"work"))await send("⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("I could not start the shift because your job is no longer available.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
-   else await send("🧰 Use "+activePrefix+"work to view your job; "+activePrefix+"work list to browse positions; "+activePrefix+"work apply JOB to apply; "+activePrefix+"work shift to work; "+activePrefix+"work resign to resign.");
+   else if(["resign","renunciar"].includes(sub)){if(!u.job)await send("💼 No tienes un empleo activo.");else{const old=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await send("📨 Renunciaste a **"+old+"**. Podrás elegir otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.");}}
+   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 No tienes empleo. Usa "+activePrefix+"work list para revisar los puestos.");else if(!JOB_CATALOG[u.job.id])await send("Tu puesto guardado ya no está disponible. Usa "+activePrefix+"work resign y solicita uno nuevo.");else if(cooldown(u,"work"))await send("⏳ Tu próximo turno estará disponible <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("No pude iniciar el turno porque tu empleo ya no está disponible.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
+   else await send("🧰 Usa "+activePrefix+"work para ver tu empleo; "+activePrefix+"work list para explorar puestos; "+activePrefix+"work apply PUESTO para solicitar uno; "+activePrefix+"work shift para trabajar; "+activePrefix+"work resign para renunciar.");
   }
- else if(["wordgame","word"].includes(command)){const q={question:"Which word is an anagram of ROMA?",options:["AMOR","MESA","LUNA"],correct:0};const ss=start(g,uid,"wordgame","🔤 Word game","Choose the correct answer. You have "+(config.guilds?.[g]?.attempts||3)+" attempts.",[],[q]);await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
+ else if(["wordgame","word"].includes(command)){const q={question:"¿Cuál es un anagrama de ROMA?",options:["AMOR","MESA","LUNA"],correct:0};const ss=start(g,uid,"wordgame","🔤 Juego de palabras","Elige la respuesta correcta. Tienes "+(config.guilds?.[g]?.attempts||3)+" intentos.",[],[q]);await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
  else if(["shop","tienda"].includes(command)){const categoryMap={todos:"all",herramientas:"tools",consumibles:"consumables",personalizacion:"cosmetics",personalización:"cosmetics",materiales:"materials",coleccionables:"collectibles",cajas:"crates"};const requested=(args[0]||"all").toLowerCase(),category=categoryMap[requested]||requested;const listing=shopEmbedFor(category);await send({embeds:[listing.embed],components:shopComponentsFor(uid,listing.category)});}
- else if(["buy","comprar"].includes(command)){const id=resolveEconomyItemId(args.join(" ")),it=id?items[id]:null;if(!id){const listing=shopEmbedFor("all");await send({embeds:[listing.embed],components:shopComponentsFor(uid,"all")});}else if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price)await send("That item is no longer available in the shop. Use b;shop to view the current catalogue.");else if(u.coins<it.price)await send("You do not have enough Bolts to buy **"+it.name+"**.");else{u.coins-=it.price;add(u,id);await send({embeds:[embed("🛍️ Purchase complete","You bought "+it.emoji+" **"+it.name+"** for **"+fmt(it.price)+" Bolts**. Your current balance is **"+fmt(u.coins)+" Bolts**.")]});}}
- else if(["sell","vender"].includes(command)){const query=args.join(" "),id=query?resolveEconomyItemId(query):null,available=stacks(u).filter(stack=>items[stack.id]?.sell>0&&(!query||stack.id===id));if(!available.length)await send(query&&!id?"I did not recognise that item. Use its numeric ID or name.":id?"You do not have that item available to sell.":"Your inventory does not contain any items the trader can buy.");else await send({embeds:[embed("💰 Travelling trader",id?"Select the condition of the item you want to sell.":"Select an item from your inventory. The vendor may refuse cursed items.")],components:sellComponentsFor(uid,u,id)});}
- else if(["daily","econ-daily","coin-daily"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await send("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;await send("🎁 You received **"+fmt(coins)+" Bolts**.");}}
- else if(["market","mercado"].includes(command)){const m=guild(g).market;if(!m||m.endsAt<Date.now())await send("🌙 The temporary market is closed.");else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" Bolts"}));await send({embeds:[embed("🌑 Black market","The vendor will leave <t:"+Math.ceil(m.endsAt/1000)+":R>. Elige un objeto.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Buy a special item").addOptions(opts))]});}}
- else if(["economy-top","topmoney","coin-leaderboard"].includes(command)){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await send({content:a.map(([id,v],k)=>(k+1)+". <@"+id+"> — "+fmt((Number(v.coins)||0)+(Number(v.bank)||0))+" Bolts").join("\n")||"There is no data yet.",components:[economyCloseRow(uid)]});}
+ else if(["buy","comprar"].includes(command)){const id=resolveEconomyItemId(args.join(" ")),it=id?items[id]:null;if(!id){const listing=shopEmbedFor("all");await send({embeds:[listing.embed],components:shopComponentsFor(uid,"all")});}else if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price)await send("Ese artículo ya no está disponible en la tienda. Usa b;tienda para ver el catálogo actual.");else if(u.coins<it.price)await send("No tienes suficientes Bolts para comprar **"+it.name+"**.");else{u.coins-=it.price;add(u,id);await send({embeds:[embed("🛍️ Compra realizada","Compraste "+it.emoji+" **"+it.name+"** por **"+fmt(it.price)+" Bolts**. Tu saldo actual es **"+fmt(u.coins)+" Bolts**.")]});}}
+ else if(["sell","vender"].includes(command)){const query=args.join(" "),id=query?resolveEconomyItemId(query):null,available=stacks(u).filter(stack=>items[stack.id]?.sell>0&&(!query||stack.id===id));if(!available.length)await send(query&&!id?"No reconocí ese objeto. Usa su ID numérico o su nombre.":id?"No tienes ese objeto disponible para vender.":"Tu inventario no contiene objetos que el vendedor pueda comprar.");else await send({embeds:[embed("💰 Vendedor ambulante",id?"Selecciona la condición del objeto que quieres vender.":"Selecciona un objeto de tu inventario. El vendedor puede rechazar objetos malditos.")],components:sellComponentsFor(uid,u,id)});}
+ else if(["daily","econ-daily","coin-daily"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await send("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;await send("🎁 Recibiste **"+fmt(coins)+" Bolts**.");}}
+ else if(["market","mercado"].includes(command)){const m=guild(g).market;if(!m||m.endsAt<Date.now())await send("🌙 El mercado temporal está cerrado.");else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" Bolts"}));await send({embeds:[embed("🌑 Mercado negro","El vendedor se marchará <t:"+Math.ceil(m.endsAt/1000)+":R>. Elige un objeto.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto especial").addOptions(opts))]});}}
+ else if(["economy-top","topmoney","coin-leaderboard"].includes(command)){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await send({content:a.map(([id,v],k)=>(k+1)+". <@"+id+"> — "+fmt((Number(v.coins)||0)+(Number(v.bank)||0))+" Bolts").join("\n")||"Aún no hay datos.",components:[economyCloseRow(uid)]});}
  else {
   const type=["minar"].includes(command)?"mine":["pescar"].includes(command)?"fish":["tiroarco"].includes(command)?"archery":["recolectar"].includes(command)?"gather":["crime","crimen","prank","courier","vault","museum"].includes(command)?"crime":command;
   const tool=type==="mine"?"rusty_pickaxe":type==="fish"?"willow_rod":type==="gather"?"canvas_bag":type==="archery"?"astral_bow":null;
-  if(tool&&!count(u,tool))await send("You need "+items[tool].emoji+" "+items[tool].name+". Find it in b;shop.");
-  else if(cooldown(u,type))await send("⏳ This activity is still on cooldown.");
+  if(tool&&!count(u,tool))await send("Necesitas "+items[tool].emoji+" "+items[tool].name+". Consíguelo en b;tienda.");
+  else if(cooldown(u,type))await send("⏳ Esta actividad todavía está en descanso.");
   else{
-   const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Secret assignment",prank:"🎭 The great prank",courier:"📦 The missing parcel",vault:"🧩 Vault puzzle",museum:"🏛️ Museum mystery"};
-    const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Target range":type==="gather"?"🌿 Whispering woods":names[crime]||names.crime;
-   const job=args[0]||"maid",jobNames={maid:"Cleaner",blacksmith:"Blacksmith",baker:"Baker",gardener:"Gardener",courier:"Courier"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
+   const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Encargo secreto",prank:"🎭 La gran travesura",courier:"📦 El paquete perdido",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
+    const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Campo de dianas":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.crime;
+   const job=args[0]||"maid",jobNames={maid:"Maid",blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
  const pool=type==="mine"?(miningZones[zone]||miningZones.surface).pool:type==="fish"?(fishingZones[zone]||fishingZones.river).pool:type==="archery"?["target_medal","rune_fragment","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
 const raceMods=getRaceModifiers(uid);const event=actionEvents[type]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));
- const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardian of the depths":type==="mine"?"🪨 Crystal golem":type==="archery"?"✨ Guardian of the targets":"🐉 The threshold guardian"):event?actionEvents[type][0]:title,boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":event?actionEvents[type][1]:"Complete the activity and earn rewards.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
+ const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardián de las profundidades":type==="mine"?"🪨 Gólem de cristal":type==="archery"?"✨ Guardián de las dianas":"🐉 El guardián del umbral"):event?actionEvents[type][0]:title,boss?"Un guardián aparece y bloquea el camino. Supera sus pruebas para reclamar la recompensa.":event?actionEvents[type][1]:"Completa la actividad y conseguí recompensas.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
  if(event)ss.event=true;if(boss)ss.boss=true;
 await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
@@ -1192,46 +1190,46 @@ await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
  await save();return true;
 }
 
-function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Change dashboard section").addOptions([{label:"General",value:"general"},{label:"XP and ranks",value:"xp"},{label:"Community",value:"community"},{label:"Security and moderation",value:"security"},{label:"Tools",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economy",value:"economy",default:true},{label:"Slash commands · 1",value:"commands"},{label:"Slash commands · 2",value:"commands2"}]));}
-function economyDashboardReturnRow(){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:economy:welcome").setLabel("Back to dashboard").setStyle(ButtonStyle.Secondary));}
+function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard").addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economía",value:"economy",default:true},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}]));}
+function economyDashboardReturnRow(){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:economy:welcome").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary));}
 export async function handleEconomyDashboardInteraction(i){
  if(!i.customId?.startsWith("econ_dash_"))return false;
  if(!i.guild||!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){
-  await i.reply({content:"You need Manage Server to configure the economy.",ephemeral:true});return true;
+  await i.reply({content:"Necesitas Gestionar servidor para configurar la economía.",ephemeral:true});return true;
  }
  const d=guild(i.guild.id);
  if(i.isStringSelectMenu()&&i.customId==="econ_dash_target"){
   const target=i.values[0];
-  const embed= new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy")
-   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Enabled":"Disabled")+"\n**Announcement channel:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured")+"\n**Schedule:** it may appear between 20:00 and 05:00 (Colombia time).").setFooter({text:"Bixie · Market settings"});
+  const embed= new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor")
+   .setDescription("Aquí puedes decidir si el mercado nocturno aparece en tu servidor y dónde se anuncian sus artículos.\n\n**Mercado:** "+(config.market?.enabled?"Activado":"Desactivado")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).").setFooter({text:"Bixie · Ajustes del mercado"});
   const rows=[economyDashboardCategoryRow()];
-  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_game_settings").setLabel("Configure attempts and events").setStyle(ButtonStyle.Primary)));
-  if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Select the announcement channel").setChannelTypes(ChannelType.GuildText)));
-  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Disable market":"Enable market").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_game_settings").setLabel("Configurar intentos y eventos").setStyle(ButtonStyle.Primary)));
+  if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Selecciona el canal de anuncios").setChannelTypes(ChannelType.GuildText)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)));
   rows.push(economyDashboardReturnRow());
   await i.update({embeds:[embed],components:rows});return true;
  }
  if(i.isChannelSelectMenu()&&i.customId==="econ_dash_channel"){
   const ch=await i.guild.channels.fetch(i.values[0]).catch(()=>null);
-  if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Select a valid text channel.",ephemeral:true});return true;}
+  if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Selecciona un canal de texto válido.",ephemeral:true});return true;}
   d.marketChannelId=ch.id;await save();
-  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy").setDescription("Night market channel: "+ch+"\nMarket: "+(config.market?.enabled?"Enabled":"Disabled"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Disable market":"Enable market").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Canal del mercado nocturno: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
  }
  if(i.isButton()&&i.customId==="econ_dash_game_settings"){
   const current=config.guilds?.[i.guild.id]||{attempts:3,eventChance:0.18};
   const values=await collectDashboardFields(i,[
-   {key:"attempts",label:"attempts",maxLength:1,prompt:"Enter the number of attempts per activity (1 to 5). Current: "+(current.attempts||3)},
-   {key:"eventChance",label:"probability",maxLength:2,prompt:"Enter the chance of random events as a percentage (5 to 50). Current: "+Math.round((current.eventChance??0.18)*100)}
+   {key:"attempts",label:"intentos",maxLength:1,prompt:"Escribe los intentos por actividad (1 a 5). Actual: "+(current.attempts||3)},
+   {key:"eventChance",label:"probabilidad",maxLength:2,prompt:"Escribe la probabilidad de eventos aleatorios en porcentaje (5 a 50). Actual: "+Math.round((current.eventChance??0.18)*100)}
   ]);
   if(!values)return true;
   const attempts=Number(values.attempts),chance=Number(values.eventChance);
-  if(!Number.isInteger(attempts)||attempts<1||attempts>5||!Number.isFinite(chance)||chance<5||chance>50){await i.followUp({content:"Use between 1 and 5 attempts and an event probability between 5 and 50.",ephemeral:true}).catch(()=>{});return true;}
+  if(!Number.isInteger(attempts)||attempts<1||attempts>5||!Number.isFinite(chance)||chance<5||chance>50){await i.followUp({content:"Usa entre 1 y 5 intentos y una probabilidad de eventos entre 5 y 50.",ephemeral:true}).catch(()=>{});return true;}
   config.guilds||={};config.guilds[i.guild.id]={attempts,eventChance:chance/100};await saveConfig();
-  await i.followUp({content:"Saved: "+attempts+" attempts and a "+chance+"% chance of random events.",ephemeral:true}).catch(()=>{});return true;
+  await i.followUp({content:"Guardado: "+attempts+" intentos y "+chance+"% de eventos aleatorios.",ephemeral:true}).catch(()=>{});return true;
  }
  if(i.isButton()&&i.customId==="econ_dash_toggle_market"){
   config.market ||= {...defaultConfig.market};config.market.enabled=!config.market.enabled;await saveConfig();
-  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy").setDescription("Night market: **"+(config.market.enabled?"Enabled":"Disabled")+"**\nChannel: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Disable market":"Enable market").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Mercado nocturno: **"+(config.market.enabled?"Activado":"Desactivado")+"**\nCanal: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
  }
  return false;
 }
@@ -1240,7 +1238,7 @@ export async function handleEconomyComponent(i){
  if(!i.customId?.startsWith("econ:"))return false;
  const ephemeral=i.context!==1;
  const [,uid,action,value]=i.customId.split(":");
- if(i.user.id!==uid){await i.reply({content:"This menu belongs to someone else.",ephemeral});return true;}
+ if(i.user.id!==uid){await i.reply({content:"Este menú pertenece a otra persona.",ephemeral});return true;}
  const g=i.guildId||"dm",u=user(g,uid),serverState=i.guild?guild(g):null;
  if(i.isStringSelectMenu()){
   const val=i.values[0];
@@ -1260,22 +1258,22 @@ export async function handleEconomyComponent(i){
    await i.update({embeds:[embed(result.title,result.message)],components:[economyCloseRow(uid)]});
    return true;
   }
-  if(action==="buy"){const it=items[val];if(!it||RETIRED_HOUSING_ITEM_IDS.has(val)||!it.price||u.coins<it.price){await i.reply({content:"You cannot buy this item or you do not have enough coins.",ephemeral});return true;}u.coins-=it.price;add(u,val);await i.update({embeds:[embed("🛍️ Purchase complete","You bought **"+it.name+"**.")],components:[]});}
-  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Offer declined","“No, thank you. That item brings bad luck.”")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"That item is no longer available.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Deal complete",merchantComment(id,c)+"\nYou sold "+items[id].name+conditionName(c)+" for **"+fmt(v)+" coins**.")] ,components:[]});}
-  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"The seller has left or that item has sold out.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"You do not have enough coins.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Special purchase","You got **"+it.name+"** for "+fmt(v)+" coins.")] ,components:[]});}
+  if(action==="buy"){const it=items[val];if(!it||RETIRED_HOUSING_ITEM_IDS.has(val)||!it.price||u.coins<it.price){await i.reply({content:"No puedes comprarlo o te faltan monedas.",ephemeral});return true;}u.coins-=it.price;add(u,val);await i.update({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"**.")],components:[]});}
+  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Oferta rechazada","«No, gracias. Esa pieza trae mala suerte».")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"Ese objeto ya no está disponible.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Trato cerrado",merchantComment(id,c)+"\nCompra "+items[id].name+conditionName(c)+" por **"+fmt(v)+" monedas**.")] ,components:[]});}
+  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"El vendedor ya se marchó o agotó ese objeto.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"No tienes suficientes monedas.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Compra especial","Conseguiste **"+it.name+"** por "+fmt(v)+" monedas.")] ,components:[]});}
   await save();return true;
  }
- if(i.isButton()&&(action==="close"||action==="bagexit")){if(action==="close"){const sessionKey=(i.guildId||"dm")+":"+uid;if(sessions.get(sessionKey)?.type==="work")sessions.delete(sessionKey);}await i.deferUpdate();await i.message.delete().catch(()=>i.editReply({content:action==="bagexit"?"🎒 Inventory closed.":"Menu closed.",embeds:[],components:[]}).catch(()=>{}));return true;}
+ if(i.isButton()&&(action==="close"||action==="bagexit")){if(action==="close"){const sessionKey=(i.guildId||"dm")+":"+uid;if(sessions.get(sessionKey)?.type==="work")sessions.delete(sessionKey);}await i.deferUpdate();await i.message.delete().catch(()=>i.editReply({content:action==="bagexit"?"🎒 Bolsa cerrada.":"Menú cerrado.",embeds:[],components:[]}).catch(()=>{}));return true;}
  if(i.isButton()&&(action==="step"||action==="letter"||action==="sequence")){
   const sessionKey=(i.guildId||"dm")+":"+uid,s=sessions.get(sessionKey);
-  if(!s||Date.now()-s.createdAt>180000){sessions.delete(sessionKey);await i.reply({content:"⏱️ The activity has expired. Start another whenever you like.",ephemeral});return true;}
-  if(s.type==="work"&&(!u.job||u.job.id!==s.jobId||!JOB_CATALOG[s.jobId])){sessions.delete(sessionKey);await i.update({embeds:[embed("Shift cancelled","The job linked to this activity no longer matches your current position. Start a new shift using /work or b;work shift.")],components:[]});return true;}
+  if(!s||Date.now()-s.createdAt>180000){sessions.delete(sessionKey);await i.reply({content:"⏱️ La actividad expiró. Inicia otra cuando quieras.",ephemeral});return true;}
+  if(s.type==="work"&&(!u.job||u.job.id!==s.jobId||!JOB_CATALOG[s.jobId])){sessions.delete(sessionKey);await i.update({embeds:[embed("Turno cancelado","El empleo asociado a esta actividad ya no coincide con tu puesto actual. Inicia un turno nuevo desde /work o b;work shift.")],components:[]});return true;}
   if(action==="letter"){
    const index=Number(value),letter=s.letterOptions?.[index];
-   if(typeof letter!=="string"){await i.reply({content:"🔤 That letter is no longer available.",ephemeral});return true;}
-   if(letter===s.word[s.letterProgress]){s.letterProgress++;s.score++;s.notice="✅ Good choice. Keep building the word.";}
-   else{s.lives--;s.notice="↩️ That letter does not continue the word. Try again.";}
-   if(s.lives<=0){sessions.delete(sessionKey);if(u.job)u.job.combo=0;setCooldown(u,"work");await save();await i.update({embeds:[embed("🔤 Turno incompleto","You ran out of attempts. You did not lose any Bolts; you can try again after your break.")],components:[]});return true;}
+   if(typeof letter!=="string"){await i.reply({content:"🔤 Esa letra ya no está disponible.",ephemeral});return true;}
+   if(letter===s.word[s.letterProgress]){s.letterProgress++;s.score++;s.notice="✅ Buena elección. Sigue formando la palabra.";}
+   else{s.lives--;s.notice="↩️ Esa letra no continúa la palabra. Inténtalo otra vez.";}
+   if(s.lives<=0){sessions.delete(sessionKey);if(u.job)u.job.combo=0;setCooldown(u,"work");await save();await i.update({embeds:[embed("🔤 Turno incompleto","Se agotaron los intentos. No perdiste Bolts; podrás volver a intentarlo después del descanso.")],components:[]});return true;}
    if(s.letterProgress<s.word.length){await i.update({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});return true;}
    sessions.delete(sessionKey);s.score=3;
   }else if(action==="sequence"){
@@ -1284,22 +1282,22 @@ export async function handleEconomyComponent(i){
    const expected=s.sequence?.[s.step]?.value;
    if(value!==expected){s.lives--;s.step=0;s.score=0;s.notice="↩️ La secuencia no coincide. Empieza de nuevo; te quedan "+s.lives+" intentos.";}
    else{s.step++;s.score++;s.notice="";}
-   if(s.lives<=0){sessions.delete(sessionKey);if(u.job)u.job.combo=0;setCooldown(u,"work");await save();await i.update({embeds:[embed("🧠 Secuencia incompleta","You ran out of attempts. You did not lose any Bolts; you can try again after your break.")],components:[]});return true;}
+   if(s.lives<=0){sessions.delete(sessionKey);if(u.job)u.job.combo=0;setCooldown(u,"work");await save();await i.update({embeds:[embed("🧠 Secuencia incompleta","Se agotaron los intentos. No perdiste Bolts; podrás volver a intentarlo después del descanso.")],components:[]});return true;}
    if(s.step<s.sequence.length){await i.update({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});return true;}
    sessions.delete(sessionKey);s.score=3;
   }else if(s.challenge){
    const q=s.challenge[s.step];if(value===String.fromCharCode(97+q.correct)){s.score++;if(q.tip===true)s.tipEarned=true;}else s.lives--;s.step++;
-   if(s.lives<=0){sessions.delete(sessionKey);if(s.type==="work"&&u.job)u.job.combo=0;if(s.type!=="wordgame"){setCooldown(u,s.type);await save();}await i.update({embeds:[embed("💤 Se terminaron los intentos","You did not complete the challenge. You can try again!")],components:[]});return true;}
+   if(s.lives<=0){sessions.delete(sessionKey);if(s.type==="work"&&u.job)u.job.combo=0;if(s.type!=="wordgame"){setCooldown(u,s.type);await save();}await i.update({embeds:[embed("💤 Se terminaron los intentos","No llegaste a completar el desafío. ¡Puedes volver a probar!")],components:[]});return true;}
    if(s.step<s.challenge.length){await i.update({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});return true;}
    sessions.delete(sessionKey);
-   if(s.score<(s.type==="wordgame"?1:2)){if(s.type==="work"&&u.job)u.job.combo=0;if(s.type!=="wordgame"){setCooldown(u,s.type);await save();}await i.update({embeds:[embed("🔤 Almost","You did not get the right answer. Better luck next time!")],components:[]});return true;}
-   if(s.type==="wordgame"){await i.update({embeds:[embed("🎉 Correct!","Well done! You solved the word game.")],components:[]});return true;}
+   if(s.score<(s.type==="wordgame"?1:2)){if(s.type==="work"&&u.job)u.job.combo=0;if(s.type!=="wordgame"){setCooldown(u,s.type);await save();}await i.update({embeds:[embed("🔤 Casi","No conseguiste la respuesta correcta. ¡A la próxima!")],components:[]});return true;}
+   if(s.type==="wordgame"){await i.update({embeds:[embed("🎉 ¡Correcto!","¡Bien ahí! Resolviste el juego de palabras.")],components:[]});return true;}
   }else{
    if(value===s.sequence[s.step])s.score++;else s.lives--;s.step++;
-   if(s.lives<=0){sessions.delete(sessionKey);if(s.type==="work"&&u.job)u.job.combo=0;setCooldown(u,s.type);await save();await i.update({embeds:[embed("🌧️ Event failed","The event ended without a reward. Better luck next time!")],components:[]});return true;}
+   if(s.lives<=0){sessions.delete(sessionKey);if(s.type==="work"&&u.job)u.job.combo=0;setCooldown(u,s.type);await save();await i.update({embeds:[embed("🌧️ Evento fallido","El evento terminó y no conseguiste la recompensa. ¡La próxima sale!")],components:[]});return true;}
    if(s.step<3){await i.update({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});return true;}
    sessions.delete(sessionKey);
-   if(s.score<2){if(s.type==="work"&&u.job)u.job.combo=0;setCooldown(u,s.type);await save();await i.update({embeds:[embed("🌧️ Activity complete","You did not find an item this time. You can try again when the cooldown ends.")],components:[]});return true;}
+   if(s.score<2){if(s.type==="work"&&u.job)u.job.combo=0;setCooldown(u,s.type);await save();await i.update({embeds:[embed("🌧️ Actividad terminada","Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.")],components:[]});return true;}
   }
   const id=chooseReward(s,u);let desc="Conseguiste "+reward(u,id)+".";if(s.type!=="wordgame")recordMissionProgress(u,s.type==="work"?"work":"activity",1);let essenceFound=0;if(["work","mine","fish","gather","archery","crime"].includes(s.type)&&Math.random()<0.08){essenceFound=1+Math.floor(Math.random()*3);await awardRaceEssence(u.userId,essenceFound);desc+="\n✨ ¡Hallazgo poco común! Encontraste **"+essenceFound+" de esencia** durante la actividad.";}const raceMods=getRaceModifiers(u.userId),activityMultiplier=raceMods.activityMultipliers?.[s.type]||1,eventMultiplier=s.event?(raceMods.eventRewardMultiplier||1):1;if(s.boss){const bossCoins=Math.round(300*eventMultiplier*activityMultiplier*economyRewardMultiplier(u));u.coins+=bossCoins;desc+="\n🏆 Derrotaste al minijefe y recibiste **"+fmt(bossCoins)+" Bolts extra**.";}if(Math.random()<0.10){const box=Math.random()<0.5?"supply_crate":"mystery_crate";add(u,box);desc+="\n📦 Además encontraste una caja: **"+items[box].name+"**. Usa b;usar mystery_crate para abrirla.";}if(s.type==="work"){if(u.job&&u.job.id===s.jobId){const job=JOB_CATALOG[s.jobId],fixedPay=Number(job?.pay)||120;u.job.combo=s.score===3?(Number(u.job.combo)||0)+1:0;const comboBonus=Math.min(25,u.job.combo*5),raceBonus=getRaceModifiers(u.userId).payMultiplier,regularPay=Math.round(fixedPay*(1+comboBonus/100)*raceBonus*economyRewardMultiplier(u)),tipPay=s.tipEarned?Math.round(fixedPay*0.18):0,pay=regularPay+tipPay;u.coins+=pay;u.stats.jobs++;u.job.lastShiftAt=Date.now();u.job.shifts=(Number(u.job.shifts)||0)+1;u.jobExpired=false;u.job.tipsEarned=(Number(u.job.tipsEarned)||0)+tipPay;desc+="\n💼 Pago del turno: **"+fmt(regularPay)+" Bolts** · combo: **"+u.job.combo+"** (+"+comboBonus+"%)."+(tipPay?"\n💌 ¡Conseguiste una propina de **"+fmt(tipPay)+" Bolts**!":"\n💌 Esta vez no cayó propina; quizá la próxima.")+"\n🪙 Total recibido: **"+fmt(pay)+" Bolts**.";}setCooldown(u,"work");}if(["mine","fish","gather","archery","crime"].includes(s.type)){const basePay={mine:45,fish:52,gather:35,archery:45,crime:70}[s.type],activityPay=Math.round(basePay*activityMultiplier*eventMultiplier*economyRewardMultiplier(u));u.coins+=activityPay;desc+="\n🪙 Recompensa de actividad: **"+fmt(activityPay)+" Bolts** (incluye tu bonificación racial).";}if(s.type==="mine"){u.stats.mined++;setCooldown(u,"mine");}if(s.type==="fish"){u.stats.fished++;setCooldown(u,"fish");}if(s.type==="gather"){u.stats.gathered++;setCooldown(u,"gather");}if(s.type==="archery"){u.stats.archery=(Number(u.stats.archery)||0)+1;setCooldown(u,"archery");}if(s.type==="crime"){u.stats.crimes++;setCooldown(u,"crime");}
   await save();await i.update({embeds:[embed("🎉 Actividad completada",desc)],components:[]});return true;
@@ -1371,7 +1369,7 @@ export function startEconomyEvents(client){
    const ch=await g.channels.fetch(d.marketChannelId).catch(()=>null);if(!ch?.isTextBased())continue;
    const stock=["mystery_crate","moonstone","lucky_charm","starlight_relic","cracked_crown","moon_lantern","fox_mask","lunar_profile_frame","starry_background","sakura_hairpin"].sort(()=>Math.random()-.5).slice(0,4);
    d.market={endsAt:Date.now()+300000,stock};await save();
-   await ch.send({embeds:[embed("🌑 The temporary market has arrived!","A mysterious seller has arrived. You have **5 minutes** before they disappear. Use /market view.")] }).catch(()=>{});
+   await ch.send({embeds:[embed("🌑 ¡Apareció el mercado temporal!","Un vendedor misterioso llegó. Tienes **5 minutos** antes de que desaparezca. Usa /mercado ver.")] }).catch(()=>{});
    setTimeout(async()=>{const current=guild(g.id);if(current.market&&current.market.endsAt<=Date.now()){current.market=null;await save();}},300000);
   }
  },60000);
