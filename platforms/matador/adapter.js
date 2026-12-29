@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import WebSocket from "ws";
 import { MATADOR_ATTACHMENT_FILES, stripMatadorEmojis } from "./command-bridge.js";
 import { refreshDiscordAttachmentUrls } from "../../discordImageAssets.js";
+import { translateBixiePayload } from "../../bixieCopy.js";
 
 function normalizeBaseUrl(value) {
     const parsed = new URL(value || "https://matador.chat");
@@ -83,6 +84,29 @@ function parseResponseBody(raw) {
 
 function delay(milliseconds) {
     return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+function gatewayPacket(packet) {
+    if (!packet || typeof packet !== "object") return { type: "", data: null };
+    const eventObject = packet.event && typeof packet.event === "object" ? packet.event : null;
+    const candidates = [packet.t, packet.event_type, packet.eventType,
+        typeof packet.event === "string" ? packet.event : null, eventObject?.type, packet.type, packet.name];
+    const type = String(candidates.find(value => typeof value === "string" && value.trim()) || "").trim().toUpperCase();
+    const data = packet.d ?? packet.data ?? packet.payload ?? eventObject?.d ?? eventObject?.data ?? null;
+    return { type, data };
+}
+
+function normalizeReadySnapshot(value) {
+    let ready = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    for (let depth = 0; depth < 3 && !ready.servers; depth += 1) {
+        const nested = ready.data ?? ready.result ?? ready.ready;
+        if (!nested || typeof nested !== "object" || Array.isArray(nested)) break;
+        ready = nested;
+    }
+    if (!ready.servers && ready.guilds && typeof ready.guilds === "object") {
+        ready = { ...ready, servers: ready.guilds };
+    }
+    return ready;
 }
 
 function snapshotValues(value) {
@@ -290,6 +314,12 @@ export class MatadorClient extends EventEmitter {
 
         this.bot = null;
         this.readyData = null;
+        this.gatewayOpenedAt = null;
+        this.gatewayReadyAt = null;
+        this.lastGatewayEventType = "";
+        this.lastGatewayWarning = "";
+        this.lastGatewayError = "";
+        this.lastGatewayClose = null;
         // Native Matador resource methods. These deliberately use server IDs
         // supplied by each interaction, never a configured single-server ID.
         this.dms = Object.freeze({
@@ -670,7 +700,14 @@ export class MatadorClient extends EventEmitter {
         } else if (options.body !== undefined) {
             headers["Content-Type"] = "application/json";
             const preparedBody = await this.prepareMediaPayload(options.body);
-            init.body = JSON.stringify(sanitizeMatadorBody(preparedBody));
+            const method = String(init.method || "GET").toUpperCase();
+            const requestPath = String(path).replace(/^\\//, "");
+            const isVisibleMessageWrite = (method === "POST" || method === "PATCH") && (
+                /^interactions\\/[^/]+\\/[^/]+$/.test(requestPath) ||
+                /^channels\\/[^/]+\\/messages(?:\\/[^/]+)?$/.test(requestPath)
+            );
+            const outgoingBody = isVisibleMessageWrite ? translateBixiePayload(preparedBody) : preparedBody;
+            init.body = JSON.stringify(sanitizeMatadorBody(outgoingBody));
         }
 
         // Matador indica esperar un segundo tras slow_down (HTTP 429).
@@ -863,56 +900,83 @@ export class MatadorClient extends EventEmitter {
         this.socket = socket;
 
         socket.on("open", () => {
+            this.gatewayOpenedAt = Date.now();
+            this.lastGatewayError = "";
             this.emit("gatewayOpen");
         });
 
         socket.on("message", raw => {
             let packet;
-
             try {
                 packet = JSON.parse(raw.toString());
             } catch {
-                this.emit("gatewayWarning", "Se recibió un evento que no era JSON válido.");
+                this.lastGatewayWarning = "Received a Gateway frame that was not valid JSON.";
+                this.emit("gatewayWarning", this.lastGatewayWarning);
                 return;
             }
 
-            if (!packet || typeof packet.t !== "string") {
-                this.emit("gatewayWarning", "Se recibió un evento sin el campo t.");
+            const event = gatewayPacket(packet);
+            if (!event.type) {
+                this.lastGatewayWarning = "Received a Gateway frame without a recognised event name.";
+                this.emit("gatewayWarning", this.lastGatewayWarning);
                 return;
             }
-
-            if (packet.t === "READY") {
-                this.readyData = packet.d ?? null;
+            this.lastGatewayEventType = event.type;
+            if (event.type === "READY") {
+                this.readyData = normalizeReadySnapshot(event.data);
+                this.gatewayReadyAt = Date.now();
                 this.reconnectAttempt = 0;
                 this.emit("ready", this.readyData);
             } else {
-                this.applyGatewayResourceEvent(packet.t, packet.d ?? null);
-                this.applyGatewayMemberEvent(packet.t, packet.d ?? null);
+                this.applyGatewayResourceEvent(event.type, event.data);
+                this.applyGatewayMemberEvent(event.type, event.data);
             }
-
-            this.emit("event", { type: packet.t, data: packet.d ?? null });
-            this.emit(packet.t, packet.d ?? null);
+            this.emit("event", { type: event.type, data: event.data });
+            this.emit(event.type, event.data);
         });
 
         socket.on("error", error => {
             // No se emite el evento especial "error" de EventEmitter porque,
             // sin un listener, Node.js lo convierte en una excepción.
+            this.lastGatewayError = String(error?.message || error || "Unknown Gateway error").slice(0, 300);
             this.emit("gatewayError", error);
         });
 
         socket.on("close", (code, reason) => {
+            const reasonText = reason?.toString?.() || "";
             if (this.socket === socket) {
                 this.socket = null;
                 this.readyData = null;
+                this.gatewayOpenedAt = null;
+                this.gatewayReadyAt = null;
             }
-
-            this.emit("gatewayClose", {
-                code,
-                reason: reason?.toString?.() || ""
-            });
+            this.lastGatewayClose = { code: Number(code) || 0, reason: reasonText.slice(0, 200), at: Date.now() };
+            this.emit("gatewayClose", { code, reason: reasonText });
 
             this.scheduleReconnect();
         });
+    }
+
+    getGatewayStatus() {
+        const rawServers = this.readyData?.servers;
+        const serverCount = Array.isArray(rawServers) ? rawServers.length
+            : rawServers instanceof Map || (rawServers && typeof rawServers.values === "function")
+                ? [...rawServers.values()].length
+                : rawServers && typeof rawServers === "object" ? Object.keys(rawServers).length : 0;
+        return {
+            connected: this.socket?.readyState === WebSocket.OPEN,
+            ready: Boolean(this.gatewayReadyAt && this.readyData),
+            openedAt: this.gatewayOpenedAt ? new Date(this.gatewayOpenedAt).toISOString() : null,
+            readyAt: this.gatewayReadyAt ? new Date(this.gatewayReadyAt).toISOString() : null,
+            lastEventType: this.lastGatewayEventType || null,
+            lastWarning: this.lastGatewayWarning || null,
+            lastError: this.lastGatewayError || null,
+            lastClose: this.lastGatewayClose,
+            serverCount,
+            serverCollectionType: Array.isArray(rawServers) ? "array" : rawServers instanceof Map ? "map"
+                : rawServers && typeof rawServers === "object" ? "object" : "missing",
+            readyPayloadKeys: this.readyData && typeof this.readyData === "object" ? Object.keys(this.readyData).slice(0, 30) : []
+        };
     }
 
     scheduleReconnect() {
