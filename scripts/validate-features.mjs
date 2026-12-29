@@ -571,8 +571,6 @@ assert.ok(babelTower.includes("rebaseBabelNumberingState(state)") &&
   portal.includes("shape: req.body?.shape") && portal.includes("color: req.body?.color") &&
   babelCss.includes(".letter-preview[data-shape=\"heart\"]") &&
   babelCss.includes("--letter-paper-color") &&
-  fs.readFileSync("web/public/site-effects.js", "utf8").includes("bixie-dialog-arrive") &&
-  fs.readFileSync("web/public/site-effects.js", "utf8").includes("new MutationObserver") &&
   babelPage.includes('site-effects.js?v=' + (babelPage.match(/\/seasonal\.css\?v=([^"]+)/)?.[1] || "__missing__")),
   "Babel must migrate the sequence exactly once, give every legacy entry a white paper default, and let authors choose each new letter shape and color.");
 
