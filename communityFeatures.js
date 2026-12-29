@@ -464,7 +464,7 @@ export function getWebVerificationProfiles(guildId) {
 export async function createWebVerificationProfile(guildId,name="") {
   const id=String(guildId);
   const label=String(name||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,64);
-  if(!label)throw new Error("Escribe un nombre para el verificador.");
+  if(!label)throw new Error("Enter a name for the verification flow.");
   config.verification||={};
   const root=config.verification[id]||{};
   root.verifiers=Array.isArray(root.verifiers)?root.verifiers:[];
@@ -483,13 +483,13 @@ export async function createWebVerificationProfile(guildId,name="") {
 export async function createWebVerificationPanel(guildId,verifierId="default",name="") {
   const id=String(guildId),profileId=String(verifierId||"default");
   const label=String(name||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,64);
-  if(!label)throw new Error("Escribe un nombre para el nuevo embed CAPTCHA.");
+  if(!label)throw new Error("Enter a name for the new CAPTCHA embed.");
   config.verification ||= {};
   const root=config.verification[id]||{};
   const profile=profileId==="default"?root:(Array.isArray(root.verifiers)?root.verifiers.find(item=>String(item.id)===profileId):null);
   if(!profile)throw new Error("That verification flow could not be found.");
   profile.panels=Array.isArray(profile.panels)?profile.panels:[];
-  if(profile.panels.length>=10)throw new Error("Cada verificador admite hasta diez embeds adicionales.");
+  if(profile.panels.length>=10)throw new Error("Each verification flow supports up to ten additional embeds.");
   const panelId=randomBytes(6).toString("hex");
   const current=getWebVerificationSettings(id,profileId);
   profile.panels.push({id:panelId,name:label,title:label,description:current.verificationPanelDescription||"",color:current.verificationPanelColor||"E8A8D8",messageId:"",messageChannelId:""});
@@ -538,7 +538,7 @@ export async function duplicateWebVerificationProfile(guildId,sourceVerifierId="
 
 export async function deleteWebVerificationProfile(guildId,verifierId) {
   const id=String(guildId),profileId=String(verifierId||"");
-  if(!profileId||profileId==="default")throw new Error("El verificador principal no se puede eliminar.");
+  if(!profileId||profileId==="default")throw new Error("The main verification flow cannot be deleted.");
   const root=config.verification?.[id];
   if(!root||!Array.isArray(root.verifiers)||!root.verifiers.some(item=>String(item.id)===profileId))throw new Error("That verification flow could not be found.");
   root.verifiers=root.verifiers.filter(item=>String(item.id)!==profileId);
@@ -561,7 +561,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
     const panelDescription=patch.panelDescription===undefined?undefined:String(patch.panelDescription||"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").slice(0,4096);
     const rawPanelColor=patch.panelColor===undefined?undefined:String(patch.panelColor||"").replace(/^#/,"");
     if(panelName!==undefined&&!panelName)throw new Error("The embed name cannot be empty.");
-    if(rawPanelColor!==undefined&&!/^[0-9a-f]{6}$/i.test(rawPanelColor))throw new Error("El color del embed debe ser hexadecimal de seis caracteres.");
+    if(rawPanelColor!==undefined&&!/^[0-9a-f]{6}$/i.test(rawPanelColor))throw new Error("The embed colour must contain six hexadecimal characters.");
     if(panelId==="main"){
       if(panelName!==undefined)next.verificationPanelName=panelName;
       if(panelTitle!==undefined)next.verificationPanelTitle=panelTitle;
@@ -585,17 +585,17 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
   }
   if(next.profileType!==undefined&&!["entry","special","temporary"].includes(String(next.profileType)))throw new Error("Select a valid verification type.");
   if(next.requiredRoleIds!==undefined){
-    if(!Array.isArray(next.requiredRoleIds)||next.requiredRoleIds.length>10)throw new Error("Configura hasta diez roles requeridos.");
+    if(!Array.isArray(next.requiredRoleIds)||next.requiredRoleIds.length>10)throw new Error("Configure up to ten required roles.");
     next.requiredRoleIds=[...new Set(next.requiredRoleIds.map(String).filter(Boolean))];
     if(next.requiredRoleIds.some(roleId=>!/^[0-9]{17,20}$/.test(roleId)))throw new Error("One of the required roles is not valid.");
   }
   if(next.removeOnVerifyRoleIds!==undefined){
-    if(!Array.isArray(next.removeOnVerifyRoleIds)||next.removeOnVerifyRoleIds.length>10)throw new Error("Configura hasta diez roles para retirar al verificar.");
+    if(!Array.isArray(next.removeOnVerifyRoleIds)||next.removeOnVerifyRoleIds.length>10)throw new Error("Configure up to ten roles to remove after verification.");
     next.removeOnVerifyRoleIds=[...new Set(next.removeOnVerifyRoleIds.map(String).filter(Boolean))];
     next.removeOnVerifyRoleId=next.removeOnVerifyRoleIds[0]||"";
   }
   if(next.rewardRoles!==undefined){
-    if(!Array.isArray(next.rewardRoles)||next.rewardRoles.length>10)throw new Error("Configura hasta diez roles de recompensa.");
+    if(!Array.isArray(next.rewardRoles)||next.rewardRoles.length>10)throw new Error("Configure up to ten reward roles.");
     next.rewardRoles=next.rewardRoles.map(item=>({
       roleId:String(item?.roleId||""),
       durationMinutes:Number(item?.durationMinutes)||0,
@@ -611,16 +611,16 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
   }
   if(patch.verificationPanelColor!==undefined&&patch.panelId===undefined){
     const color=String(patch.verificationPanelColor||"").replace(/^#/,"");
-    if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("El color del embed debe ser hexadecimal de seis caracteres.");
+    if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("The embed colour must contain six hexadecimal characters.");
     next.verificationPanelColor=color.toUpperCase();
   }
   if(!["code","math","buttons","web_wait","web_sequence","web_turnstile"].includes(next.challengeStyle||"code"))throw new Error("Select a valid CAPTCHA method.");
-  if(!Number.isInteger(Number(next.webWaitSeconds??10))||Number(next.webWaitSeconds??10)<5||Number(next.webWaitSeconds??10)>60)throw new Error("La espera web debe estar entre 5 y 60 seconds.");
-  if(!Number.isInteger(Number(next.expiresSeconds??300))||Number(next.expiresSeconds??300)<60||Number(next.expiresSeconds??300)>1800)throw new Error("La vigencia debe estar entre 60 y 1800 seconds.");
+  if(!Number.isInteger(Number(next.webWaitSeconds??10))||Number(next.webWaitSeconds??10)<5||Number(next.webWaitSeconds??10)>60)throw new Error("The web wait period must be between 5 and 60 seconds.");
+  if(!Number.isInteger(Number(next.expiresSeconds??300))||Number(next.expiresSeconds??300)<60||Number(next.expiresSeconds??300)>1800)throw new Error("The expiry period must be between 60 and 1,800 seconds.");
   if(!Number.isInteger(Number(next.maxAttempts??5))||Number(next.maxAttempts??5)<1||Number(next.maxAttempts??5)>10)throw new Error("The number of attempts must be between 1 and 10.");
   if(!Number.isInteger(Number(next.temporaryMinutes??60))||Number(next.temporaryMinutes??60)<1||Number(next.temporaryMinutes??60)>43200)throw new Error("The temporary role duration must be between 1 and 43,200 minutes.");
   if(Array.isArray(next.rewardRoles)){
-    if(next.rewardRoles.length>10)throw new Error("Configura hasta diez roles de recompensa.");
+    if(next.rewardRoles.length>10)throw new Error("Configure up to ten reward roles.");
     const rewardIds=new Set();
     const replacementIds=new Set();
     for(const reward of next.rewardRoles){
@@ -633,12 +633,12 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
       }
     }
     for(const replacementId of replacementIds){
-      if(rewardIds.has(replacementId))throw new Error("Un rol de reemplazo no puede ser otra recompensa del mismo verificador.");
+      if(rewardIds.has(replacementId))throw new Error("A replacement role cannot also be a reward role for the same verification flow.");
     }
     for(const key of ["temporaryRoleId","finalRoleId","removeOnVerifyRoleId"]){
       if(next[key]&&rewardIds.has(String(next[key])))throw new Error("A reward role cannot duplicate another CAPTCHA role.");
     }
-    if((next.removeOnVerifyRoleIds||[]).some(roleId=>rewardIds.has(String(roleId))))throw new Error("Un rol para retirar no puede duplicar una recompensa del CAPTCHA.");
+    if((next.removeOnVerifyRoleIds||[]).some(roleId=>rewardIds.has(String(roleId))))throw new Error("A role to remove cannot also be a CAPTCHA reward role.");
   }
   if(profileId==="default")config.verification[id]=next;
   else{
@@ -725,7 +725,7 @@ export async function publishWebVerificationPanel(guild,verifierId="default",pan
 
 export async function publishAllWebVerificationPanels(guild) {
   const profiles = getWebVerificationProfiles(guild.id).filter(profile => profile.enabled);
-  if (!profiles.length) throw new Error("Activa al menos un verificador CAPTCHA antes de publicar.");
+  if (!profiles.length) throw new Error("Enable at least one CAPTCHA verification flow before publishing.");
   const results = [];
   for (const profile of profiles) {
     for(const panel of profile.panels){
@@ -780,25 +780,25 @@ export async function updateWebHoneypotSettings(guildId, patch = {}) {
   for (const key of ["embedTitle","embedDescription","embedColor","embedAuthor","embedAuthorIcon","embedThumbnail","embedImage","embedFooter"]) {
     if (patch[key] !== undefined) next[key] = String(patch[key] || "");
   }
-  if (next.channelId && !/^\d{17,20}$/.test(next.channelId)) throw new Error("El canal Honeypot no es válido.");
-  if (next.noticeChannelId && !/^\d{17,20}$/.test(next.noticeChannelId)) throw new Error("El canal de publicación del aviso no es válido.");
-  if (!["ban","timeout","delete"].includes(next.action)) throw new Error("Selecciona una acción válida para Honeypot.");
-  if (!["embed","message"].includes(next.noticeMode)) throw new Error("Selecciona un formato de aviso válido.");
-  if (next.noticeMessage.length > 1900) throw new Error("El mensaje Honeypot no puede superar 1900 caracteres.");
+  if (next.channelId && !/^\d{17,20}$/.test(next.channelId)) throw new Error("The Honeypot channel is not valid.");
+  if (next.noticeChannelId && !/^\d{17,20}$/.test(next.noticeChannelId)) throw new Error("The notice publication channel is not valid.");
+  if (!["ban","timeout","delete"].includes(next.action)) throw new Error("Select a valid Honeypot action.");
+  if (!["embed","message"].includes(next.noticeMode)) throw new Error("Select a valid notice format.");
+  if (next.noticeMessage.length > 1900) throw new Error("The Honeypot message cannot exceed 1,900 characters.");
   const honeypotEmbedLimits = { embedTitle:256, embedDescription:4096, embedAuthor:256, embedFooter:2048 };
   for (const [key, max] of Object.entries(honeypotEmbedLimits)) {
-    if (String(next[key] || "").length > max) throw new Error("El campo " + key + " supera el límite de " + max + " caracteres.");
+    if (String(next[key] || "").length > max) throw new Error("The " + key + " field exceeds the limit of " + max + " characters.");
   }
   if (getDiscordEmbedTextLength({ title:next.embedTitle, description:next.embedDescription, author:next.embedAuthor, footer:next.embedFooter }) > 6000) {
-    throw new Error("El embed Honeypot supera los 6000 caracteres combinados que permite Discord.");
+    throw new Error("The Honeypot embed exceeds Discord’s combined 6,000-character limit.");
   }
-  if (!Number.isInteger(next.banDeleteDays) || next.banDeleteDays < 0 || next.banDeleteDays > 7) throw new Error("Los días de historial deben estar entre 0 y 7.");
-  if (!Number.isInteger(next.timeoutMinutes) || next.timeoutMinutes < 1 || next.timeoutMinutes > 40320) throw new Error("El timeout debe estar entre 1 y 40320 minutos.");
-  if (next.embedColor && !/^#?[0-9a-fA-F]{6}$/.test(next.embedColor)) throw new Error("El color del embed debe ser hexadecimal de seis caracteres.");
+  if (!Number.isInteger(next.banDeleteDays) || next.banDeleteDays < 0 || next.banDeleteDays > 7) throw new Error("Message-history days must be between 0 and 7.");
+  if (!Number.isInteger(next.timeoutMinutes) || next.timeoutMinutes < 1 || next.timeoutMinutes > 40320) throw new Error("The timeout must be between 1 and 40,320 minutes.");
+  if (next.embedColor && !/^#?[0-9a-fA-F]{6}$/.test(next.embedColor)) throw new Error("The embed colour must contain six hexadecimal characters.");
   for (const key of ["embedAuthorIcon","embedThumbnail","embedImage"]) {
     if (!next[key]) continue;
     let valid = false; try { valid = new URL(next[key]).protocol === "https:"; } catch {}
-    if (!valid) throw new Error("Las imágenes del embed deben usar URL HTTPS válidas.");
+    if (!valid) throw new Error("Embed images must use valid HTTPS URLs.");
   }
   config.security ||= {};
   config.security[id] ||= {};
@@ -827,14 +827,14 @@ export function getWebActivityRoleRules(guildId) {
 }
 export async function updateWebActivityRoleRules(guildId, rules = []) {
   const id = String(guildId);
-  if (!Array.isArray(rules) || rules.length > 20) throw new Error("Puedes configurar hasta 20 reglas de roles por actividad.");
+  if (!Array.isArray(rules) || rules.length > 20) throw new Error("You can configure up to 20 activity-role rules.");
   const normalized = rules.map((rule, index) => {
     const requiredRoleId = String(rule.requiredRoleId || "").trim();
     const addRoleId = String(rule.addRoleId || "").trim();
     const removeRoleId = String(rule.removeRoleId || "").trim();
     const messageThreshold = Number(rule.messageThreshold);
     if (!/^\d{17,20}$/.test(addRoleId) || (requiredRoleId && !/^\d{17,20}$/.test(requiredRoleId)) || (removeRoleId && !/^\d{17,20}$/.test(removeRoleId)) || !Number.isInteger(messageThreshold) || messageThreshold < 1 || messageThreshold > 50000 || (removeRoleId && removeRoleId === addRoleId)) {
-      throw new Error("Cada regla necesita un umbral válido, un rol de destino y roles de origen/retiro válidos.");
+      throw new Error("Each rule needs a valid threshold, destination role and valid source/removal roles.");
     }
     return { id: String(rule.id || (Date.now() + "-" + index)), enabled: rule.enabled !== false, requiredRoleId, messageThreshold, addRoleId, removeRoleId };
   });
@@ -853,12 +853,12 @@ export function getWebAutoReactionSettings(guildId) {
 }
 export async function updateWebAutoReactionSettings(guildId, rules = []) {
   const id=String(guildId);
-  if(!Array.isArray(rules)||rules.length>25)throw new Error("Puedes configurar hasta 25 reglas de autorreacción.");
+  if(!Array.isArray(rules)||rules.length>25)throw new Error("You can configure up to 25 auto-reaction rules.");
   const normalized=rules.map(rule=>{
     const mode=String(rule.mode||"");
     const emoji=String(rule.emoji||"").trim();
     const channelIds=[...new Set((Array.isArray(rule.channelIds)?rule.channelIds:[]).map(String).filter(x=>/^\d{17,20}$/.test(x)))];
-    if(!["all","images","files"].includes(mode)||!emoji||emoji.length>100||!channelIds.length)throw new Error("Cada regla necesita canales, un tipo de mensaje y un emoji válido.");
+    if(!["all","images","files"].includes(mode)||!emoji||emoji.length>100||!channelIds.length)throw new Error("Each rule needs channels, a message type and a valid emoji.");
     return {id:String(rule.id||randomInt(1,1e9)),mode,emoji,channelIds,enabled:rule.enabled!==false};
   });
   config.autoReactionSettings ||= {};
@@ -885,9 +885,9 @@ export function getWebAllianceSettings(guildId) {
 export async function updateWebAllianceSettings(guildId, patch={}) {
   const id=String(guildId);config.alliances ||= {};const current=getWebAllianceSettings(id);
   const next={...current,...patch};
-  if(!["",""].includes(String(next.intakeChannelId||""))&&!/^\d{17,20}$/.test(String(next.intakeChannelId)))throw new Error("El canal de recepción no es válido.");
-  if(next.publishChannelId&&!/^\d{17,20}$/.test(String(next.publishChannelId)))throw new Error("El canal de publicación no es válido.");
-  if(String(next.messageTemplate||"").length>1900)throw new Error("El mensaje de alianza no puede superar 1900 caracteres.");
+  if(!["",""].includes(String(next.intakeChannelId||""))&&!/^\d{17,20}$/.test(String(next.intakeChannelId)))throw new Error("The intake channel is not valid.");
+  if(next.publishChannelId&&!/^\d{17,20}$/.test(String(next.publishChannelId)))throw new Error("The publication channel is not valid.");
+  if(String(next.messageTemplate||"").length>1900)throw new Error("The alliance message cannot exceed 1,900 characters.");
   const allianceEmbedLimits={embedTitle:256,embedDescription:4096,embedFooter:2048};
   for(const [key,max] of Object.entries(allianceEmbedLimits))if(String(next[key]||"").length>max)throw new Error("El campo "+key+" supera el límite de "+max+" caracteres.");
   if(getDiscordEmbedTextLength({title:next.embedTitle,description:next.embedDescription,footer:next.embedFooter})>6000)throw new Error("El embed de alianza supera los 6000 caracteres combinados que permite Discord.");
@@ -3216,7 +3216,7 @@ async function publishHoneypotEmbed(interaction) {
     await interaction.editReply({ embeds: [honeypotEmbedEditorEmbed(interaction.guild.id)], components: honeypotEmbedEditorRows() }).catch(() => {});
     await interaction.followUp({ content: "Honeypot embed created or updated in the notice channel. The existing message was reused where available.", ephemeral: true }).catch(() => {});
   } catch (error) {
-    await interaction.followUp({ content: error.message || "No se pudo crear o actualizar el embed de Honeypot.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: error.message || "The Honeypot embed could not be created or updated.", ephemeral: true }).catch(() => {});
   }
   return true;
 }
