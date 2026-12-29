@@ -707,7 +707,7 @@ async function reopenTicket(interaction, channelId) {
     record.reopenedBy = interaction.user.id;
     cfg.open[record.userId] = channel.id;
     await save();
-    await channel.setName(channel.name.replace(/^closed-/, "").slice(0, 100), "Ticket reopened").catch(() => {});
+    await channel.setName(channel.name.replace(/^(?:cerrado-|closed-)/, "").slice(0, 100), "Ticket reopened").catch(() => {});
     for (const participantId of Array.isArray(record.participantIds) ? record.participantIds : []) {
       await channel.permissionOverwrites.edit(participantId, {
         ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true
@@ -738,7 +738,7 @@ const setupOptions = [
   { type: 3, name: "embed_ticket", description: "Name or ID of the saved embed shown inside the ticket", required: false }
 ];
 const typeFields = Object.entries(DEFAULT_TYPES).flatMap(([key, value]) => [
-  { type: 3, name: key, description: "Nombre visible: " + value.label, required: false },
+  { type: 3, name: key, description: "Display name: " + value.label, required: false },
   { type: 3, name: "desc_" + key, description: "Description: " + value.label, required: false }
 ]);
 async function setup(interaction) {
@@ -815,7 +815,7 @@ function ticketCustomEmbedEditorRows(target, mode = "dashboard") {
       .setCustomId("molly_ticket_dash_embed_action:"+target+":"+mode)
       .setPlaceholder("Actions for this embed")
       .addOptions([
-        {label:"Restaurar plantilla predeterminada",value:"default",description:"Remove the custom design and restore the default embed"},
+        {label:"Restore default template",value:"default",description:"Remove the custom design and restore the default embed"},
         {label:"Return to ticket settings",value:"back",description:"Return to the summary of channels, roles and ticket types"}
       ]))
   ];
