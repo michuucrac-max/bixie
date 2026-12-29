@@ -27,6 +27,16 @@ test("normalises Matador Gateway event envelopes without breaking the t/d form",
         type: "READY",
         data: { servers: [{ id: "server-c" }] }
     });
+    assert.deepEqual(normalizeMatadorGatewayPacket({
+        type: "EVENT",
+        data: {
+            type: "READY",
+            data: { servers: [{ id: "server-d" }] }
+        }
+    }), {
+        type: "READY",
+        data: { servers: [{ id: "server-d" }] }
+    });
 });
 
 test("unwraps Matador READY data/result envelopes and guild collections", () => {
