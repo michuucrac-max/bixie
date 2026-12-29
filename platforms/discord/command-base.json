@@ -513,6 +513,10 @@
     {
       "name": "social",
       "description": "Open your Social hub for profiles, connections and interactions."
+    },
+    {
+      "name": "afk-embed",
+      "description": "Edit the embed Bixie posts when a member activates AFK."
     }
   ]
 }
