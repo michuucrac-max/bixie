@@ -12,7 +12,8 @@ import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catal
 const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
 const personalInteractionRoots = COMMAND_SECTIONS.find(section => section.id === "personal")?.commands.standalone || [];
-const coreNames = new Set(JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8")).commands.map(command => String(command.name).toLowerCase()));
+const coreBaseForFixture = JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8"));
+const coreNames = new Set(Object.values(coreBaseForFixture.sections).flat().map(command => String(command.name).toLowerCase()));
 const commandSourceFixture = Object.fromEntries(COMMAND_SECTIONS.map(section => {
   if (section.id === "personal") {
     return [section.id, {
