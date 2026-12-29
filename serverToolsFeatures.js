@@ -1219,8 +1219,8 @@ if(n==="channel-template"){
    }));
   }
   messages.push(await i.channel.send(
-   "**Editor de canales preparado.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
-   "Conserva las etiquetas y los IDs; cambia solo los nombres. Cuando termines, escribe **finalizar**. Escribe **cancelar** para salir. No hay caducidad."
+   "**Channel editor ready.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
+   "Keep the labels and IDs; only change the names. When finished, type **finish**. Type **cancel** to exit. There is no expiry."
   ));
   const session={guildId:i.guild.id,channelId:i.channelId,userId:i.user.id,categoryId:category.id,categoryName:category.name,
    channels:channels.map(channel=>({id:channel.id,name:channel.name,type:channel.type})),messages,inputMessages:[],inputChunks:[]};
@@ -1263,9 +1263,9 @@ if(n==="role-template"){
    }));
   }
   messages.push(await i.channel.send(
-   "**Editor de roles preparado.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
+   "**Role editor ready.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
    "Conserva las etiquetas ROLE y sus números; cambia solo los nombres. Los roles administrados o fuera de tu jerarquía y de la de Bixie se omiten.\n"+
-   "Cuando termines, escribe **finalizar**. Escribe **cancelar** para salir. No hay caducidad."
+   "When finished, type **finish**. Type **cancel** to exit. There is no expiry."
   ));
   const session={guildId:i.guild.id,channelId:i.channelId,userId:i.user.id,
    roles:roles.map((role,index)=>({index:index+1,id:role.id,name:role.name})),
