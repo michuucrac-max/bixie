@@ -224,7 +224,7 @@ assert.ok(discordCommandRegistration.includes("coreStandaloneCommandNames"), "Fr
 assert.ok(discordCommandRegistration.includes('const retiredCommands = new Set([') && discordCommandRegistration.includes('coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)'), "The canonical retired-command filter must block legacy roots even when another module still defines them.");
 assert.ok(discordCommandRegistration.includes("const removedDuplicateCommands = [") && discordCommandRegistration.includes('"economy-dashboard"') && discordCommandRegistration.includes('"counter"') && discordCommandRegistration.includes('"security-config"'), "Guild sync must explicitly reject old dashboard shortcut names.");
 for (const shortcut of ["setwelcome","setbye","setboost","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","configure","set"]) {
-  assert.ok(community.includes('"'+shortcut+'"'), "The retired-command registry must include /" + shortcut + ".");
+  assert.ok(discordCommandRegistration.includes('"'+shortcut+'"'), "The retired-command registry must include /" + shortcut + ".");
 }
 assert.ok(community.includes('"dashboard", "security", "experience", "tickets", "server", "tools", "economy"'), "Dashboard entry routing must use category names.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('roles: ["panel"]'), "Community and Roles category commands must open their unified category panels.");
