@@ -192,8 +192,8 @@ function socialEditModal(userId) {
     ["bio", "Biografía (máx. 190 caracteres)", TextInputStyle.Paragraph, p.bio, false, 190],
     ["status", "Estado (máx. 60 caracteres)", TextInputStyle.Short, p.status, false, 60],
     ["color", "Color hexadecimal (ej. E8A8D8)", TextInputStyle.Short, p.color, false, 6],
-    ["avatar", "URL HTTPS de imagen, GIF o vídeo de perfil", TextInputStyle.Short, p.avatarUrl || "", false, 500],
-    ["banner", "URL HTTPS de banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
+    ["avatar", "HTTPS URL for a profile image, GIF or video", TextInputStyle.Short, p.avatarUrl || "", false, 500],
+    ["banner", "HTTPS URL for a banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
   ];
   for (const [id, label, style, value, required, max] of fields) {
     const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
@@ -203,10 +203,10 @@ function socialEditModal(userId) {
   return modal;
 }
 function guildEditModal(field) {
-  const labels = { nick: "Nombre de Bixie en este servidor", avatar: "URL HTTPS del avatar", banner: "URL HTTPS del banner" };
+  const labels = { nick: "Bixie’s name in this server", avatar: "Avatar HTTPS URL", banner: "Banner HTTPS URL" };
   const modal = new ModalBuilder().setCustomId("molly_guild_profile_submit:" + field).setTitle(labels[field]);
   modal.addComponents(new ActionRowBuilder().addComponents(
-    new TextInputBuilder().setCustomId("value").setLabel(field === "nick" ? "Nombre (vacío para restaurar)" : "URL HTTPS (vacío para quitar)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(field === "nick" ? 32 : 500)
+    new TextInputBuilder().setCustomId("value").setLabel(field === "nick" ? "Name (leave blank to restore)" : "HTTPS URL (leave blank to remove)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(field === "nick" ? 32 : 500)
   ));
   return modal;
 }
@@ -216,7 +216,7 @@ async function downloadGuildImage(url) {
   const response = await fetch(parsed, { redirect: "error", signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("The image could not be downloaded.");
   const type = response.headers.get("content-type") || "";
-  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(type)) throw new Error("El enlace no apunta a una imagen compatible.");
+  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(type)) throw new Error("The link does not point to a supported image format.");
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("La imagen debe pesar menos de 8 MB.");
   return bytes;
@@ -266,7 +266,7 @@ export async function handleSocialInteraction(interaction) {
       return user ? "• " + user.username + " (<@" + id + ">)" : null;
     }));
     const list = names.filter(Boolean);
-    await interaction.reply({ content: (kind === "followers" ? "👥 **Followers**" : "➡️ **Following**") + "\n" + (list.join("\n") || "There are no profiles in this list yet.") + (ids.length > 30 ? "\n…y " + (ids.length - 30) + " más." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Cerrar").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: (kind === "followers" ? "👥 **Followers**" : "➡️ **Following**") + "\n" + (list.join("\n") || "There are no profiles in this list yet.") + (ids.length > 30 ? "\n…and " + (ids.length - 30) + " more." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Close").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_follow:")) {
@@ -311,7 +311,7 @@ export async function handleSocialInteraction(interaction) {
     const avatar = interaction.fields.getTextInputValue("avatar").trim();
     const banner = interaction.fields.getTextInputValue("banner").trim();
     if (color && !/^[0-9a-f]{6}$/i.test(color)) {
-      await interaction.reply({ content: "El color debe tener seis caracteres hexadecimales.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "The colour must contain six hexadecimal characters.", ephemeral: interaction.context !== 1 });
       return true;
     }
     for (const url of [avatar, banner]) {
@@ -333,10 +333,10 @@ export async function handleSocialInteraction(interaction) {
     const value = interaction.fields.getTextInputValue("value").trim();
     try {
       if (field === "nick") {
-        await interaction.guild.members.editMe({ nick: value || null, reason: "Personalización del perfil de Bixie por servidor" });
+        await interaction.guild.members.editMe({ nick: value || null, reason: "Bixie profile customisation for this server" });
       } else if (field === "avatar" || field === "banner") {
         const bytes = value ? await downloadGuildImage(value) : null;
-        await interaction.guild.members.editMe({ [field]: bytes, reason: "Personalización del perfil de Bixie por servidor" });
+        await interaction.guild.members.editMe({ [field]: bytes, reason: "Bixie profile customisation for this server" });
       } else {
         await interaction.reply({ content: "Unknown customisation option.", ephemeral: interaction.context !== 1 });
         return true;
