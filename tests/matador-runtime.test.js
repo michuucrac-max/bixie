@@ -196,7 +196,7 @@ test("the Matador /ping command replies through its interaction token before cat
     });
 });
 
-test("full Discord catalog is translated and synchronized to Matador", async () => {
+test("registers the Matador-native catalogue without reading Discord commands", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
     const runtime = createMatadorRuntime({
@@ -204,7 +204,6 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app-1",
             MATADOR_SERVER_ID: "130869014535602177",
-            BIXIE_HOME_GUILD_ID: "official-guild",
             MATADOR_REGISTER_PING: "true"
         },
         logger: createLogger(),
@@ -213,42 +212,29 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     });
 
     await runtime.start();
-    assert.equal(client.registerCalls.length, 0, "startup must not replace the list with /ping only");
+    assert.equal(client.registerCalls.length, 0, "startup must not replace the native catalogue before registration is requested");
 
-    const globalCommands = new Map([
-        ["ping", { name: "ping", type: 1, description: "Comprueba Bixie.", options: [] }],
-        ["mod", {
-            name: "mod",
-            type: 1,
-            description: "Moderación.",
-            options: [{
-                type: 1,
-                name: "warn",
-                description: "Advierte.",
-                options: [{ type: 6, name: "user", description: "Miembro", required: true }]
-            }]
-        }]
-    ]);
-    const officialGuildCommands = new Map([["official-admin", {
-        name: "official-admin", type: 1, description: "Comando del servidor oficial.", options: []
-    }]]);
-    const discordClient = {
-        application: { commands: { fetch: async () => globalCommands } },
-        guilds: { cache: {
-            get: id => id === "official-guild" ? { commands: { fetch: async () => officialGuildCommands } } : null,
-            first: () => null
-        } }
-    };
-
-    const result = await runtime.registerMatadorCommands(discordClient);
-    assert.equal(result.count, 3);
+    const result = await runtime.registerMatadorCommands();
+    assert.equal(result.count, 100);
+    assert.equal(result.routes, 100);
+    assert.equal(result.covered, 192);
+    assert.equal(result.direct, 99);
+    assert.equal(result.overflow, 93);
     assert.equal(result.scope, "global");
     assert.equal(result.clearedGlobalCommands, 0);
-    assert.equal(client.apiCalls.some(call => call.method === "DELETE"), false, "global or other-server commands are never deleted as cleanup");
     assert.equal(result.serverId, "130869014535602177");
     assert.deepEqual(client.registerCalls[0].options, { appId: "matador-app-1" });
-    assert.deepEqual(new Set(client.registerCalls[0].commands.map(command => command.name)), new Set(["ping", "mod-warn", "official-admin"]));
-    assert.equal(client.registerCalls[0].commands.find(command => command.name === "mod-warn").options[0].kind, "person");
+
+    const commands = client.registerCalls[0].commands;
+    assert.equal(commands.length, 100);
+    const names = new Set(commands.map(command => command.name));
+    assert.ok(names.has("ping"));
+    assert.ok(names.has("dashboard"));
+    assert.ok(names.has("mod-warn"));
+    assert.ok(names.has("bixie-more"));
+    assert.equal(names.has("official-admin"), false, "Discord-only command sources must not be added to Matador");
+    assert.equal(commands.find(command => command.name === "mod-warn").options[0].kind, "person");
+    assert.equal(commands.find(command => command.name === "bixie-more").options[0].suggest, true);
 
     client.emit("INTERACTION", {
         type: "chat",
@@ -264,7 +250,6 @@ test("full Discord catalog is translated and synchronized to Matador", async () 
     assert.equal(dispatched[0].route.subcommand, "warn");
     assert.equal(dispatched[0].route.options[0].kind, "person");
 });
-
 test("publishes dashboard as its own native Matador command", async () => {
     const client = new FakeMatadorClient();
     const dispatched = [];
