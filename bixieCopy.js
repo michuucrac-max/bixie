@@ -2178,7 +2178,6 @@ const FINAL_AUDIT_COPY = [
   ["Bixie necesita Gestionar canales para crear los contadores.", "Bixie needs Manage Channels to create counters."],
   ["📊 Estado del servidor · ", "📊 Server status · "],
   ["¡Bienvenido/a, {user}! Ya somos {members}.", "Welcome, {user}! There are now {members} of us."],
-  ["Write a message after b;anonimo before sending it.", "Write a message after b;anonymous before sending it."],
   ["Uso: **b;roles add @rol [@usuario]** o **b;roles remove @rol1 @rol2 [@usuario]**. Si omites la persona, se aplica a los miembros que puedes administrar.", "Usage: **b;roles add @role [@member]** or **b;roles remove @role1 @role2 [@member]**. If you omit the member, the change applies to members you are allowed to manage."],
   ["Hay roles que Bixie no puede gestionar por permisos, integración o jerarquía. No se realizó ningún cambio.", "Some roles cannot be managed by Bixie because of permissions, integration or role hierarchy. No changes were made."],
   ["No se pudo completar la acción. Comprueba permisos, jerarquía de roles y que el miembro siga en el servidor.", "The action could not be completed. Check permissions, role hierarchy and that the member is still in the server."],
@@ -2195,7 +2194,6 @@ const FINAL_AUDIT_COPY = [
 for (const [source, target] of FINAL_AUDIT_COPY) COPY.set(source, target);
 
 const FINAL_AUDIT_PREFIX_COPY = [
-  ["Puedes enviar", "You can send"],
   ["Configuración de ", "Settings for "],
   ["No pude publicar el embed: ", "I could not publish the embed: "],
   ["Necesitas Administrar mensajes en <", "You need Manage Messages in <"],
