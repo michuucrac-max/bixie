@@ -99,8 +99,23 @@ function commandListFromSources(sources) {
     }
 
     const commands = [...DISCORD_CORE_COMMANDS];
+    const rootOwners = new Map();
     for (const section of COMMAND_SECTIONS) {
-        appendCommandDefinitions(commands, sources[section.id]);
+        for (const root of section.commands.standalone) {
+            rootOwners.set(String(root).toLowerCase(), section.id);
+        }
+    }
+    for (const section of COMMAND_SECTIONS) {
+        const sectionCommands = [];
+        appendCommandDefinitions(sectionCommands, sources[section.id]);
+        for (const command of sectionCommands) {
+            const name = String(command?.name || "").trim().toLowerCase();
+            const expectedSection = rootOwners.get(name);
+            if (expectedSection && expectedSection !== section.id) {
+                throw new Error("[BIXIE][DISCORD][COMMANDS] /" + name + " belongs to " + expectedSection + ", not " + section.id + ".");
+            }
+        }
+        commands.push(...sectionCommands);
     }
     return commands;
 }
