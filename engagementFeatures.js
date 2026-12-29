@@ -505,11 +505,11 @@ export async function handleEngagementDashboardInteraction(i){
 
 export async function publishWebApplicationPanel(client, guildId,formId) {
  const guild=client.guilds.cache.get(String(guildId));
- if(!guild)throw new Error("Bixie no está disponible en ese servidor.");
+ if(!guild)throw new Error("Bixie is not available in that server.");
  const app=formId?getApplication(String(guildId),formId):guildData(String(guildId)).application;
- if(!app||!app.enabled||!app.questions.length)throw new Error("Guarda al menos una pregunta antes de publicar.");
+ if(!app||!app.enabled||!app.questions.length)throw new Error("Save at least one question before publishing.");
  const channel=app.channelId?await guild.channels.fetch(app.channelId).catch(()=>null):null;
- if(!channel?.isTextBased())throw new Error("Selecciona un canal de texto válido para publicar el panel de Discord.");
+ if(!channel?.isTextBased())throw new Error("Select a valid text channel in which to publish the Discord panel.");
  const bot=await guild.members.fetchMe().catch(()=>null);
  if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw new Error("Bixie needs View Channel, Send Messages and Embed Links in the selected channel.");
  if(app.panelMessageId){const previous=await channel.messages.fetch(app.panelMessageId).catch(()=>null);if(previous)await previous.delete().catch(()=>{});}
@@ -524,7 +524,7 @@ export async function notifyApplicationResponse(client,guildId,submission,formId
  const channel=await client.channels.fetch(channelId).catch(()=>null);
  if(!channel?.isTextBased())return null;
  const bot=channel.guild?await channel.guild.members.fetchMe().catch(()=>null):null;
- if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.AttachFiles]))throw new Error("Bixie necesita Ver canal, Enviar mensajes y Adjuntar archivos en el canal de respuestas.");
+ if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.AttachFiles]))throw new Error("Bixie needs View Channel, Send Messages and Attach Files in the response channel.");
  const questions=submission.questions||app.questions||[];
  const lines=["Formulario: "+safe(app.title,180),"Participante: "+safe(submission.username||submission.respondentName||"Participante",100),"Origen: "+(submission.source==="web"?"Web":"Discord"),"Fecha: "+new Date(submission.createdAt||Date.now()).toLocaleString("es-CO"),""];
  for(let n=0;n<submission.answers.length;n++)lines.push((n+1)+". "+safe(questions[n]||"Pregunta "+(n+1),1000)+"\n"+safe(submission.answers[n],4000)+"\n");
@@ -544,19 +544,19 @@ export function getWebApplicationSettings(guildId,formId) {
  return {id:app.id,title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),channelId:app.channelId||"",responseChannelId:app.responseChannelId||"",mode:["discord","web","both"].includes(app.mode)?app.mode:"both",expirationHours:normalizeFormExpirationHours(app.expirationHours),enabled:Boolean(app.enabled),createdBy:app.createdBy||null,createdAt:app.createdAt,lastActivityAt:app.lastActivityAt};
 }
 export function listWebApplicationForms(guildId){return guildData(String(guildId)).applications.map(app=>getWebApplicationSettings(guildId,app.id));}
-export function createWebApplicationForm(guildId,creatorId){const d=guildData(String(guildId));if(d.applications.length>=20)throw new Error("Cada servidor puede tener hasta 20 formularios activos.");const app=blankApplication(null,String(creatorId));d.applications.push(app);d.application=app;d.activeApplicationId=app.id;save();return getWebApplicationSettings(guildId,app.id);}
+export function createWebApplicationForm(guildId,creatorId){const d=guildData(String(guildId));if(d.applications.length>=20)throw new Error("Each server can have up to 20 active forms.");const app=blankApplication(null,String(creatorId));d.applications.push(app);d.application=app;d.activeApplicationId=app.id;save();return getWebApplicationSettings(guildId,app.id);}
 export function updateWebApplicationForm(guildId, patch = {},formId) {
  const app=formId?getApplication(String(guildId),formId):guildData(String(guildId)).application;if(!app)throw new Error("That form could not be found.");
  if(patch.title!==undefined)app.title=safe(patch.title,180)||"Bixie form";
  if(patch.description!==undefined)app.description=safe(patch.description,900)||"Please answer honestly.";
  if(patch.questions!==undefined){
-  if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Añade entre 1 y 40 preguntas válidas (máximo 1.000 caracteres cada una).");
+  if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Add between 1 and 40 valid questions (up to 1,000 characters each).);
   app.questions=patch.questions.map(q=>safe(q,1000));
  }
  if(patch.channelId!==undefined)app.channelId=patch.channelId?String(patch.channelId):null;
  if(patch.responseChannelId!==undefined)app.responseChannelId=patch.responseChannelId?String(patch.responseChannelId):null;
- if(patch.mode!==undefined){if(!["discord","web","both"].includes(patch.mode))throw new Error("Selecciona un método de respuesta válido.");app.mode=patch.mode;}
- if(patch.expirationHours!==undefined){const hours=Number(patch.expirationHours);if(!Number.isInteger(hours)||hours<MIN_FORM_EXPIRATION_HOURS||hours>MAX_FORM_EXPIRATION_HOURS)throw new Error("La caducidad debe estar entre 1 y 240 horas.");app.expirationHours=hours;}
+ if(patch.mode!==undefined){if(!["discord","web","both"].includes(patch.mode))throw new Error("Select a valid response method.");app.mode=patch.mode;}
+ if(patch.expirationHours!==undefined){const hours=Number(patch.expirationHours);if(!Number.isInteger(hours)||hours<MIN_FORM_EXPIRATION_HOURS||hours>MAX_FORM_EXPIRATION_HOURS)throw new Error("The expiry period must be between 1 and 240 hours.");app.expirationHours=hours;}
  if(patch.enabled!==undefined)app.enabled=Boolean(patch.enabled);
  else if(app.questions.length)app.enabled=true;
  touchApplication(app);save();
