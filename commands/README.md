@@ -7,6 +7,7 @@ This directory contains the editable organisation of Bixie's commands. Each sect
 - `manifest.json`: lists the sections and their files.
 - `sections/*.json`: one file per dashboard section and personal command group.
 - `registry.js`: loads and validates the JSON files, checks that each controller exists, and exposes the sets used by the router.
+- `../platforms/discord/command-registration.js`: publishes and reconciles the Discord global and per-server Slash catalogues. `communityFeatures.js` delegates to this module; it no longer owns the remote registration routine.
 - `../scripts/validate-command-catalog.mjs`: checks that the catalogue remains consistent with the project.
 
 ## Editing the catalogue
@@ -30,4 +31,4 @@ The GIF picker keeps a recent history for each category. It avoids the previous 
 
 ## Matador integration
 
-This catalogue belongs to Discord. Matador has its own command registry and dispatcher under `platforms/matador/`; do not import or reuse the Discord registry when publishing Matador commands. Updating one platform must not delete, replace or overwrite the other platform's commands. See [MATADOR_DEVELOPERS.md](../MATADOR_DEVELOPERS.md) and [MATADOR_SDK_REFERENCE.md](../MATADOR_SDK_REFERENCE.md).
+This catalogue belongs to Discord. Its application-command publication logic is isolated in `platforms/discord/command-registration.js`. Matador has its own native snapshot, registry and dispatcher under `platforms/matador/`; do not import or reuse the Discord registry when publishing Matador commands. Updating one platform must not delete, replace or overwrite the other platform's commands. See [MATADOR_DEVELOPERS.md](../MATADOR_DEVELOPERS.md) and [MATADOR_SDK_REFERENCE.md](../MATADOR_SDK_REFERENCE.md).
