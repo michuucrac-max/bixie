@@ -710,7 +710,7 @@ export async function handleTtsMessage(message, prefix = "b;") {
 
 function ttsPanelEmbed(prefs) {
   const asSetting = value => (value > 0 ? "+" : "") + value + "%";
-  return embed("Panel personal de TTS", [
+  return embed("Personal TTS panel", [
     "**Lectura:** " + (prefs.enabled ? "Activada" : "Desactivada"),
     "**Idioma:** " + languageLabel(prefs.language) + " (`" + prefs.language + "`)",
     "**Voz:** " + voiceLabel(prefs.voice),
@@ -751,7 +751,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(panelId("file"))
-      .setLabel("Crear archivo de audio")
+      .setLabel("Create audio file")
       .setStyle(ButtonStyle.Secondary)
   );
   const rowGroup = new ActionRowBuilder().addComponents(
@@ -826,7 +826,7 @@ function ttsAdvancedModal(userId, prefs, guildId = null) {
 function ttsFileModal(userId, guildId = null) {
   const modal = new ModalBuilder()
     .setCustomId("bixie:tts:" + userId + ":" + (guildId || "none") + ":file_modal")
-    .setTitle("Crear archivo de audio");
+    .setTitle("Create audio file");
   modal.addComponents(
     new ActionRowBuilder().addComponents(
       new TextInputBuilder()
