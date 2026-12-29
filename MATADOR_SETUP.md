@@ -97,6 +97,17 @@ Después de conectar el Gateway, Bixie compara `MATADOR_SERVER_ID` con los servi
 
 La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY`, lo mantiene actualizado después de las escrituras exitosas de Bixie y aplica eventos de roles/canales del Gateway cuando incluyen servidor y recurso identificables. La documentación de Matador no enumera exhaustivamente esos eventos; los tipos o payloads desconocidos se registran y no se aplican a una comunidad por conjetura. Si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
 
+## Diagnósticos confirmados del adaptador
+
+La auditoría del código de Bixie del **28 de diciembre de 2026** confirmó algunos límites que conviene tener presentes al probar la instalación:
+
+- **`/community test`:** el controlador compartido llama a `client.guilds.fetch()`, pero la fachada de una interacción Matador no expone el administrador global `client.guilds`. Matador entrega el servidor y el miembro que iniciaron la interacción. La función de prueba debe adaptarse para recibir ese contexto nativo. Las vistas previas privadas también necesitan una operación de DM de Matador; el método `member.user.send()` pertenece al flujo Discord y no está implementado en la fachada actual.
+- **Botones, menús y formularios:** el runtime y el despachador tienen rutas para `button`, `menu` y `form`, y los tests simulan sobres planos y anidados. Eso confirma la conversión local, no la recepción real en producción. Un test verde no demuestra que Matador haya enviado el mismo esquema de evento ni que todos los controladores estén adaptados.
+- **Medios:** los archivos locales se suben a Matador y sus referencias `attachment://` se reemplazan por la URL devuelta. En `npm run start:matador` no hay cliente Discord para renovar URL firmadas de adjuntos alojados allí; en ese caso Bixie conserva la URL original y puede quedar caducada. No confundas ese problema de imagen con un fallo de botones o menús.
+- **Economía:** las carteras están indexadas por ID de usuario en `globalUsers` y se comparten entre servidores. El mercado y las subastas guardan estado en `guilds[guildId]`; las sesiones activas de actividades se identifican por servidor y usuario. «Global» no implica que las identidades Discord y Matador estén enlazadas automáticamente.
+
+El diagnóstico detallado, incluidos los puntos de código y el procedimiento para inspeccionar un evento real sin registrar tokens, está en [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md), sección «Auditoría del adaptador de Bixie».
+
 ## Estructura del servidor y permisos
 
 Bixie ya no importa ni reconcilia automáticamente la estructura de Discord en Matador. Al iniciar, no crea, edita, reordena ni elimina roles, categorías o canales; tampoco aplica overwrites ni elimina duplicados. Esta separación es intencional: cada comunidad Matador conserva su propia estructura y la administra desde Matador o mediante sus herramientas nativas.
