@@ -6332,38 +6332,82 @@ export async function handleVerificationInteraction(interaction) {
   const expiresSeconds = Math.max(60, Math.min(1800, Number(settings.expiresSeconds) || 300));
   const maxAttempts = Math.max(1, Math.min(10, Number(settings.maxAttempts) || 5));
   const expiresAt = Date.now() + expiresSeconds * 1000;
-  let dm;
-  let dmPrompt;
+  const challengePrompt = challengeStyle === "math"
+    ? "Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
+    : "Tu código de verificación de Bixie es: **" + code + "**";
+  const challengeInstructions =
+    "\nEs de un solo uso y dura " + Math.ceil(expiresSeconds / 60) +
+    " minuto(s). Escribe la respuesta en el canal <#" + interaction.channelId +
+    "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.";
+  let dm = null;
+  let dmPrompt = null;
+  let delivery = "dm";
+
   try {
     dm = await interaction.user.createDM();
-    const challengePrompt = challengeStyle === "math"
-      ? "🔐 Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
-      : "🔐 Tu código de verificación de Bixie es: **" + code + "**";
-    dmPrompt = await dm.send(challengePrompt + "\nEs de un solo uso, sirve durante " + Math.ceil(expiresSeconds/60) + " minuto(s) y debes escribir la respuesta en el canal <#" + interaction.channelId + "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.");
-  } catch (error) {
-    console.warn("[BIXIE][VERIFICATION] No se pudo abrir o enviar el desafío por MD:", {
+    dmPrompt = await dm.send(challengePrompt + challengeInstructions);
+  } catch (dmError) {
+    delivery = "private_interaction";
+    console.warn("[BIXIE][VERIFICATION] Matador no pudo entregar el desafío por DM; se usará la respuesta privada de la interacción:", {
       userId: interaction.user.id,
       guildId: guild.id,
-      code: error?.code || null,
-      message: error?.message || String(error)
+      code: dmError?.code || null,
+      message: dmError?.message || String(dmError)
     });
-    await interaction.reply({
-      content: "No pude enviarte el desafío por mensaje privado. Comprueba que permites los MD de miembros del servidor y que no tienes bloqueado a Bixie; después vuelve a intentarlo.",
-      ephemeral: true
-    });
-    return true;
+    try {
+      await interaction.reply({
+        content: challengePrompt + challengeInstructions +
+          "\n\nMatador no permitió abrir el mensaje directo. El desafío se muestra aquí solo para ti.",
+        private: true,
+        allowedMentions: { parse: [] }
+      });
+    } catch (privateError) {
+      console.warn("[BIXIE][VERIFICATION] Tampoco se pudo mostrar el desafío en privado:", {
+        code: privateError?.code || null,
+        message: privateError?.message || String(privateError)
+      });
+      await interaction.reply({
+        content: "No pude mostrarte el desafío. Comprueba la configuración de mensajes privados e inténtalo de nuevo.",
+        ephemeral: true
+      }).catch(() => {});
+      return true;
+    }
   }
+
   verificationChallenges.set(challengeKey, {
-    code,guildId:guild.id,userId:interaction.user.id,channelId:interaction.channelId,verifierId,
-    dmChannelId:dm.id,dmMessageId:dmPrompt.id,expiresAt,attemptsLeft:maxAttempts,challengeStyle
+    code,
+    guildId: guild.id,
+    userId: interaction.user.id,
+    channelId: interaction.channelId,
+    verifierId,
+    dmChannelId: dm?.id || null,
+    dmMessageId: dmPrompt?.id || null,
+    delivery,
+    expiresAt,
+    attemptsLeft: maxAttempts,
+    challengeStyle
   });
-  await interaction.reply({ content: challengeStyle==="math"?"📩 Te mandé una operación por mensaje privado. Escribe el resultado en este canal antes de que venza el desafío.":"📩 Te mandé el código por mensaje privado. Escribe sus seis dígitos en este canal antes de que venza el desafío.", ephemeral: true });
+
+  if (delivery === "dm") {
+    await interaction.reply({
+      content: challengeStyle === "math"
+        ? "Te envié la operación por mensaje directo. Escribe el resultado en este canal antes de que venza."
+        : "Te envié el código por mensaje directo. Escribe sus seis dígitos en este canal antes de que venza.",
+      private: true,
+      allowedMentions: { parse: [] }
+    });
+  }
+
   setTimeout(async () => {
     const current = verificationChallenges.get(challengeKey);
-    if (current?.dmMessageId === dmPrompt.id && Date.now() >= current.expiresAt) {
+    if (current?.delivery === delivery &&
+        current?.dmMessageId === (dmPrompt?.id || null) &&
+        Date.now() >= current.expiresAt) {
       verificationChallenges.delete(challengeKey);
-      setVerificationCooldown(guild.id,interaction.user.id,15_000,verifierId);
-      await deleteVerificationPrompt(interaction.client, current);
+      setVerificationCooldown(guild.id, interaction.user.id, 15_000, verifierId);
+      if (current.dmChannelId && current.dmMessageId) {
+        await deleteVerificationPrompt(interaction.client, current);
+      }
     }
   }, expiresSeconds * 1000 + 1000).unref?.();
   return true;
