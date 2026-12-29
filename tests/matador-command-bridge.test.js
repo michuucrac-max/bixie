@@ -169,6 +169,46 @@ test("publishes Discord subcommands as native Matador commands with typed select
     assert.equal(command.options[0].required, true);
 });
 
+test("publishes English Matador selectors and maps them back to legacy handler keys", () => {
+    const source = {
+        name: "mod",
+        description: "Moderation tools.",
+        type: 1,
+        options: [{
+            type: 1,
+            name: "advertir",
+            description: "Register a warning.",
+            options: [
+                { type: 6, name: "usuario", description: "Member to warn.", required: true },
+                { type: 3, name: "motivo", description: "Reason for the warning.", required: true }
+            ]
+        }]
+    };
+
+    const catalog = buildMatadorCommandCatalog([[source]]);
+    const command = catalog.commands.find(item => item.name === "mod-warn");
+    const route = catalog.routes.get("mod-warn");
+
+    assert.ok(command);
+    assert.deepEqual(command.options.map(option => option.name), ["user", "reason"]);
+    assert.equal(route.subcommand, "warn");
+    assert.deepEqual(route.optionAliases, { user: "usuario", reason: "motivo" });
+
+    const interaction = createMatadorInteractionFacade({
+        id: "interaction-english-options",
+        token: "token",
+        kind: "chat",
+        user: { id: "actor-1", username: "Moderator" },
+        options: {
+            user: { id: "member-2", username: "Member" },
+            reason: "Repeated messages"
+        }
+    }, route, { bot: { id: "matador-bot", name: "Bixie" }, readyData: { servers: [] } });
+
+    assert.equal(interaction.options.getUser("usuario").id, "member-2");
+    assert.equal(interaction.options.getString("motivo"), "Repeated messages");
+});
+
 test("converts supported Discord option types and keeps Matador command names within 32 characters", () => {
     const catalog = buildMatadorCommandCatalog([[
         {
