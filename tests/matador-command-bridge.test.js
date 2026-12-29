@@ -86,11 +86,17 @@ test("includes the exact Matador permission indices and decimal values", () => {
     assert.equal([...MATADOR_PERMISSION_BITS.values()].includes(4096n), false, "bit 12 remains intentionally unmapped");
 });
 
-test("recognises the channel ID returned by Matador's DM endpoint", () => {
+test("recognises Matador DM IDs in plain and wrapped response shapes", () => {
+    assert.equal(resolveMatadorDmChannelId("dm-plain"), "dm-plain");
     assert.equal(resolveMatadorDmChannelId({ id: "dm-1" }), "dm-1");
     assert.equal(resolveMatadorDmChannelId({ channel_id: "dm-2" }), "dm-2");
     assert.equal(resolveMatadorDmChannelId({ channel: { id: "dm-3" } }), "dm-3");
-    assert.equal(resolveMatadorDmChannelId({ dm: { id: "dm-4" } }), "dm-4");
+    assert.equal(resolveMatadorDmChannelId({ channel: "dm-4" }), "dm-4");
+    assert.equal(resolveMatadorDmChannelId({ dm: { id: "dm-5" } }), "dm-5");
+    assert.equal(resolveMatadorDmChannelId({ dm: "dm-6" }), "dm-6");
+    assert.equal(resolveMatadorDmChannelId({ data: { channel: "dm-7" } }), "dm-7");
+    assert.equal(resolveMatadorDmChannelId({ data: { dm_channel_id: "dm-8" } }), "dm-8");
+    assert.equal(resolveMatadorDmChannelId([{ conversation: { id: "dm-9" } }]), "dm-9");
 });
 
 test("creates a native Matador member facade from a server-scoped event snapshot", () => {
