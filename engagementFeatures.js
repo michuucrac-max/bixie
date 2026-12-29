@@ -201,9 +201,9 @@ async function showReview(i,app,guildId=i.guild?.id){
  if(!pending.length){await i.reply({content:"There are no pending applications.",ephemeral:true});return;}
  const target=pending[0],questions=target.questions||app.questions,desc=target.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Question "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
  const row=new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+target.id+":accepted").setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),
-  new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+target.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),
-  new ButtonBuilder().setCustomId("molly_apply_next:"+app.id).setLabel("➡️ Siguiente").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+target.id+":accepted").setLabel("✅ Accept").setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId("molly_apply_decide:"+app.id+":"+target.id+":rejected").setLabel("❌ Reject").setStyle(ButtonStyle.Danger),
+  new ButtonBuilder().setCustomId("molly_apply_next:"+app.id).setLabel("➡️ Next").setStyle(ButtonStyle.Secondary)
  );
  await i.reply({embeds:[em("📨 Application from "+(target.username||target.respondentName||"Website participant"),desc+"\n\nSource: "+(target.source==="web"?"Website":"Discord")+"\nStatus: pending · Submitted <t:"+Math.floor(target.createdAt/1000)+":R>")],components:[row],ephemeral:true});
 }
@@ -333,7 +333,7 @@ export async function handleEngagementInteraction(i){
    if(!rawExpiration){updates.expirationHours=DEFAULT_FORM_EXPIRATION_HOURS;}
    else{const hours=Number(rawExpiration);if(!Number.isInteger(hours)||hours<MIN_FORM_EXPIRATION_HOURS||hours>MAX_FORM_EXPIRATION_HOURS){await i.followUp({content:"The expiry must be a whole number between 1 and 240 hours. Use 240 for 10 days.",ephemeral:true}).catch(()=>{});return true;}updates.expirationHours=hours;}
    updateWebApplicationForm(i.guild.id,updates,app.id);await flushEngagementStorage();
-   await i.editReply(applicationMenuPayload(i.guild.id,"Ajustes guardados para "+safe(app.title,180)+".")).catch(()=>{});
+   await i.editReply(applicationMenuPayload(i.guild.id,"Settings saved for "+safe(app.title,180)+".")).catch(()=>{});
    return true;
   }
  }
@@ -350,7 +350,7 @@ export async function handleEngagementInteraction(i){
   const session={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),formId:app.id,answers:[],questions:[...app.questions],startedAt:Date.now()};
   try{
    await i.deferReply({ephemeral:true});
-   await i.user.send({embeds:[em("📝 "+safe(app.title,180),safe(app.description,900)+"\n\nEl formulario tiene **"+app.questions.length+" preguntas**. Te las voy a enviar una por una.")]});
+   await i.user.send({embeds:[em("📝 "+safe(app.title,180),safe(app.description,900)+"\n\nThis form has **"+app.questions.length+" questions**. I will send them to you one at a time.")]});
    app.sessions[i.user.id]=session;touchApplication(app);save();
    await sendNextApplicationQuestion(i.user,app,guildId,session);
    await i.editReply("📬 I have sent the form by direct message. Check your DMs to get started.");
@@ -366,7 +366,7 @@ export async function handleEngagementInteraction(i){
   if(!session||session.id!==sessionId||session.answers.length!==index||!(session.questions||app.questions)[index]){
    await i.reply({content:"This question is no longer active. Restart the form from the server."});return true;
   }
-  const modal=new ModalBuilder().setCustomId("molly_apply_answer_modal:"+guildId+":"+session.formId+":"+index+":"+sessionId).setTitle("Pregunta "+(index+1));
+  const modal=new ModalBuilder().setCustomId("molly_apply_answer_modal:"+guildId+":"+session.formId+":"+index+":"+sessionId).setTitle("Question "+(index+1));
   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel(safe((session.questions||app.questions)[index],45)).setStyle(TextInputStyle.Paragraph).setMaxLength(4000).setRequired(true)));
   await i.showModal(modal);return true;
  }
@@ -392,11 +392,11 @@ export async function handleEngagementInteraction(i){
  }
  if(i.isButton()&&i.customId.startsWith("molly_apply_cancel:")){
   const [,guildId,formId]=i.customId.split(":"),app=getApplication(guildId,formId);
-  if(!app?.sessions?.[i.user.id]){await i.reply({content:"No tienes un formulario activo."});return true;}
+  if(!app?.sessions?.[i.user.id]){await i.reply({content:"You do not have an active form."});return true;}
   delete app.sessions[i.user.id];save();await i.update({content:at(guildId,"cancelled"),embeds:[],components:[]});return true;
  }
  if(i.isButton()&&i.customId.startsWith("molly_apply_editor_")){
-  if(!i.guild||!admin(i)){await i.reply({content:"Necesitas Gestionar servidor para editar el formulario.",ephemeral:true});return true;}
+  if(!i.guild||!admin(i)){await i.reply({content:"You need Manage Server to edit the form.",ephemeral:true});return true;}
   const app=guildData(i.guild.id).application;
   if(i.customId==="molly_apply_editor_add"){
    const q=await collectDashboardText(i,"Enter the new form question.",1000);
@@ -405,7 +405,7 @@ export async function handleEngagementInteraction(i){
    if(app.questions.length>=40){await i.followUp({content:"The form supports up to 40 questions.",ephemeral:true}).catch(()=>{});return true;}
    app.questions.push(q.trim());app.enabled=true;touchApplication(app);save();await flushEngagementStorage();
    await i.editReply(editorPayload(app,i.guild.id)).catch(()=>{});
-   await i.followUp({content:"Pregunta agregada al formulario.",ephemeral:true}).catch(()=>{});
+   await i.followUp({content:"Question added to the form.",ephemeral:true}).catch(()=>{});
    return true;
   }
   if(i.customId==="molly_apply_editor_details"){
@@ -414,7 +414,7 @@ export async function handleEngagementInteraction(i){
     {key:"description",label:"description",maxLength:900,prompt:"Enter the form description."}
    ]);
    if(!values)return true;
-   app.title=values.title.trim()||"Formulario de Bixie";app.description=values.description.trim()||"Responde con sinceridad.";touchApplication(app);save();await flushEngagementStorage();
+   app.title=values.title.trim()||"Bixie form";app.description=values.description.trim()||"Please answer honestly.";touchApplication(app);save();await flushEngagementStorage();
    await i.editReply(editorPayload(app,i.guild.id)).catch(()=>{});
    await i.followUp({content:"Form title and description updated.",ephemeral:true}).catch(()=>{});
    return true;
