@@ -125,6 +125,14 @@ const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
 const BUILD_MARKER = "bixie-web-startup-isolation-flat-ui-0.59.7-2026-12-29";
+const BIXIE_ADAPTED_MESSAGES = new WeakSet();
+const BIXIE_ADAPTED_CHANNELS = new WeakSet();
+const BIXIE_ADAPTED_MESSAGE_MANAGERS = new WeakSet();
+const BIXIE_ADAPTED_CHANNEL_MANAGERS = new WeakSet();
+const BIXIE_ADAPTED_RESPONSE_MANAGERS = new WeakSet();
+const BIXIE_ADAPTED_GUILDS = new WeakSet();
+const BIXIE_ADAPTED_CLIENTS = new WeakSet();
+const BIXIE_ADAPTED_USERS = new WeakSet();
 
 // Translate exact Bixie-owned response strings at the Discord boundary. This
 // leaves administrator templates, member posts and other custom content alone.
@@ -143,9 +151,11 @@ function installBixieEnglishResponseAdapter(target, methods) {
 }
 
 function installBixieEnglishMessageAdapter(message) {
-    if (!message || typeof message !== "object") return;
+    if (!message || typeof message !== "object" || BIXIE_ADAPTED_MESSAGES.has(message)) return;
+    BIXIE_ADAPTED_MESSAGES.add(message);
     installBixieEnglishResponseAdapter(message, ["reply", "edit"]);
-    installBixieEnglishChannelAdapter(message.channel);
+    // Do not follow message.channel here: channel.messages.cache contains this
+    // same message, so traversing back to the channel creates an endless cycle.
 }
 
 function installBixieEnglishMessageCollection(collection) {
@@ -154,7 +164,8 @@ function installBixieEnglishMessageCollection(collection) {
 }
 
 function installBixieEnglishMessageManager(manager) {
-    if (!manager || typeof manager !== "object") return;
+    if (!manager || typeof manager !== "object" || BIXIE_ADAPTED_MESSAGE_MANAGERS.has(manager)) return;
+    BIXIE_ADAPTED_MESSAGE_MANAGERS.add(manager);
     installBixieEnglishMessageCollection(manager.cache);
     const originalFetch = manager.fetch;
     if (typeof originalFetch !== "function" || originalFetch.__bixieEnglishFetchAdapter === true) return;
@@ -169,7 +180,8 @@ function installBixieEnglishMessageManager(manager) {
 }
 
 function installBixieEnglishChannelAdapter(channel) {
-    if (!channel || typeof channel !== "object") return;
+    if (!channel || typeof channel !== "object" || BIXIE_ADAPTED_CHANNELS.has(channel)) return;
+    BIXIE_ADAPTED_CHANNELS.add(channel);
     installBixieEnglishResponseAdapter(channel, ["send"]);
     installBixieEnglishMessageManager(channel.messages);
 }
@@ -180,7 +192,8 @@ function installBixieEnglishChannelCollection(collection) {
 }
 
 function installBixieEnglishChannelManager(manager) {
-    if (!manager || typeof manager !== "object") return;
+    if (!manager || typeof manager !== "object" || BIXIE_ADAPTED_CHANNEL_MANAGERS.has(manager)) return;
+    BIXIE_ADAPTED_CHANNEL_MANAGERS.add(manager);
     installBixieEnglishChannelCollection(manager.cache);
     for (const method of ["fetch", "create"]) {
         const original = manager[method];
@@ -197,7 +210,8 @@ function installBixieEnglishChannelManager(manager) {
 }
 
 function installBixieEnglishResponseManager(manager, methods, adapt) {
-    if (!manager || typeof manager !== "object") return;
+    if (!manager || typeof manager !== "object" || BIXIE_ADAPTED_RESPONSE_MANAGERS.has(manager)) return;
+    BIXIE_ADAPTED_RESPONSE_MANAGERS.add(manager);
     if (manager.cache) {
         if (typeof manager.cache.values === "function") {
             for (const item of manager.cache.values()) adapt(item);
@@ -219,14 +233,16 @@ function installBixieEnglishResponseManager(manager, methods, adapt) {
 }
 
 function installBixieEnglishGuildAdapter(guild) {
-    if (!guild || typeof guild !== "object") return;
+    if (!guild || typeof guild !== "object" || BIXIE_ADAPTED_GUILDS.has(guild)) return;
+    BIXIE_ADAPTED_GUILDS.add(guild);
     installBixieEnglishChannelManager(guild.channels);
     installBixieEnglishChannelCollection(guild.channels?.cache);
     installBixieEnglishResponseManager(guild.members, ["fetch"], installBixieEnglishUserAdapter);
 }
 
 function installBixieEnglishClientAdapter(discordClient) {
-    if (!discordClient || typeof discordClient !== "object") return;
+    if (!discordClient || typeof discordClient !== "object" || BIXIE_ADAPTED_CLIENTS.has(discordClient)) return;
+    BIXIE_ADAPTED_CLIENTS.add(discordClient);
     installBixieEnglishChannelManager(discordClient.channels);
     installBixieEnglishResponseManager(discordClient.users, ["fetch"], installBixieEnglishUserAdapter);
     for (const guild of discordClient.guilds?.cache?.values?.() || []) {
@@ -235,7 +251,8 @@ function installBixieEnglishClientAdapter(discordClient) {
 }
 
 function installBixieEnglishUserAdapter(userOrMember) {
-    if (!userOrMember || typeof userOrMember !== "object") return;
+    if (!userOrMember || typeof userOrMember !== "object" || BIXIE_ADAPTED_USERS.has(userOrMember)) return;
+    BIXIE_ADAPTED_USERS.add(userOrMember);
     installBixieEnglishResponseAdapter(userOrMember, ["send"]);
     if (userOrMember.user && typeof userOrMember.user === "object") {
         installBixieEnglishResponseAdapter(userOrMember.user, ["send"]);
