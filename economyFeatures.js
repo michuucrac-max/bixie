@@ -362,11 +362,11 @@ function createMissionSet(period,weekly=false){
   {id:"activity",label:"Completa 10 actividades",target:10,progress:0},
   {id:"craft",label:"Fabrica 2 objetos",target:2,progress:0},
   {id:"sell",label:"Vende 4 objetos",target:4,progress:0},
-  {id:"work",label:"Completa 3 turnos de trabajo",target:3,progress:0}
+  {id:"work",label:"Complete 3 work shifts",target:3,progress:0}
  ]:[
   {id:"activity",label:"Completa 2 actividades",target:2,progress:0},
   {id:"sell",label:"Vende 1 objeto",target:1,progress:0},
-  {id:"work",label:"Completa 1 turno de trabajo",target:1,progress:0}
+  {id:"work",label:"Complete 1 work shift",target:1,progress:0}
  ];
  return {period,claimed:false,tasks};
 }
@@ -796,8 +796,8 @@ function startWorkSession(g,uid,u){
  const openers = JOB_SHIFT_OPENERS[jobId] || [];
  const sceneOpener = openers.length
    ? openers[Math.floor(Math.random() * openers.length)]
-   : "Hoy hay una pequeña sorpresa esperando al otro lado del mostrador.";
- const intro = "Otra jornada… no viniste por amor al uniforme, viniste por los Bolts. Resuelve tres situaciones cortas desde tu lado del trabajo. Elige A, B o C; una de ellas puede darte una propina extra.\n\n" + sceneOpener;
+   : "There is a little surprise waiting on the other side of the counter today.";
+ const intro = "Another shift… you are not here for the uniform, you are here for the Bolts. Solve three quick situations from your side of the job. Choose A, B or C; one may earn you an extra tip.\n\n" + sceneOpener;
  const s=start(g,uid,"work","Tu turno · "+job.emoji+" "+job.name,intro,pools[jobId]||pools.maid,jobChallenges[jobId]||jobChallenges.maid);
  s.jobId=jobId;
  s.mode="quiz";
@@ -808,12 +808,12 @@ function reward(u,id){const c=rollCondition(u);add(u,id,c);return items[id].emoj
 function normalCount(u,id){return (u.inventory[id]||[]).filter(s=>s.condition==="normal").reduce((n,s)=>n+(Number(s.amount)||0),0);}
 function upgradeTool(u,target){
  const defs={rod:{key:"rodLevel",kit:"rod_upgrade_kit",material:"iron_ingot",amount:2,cost:500,name:"Caña"},pickaxe:{key:"pickaxeLevel",kit:"pickaxe_upgrade_kit",material:"copper_ore",amount:2,cost:500,name:"Pico"},bag:{key:"bagLevel",kit:"bag_upgrade_kit",material:"forest_herb",amount:2,cost:450,name:"Bolsa"},bow:{key:"bowLevel",kit:"bow_upgrade_kit",material:"rune_fragment",amount:2,cost:550,name:"Arco rúnico"}};
- const d=defs[target];if(!d)return "Herramienta no válida. Usa rod, pickaxe, bag o bow.";
+ const d=defs[target];if(!d)return "Invalid tool. Use rod, pickaxe, bag or bow.";
  u.upgrades||={};u.upgrades[d.key]??=0;
- if(u.upgrades[d.key]>=3)return "✨ "+d.name+" ya alcanzó el nivel máximo.";
- if(normalCount(u,d.kit)<1||normalCount(u,d.material)<d.amount||u.coins<d.cost)return "Necesitas 1 "+items[d.kit].name+", "+d.amount+" "+items[d.material].name+" y "+fmt(d.cost)+" monedas.";
+ if(u.upgrades[d.key]>=3)return "✨ "+d.name+" has reached the maximum level.";
+ if(normalCount(u,d.kit)<1||normalCount(u,d.material)<d.amount||u.coins<d.cost)return "You need 1 "+items[d.kit].name+", "+d.amount+" "+items[d.material].name+" and "+fmt(d.cost)+" coins.";
  take(u,d.kit,"normal");for(let i=0;i<d.amount;i++)take(u,d.material,"normal");u.coins-=d.cost;u.upgrades[d.key]++;
- return "✨ ¡"+d.name+" mejorado! Nivel **"+u.upgrades[d.key]+"/3**. Sus recompensas y hallazgos han mejorado.";
+ return "✨ "+d.name+" upgraded! Level **"+u.upgrades[d.key]+"/3**. Its rewards and finds have improved.";
 }
 function chooseReward(session,u){
  const r=Math.random();
@@ -873,35 +873,35 @@ function runAuctionCommand(guildId,userId,request={}){
   if(!itemId||!item)return "I do not recognise that item. Use its numeric ID or check your inventory.";
   if(itemId==="bolts"||item.category==="currency")return "That item cannot be auctioned.";
   if(!Number.isSafeInteger(startingPrice)||startingPrice<1||startingPrice>1000000)return "The starting price must be between 1 and 1,000,000 Bolts.";
-  if(normalCount(wallet,itemId)<quantity)return "No tienes suficientes unidades normales de **"+item.name+"** para publicar la subasta.";
+  if(normalCount(wallet,itemId)<quantity)return "You do not have enough normal-condition **"+item.name+"** items to list this auction.";
   for(let n=0;n<quantity;n++)take(wallet,itemId,"normal");
   const auction={id:data.nextAuctionId++,guildId:String(guildId),sellerId:String(userId),itemId,quantity,condition:"normal",startingPrice,highestBid:0,highestBidderId:null,createdAt:Date.now(),endsAt:Date.now()+durationMinutes*60000,status:"active"};
   data.auctions.push(auction);
-  return "Subasta **#"+auction.id+"** creada: **"+quantity+" × "+item.name+"**.\nPrecio inicial: **"+fmt(startingPrice)+" Bolts** · Duración: **"+durationMinutes+" minutos**.\nLos objetos quedan reservados hasta el cierre.";
+  return "Auction **#"+auction.id+"** created: **"+quantity+" × "+item.name+"**.\nPrecio inicial: **"+fmt(startingPrice)+" Bolts** · Duración: **"+durationMinutes+" minutos**.\nLos objetos quedan reservados hasta el cierre.";
  }
  if(sub==="bid"||sub==="pujar"){
   const auction=data.auctions.find(item=>Number(item.id)===Number(request.auctionId)&&item.status==="active");
-  if(!auction)return "No existe una subasta activa con ese número.";
-  if(Number(auction.endsAt)<=Date.now()){settleExpiredAuctions(guildId);return "La subasta ya terminó. Consulta las subastas activas.";}
-  if(String(auction.sellerId)===String(userId))return "No puedes pujar por un artículo que tú mismo publicaste.";
+  if(!auction)return "There is no active auction with that number.";
+  if(Number(auction.endsAt)<=Date.now()){settleExpiredAuctions(guildId);return "The auction has ended. Check the active auctions.";}
+  if(String(auction.sellerId)===String(userId))return "You cannot bid on an item you listed yourself.";
   const amount=Math.floor(Number(request.amount)),previousBid=Number(auction.highestBid)||0,minimum=previousBid>0?previousBid+1:Number(auction.startingPrice);
-  if(!Number.isSafeInteger(amount)||amount<minimum||amount>1000000)return "La puja debe ser al menos **"+fmt(minimum)+" Bolts** y no superar 1.000.000.";
+  if(!Number.isSafeInteger(amount)||amount<minimum||amount>1000000)return "Your bid must be at least **"+fmt(minimum)+" Bolts** y no superar 1.000.000.";
   const sameBidder=String(auction.highestBidderId||"")===String(userId),required=sameBidder?amount-previousBid:amount;
-  if(wallet.coins<required)return "No tienes suficientes Bolts para realizar esa puja.";
+  if(wallet.coins<required)return "You do not have enough Bolts to place that bid.";
   wallet.coins-=required;
   if(auction.highestBidderId&&!sameBidder){const oldWallet=user(guildId,String(auction.highestBidderId));oldWallet.coins=Math.min(BANK_LIMIT,Number(oldWallet.coins||0)+previousBid);}
   auction.highestBid=amount;auction.highestBidderId=String(userId);auction.updatedAt=Date.now();
-  return "Puja registrada en la subasta **#"+auction.id+"** por **"+fmt(amount)+" Bolts**. Si otra persona supera tu oferta, el saldo reservado se te devolverá.";
+  return "Bid placed on auction **#"+auction.id+"** for **"+fmt(amount)+" Bolts**. Si otra persona supera tu oferta, el saldo reservado se te devolverá.";
  }
  if(sub==="cancel"||sub==="cancelar"){
   const auction=data.auctions.find(item=>Number(item.id)===Number(request.auctionId)&&item.status==="active");
-  if(!auction)return "No existe una subasta activa con ese número.";
-  if(String(auction.sellerId)!==String(userId))return "Solo quien publicó la subasta puede cancelarla.";
-  if(auction.highestBidderId)return "No puedes cancelar una subasta que ya recibió pujas.";
+  if(!auction)return "There is no active auction with that number.";
+  if(String(auction.sellerId)!==String(userId))return "Only the person who listed the auction can cancel it.";
+  if(auction.highestBidderId)return "You cannot cancel an auction that has already received bids.";
   for(let n=0;n<Math.min(20,Number(auction.quantity)||1);n++)add(wallet,auction.itemId,auction.condition||"normal");
-  auction.status="cancelled";auction.completedAt=Date.now();return "Subasta **#"+auction.id+"** cancelada. Los objetos volvieron a tu inventario.";
+  auction.status="cancelled";auction.completedAt=Date.now();return "Auction **#"+auction.id+"** cancelled. The items have been returned to your inventory.";
  }
- return "Usa /auction list, /auction create, /auction bid o /auction cancel.";
+ return "Use /auction list, /auction create, /auction bid or /auction cancel.";
 }
 export const economySlashCommands=[
  new SlashCommandBuilder().setName("balance").setDescription("View your global Bolts balance."),
@@ -971,7 +971,7 @@ export async function handleEconomySlash(i){
  if(i.commandName==="auction"){
   if(!i.guildId){await i.reply({content:"Auctions are only available inside a server.",ephemeral:true});return true;}
   const sub=i.options.getSubcommand(),result=runAuctionCommand(i.guildId,i.user.id,{sub,item:i.options.getString("item"),quantity:i.options.getInteger("quantity")||1,startingPrice:i.options.getInteger("starting_price"),durationMinutes:i.options.getInteger("duration_minutes")||60,auctionId:i.options.getInteger("auction_id"),amount:i.options.getInteger("amount")});
-  await save();await i.reply({embeds:[embed("Subastas del servidor",result)],ephemeral});return true;
+  await save();await i.reply({embeds:[embed("Server auctions",result)],ephemeral});return true;
  }
  if(i.commandName==="upgrade"||i.commandName==="boost"){
   const u=user(g,i.user.id);
@@ -979,7 +979,7 @@ export async function handleEconomySlash(i){
    const result=upgradeTool(u,i.options.getSubcommand());await save();await i.reply({embeds:[embed("🧰 Mejora de herramienta",result)]});
   }else{
    u.boosts||={};const sub=i.options.getSubcommand(),id=sub==="luck"?"lucky_bait":sub==="archery"?"focus_charm":"glow_bait";
-   if(!take(u,id,"normal"))await i.reply({content:"Te falta **"+items[id].name+"**. Puedes conseguirlo en /tienda.",ephemeral});
+   if(!take(u,id,"normal"))await i.reply({content:"You are missing **"+items[id].name+"**. You can find it in /shop.",ephemeral});
    else{if(sub==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(sub==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await save();await i.reply({embeds:[embed("✨ Potenciador activado","**"+items[id].name+"** estará activo durante 30 minutos.")]});}
   }
   return true;
@@ -989,15 +989,15 @@ export async function handleEconomySlash(i){
   if(u.job&&now-Number(u.job.lastShiftAt||u.job.hiredAt||now)>=72*60*60*1000){u.job=null;u.jobExpired=true;}
   if(sub==="list")await i.reply({...workCategoryMenu(i.user.id),ephemeral});
   else if(sub==="apply"){const result=applyForJob(u,i.options.getString("job"));if(result.ok)await save();await i.reply({embeds:[embed(result.title,result.message)],ephemeral});}
-  else if(sub==="status"){if(!u.job)await i.reply({content:"💼 No tienes un empleo activo. Usa /work list para explorar puestos.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Tu puesto guardado ya no está disponible. Usa /work resign para liberarlo y /work list para elegir otro.",ephemeral});else{const job=JOB_CATALOG[u.job.id];const wait=cooldown(u,"work");await i.reply({embeds:[embed("💼 Tu empleo actual",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno <t:"+Math.ceil((now+wait)/1000)+":R>.":"✅ Puedes iniciar tu turno ahora."))],ephemeral});}}
-  else if(sub==="resign"){if(!u.job)await i.reply({content:"💼 No tienes un empleo activo.",ephemeral});else{const oldJob=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await save();await i.reply({embeds:[embed("📨 Renuncia registrada","Has renunciado a **"+oldJob+"**. Podrás solicitar otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.")]});}}
-  else if(sub==="shift"){if(!u.job)await i.reply({content:u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con /work apply.":"💼 Todavía no tienes empleo. Consulta /work list y solicita uno con /work apply.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Tu puesto guardado ya no está disponible. Usa /work resign para liberarlo y /work list para elegir otro.",ephemeral});else if(cooldown(u,"work"))await i.reply({content:"⏳ Tu próximo turno estará disponible <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.",ephemeral});else{const ss=startWorkSession(g,i.user.id,u);if(!ss)await i.reply({content:"No pude iniciar el turno porque tu empleo ya no está disponible.",ephemeral});else await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(i.user.id,ss)});}}
+  else if(sub==="status"){if(!u.job)await i.reply({content:"💼 You do not have an active job. Use /work list to browse positions.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Your saved position is no longer available. Use /work resign to leave it and /work list to choose another.",ephemeral});else{const job=JOB_CATALOG[u.job.id];const wait=cooldown(u,"work");await i.reply({embeds:[embed("💼 Your current job",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno <t:"+Math.ceil((now+wait)/1000)+":R>.":"✅ You can start your shift now."))],ephemeral});}}
+  else if(sub==="resign"){if(!u.job)await i.reply({content:"💼 You do not have an active job.",ephemeral});else{const oldJob=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await save();await i.reply({embeds:[embed("📨 Resignation recorded","You have resigned from **"+oldJob+"**. You can apply for another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.")]});}}
+  else if(sub==="shift"){if(!u.job)await i.reply({content:u.jobExpired?"💼 Your previous job ended due to inactivity. You can apply for another one with /work apply.":"💼 You do not have a job yet. Check /work list and apply using /work apply.",ephemeral});else if(!JOB_CATALOG[u.job.id])await i.reply({content:"Your saved position is no longer available. Use /work resign to leave it and /work list to choose another.",ephemeral});else if(cooldown(u,"work"))await i.reply({content:"⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.",ephemeral});else{const ss=startWorkSession(g,i.user.id,u);if(!ss)await i.reply({content:"I could not start the shift because your job is no longer available.",ephemeral});else await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(i.user.id,ss)});}}
   await save();return true;
  }
  if(["crime","prank","courier","vault","museum"].includes(i.commandName)){
   const uid=i.user.id,u=user(g,uid);
-  if(cooldown(u,"crime"))await i.reply({content:"⏳ Podrás emprender otra misión <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral});
-  else{const names={crime:"🗝️ Encargo secreto",prank:"🎭 La gran travesura",courier:"📦 El paquete perdido",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"},descs={crime:"Una nueva oportunidad ha llegado. Sigue las pistas y descubre qué te espera.",prank:"El festival está por comenzar. Prepara una sorpresa y supera los desafíos.",courier:"Un paquete sellado debe llegar a su destino. Sigue las pistas del remitente.",vault:"La antigua bóveda guarda un enigma. Resuelve sus pistas para reclamar el premio.",museum:"Una pieza desapareció de la exposición. Investiga las pistas y descubre el misterio."};const boss=Math.random()<0.12;const s=start(g,uid,"crime",boss?"🐉 El guardián del umbral":names[i.commandName],boss?"Un guardián aparece y bloquea el camino. Supera sus pruebas para reclamar la recompensa.":descs[i.commandName],["sealed_letter","moonstone","starlight_relic"],boss?bossChallenges:(missionChallenges[i.commandName]||missionChallenges.crime));if(boss)s.boss=true;await i.reply({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});}
+  if(cooldown(u,"crime"))await i.reply({content:"⏳ You can start another mission <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral});
+  else{const names={crime:"🗝️ Secret assignment",prank:"🎭 The great prank",courier:"📦 The missing parcel",vault:"🧩 Vault puzzle",museum:"🏛️ Museum mystery"},descs={crime:"A new opportunity has arrived. Follow the clues and discover what awaits you.",prank:"The festival is about to begin. Prepare a surprise and complete the challenges.",courier:"A sealed parcel must reach its destination. Follow the sender’s clues.",vault:"The old vault holds a riddle. Solve its clues to claim the prize.",museum:"An exhibit has gone missing. Investigate the clues and uncover the mystery."};const boss=Math.random()<0.12;const s=start(g,uid,"crime",boss?"🐉 El guardián del umbral":names[i.commandName],boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":descs[i.commandName],["sealed_letter","moonstone","starlight_relic"],boss?bossChallenges:(missionChallenges[i.commandName]||missionChallenges.crime));if(boss)s.boss=true;await i.reply({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});}
   return true;
  }
  const groupedRoots=new Set(["bank","craft","missions","market"]);
@@ -1013,9 +1013,9 @@ export async function handleEconomySlash(i){
    if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Enter a valid whole number.",ephemeral});
    else if(sub==="deposit"){
     if(amount>u.coins||amount>BANK_LIMIT-u.bank)await i.reply({content:"That amount exceeds your wallet balance or the bank limit.",ephemeral});
-    else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Depósito realizado","Guardaste **"+fmt(amount)+" Bolts**. Tu banco tiene **"+fmt(u.bank)+" Bolts**.")],ephemeral});}
+    else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Deposit complete","You deposited **"+fmt(amount)+" Bolts**. Your bank balance is **"+fmt(u.bank)+" Bolts**.")],ephemeral});}
    }else if(amount>u.bank)await i.reply({content:"You do not have that many Bolts in the bank.",ephemeral});
-   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Retiro realizado","Retiraste **"+fmt(amount)+" Bolts**. Tu billetera tiene **"+fmt(u.coins)+" Bolts**.")],ephemeral});}
+   else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Withdrawal complete","You withdrew **"+fmt(amount)+" Bolts**. Your wallet balance is **"+fmt(u.coins)+" Bolts**.")],ephemeral});}
   }
   await save();return true;
  }
@@ -1026,34 +1026,34 @@ export async function handleEconomySlash(i){
   }else{
    const recipe=CRAFTING_RECIPES[i.options.getString("recipe")];
    const missing=recipe?Object.entries(recipe.materials).filter(([id,n])=>(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0)<n):[];
-   if(!recipe)await i.reply({content:"Esa receta no existe.",ephemeral});
+   if(!recipe)await i.reply({content:"That recipe does not exist.",ephemeral});
    else if(missing.length||u.coins<recipe.cost){
     const lacking=missing.map(([id,n])=>{const have=(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0);return (n-have)+" × "+items[id].name;}).join(", ");
-    await i.reply({content:"Te faltan materiales"+(lacking?": "+lacking:"")+(u.coins<recipe.cost?". También necesitas "+fmt(recipe.cost-u.coins)+" Bolts.":""),ephemeral});
+    await i.reply({content:"You are missing materials"+(lacking?": "+lacking:"")+(u.coins<recipe.cost?". You also need "+fmt(recipe.cost-u.coins)+" Bolts.":""),ephemeral});
    }else{
     for(const [id,n] of Object.entries(recipe.materials))for(let k=0;k<n;k++)take(u,id,"normal");
     u.coins-=recipe.cost;add(u,recipe.output);u.stats.crafted=(Number(u.stats.crafted)||0)+1;recordMissionProgress(u,"craft",1);
-    await i.reply({embeds:[embed("✨ Fabricación completada","Creaste "+items[recipe.output].emoji+" **"+items[recipe.output].name+"** por "+fmt(recipe.cost)+" Bolts.")]});
+    await i.reply({embeds:[embed("✨ Crafting complete","You crafted "+items[recipe.output].emoji+" **"+items[recipe.output].name+"** for "+fmt(recipe.cost)+" Bolts.")]});
    }
   }
   await save();return true;
  }
  if(group==="missions"){
   refreshMissionPeriods(u);
-  if(sub==="view")await i.reply({embeds:[embed("📜 Misiones económicas",missionSetText("Diarias",u.missions.daily)+"\n\n"+missionSetText("Semanales",u.missions.weekly))],components:[economyCloseRow(uid)],ephemeral});
+  if(sub==="view")await i.reply({embeds:[embed("📜 Economy missions",missionSetText("Daily",u.missions.daily)+"\n\n"+missionSetText("Weekly",u.missions.weekly))],components:[economyCloseRow(uid)],ephemeral});
   else await i.reply({embeds:[embed("🎁 Recompensa de misiones",claimMissionReward(u,i.options.getString("period")))],ephemeral});
   await save();return true;
  }
  const n=group==="market"?"market":({info:"economy",daily:"coin-daily",leaderboard:"coin-leaderboard"}[sub]||sub);
- if(n==="economy")await i.reply({embeds:[embed("📖 Economía de Bixie","**Comandos:** /saldo · /inventario · /trabajo listar · /trabajo solicitar · /trabajo turno · /minar · /pescar · /recolectar · /tienda · /comprar · /vender · /crime · /prank · /courier · /vault · /museum · /diario · /clasificacion-economia · /juego-palabras\n\n**Trabajos:** Maid, herrero, panadero, jardinero, mensajero, barista, bibliotecario, sastre y florista. Cada puesto tiene tareas propias; solo puedes tener uno activo.\n**Actividades:** minería por galerías, pesca por zonas, tiro con arco rúnico y recolección.\n**Herramientas:** pico, caña, bolsa y arco rúnico; todas admiten mejoras.\n**Eventos:** pueden aparecer sorpresas durante cada actividad. Configura intentos y frecuencia desde el dashboard.\n**Condiciones:** objetos normales, benditos y malditos.")],components:[economyCloseRow(uid)],ephemeral});
- else if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Billetera: **"+fmt(u.coins)+" Bolts** · Banco: **"+fmt(u.bank)+" Bolts** · Patrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
- else if(n==="inventory")await i.reply({embeds:[embed("🎒 Tu bolsa",inventoryText(u))],components:[economyCloseRow(uid)]});
+ if(n==="economy")await i.reply({embeds:[embed("📖 Bixie economy","**Commands:** /balance · /inventory · /work list · /work apply · /work shift · /mine · /fish · /gather · /shop · /buy · /sell · /crime · /prank · /courier · /vault · /museum · /daily · /coin-leaderboard · /wordgame\n\n**Trabajos:** Maid, herrero, panadero, jardinero, mensajero, barista, bibliotecario, sastre y florista. Cada puesto tiene tareas propias; solo puedes tener uno activo.\n**Actividades:** minería por galerías, pesca por zonas, tiro con arco rúnico y recolección.\n**Herramientas:** pico, caña, bolsa y arco rúnico; todas admiten mejoras.\n**Eventos:** pueden aparecer sorpresas durante cada actividad. Configura intentos y frecuencia desde el dashboard.\n**Condiciones:** objetos normales, benditos y malditos.")],components:[economyCloseRow(uid)],ephemeral});
+ else if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Wallet: **"+fmt(u.coins)+" Bolts** · Bank: **"+fmt(u.bank)+" Bolts** · Net worth: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+ else if(n==="inventory")await i.reply({embeds:[embed("🎒 Your inventory",inventoryText(u))],components:[economyCloseRow(uid)]});
  else if(n==="wordgame"){const q=[{question:"¿Qué palabra se forma con L O M A?",options:["MALO","LOMA","AMOR"],correct:1},{question:"¿Cuál es un anagrama de ROMA?",options:["AMOR","MESA","LUNA"],correct:0}][Math.floor(Math.random()*2)];const ss=start(g,uid,"wordgame","🔤 Juego de palabras","Elige la respuesta correcta.",[],[q]);await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
  else if(n==="shop"){
   const listing=shopEmbedFor(i.options.getString("category")||"all");
   await i.reply({embeds:[listing.embed],components:shopComponentsFor(uid,listing.category),ephemeral});
  }
- else if(n==="buy"){const id=resolveEconomyItemId(i.options.getString("item")),it=id?items[id]:null;if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price||u.coins<it.price)await i.reply({content:"No puedes comprarlo o no tienes suficientes monedas.",ephemeral});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"** por "+fmt(it.price)+" monedas.")]});}}
+ else if(n==="buy"){const id=resolveEconomyItemId(i.options.getString("item")),it=id?items[id]:null;if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price||u.coins<it.price)await i.reply({content:"You cannot buy this item or you do not have enough coins.",ephemeral});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","You bought **"+it.name+"** for "+fmt(it.price)+" coins.")]});}}
  else if(n==="work"||n==="mine"||n==="fish"||n==="gather"||n==="archery"){
   const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":n==="gather"?"canvas_bag":n==="archery"?"astral_bow":null;
   if(tool&&!count(u,tool))await i.reply({content:"You need "+items[tool].emoji+" **"+items[tool].name+"**. Find it in /shop.",ephemeral});
@@ -1075,7 +1075,7 @@ export async function handleEconomySlash(i){
  }
  else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","You received **"+fmt(coins)+" Bolts**."+extra)]});}}
  else if(n==="coin-leaderboard"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")],components:[economyCloseRow(i.user.id)],ephemeral});}
- else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"El mercado nocturno se consulta desde un servidor.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado temporal está cerrado. Puede aparecer durante la noche.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
+ else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"The night market is only available inside a server.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 The night market is closed. It may appear overnight.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Buy a rare item").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
  await save();return true;
 }
 
@@ -1104,7 +1104,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
  if(["auction","subasta","subastas"].includes(command)){
   if(!message.guild?.id){await send("Auctions are only available inside a server.");return true;}
   const sub=(args[0]||"list").toLowerCase(),result=runAuctionCommand(g,uid,{sub,item:args[1],quantity:args[2]||1,startingPrice:args[3],durationMinutes:args[4]||60,auctionId:args[1],amount:args[2]});
-  await save();await send({embeds:[embed("Subastas del servidor",result)]});return true;
+  await save();await send({embeds:[embed("Server auctions",result)]});return true;
  }
  if(["economy","economia"].includes(command))await send([
   "📖 **Economía de Bixie**",
@@ -1117,7 +1117,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
   "**Fabricación y misiones:** "+activePrefix+"fabricar recetas · "+activePrefix+"fabricar crear ID · "+activePrefix+"misiones · "+activePrefix+"misiones reclamar diaria/semanal.",
   "**Colecciones y aventuras:** "+activePrefix+"coleccion · "+activePrefix+"mision · "+activePrefix+"travesura · "+activePrefix+"encargo · "+activePrefix+"boveda · "+activePrefix+"museo."
  ].join("\n"))
- else if(["balance","bal"].includes(command))await send({embeds:[embed("🪙 Tu saldo","Billetera: **"+fmt(u.coins)+" Bolts** · Banco: **"+fmt(u.bank)+" Bolts** · Patrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
+ else if(["balance","bal"].includes(command))await send({embeds:[embed("🪙 Tu saldo","Wallet: **"+fmt(u.coins)+" Bolts** · Bank: **"+fmt(u.bank)+" Bolts** · Net worth: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
  else if(["bank","banco"].includes(command)){
   const sub=(args[0]||"saldo").toLowerCase(),amount=Math.floor(Number(args[1]));
   if(["balance","saldo"].includes(sub))await send({embeds:[embed("🏦 Banco de Bixie","Billetera: **"+fmt(u.coins)+" Bolts**\nBanco: **"+fmt(u.bank)+" Bolts**\nPatrimonio: **"+fmt(u.coins+u.bank)+" Bolts**.")]});
@@ -1144,11 +1144,11 @@ export async function handleEconomyPrefix(message,command,args=[]){
  else if(["missions","misiones"].includes(command)){
   refreshMissionPeriods(u);
   if(["claim","reclamar"].includes((args[0]||"view").toLowerCase())){const period=(args[1]||"daily").toLowerCase();await send(claimMissionReward(u,["weekly","semanal","semanales"].includes(period)?"weekly":"daily"));}
-  else await send({embeds:[embed("📜 Misiones económicas",missionSetText("Diarias",u.missions.daily)+"\n\n"+missionSetText("Semanales",u.missions.weekly))]});
+  else await send({embeds:[embed("📜 Economy missions",missionSetText("Daily",u.missions.daily)+"\n\n"+missionSetText("Weekly",u.missions.weekly))]});
  }
  else if(["collection","coleccion"].includes(command))await send({embeds:[embed("🏅 Colecciones",collectionReport(u))]});
  else if(["use","usar"].includes(command))await send({embeds:[embed("🎒 Consumible",useEconomyItem(u,args.join(" ").toLowerCase()))]});
- else if(["inventory","inv","bag"].includes(command))await send({embeds:[embed("🎒 Tu bolsa",inventoryText(u))],components:[economyCloseRow(uid)]});
+ else if(["inventory","inv","bag"].includes(command))await send({embeds:[embed("🎒 Your inventory",inventoryText(u))],components:[economyCloseRow(uid)]});
  else if(command==="upgrade"){await send(upgradeTool(u,(args[0]||"").toLowerCase()));}
   else if(command==="boost"){const target=(args[0]||"").toLowerCase();u.boosts||={};const id=target==="luck"?"lucky_bait":target==="fishing"?"glow_bait":target==="archery"?"focus_charm":null;if(!id)await send("Usa b;potenciadores suerte, b;potenciadores pesca o b;potenciadores tiro-arco.");else if(!take(u,id,"normal"))await send("Te falta "+items[id].name+". Puedes conseguirlo en b;tienda.");else{if(target==="luck")u.boosts.luckUntil=Date.now()+30*60*1000;else if(target==="archery")u.boosts.archeryUntil=Date.now()+30*60*1000;else u.boosts.fishUntil=Date.now()+30*60*1000;await send("✨ **"+items[id].name+"** activado durante 30 minutos.");}}
   else if(command==="work"){
@@ -1157,11 +1157,11 @@ export async function handleEconomyPrefix(message,command,args=[]){
    if(["","status","estado"].includes(sub)){
     if(!u.job)await send({embeds:[embed("💼 Estado laboral",u.jobExpired?"Tu empleo anterior terminó por inactividad. Usa "+activePrefix+"work list para buscar otro.":"Todavía no tienes empleo. Usa "+activePrefix+"work list para explorar la bolsa de trabajo.")],components:[economyCloseRow(uid)]});
     else if(!JOB_CATALOG[u.job.id])await send({embeds:[embed("💼 Puesto no disponible","El empleo guardado ya no existe en el catálogo actual. Usa "+activePrefix+"work resign para liberarlo y "+activePrefix+"work list para elegir uno nuevo.")],components:[economyCloseRow(uid)]});
-    else{const job=JOB_CATALOG[u.job.id],wait=cooldown(u,"work");await send({embeds:[embed("💼 Tu empleo actual",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno en "+Math.ceil(wait/60000)+" min.":"✅ Puedes iniciar tu turno con "+activePrefix+"work shift."))],components:[economyCloseRow(uid)]});}
+    else{const job=JOB_CATALOG[u.job.id],wait=cooldown(u,"work");await send({embeds:[embed("💼 Your current job",job.emoji+" **"+job.name+"**\n"+job.description+"\n\n💰 Pago por turno: **"+fmt(job.pay)+" Bolts**\n🎭 Ambiente: **"+job.risk+"**\n📊 Turnos: **"+(Number(u.job.shifts)||0)+"** · Combo: **"+(Number(u.job.combo)||0)+"**\n💌 Propinas acumuladas: **"+fmt(Number(u.job.tipsEarned)||0)+" Bolts**\n"+(wait?"⏳ Próximo turno en "+Math.ceil(wait/60000)+" min.":"✅ Puedes iniciar tu turno con "+activePrefix+"work shift."))],components:[economyCloseRow(uid)]});}
    }else if(["list","listar"].includes(sub)){const view=workCategoryMenu(uid,args[1]);await send(view);}
    else if(["apply","solicitar"].includes(sub)){const result=applyForJob(u,id);if(result.ok)await save();await send({embeds:[embed(result.title,result.message)],components:[economyCloseRow(uid)]});}
-   else if(["resign","renunciar"].includes(sub)){if(!u.job)await send("💼 No tienes un empleo activo.");else{const old=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await send("📨 Renunciaste a **"+old+"**. Podrás elegir otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.");}}
-   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 No tienes empleo. Usa "+activePrefix+"work list para revisar los puestos.");else if(!JOB_CATALOG[u.job.id])await send("Tu puesto guardado ya no está disponible. Usa "+activePrefix+"work resign y solicita uno nuevo.");else if(cooldown(u,"work"))await send("⏳ Tu próximo turno estará disponible <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("No pude iniciar el turno porque tu empleo ya no está disponible.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
+   else if(["resign","renunciar"].includes(sub)){if(!u.job)await send("💼 You do not have an active job.");else{const old=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await send("📨 Renunciaste a **"+old+"**. Podrás elegir otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.");}}
+   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 No tienes empleo. Usa "+activePrefix+"work list para revisar los puestos.");else if(!JOB_CATALOG[u.job.id])await send("Tu puesto guardado ya no está disponible. Usa "+activePrefix+"work resign y solicita uno nuevo.");else if(cooldown(u,"work"))await send("⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("I could not start the shift because your job is no longer available.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
    else await send("🧰 Usa "+activePrefix+"work para ver tu empleo; "+activePrefix+"work list para explorar puestos; "+activePrefix+"work apply PUESTO para solicitar uno; "+activePrefix+"work shift para trabajar; "+activePrefix+"work resign para renunciar.");
   }
  else if(["wordgame","word"].includes(command)){const q={question:"¿Cuál es un anagrama de ROMA?",options:["AMOR","MESA","LUNA"],correct:0};const ss=start(g,uid,"wordgame","🔤 Juego de palabras","Elige la respuesta correcta. Tienes "+(config.guilds?.[g]?.attempts||3)+" intentos.",[],[q]);await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
@@ -1177,12 +1177,12 @@ export async function handleEconomyPrefix(message,command,args=[]){
   if(tool&&!count(u,tool))await send("Necesitas "+items[tool].emoji+" "+items[tool].name+". Consíguelo en b;tienda.");
   else if(cooldown(u,type))await send("⏳ This activity is still on cooldown.");
   else{
-   const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Encargo secreto",prank:"🎭 La gran travesura",courier:"📦 El paquete perdido",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
+   const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Secret assignment",prank:"🎭 The great prank",courier:"📦 The missing parcel",vault:"🧩 Vault puzzle",museum:"🏛️ Museum mystery"};
     const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Campo de dianas":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.crime;
    const job=args[0]||"maid",jobNames={maid:"Maid",blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
  const pool=type==="mine"?(miningZones[zone]||miningZones.surface).pool:type==="fish"?(fishingZones[zone]||fishingZones.river).pool:type==="archery"?["target_medal","rune_fragment","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
 const raceMods=getRaceModifiers(uid);const event=actionEvents[type]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));
- const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardián de las profundidades":type==="mine"?"🪨 Gólem de cristal":type==="archery"?"✨ Guardián de las dianas":"🐉 El guardián del umbral"):event?actionEvents[type][0]:title,boss?"Un guardián aparece y bloquea el camino. Supera sus pruebas para reclamar la recompensa.":event?actionEvents[type][1]:"Completa la actividad y conseguí recompensas.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
+ const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardián de las profundidades":type==="mine"?"🪨 Gólem de cristal":type==="archery"?"✨ Guardián de las dianas":"🐉 El guardián del umbral"):event?actionEvents[type][0]:title,boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":event?actionEvents[type][1]:"Completa la actividad y conseguí recompensas.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
  if(event)ss.event=true;if(boss)ss.boss=true;
 await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
