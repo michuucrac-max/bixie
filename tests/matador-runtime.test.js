@@ -127,6 +127,32 @@ test("warns when MATADOR_SERVER_ID contains an invite URL instead of a server ID
     assert.ok(logger.entries.some(entry => entry.join(" ").includes("parece contener un enlace, no un ID de servidor")));
 });
 
+test("routes Matador member cache events to the configured community handler", async () => {
+    const client = new FakeMatadorClient();
+    const received = [];
+    const runtime = createMatadorRuntime({
+        env: { MATADOR_TOKEN: "test-token" },
+        logger: createLogger(),
+        clientFactory: () => client,
+        onMemberEvent: async (update, matadorClient) => received.push({ update, matadorClient })
+    });
+
+    const update = {
+        type: "MEMBER_JOIN",
+        action: "join",
+        serverId: "server-1",
+        userId: "member-1",
+        member: { user: { id: "member-1" }, roles: [] }
+    };
+    client.emit("memberCacheUpdate", update);
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(received.length, 1);
+    assert.equal(received[0].update, update);
+    assert.equal(received[0].matadorClient, client);
+    runtime.stop();
+});
+
 test("normal Bixie startup starts Matador without replacing commands immediately", async () => {
     const client = new FakeMatadorClient();
     const logger = createLogger();
