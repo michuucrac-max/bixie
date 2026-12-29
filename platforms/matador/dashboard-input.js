@@ -47,7 +47,7 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             timeout
         });
 
-        interaction.show_form(formId, "Bixie · Edit text", [{
+        interaction.show_form(formId, "Bixie · Editar texto", [{
             id: "value",
             label,
             long: limit > 120,
