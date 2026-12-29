@@ -191,9 +191,9 @@ export async function publishWebSelfRolePanel(guild) {
     .setTitle("🎨 Customise your space")
     .setDescription("Choose how you want to appear and which notifications you want. These options are voluntary and do not grant moderation permissions.")
     .addFields(
-      {name:"Colores",value:colorOptions.length?"Selecciona un color para tu nombre. Solo puedes tener uno de este grupo.":"El equipo todavía no ha añadido colores.",inline:false},
-      {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false},
-      {name:"Menos pings",value:quietOption?"Activa esta preferencia para retirar tus roles de avisos de Bixie. Si la activas, no podrás mantener roles de ping voluntarios a la vez.":"El equipo todavía no ha configurado el rol de menos avisos.",inline:false}
+      {name:"Colours",value:colorOptions.length?"Choose a colour for your name. You can only have one from this group.":"The team has not added any colours yet.",inline:false},
+      {name:"Notifications",value:pingOptions.length?"Enable only the notifications you want to receive. You can change your selection at any time.":"The team has not added any notification roles yet.",inline:false},
+      {name:"Fewer pings",value:quietOption?"Enable this preference to remove your Bixie notification roles. You cannot keep voluntary ping roles while this is enabled.":"The team has not configured the reduced-notifications role yet.",inline:false}
     )
     .setFooter({text:"Bixie · Self-assignable roles"});
   const rows=[];
@@ -875,7 +875,7 @@ async function updateSuggestionStatus(interaction) {
   await interaction.update({ embeds: [suggestionEmbed(found.record)], components: suggestionStatusRows(found.record) });
   const author = await interaction.client.users.fetch(found.record.authorId).catch(() => null);
   await author?.send({
-    embeds: [makeEmbed("Actualización de tu sugerencia", "La propuesta **" + found.record.title + "** (" + found.record.id.slice(0, 8).toUpperCase() + ") cambió de estado a **" + SUGGESTION_STATUS_LABELS[found.record.status] + "**.", found.record.status === "declined" ? BIXIE_COLORS.warning : BIXIE_COLORS.success)]
+    embeds: [makeEmbed("Your suggestion has been updated", "Your proposal **" + found.record.title + "** (" + found.record.id.slice(0, 8).toUpperCase() + ") has changed status to **" + SUGGESTION_STATUS_LABELS[found.record.status] + "**.", found.record.status === "declined" ? BIXIE_COLORS.warning : BIXIE_COLORS.success)]
   }).catch(() => {});
   return true;
 }
@@ -934,7 +934,7 @@ export async function handleMultiServerPrefix(message, commandName, args = []) {
   }
   const idea=clip(args.join(" ").trim(),1800);
   if(!idea){
-    await message.reply("Write your idea after b;sugerencia before sending it.").catch(()=>{});
+    await message.reply("Write your idea after b;suggestion before sending it.").catch(()=>{});
     return true;
   }
   const embed=makeEmbed(getBixieSystemEmoji("info", "💡") + " New suggestion for Bixie",idea)
@@ -1012,9 +1012,9 @@ async function updateMuseumPost(reaction) {
   const card = new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("collectibles", "🏛️") + " Museo comunitario")
     .setDescription(description)
     .addFields(
-      { name: "Publicado por", value: clip(author?.tag || "Usuario", 100), inline: true },
+      { name: "Posted by", value: clip(author?.tag || "Member", 100), inline: true },
       { name: "Reconocimientos", value: museum.emoji + " **" + count + "**", inline: true },
-      { name: "Publicación original", value: "[Ver mensaje](" + message.url + ")" }
+      { name: "Original post", value: "[Ver mensaje](" + message.url + ")" }
     )
     .setFooter(buildBixieFooterPayload(guild.name + " • Museo de la comunidad", "collectibles"));
 
