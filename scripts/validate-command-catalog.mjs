@@ -11,7 +11,14 @@ import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catal
 
 const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
-const builtDiscordCatalogue = buildDiscordCommandCatalogue();
+const commandSourceFixture = {
+  communityAutomationSlashCommands: [...CORE_STANDALONE_COMMAND_NAMES]
+    .filter(name => name !== "hug")
+    .map(name => ({ name, description: "Fixture command description." })),
+  interactionSlashCommands: [{ name: "hug", description: "Fixture interaction description." }],
+  ttsSlashCommands: [{ name: "tts", description: "Fixture TTS description." }]
+};
+const builtDiscordCatalogue = buildDiscordCommandCatalogue(commandSourceFixture);
 const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
 const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
 assert.ok(builtDiscordCatalogue.globalCommands.length <= 100 && builtDiscordCatalogue.guildCommands.length <= 100, "Both Discord publication scopes must remain within the platform limit.");
@@ -36,7 +43,10 @@ const discordCommandRegistration = fs.readFileSync("platforms/discord/command-re
 const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !communityFeatures.includes("registerDashboard") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module and be invoked directly by the Discord adapter.");
-assert.ok(discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
+assert.ok(!discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "The pure catalogue builder must receive feature definitions from the Discord registrar and source aggregator.");
+for (const featureSource of ["economySlashCommands","birthdaySlashCommands","raceSlashCommands","socialSlashCommands","avatarSlashCommands","serverToolSlashCommands","moderationSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","babelTowerSlashCommands","scheduledRoleSlashCommands","prefixSlashCommands","engagementSlashCommands","multiServerSlashCommands","botProfileSlashCommands","communityAutomationSlashCommands","ticketsSlashCommand"]) {
+  assert.ok(discordCommandSources.includes(featureSource), "Discord platform source aggregator must include " + featureSource + ".");
+}
 assert.ok(discordCommandRegistration.includes("buildDiscordCommandCatalogue()") && discordCommandCatalogue.includes("export function buildDiscordCommandCatalogue"), "REST registration must consume a separately built Discord command catalogue.");
 assert.ok(discordRetiredCommands.platform === "discord" && discordRetiredCommands.retiredRoots.length === 57, "Retired Discord roots must be maintained in a dedicated platform-owned list.");
 assert.ok(discordBaseNames.every(name => !discordRetiredCommands.retiredRoots.includes(name)), "Retired command definitions must not remain in the active base catalogue.");
