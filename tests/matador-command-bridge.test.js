@@ -22,8 +22,7 @@ import {
     createMatadorMessageFacade,
     toMatadorPayload,
     stripMatadorEmojis,
-    translateMatadorCopy,
-    toMatadorPayload
+    translateMatadorCopy
 } from "../matadorCommandBridge.js";
 
 test("translates standard Matador interface copy without rewriting custom text", () => {
