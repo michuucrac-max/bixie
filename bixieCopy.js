@@ -990,9 +990,43 @@ const COPY = new Map([
   ["El panel fue actualizado.", "The panel has been updated."]
 ]);
 
+// Most responses are stored as complete phrases. A few handlers append a
+// member name, channel, count or other value after those phrases, which makes
+// an exact lookup miss the Spanish part. Translate only known complete
+// sentence fragments (never arbitrary individual words) so custom text remains
+// intact.
+const COMPOSITE_COPY = [...COPY.entries()]
+  .filter(([source]) => source.length >= 28 && /[.!?…]$/.test(source))
+  .sort((left, right) => right[0].length - left[0].length);
+
+function isSentenceBoundary(value) {
+  return value === "" || /[\\s.!?…;:,\\n\\r]/u.test(value);
+}
+
 export function translateBixieCopy(value) {
   const text = String(value ?? "");
-  return COPY.get(text.trim()) ?? text;
+  const exact = COPY.get(text.trim());
+  if (exact !== undefined) return exact;
+
+  let translated = text;
+  for (const [source, target] of COMPOSITE_COPY) {
+    let offset = 0;
+    while (offset < translated.length) {
+      const index = translated.indexOf(source, offset);
+      if (index < 0) break;
+      const before = index === 0 ? "" : translated[index - 1];
+      const after = translated[index + source.length] || "";
+      const prefix = translated.slice(0, index);
+      const beginsSentence = index === 0 || /[.!?…;:,\\n\\r]\\s*$/u.test(prefix);
+      if (beginsSentence && isSentenceBoundary(before) && isSentenceBoundary(after)) {
+        translated = translated.slice(0, index) + target + translated.slice(index + source.length);
+        offset = index + target.length;
+      } else {
+        offset = index + source.length;
+      }
+    }
+  }
+  return translated;
 }
 
 const STRUCTURAL_KEYS = new Set([
