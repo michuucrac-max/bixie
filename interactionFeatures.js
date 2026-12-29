@@ -425,11 +425,11 @@ export async function backfillInteractionLibrary(channel){
  if(changed)await saveCatalog();
  return {scanned,added,counts:interactionGifCounts()};
 }
-const marriage=new SlashCommandBuilder().setName("wedding").setDescription("💍 Administra las bodas de la comunidad.")
+const marriage=new SlashCommandBuilder().setName("wedding").setDescription("💍 Manage community weddings.")
  .setIntegrationTypes(0, 1).setContexts(0, 1, 2)
  .addSubcommand(s=>s.setName("proponer").setDescription("💍 Send a wedding proposal.").addUserOption(o=>o.setName("usuario").setDescription("Member you want to send a wedding proposal to.").setRequired(true)))
- .addSubcommand(s=>s.setName("aceptar").setDescription("✅ Acepta una propuesta pendiente."))
- .addSubcommand(s=>s.setName("rechazar").setDescription("🚫 Rechaza una propuesta pendiente."))
+ .addSubcommand(s=>s.setName("aceptar").setDescription("✅ Accept a pending proposal."))
+ .addSubcommand(s=>s.setName("rechazar").setDescription("🚫 Decline a pending proposal."))
  .addSubcommand(s=>s.setName("estado").setDescription("💞 View your relationship status."));
 const SELF_ACTIONS = new Set(["cry","sleep","happy","confused"]);
 const ACTION_COMMAND_EMOJIS={hug:"🤗",pat:"🫳",kiss:"💋",cry:"🥺",carry:"🫂",blush:"😊",wave:"👋",dance:"💃",smile:"😊",cheer:"🎉",laugh:"😄",wink:"😉",cuddle:"🫶",highfive:"🙌",handhold:"🤝",nuzzle:"🐾"};
