@@ -229,13 +229,13 @@ for (const shortcut of ["setwelcome","setbye","setboost","apply","alliances","au
 assert.ok(community.includes('"dashboard", "security", "experience", "tickets", "server", "tools", "economy"'), "Dashboard entry routing must use category names.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('roles: ["panel"]'), "Community and Roles category commands must open their unified category panels.");
 assert.ok(community.includes('security: ["security", "security_center"]') && community.includes('experience: ["xp", "rankup"]') && community.includes('tickets: ["tickets", "panel"]'), "Security, Experience and Tickets category commands must resolve to their own dashboards.");
-assert.ok(community.includes("async function syncSlashCommandScope"), "Every Discord command scope must be reconciled against the canonical catalogue.");
-assert.ok(community.includes('await rest.delete(route + "/" + command.id)'), "The sync must explicitly delete stale Discord command registrations before publishing.");
-assert.ok(community.includes('syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global")'), "The global Discord command registry must be cleaned and verified.");
-assert.ok(community.includes('syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId)'), "Every connected server command registry must be cleaned and verified.");
-assert.ok(community.includes("const guildSyncFailures = []") && community.includes("se continuará con los demás"), "A server returning Missing Access must not interrupt cleanup for other connected servers.");
-assert.ok(community.includes("const unexpected = [...publishedNames].filter(name => !expectedNames.has(name))"), "Command sync must verify that no obsolete names remain after publication.");
-assert.ok(community.includes('publishedEmbedCommand.options') && community.includes('=== "embed"'), "Discord guild command sync must reject any stale /embed schema with options.");
+assert.ok(discordCommandRegistration.includes("async function syncSlashCommandScope"), "Every Discord command scope must be reconciled against the canonical catalogue.");
+assert.ok(discordCommandRegistration.includes('await rest.delete(route + "/" + command.id)'), "The sync must explicitly delete stale Discord command registrations before publishing.");
+assert.ok(discordCommandRegistration.includes('syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global")'), "The global Discord command registry must be cleaned and verified.");
+assert.ok(discordCommandRegistration.includes('syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId)'), "Every connected server command registry must be cleaned and verified.");
+assert.ok(discordCommandRegistration.includes("const guildSyncFailures = []") && discordCommandRegistration.includes("se continuará con los demás"), "A server returning Missing Access must not interrupt cleanup for other connected servers.");
+assert.ok(discordCommandRegistration.includes("const unexpected = [...publishedNames].filter(name => !expectedNames.has(name))"), "Command sync must verify that no obsolete names remain after publication.");
+assert.ok(discordCommandRegistration.includes('publishedEmbedCommand.options') && discordCommandRegistration.includes('=== "embed"'), "Discord guild command sync must reject any stale /embed schema with options.");
 assert.ok(community.includes('security: ["security", "security_center"]'), "The /security entry must open the security dashboard.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('DASHBOARD_ENTRY_SUBCOMMANDS'), "The community panel remains the canonical community configuration entry.");
 assert.ok(!community.includes('setName("panel").setDescription("Abre el panel visual de Chat Revival y recordatorios de bump.")'), "Automation must not expose two subcommands that open the same revival panel.");
@@ -303,8 +303,8 @@ for (const category of ["community","security","roles","experience","tickets","s
 }
 assert.ok(index.includes("isDashboardEntryCommand(interaction)"), "Dashboard panel shortcuts must be routed before feature action handlers.");
 assert.ok(!index.includes("!isDashboardEntryCommand(interaction) && interaction.commandName !== \"embed\""), "Per-server command toggles must also apply to standalone panel commands.");
-assert.ok(community.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
-assert.ok(community.includes("missingStandaloneDefinitions"), "The startup sync must reject standalone entries without a Slash definition.");
+assert.ok(discordCommandRegistration.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
+assert.ok(discordCommandRegistration.includes("missingStandaloneDefinitions"), "The startup sync must reject standalone entries without a Slash definition.");
 assert.ok(community.includes("fitDashboardRows(dashboardRowsBase"), "All dashboard screens must pass through the Discord five-row limit normalizer.");
 assert.ok(community.includes("const components=row?.components||[]"), "Dashboard row merging must safely handle the first row.");
 assert.ok(community.includes('["commands","commands2","commands3"].includes(category)'), "The dashboard must expose three editable command catalog pages.");
