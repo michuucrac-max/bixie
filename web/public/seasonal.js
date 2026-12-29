@@ -37,8 +37,21 @@
   }
 
   function start() {
-    if (!document.body || document.body.classList.contains("babel-page") || document.documentElement.dataset.bixieTextCleaned === "true") return;
-    document.documentElement.dataset.bixieTextCleaned = "true";
+    const root = document.documentElement;
+    const isBabelPage = document.body?.classList.contains("babel-page") === true;
+
+    // Standard Bixie pages use a flat, dark background with no seasonal scenes.
+    // The Babel Tower retains its own independent presentation.
+    if (!isBabelPage) {
+      root.dataset.animation = "none";
+      root.dataset.particles = "none";
+      root.dataset.oceanEvents = "false";
+      root.dataset.background = "solid";
+      root.style.setProperty("--molly-season-accent", "#a5afff");
+    }
+
+    if (!document.body || isBabelPage || root.dataset.bixieTextCleaned === "true") return;
+    root.dataset.bixieTextCleaned = "true";
     cleanStaticText();
 
     if (!("MutationObserver" in window)) return;
