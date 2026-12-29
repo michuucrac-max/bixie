@@ -4050,20 +4050,6 @@ function dashboardRows(guildId=null,category="general",target="welcome"){
 }
 
 
-export const standaloneSettingSlashCommands = [
-  new SlashCommandBuilder()
-    .setName("afk-embed")
-    .setDescription("Editar el embed que Bixie publica cuando un miembro activa AFK.")
-    .toJSON()
-];
-
-
-export const automationSlashCommands = [
-  new SlashCommandBuilder().setName("automation").setDescription("Abre los ajustes de Chat Revival y recordatorios de bump.")
-    .addSubcommand(s=>s.setName("revival").setDescription("Abre los ajustes visuales de Chat Revival."))
-    .addSubcommand(s=>s.setName("bump").setDescription("Abre los ajustes visuales de recordatorios de bump."))
-    .addSubcommand(s=>s.setName("status").setDescription("Consulta el estado de Chat Revival y recordatorios de bump."))
-].map(command=>command.toJSON());
 
 
 // ─────────────────────────────────────────────────────────────
@@ -4074,9 +4060,6 @@ const DASHBOARD_ROUTED_COMMANDS = new Set([
   // Debe estar aquí para que handleDashboardInteraction lo acepte y lo ejecute.
   "dashboard",
   ...CONFIGURED_DASHBOARD_ROUTED_COMMANDS,
-  ...standaloneSettingSlashCommands
-    .map(command => String(command.name || "").toLowerCase())
-    .filter(name => name && name !== "afk-embed")
 ]);
 
 // Identifica entradas de paneles que deben resolverse antes de handlers de acciones.
@@ -4100,8 +4083,6 @@ export function isDashboardEntryCommand(interaction) {
 
 export async function registerDashboard(client, options = {}) {
   return registerDiscordCommandCatalogue(client, options, {
-    standaloneSettingSlashCommands,
-    automationSlashCommands,
     avatarSlashCommands,
     ticketsSlashCommand,
     birthdaySlashCommands,
