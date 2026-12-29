@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 import { PermissionFlagsBits } from "discord.js";
 import { CORE_STANDALONE_COMMAND_NAMES } from "../../commands/registry.js";
 import { localizeSlashCommand } from "../../spanishCommands.js";
-import { DISCORD_COMMAND_SOURCES } from "./command-sources.js";
 
 const CORE_CATALOGUE_PATH = fileURLToPath(new URL("./command-base.json", import.meta.url));
 const RETIRED_CATALOGUE_PATH = fileURLToPath(new URL("./retired-commands.json", import.meta.url));
@@ -76,7 +75,7 @@ function findSlashOptionOrderIssues(commands) {
     return issues;
 }
 
-function commandListFromSources() {
+function commandListFromSources(sources) {
     const {
         avatarSlashCommands = [],
         botProfileSlashCommands = [],
@@ -96,7 +95,7 @@ function commandListFromSources() {
         multiServerSlashCommands = [],
         communityAutomationSlashCommands = [],
         socialSlashCommands = []
-    } = DISCORD_COMMAND_SOURCES;
+    } = sources;
 
     return [
         ...DISCORD_CORE_COMMANDS,
@@ -126,10 +125,13 @@ function commandListFromSources() {
  * The command manifest is the allowlist; feature modules can define behaviour
  * but cannot silently re-enable a retired root command.
  */
-export function buildDiscordCommandCatalogue() {
-    const interactionSlashCommands = DISCORD_COMMAND_SOURCES.interactionSlashCommands || [];
-    const ttsSlashCommands = DISCORD_COMMAND_SOURCES.ttsSlashCommands || [];
-    const allCommands = commandListFromSources();
+export function buildDiscordCommandCatalogue(sources = {}) {
+    if (!sources || typeof sources !== "object" || Array.isArray(sources)) {
+        throw new TypeError("[BIXIE][DISCORD][COMMANDS] Command sources must be supplied as an object.");
+    }
+    const interactionSlashCommands = sources.interactionSlashCommands || [];
+    const ttsSlashCommands = sources.ttsSlashCommands || [];
+    const allCommands = commandListFromSources(sources);
     const commandByName = new Map();
 
     for (const rawCommand of allCommands) {
