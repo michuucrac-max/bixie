@@ -345,7 +345,7 @@ export function buildAfkEmbed({ guild, user, member, afk, elapsedMinutes = null,
     const values = {
         user: user?.id ? "<@" + user.id + ">" : username,
         username,
-        reason: String(afk?.reason || "No especificó un motivo"),
+        reason: String(afk?.reason || "No reason supplied"),
         server: String(guild?.name || ""),
         avatar,
         duration: Number.isFinite(elapsedMinutes) ? String(elapsedMinutes) + " min." : "Recién activado",
@@ -370,7 +370,7 @@ export function buildAfkEmbed({ guild, user, member, afk, elapsedMinutes = null,
     const footer = resolveBixieEmojiText(fill(config.footer));
     if (footer) embed.setFooter({ text: footer.slice(0, 2048) });
     if (Number.isFinite(elapsedMinutes) && !String(config.description || "").includes("{duration}")) {
-        embed.addFields({ name: "Tiempo ausente", value: String(elapsedMinutes) + " min.", inline: true });
+        embed.addFields({ name: "Time away", value: String(elapsedMinutes) + " min.", inline: true });
     }
     embed.setTimestamp(Number(afk?.since) || Date.now());
     return embed;
@@ -910,7 +910,7 @@ export function setAfkStatus(message, reason = "") {
     if (!message.guild) return false;
     const profile = ensureProfile(message.author.id);
     const stats = profile.guildStats[message.guild.id] ||= { xp: 0, level: 0, messages: 0 };
-    stats.afk = { reason: String(reason || "No especificó un motivo").slice(0, 180), since: Date.now(), originalNickname: message.member?.nickname ?? null };
+    stats.afk = { reason: String(reason || "No reason supplied").slice(0, 180), since: Date.now(), originalNickname: message.member?.nickname ?? null };
     saveProfiles();
     return true;
 }
@@ -1513,7 +1513,7 @@ export async function handleCommand(
         if (!existing) setAfkStatus(message, reason);
         else {
             const profile = ensureProfile(message.author.id);
-            profile.guildStats[message.guild.id].afk = { ...existing, reason: String(reason || existing.reason || "No especificó un motivo").slice(0, 180) };
+            profile.guildStats[message.guild.id].afk = { ...existing, reason: String(reason || existing.reason || "No reason supplied").slice(0, 180) };
             saveProfiles();
         }
         const member = message.member;
@@ -1822,9 +1822,9 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
         const enabled = isXpSystemEnabled(interaction.guild.id);
         const embed = new EmbedBuilder()
             .setColor(BIXIE_COLORS.brand)
-            .setTitle("🏅 Rango de " + (target.globalName || target.username))
+            .setTitle("🏅 Rank · " + (target.globalName || target.username))
             .setThumbnail(target.displayAvatarURL({ size: 128 }))
-            .setDescription("**Nivel:** " + (Number(stats.level) || 0) + "\n**Experiencia:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "The levelling system is enabled in this server." : "The levelling system is disabled in this server."));
+            .setDescription("**Level:** " + (Number(stats.level) || 0) + "\n**Experience:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "The levelling system is enabled in this server." : "The levelling system is disabled in this server."));
         await interaction.reply({ embeds: [embed] });
         return true;
     }
@@ -1882,7 +1882,7 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
 
         if (command === "security") {
         const guild = interaction.guild;
-        const embed = new EmbedBuilder().setTitle("🛡️ Bixie • Seguridad")
+        const embed = new EmbedBuilder().setTitle("🛡️ Bixie · Security")
             .setDescription(guild
                 ? `Nivel de verificación: **${guild.verificationLevel}**\nFiltro de contenido explícito: **${guild.explicitContentFilter}**\nNivel MFA del servidor: **${guild.mfaLevel}**\nPermiso Gestionar servidor: **${interaction.memberPermissions?.has("ManageGuild") ? "Sí" : "No"}**`
                 : "Este comando solo está disponible dentro de un servidor.")
@@ -2288,7 +2288,7 @@ export async function handleButton(
                     .addOptions(templates.map(template => ({
                         label: String(template.name || "Template").slice(0, 100),
                         value: String(template.id),
-                        description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
+                        description: String(template.title || template.description || "Embed template").slice(0, 100)
                     })))
             );
             await interaction.update({
@@ -2519,7 +2519,7 @@ export async function handleButton(
                     .addOptions(templates.map(template => ({
                         label: String(template.name || "Template").slice(0, 100),
                         value: String(template.id),
-                        description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
+                        description: String(template.title || template.description || "Embed template").slice(0, 100)
                     })))
             );
             await interaction.update({
