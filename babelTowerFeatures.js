@@ -382,7 +382,7 @@ export async function handleBabelTowerSlash(interaction) {
       return true;
     }
     if (!result.ok) {
-      await interaction.editReply("No pude añadir ese bloque. Comprueba que el mensaje no esté vacío y tenga hasta 180 caracteres.");
+      await interaction.editReply("The block could not be added. Make sure the message is not empty and is no longer than 180 characters.");
       return true;
     }
     await interaction.editReply("✨ Tu bloque **#" + result.block.number +
@@ -390,7 +390,7 @@ export async function handleBabelTowerSlash(interaction) {
     console.info("[BIXIE][BABEL] Bloque global añadido desde Discord:", result.block.number);
   } catch (error) {
     console.error("[BIXIE][BABEL] No se pudo añadir el bloque desde Discord:", error);
-    await interaction.editReply("No pude guardar tu bloque. No se ha añadido a la torre; inténtalo de nuevo.").catch(() => {});
+    await interaction.editReply("Your block could not be saved, so it has not been added to the tower. Please try again.").catch(() => {});
   }
   return true;
 }
