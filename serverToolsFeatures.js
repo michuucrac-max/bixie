@@ -1057,8 +1057,8 @@ export async function handleServerToolsDashboardInteraction(i){
     ?await publishEmojiTemplate(i.guild,i.channel,i.user)
     :await publishEmojiEditTemplate(i.guild,i.channel,i.user);
    const message=mode==="add"
-    ?"Plantilla de creación publicada en "+i.channel+". Inventario: "+formatEmojiSlotAvailability(result.availability)+"."
-    :"Catálogo y plantilla de edición publicados en "+i.channel+". Emojis encontrados: **"+result.count+"**.";
+    ?"Creation template published in "+i.channel+". Inventory: "+formatEmojiSlotAvailability(result.availability)+"."
+    :"Catalogue and edit template published in "+i.channel+". Emojis found: **"+result.count+"**.";
    await i.editReply({content:message,embeds:[],components:[]});
   }catch(error){await i.editReply({content:String(error?.message||"The emoji template could not be prepared."),embeds:[],components:[]}).catch(()=>{});}
   return true;
@@ -1181,7 +1181,7 @@ export async function handleServerToolsSlash(i){
    }
    return await runEmojiCommand({guild:i.guild,channel:i.channel,user:i.user,value,name,flags: MessageFlags.Ephemeral,reply:payload=>i.reply(payload)});
   }catch(error){
-   const message=String(error?.message||"No pude procesar ese emoji.");
+   const message=String(error?.message||"The emoji could not be processed.");
    if(i.deferred||i.replied)await i.editReply({content:message}).catch(()=>{});
    else await i.reply({content:message,flags: MessageFlags.Ephemeral}).catch(()=>{});
    return true;
@@ -1285,19 +1285,19 @@ else{await i.guild.members.fetch().catch(()=>{});const g=i.guild,h=g.members.cac
 async function handleEmojiEditTemplateReply(message,key,session,content){
  const fail=async text=>{
   const cleanup=await resetTemplateInput(session,[message]);
-  const warning=cleanup.failed.length?"\nNo pude borrar todos los mensajes. Comprueba que Bixie conserve Gestionar mensajes en este canal.":"";
+  const warning=cleanup.failed.length?"\nNot all messages could be deleted. Check that Bixie still has Manage Messages in this channel.":"";
   await message.channel.send(text+warning).catch(()=>{});
  };
  let entries;
  try{entries=parseEmojiEditTemplate(content);}
- catch(error){await fail(error.message||"No pude leer la plantilla. No se modificó ningún emoji.");return true;}
+ catch(error){await fail(error.message||"The template could not be read. No emojis were changed.");return true;}
  const permissions=await assertEmojiPermissions(message.guild,message.author,message.channel).catch(error=>({error}));
  if(permissions.error){await fail(permissions.error.message);return true;}
  const existing=await message.guild.emojis.fetch().catch(()=>null);
- if(!existing){await fail("No pude actualizar la lista de emojis del servidor. La sesión sigue abierta; vuelve a enviar el lote.");return true;}
+ if(!existing){await fail("The server emoji list could not be refreshed. The session is still open; send the batch again.");return true;}
  const targets=entries.map(item=>({entry:item,emoji:existing.get(item.id)}));
- if(targets.some(item=>!item.emoji)){await fail("Uno de los IDs ya no pertenece a un emoji de este servidor. Genera una plantilla nueva y vuelve a intentarlo.");return true;}
- if(targets.some(item=>item.emoji.managed)){await fail("No se pueden editar emojis administrados por una integración. Retira eeres elementos de la plantilla e inténtalo de nuevo.");return true;}
+ if(targets.some(item=>!item.emoji)){await fail("One of the IDs no longer belongs to an emoji in this server. Generate a new template and try again.");return true;}
+ if(targets.some(item=>item.emoji.managed)){await fail("Emojis managed by an integration cannot be edited. Remove those entries from the template and try again.");return true;}
  const currentNameOwners=new Map([...existing.values()].map(item=>[item.name.toLowerCase(),item.id]));
  if(entries.some(item=>currentNameOwners.has(item.name.toLowerCase())&&currentNameOwners.get(item.name.toLowerCase())!==item.id)){await fail("Uno de los nombres finales ya pertenece a otro emoji del servidor. Elige nombres que estén libres; no se aplicó ningún cambio.");return true;}
  const prepared=[];
@@ -1333,7 +1333,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
     backup=await fetchEmojiFile(emoji.url);
     if(Boolean(backup.animated)!==Boolean(emoji.animated))throw new Error("La copia del emoji original no conserva su tipo estático/animado.");
    }catch(error){
-    results.push({ok:false,detail:originalName+": no pude respaldar la imagen original ("+(error.message||"error")+"). No se retiró el emoji.",visual:emoji.toString()});
+    results.push({ok:false,detail:originalName+": the original image could not be backed up ("+(error.message||"error")+"). No se retiró el emoji.",visual:emoji.toString()});
     continue;
    }
    try{await emoji.delete("Liberar un cupo para reemplazar el emoji desde Bixie");}
@@ -1358,7 +1358,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
   let tempName=cleanEmojiName("bixie_old_"+emoji.id.slice(-8),"bixie_old"),tempSuffix=2;
   while(occupiedNames.has(tempName.toLowerCase()))tempName=cleanEmojiName("bixie_old_"+emoji.id.slice(-6)+"_"+tempSuffix++,"bixie_old");
   try{await emoji.edit({name:tempName,reason:"Preparar reemplazo de imagen desde Bixie"});}
-  catch(error){results.push({ok:false,detail:originalName+": no pude reservar el nombre ("+(error.message||"error de Discord")+")",visual:emoji.toString()});continue;}
+  catch(error){results.push({ok:false,detail:originalName+": the name could not be reserved ("+(error.message||"error de Discord")+")",visual:emoji.toString()});continue;}
   let replacement=null;
   try{
    replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Reemplazar imagen de emoji desde Bixie · "+message.author.username});
@@ -1488,20 +1488,20 @@ async function handleEmojiTemplateReply(message,key,session,content){
  if(session.mode==="edit")return handleEmojiEditTemplateReply(message,key,session,content);
  const fail=async text=>{
   const cleanup=await resetTemplateInput(session,[message]);
-  const warning=cleanup.failed.length?"\nNo pude borrar todos los mensajes. Comprueba que Bixie conserve Gestionar mensajes en este canal.":"";
+  const warning=cleanup.failed.length?"\nNot all messages could be deleted. Check that Bixie still has Manage Messages in this channel.":"";
   await message.channel.send(text+warning).catch(()=>{});
  };
  let entries;
  const attachments=(session.inputMessages||[]).flatMap(item=>[...(item.attachments?.values?.()||[])]);
  try{entries=parseEmojiCreateTemplate(content,attachments.length);}
- catch(error){await fail(error.message||"No pude leer la plantilla. No se creó ningún emoji.");return true;}
+ catch(error){await fail(error.message||"The template could not be read. No emojis were created.");return true;}
  const actor=await message.guild.members.fetch(message.author.id).catch(()=>null);
  const bot=message.guild.members.me||await message.guild.members.fetchMe().catch(()=>null);
  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)||(message.guild.client?.matadorNative!==true&&!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))){
   await fail("Necesitas Gestionar expresiones y Bixie también debe tener ese permiso.");return true;
  }
  const existing=await message.guild.emojis.fetch().catch(()=>null);
- if(!existing){await fail("No pude consultar los emojis del servidor. Vuelve a intentarlo cuando esté disponible.");return true;}
+ if(!existing){await fail("The server emojis could not be retrieved. Please try again when the service is available.");return true;}
  const preparation=await prepareEmojiCreateEntries(entries,attachments,{concurrency:8});
  console.info("[BIXIE][EMOJI] Tiempos de preparación:",JSON.stringify({elapsedMs:preparation.elapsedMs,entries:entries.length,prepared:preparation.prepared.length,failed:preparation.failed.length,normal:preparation.timings.normal,animated:preparation.timings.animated}));
  if(preparation.failed.length){
@@ -1524,7 +1524,7 @@ async function handleEmojiTemplateReply(message,key,session,content){
   try{duplicate=await findExistingEmojiForContent(existing,item,inventoryState);}
   catch(error){
    if(error?.code==="BIXIE_EMOJI_VERIFY_FAILED"){
-    await fail(error.message || "No pude verificar un posible duplicado; no crearé otro emoji.");
+    await fail(error.message || "A possible duplicate could not be verified; another emoji will not be created.");
     return true;
    }
    if(error?.code!=="BIXIE_EMOJI_NAME_CONFLICT")throw error;
@@ -1728,7 +1728,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
      if(!String(message.content||"").trim()&&!(message.attachments?.size)){
       const prompt=emojiSession&&session.mode==="add"
        ?"Envía todas las líneas en un único mensaje normal. Bixie lo procesará automáticamente al recibirlo. Escribe **cancelar** para salir."
-       :"Envía el contenido de la plantilla o adjunta las imágenes. Escribe **finalizar** al terminar y **cancelar** para salir.";
+       :"Send the template contents or attach the images. Type **finish** when done and **cancel** to exit.";
       await message.channel.send(prompt).catch(()=>{});
       return true;
      }
@@ -1746,7 +1746,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
     if(session&&session.messages.some(item=>item.id===message.reference.messageId)){
       const fail=async text=>{
   const cleanup=await resetTemplateInput(session,[message]);
-  const warning=cleanup.failed.length?"\nNo pude borrar todos los mensajes. Comprueba que Bixie conserve Gestionar mensajes en este canal.":"";
+  const warning=cleanup.failed.length?"\nNot all messages could be deleted. Check that Bixie still has Manage Messages in this channel.":"";
   await message.channel.send(text+warning).catch(()=>{});
  };
       const lines=String(message.content||"").trim().split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!/^```/.test(line));
@@ -1768,7 +1768,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
       }
       const expectedIds=new Set(session.channels.map(channel=>channel.id));
       if(invalid||categoryName===null||parsed.size!==expectedIds.size||[...expectedIds].some(id=>!parsed.has(id))){
-        await fail("La plantilla no coincide con la original. Conserva todas las líneas, etiquetas e IDs y cambia solamente los nombres. No se aplicó ningún cambio.");
+        await fail("The template does not match the original. Keep all lines, labels and IDs, and change names only. No changes were applied.");
         return true;
       }
       const botMember=message.guild.members.me;
