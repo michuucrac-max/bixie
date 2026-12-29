@@ -56,7 +56,7 @@ export async function handleCommunityAutomationSlash(i){
  }else if(sub==="remove"){
   const trigger=normalize(i.options.getString("phrase",true)),before=d.autoMessages.length;
   d.autoMessages=d.autoMessages.filter(x=>normalize(x.trigger)!==trigger);await save();
-  await i.reply({content:before===d.autoMessages.length?"No encontré esa frase.":getBixieSystemEmoji("not_verified", "🗑️")+" Respuesta eliminada.",ephemeral:true});
+  await i.reply({content:before===d.autoMessages.length?"That phrase could not be found.":getBixieSystemEmoji("not_verified", "🗑️")+" Respuesta eliminada.",ephemeral:true});
  }else{
   await i.reply({embeds:[{color:BIXIE_COLORS.brand,title:getBixieSystemEmoji("social", "💬")+" Automatic replies",description:d.autoMessages.map((x,n)=>(n+1)+". **"+x.trigger+"** · <#"+x.channelId+"> · "+(x.roleId?"<@&"+x.roleId+">":"No role")).join("\n")||"No replies have been configured."}],ephemeral:true});
  }
