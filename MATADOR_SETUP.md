@@ -22,9 +22,9 @@ Discord and Matador keep separate clients, event listeners, command dispatchers,
 
 ### Command catalogue status
 
-Matador has its own section and route allowlist in `platforms/matador/command-manifest.json`, validated by `platforms/matador/command-registry.js`. The live runtime loads the generated `platforms/matador/command-catalogue.json` snapshot through `platforms/matador/command-sources.js`; it does not load Discord's command registry or Discord feature builders to register Matador commands.
+Matador has its own section and route allowlist in `platforms/matador/command-manifest.json`, validated by `platforms/matador/command-registry.js`. Its live runtime loads `platforms/matador/command-catalogue.json` through `platforms/matador/command-sources.js`. It does not load Discord's command registry or Discord feature builders to register Matador commands.
 
-The complete snapshot is generated from `platforms/matador/command-authoring-sources.js` using `npm run build:matador-catalogue`. It preserves 100 native commands covering 192 feature routes, including the 93 additional routes served by `/bixie-more`. Matador replaces the full application command list when registering, so never publish a partial list. Rebuild the snapshot and run `npm run test:matador` after changing a command definition.
+The native Matador catalogue is maintained independently and currently contains 100 native commands covering 192 feature routes, including the 93 additional routes served by `/bixie-more`. Matador replaces the full application command list when registering, so never publish a partial list. Edit the Matador catalogue and its manifest directly, then run `npm run test:matador`.
 
 ## Altare environment variables
 
