@@ -167,15 +167,15 @@ export function getWebMultiServerSettings(guildId) {
 }
 
 export async function publishWebSelfRolePanel(guild) {
-  if(!guild?.id)throw new Error("Selecciona un servidor válido.");
+  if(!guild?.id)throw new Error("Select a valid server.");
   const data=guildConfig(String(guild.id));
-  if(!data.roles.rolePanelChannelId)throw new Error("Selecciona primero el canal donde publicar el panel de roles.");
+  if(!data.roles.rolePanelChannelId)throw new Error("Select the channel where the role panel will be posted first.");
   const channel=await guild.channels.fetch(data.roles.rolePanelChannelId).catch(()=>null);
-  if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)throw new Error("El canal elegido ya no está disponible.");
+  if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)throw new Error("The selected channel is no longer available.");
   const bot=await guild.members.fetchMe().catch(()=>guild.members.me||null);
   const permissions=bot?channel.permissionsFor(bot):null;
   if(guild.client?.matadorNative!==true&&!permissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])) {
-    throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.");
+    throw new Error("Bixie needs View Channel, Send Messages and Embed Links in the selected channel.");
   }
   const [colorRoles,pingRoles,quietRole]=await Promise.all([
     Promise.all(data.roles.colorRoleIds.map(id=>guild.roles.fetch(id).catch(()=>null))),
@@ -188,7 +188,7 @@ export async function publishWebSelfRolePanel(guild) {
   const quietOption=safeRole(quietRole)?quietRole:null;
   const embed=new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("🎨 Personaliza tu espacio")
+    .setTitle("🎨 Customise your space")
     .setDescription("Choose how you want to appear and which notifications you want. These options are voluntary and do not grant moderation permissions.")
     .addFields(
       {name:"Colores",value:colorOptions.length?"Selecciona un color para tu nombre. Solo puedes tener uno de este grupo.":"El equipo todavía no ha añadido colores.",inline:false},
@@ -238,11 +238,11 @@ async function handleSelfServiceRoleSelection(interaction) {
   const allowed=action==="colors"?data.roles.colorRoleIds:data.roles.pingRoleIds;
   const selected=interaction.isRoleSelectMenu()?[...new Set((interaction.values||[]).map(String))]:[];
   if(action==="quiet"&&!data.roles.quietRoleId){
-    await interaction.reply({content:"El equipo todavía no ha configurado la preferencia de menos avisos.",ephemeral:true});
+    await interaction.reply({content:"The server team has not configured the fewer-notifications preference yet.",ephemeral:true});
     return true;
   }
   if(selected.some(id=>!allowed.includes(id))){
-    await interaction.reply({content:"Solo puedes seleccionar los roles que el equipo configuró en este panel.",ephemeral:true});
+    await interaction.reply({content:"You can only select roles configured by the server team in this panel.",ephemeral:true});
     return true;
   }
   const [member,bot]=await Promise.all([
@@ -250,12 +250,12 @@ async function handleSelfServiceRoleSelection(interaction) {
     interaction.guild.members.fetchMe().catch(()=>interaction.guild.members.me||null)
   ]);
   if(!member||(interaction.__matador!==true&&!bot?.permissions.has(PermissionFlagsBits.ManageRoles))){
-    await interaction.reply({content:"Bixie no puede administrar los roles de esta selección. Avisa al equipo.",ephemeral:true});
+    await interaction.reply({content:"Bixie cannot manage the roles in this selection. Contact the server team.",ephemeral:true});
     return true;
   }
   const quietRole=data.roles.quietRoleId?await interaction.guild.roles.fetch(data.roles.quietRoleId).catch(()=>null):null;
   if(action==="quiet"&&(!isSafeSelfServiceRole(quietRole,interaction.guild,bot)||!allowed.every(id=>!id||id!==data.roles.quietRoleId))){
-    await interaction.reply({content:"La preferencia de menos avisos ya no está configurada de forma segura. Avisa al equipo.",ephemeral:true});
+    await interaction.reply({content:"The fewer-notifications preference is no longer configured safely. Contact the server team.",ephemeral:true});
     return true;
   }
   const configured=allowed.filter(id=>member.roles.cache.has(id)||selected.includes(id));
@@ -263,7 +263,7 @@ async function handleSelfServiceRoleSelection(interaction) {
   for(const id of new Set([...configured,...selected])){
     const role=await interaction.guild.roles.fetch(id).catch(()=>null);
     if(!isSafeSelfServiceRole(role,interaction.guild,bot)){
-      await interaction.reply({content:"Uno de los roles ya no es apto para selección voluntaria. Avisa al equipo para actualizar el panel.",ephemeral:true});
+      await interaction.reply({content:"One of these roles is no longer eligible for voluntary selection. Contact the server team to update the panel.",ephemeral:true});
       return true;
     }
     roleMap.set(id,role);
@@ -294,7 +294,7 @@ async function handleSelfServiceRoleSelection(interaction) {
       ephemeral:true
     });
   }catch(error){
-    await interaction.reply({content:"No se pudieron actualizar los roles. Revisa los permisos y la jerarquía de Bixie.",ephemeral:true}).catch(()=>{});
+    await interaction.reply({content:"The roles could not be updated. Check Bixie’s permissions and role hierarchy.",ephemeral:true}).catch(()=>{});
     console.warn("[BIXIE][SELF-ROLES]",error?.message||error);
   }
   return true;
@@ -327,7 +327,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     }
   }
   if (patch.autoReplies !== undefined) {
-    if (!Array.isArray(patch.autoReplies) || patch.autoReplies.length > 25) throw new Error("Puedes guardar hasta 25 respuestas automáticas.");
+    if (!Array.isArray(patch.autoReplies) || patch.autoReplies.length > 25) throw new Error("You can save up to 25 automatic replies.");
     const next = [];
     const seen = new Set();
     for (const rule of patch.autoReplies) {
@@ -352,7 +352,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
       data.museum.emoji = emoji;
     }
     if (data.museum.enabled && (!data.museum.sourceChannelId || !data.museum.outputChannelId)) {
-      throw new Error("Configura ambos canales del museo antes de activarlo.");
+      throw new Error("Configure both museum channels before enabling it.");
     }
   }
   if (patch.suggestions && typeof patch.suggestions === "object") {
@@ -374,7 +374,7 @@ export async function updateWebMultiServerSettings(guildId, patch = {}) {
     if(value.quietRoleId!==undefined)data.roles.quietRoleId=String(value.quietRoleId||"");
     if(value.rolePanelChannelId!==undefined)data.roles.rolePanelChannelId=String(value.rolePanelChannelId||"");
     if(data.roles.quietRoleId&&[...data.roles.colorRoleIds,...data.roles.pingRoleIds].includes(data.roles.quietRoleId)){
-      throw new Error("El rol de menos avisos debe ser independiente de los roles de color y de avisos.");
+      throw new Error("The fewer-notifications role must be separate from colour and notification roles.");
     }
   }
   await saveStore();
@@ -438,7 +438,7 @@ function panelPayload(guildId, page = "anonymous") {
       "\n\nUsa /confess para publicar una confesión sin mostrar tu identidad. El texto no se guarda junto al autor; configura aquí el canal y el intervalo.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_confessions_channel")
-        .setPlaceholder("Selecciona el canal de confesiones").setChannelTypes(ChannelType.GuildText)
+        .setPlaceholder("Select the confessions channel").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:confessions")
@@ -460,11 +460,11 @@ function panelPayload(guildId, page = "anonymous") {
       }));
       rows.push(new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_tools_autoreply_edit")
-          .setPlaceholder("Selecciona una regla para editar").addOptions(ruleOptions)
+          .setPlaceholder("Select a rule to edit").addOptions(ruleOptions)
       ));
       rows.push(new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_tools_autoreply_remove")
-          .setPlaceholder("Selecciona una regla para eliminar").addOptions(ruleOptions)
+          .setPlaceholder("Select a rule to delete").addOptions(ruleOptions)
       ));
     }
   } else if (page === "museum") {
@@ -475,11 +475,11 @@ function panelPayload(guildId, page = "anonymous") {
       "**\n\nCuando una publicación recibe la reacción elegida, Bixie crea una ficha en el museo y actualiza el contador de estrellas.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_museum_source")
-        .setPlaceholder("1 · Canal donde se publican los mensajes").setChannelTypes(ChannelType.GuildText)
+        .setPlaceholder("1 · Channel where messages are posted").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_museum_output")
-        .setPlaceholder("2 · Canal donde se expondrán").setChannelTypes(ChannelType.GuildText)
+        .setPlaceholder("2 · Channel where posts are displayed").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_museum_emoji").setLabel("Cambiar emoji").setEmoji(getBixieSystemEmoji("collectibles", "⭐")).setStyle(ButtonStyle.Secondary),
@@ -537,7 +537,7 @@ function panelPayload(guildId, page = "anonymous") {
 
 export const multiServerSlashCommands = [
   new SlashCommandBuilder().setName("roles")
-    .setDescription("Administra los roles del servidor o abre su panel de configuración.")
+    .setDescription("Manage server roles or open the role settings panel.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand(sub => sub.setName("add").setDescription("Asigna un rol a una persona o a los miembros que puedas gestionar.")
       .addRoleOption(o => o.setName("role").setDescription("Rol que se asignará.").setRequired(true))
