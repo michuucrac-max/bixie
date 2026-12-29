@@ -30,10 +30,8 @@ Altare should keep `npm start` for the full service. `npm run start:discord` sta
 - `platforms/matador/command-bridge.js`: adapts Matador data to a limited facade for compatible shared business logic.
 - `platforms/matador/command-dispatcher.js`: Matador command, component and member-event dispatch.
 - `platforms/matador/command-manifest.json`: Matador-owned sections and route allowlist.
-- `platforms/matador/command-catalogue.json`: generated native command definitions, option schemas and routes.
-- `platforms/matador/command-sources.js`: runtime loader for the generated snapshot; no feature-builder imports.
-- `platforms/matador/command-authoring-sources.js`: build-only authoring source, isolated from runtime registration.
-- `scripts/build-matador-command-catalogue.mjs`: native snapshot generator.
+- `platforms/matador/command-catalogue.json`: Matador-owned native command definitions, option schemas and routes.
+- `platforms/matador/command-sources.js`: runtime loader and validator for Matador's native catalogue and allowlist.
 - `platforms/matador/command-registry.js`: manifest validation and Matador route sets.
 - `platforms/matador/dashboard-input.js`: text input through native Matador forms.
 - `platforms/matador/server-sync.js`: structural synchronisation utilities, disabled during normal startup.
@@ -51,11 +49,11 @@ The 29 core Discord command definitions are stored in `platforms/discord/command
 
 **The route registry is now Matador-owned.** The dispatcher reads `platforms/matador/command-manifest.json` through `platforms/matador/command-registry.js`; it no longer imports the Discord `commands/registry.js`. The manifest contains all ten Bixie sections, the dashboard route set, standalone commands and personal modules.
 
-**Matador's production definitions are a separate native snapshot.** `command-sources.js` loads the generated JSON catalogue and hydrates its direct and overflow routes. Discord's live global/guild command collections are never consulted by Matador registration. Feature command builders are imported only by the build-time authoring source to keep option schemas and business routes in parity while the snapshot is regenerated.
+**Matador's production definitions are a separate native catalogue.** `command-sources.js` loads the Matador-owned JSON file and hydrates its direct and overflow routes. Discord's live global/guild command collections and feature command builders are never consulted by Matador registration or used to regenerate its definitions. Matador's command catalogue is edited independently from the Discord catalogue.
 
 The snapshot currently contains 100 native commands covering 192 routes: 99 direct routes plus the `/bixie-more` selector covering the remaining 93 routes. Native options preserve Matador's `text`, `number`, `flag`, `person`, `channel` and `role` selector kinds. The overflow route map is serialised as entries in the snapshot and restored as a `Map` at runtime.
 
-After changing a command definition, run `npm run build:matador-catalogue` and `npm run test:matador`. The `Build Matador native command catalogue` GitHub Actions workflow also regenerates and commits the snapshot when a tracked source definition changes. Do not hand-edit `command-catalogue.json` or register a partial list.
+After changing a Matador command definition, edit `command-catalogue.json`, update `command-manifest.json` if its allowed roots change, and run `npm run test:matador`. Do not register a partial list.
 
 ## Interactions and forms
 
