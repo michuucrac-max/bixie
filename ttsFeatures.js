@@ -258,7 +258,7 @@ function describeTtsError(error) {
     current = current.cause;
     depth += 1;
   }
-  return parts.join(" <- ") || "Error desconocido.";
+  return parts.join(" <- ") || "Unknown error.";
 }
 
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
