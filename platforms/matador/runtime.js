@@ -228,6 +228,26 @@ export function createMatadorRuntime({
         logger.warn("[BIXIE][MATADOR] Aviso del Gateway:", message);
     });
 
+    client.on("resourceCacheUpdate", update => {
+        logger.info(
+            "[BIXIE][MATADOR][CACHE] Recurso actualizado:",
+            String(update?.kind || "recurso"),
+            String(update?.action || "cambio"),
+            "servidor=" + String(update?.serverId || "desconocido"),
+            "recurso=" + String(update?.resourceId || "desconocido"),
+            "origen=" + String(update?.source || "gateway")
+        );
+    });
+
+    client.on("resourceCacheWarning", warning => {
+        logger.warn("[BIXIE][MATADOR][CACHE] No se pudo aplicar un evento de estructura:",
+            String(warning?.type || "evento"),
+            String(warning?.reason || "datos incompletos"),
+            "servidor=" + String(warning?.serverId || "no indicado"),
+            "recurso=" + String(warning?.kind || "desconocido")
+        );
+    });
+
     const handleInteractionEvent = async interaction => {
         const interactionType = getMatadorInteractionKind(interaction);
         if (interactionType === "suggest") {
