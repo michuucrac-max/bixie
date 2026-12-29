@@ -2871,7 +2871,7 @@ function translateDashboardText(value,locale="en-GB"){
  return result;
 }
 
-function dashboardLocale(guildId){return "es-419";}
+function dashboardLocale(guildId){return "en-GB";}
 export function getDashboardLocale(guildId){return dashboardLocale(guildId);}
 function translateDashboardPayload(value,locale,key="",parent=null){
  if(value&&typeof value.toJSON==="function"){try{value=value.toJSON();}catch{}}
@@ -2915,10 +2915,10 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
     const root = label.split(" ")[0];
     const usage = getCommandUsage(guildId, root);
     return { label, count: Number(usage?.guild) || 0 };
-  }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "es"));
+  }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "en-GB"));
   if (!entries.length) return "";
   return "\n\n**Comandos individuales más utilizados**\n" + entries.slice(0, 5)
-    .map(item => "/" + item.label + " · " + item.count.toLocaleString("es-CO") + " ueres")
+    .map(item => "/" + item.label + " · " + item.count.toLocaleString("en-GB") + " uses")
     .join(" · ");
 }
 
@@ -6501,6 +6501,10 @@ export async function handleDashboardInteraction(interaction) {
     componentId.startsWith("molly_security_view:") ||
     (interaction.isButton() && componentId.startsWith("molly_giveaway_join:"));
   if (!isDashboardCommand && !isDashboardComponent) return false;
+
+  // The dashboard dictionary is the source of truth for all standard panel copy.
+  // It is applied only to dashboard interactions, not to custom community posts.
+  localiseDashboardInteraction(interaction);
 
   if (interaction.isButton() && componentId.startsWith("molly_dashboard_return:")) {
     const [, categoryRaw, targetRaw] = componentId.split(":");
