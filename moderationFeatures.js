@@ -212,12 +212,12 @@ function securityPanelRows(guildId,userId,view="actions",auto=null){
  const actions=[
   ["warn","Warn member","Record a warning for a member"],
   ["timeout","Apply timeout","Temporarily restrict a member"],
-  ["untimeout","Quitar timeout","Retira una pausa temporal"],
+  ["untimeout","Remove timeout","Remove a temporary timeout"],
   ["kick","Kick member","Remove a member from the server"],
   ["ban","Ban account","Ban an account from the server"],
-  ["unban","Desbanear","Retira un baneo usando el ID de Discord"],
+  ["unban","Unban account","Remove a ban using the Discord ID"],
   ["warnings","View warnings","View a member’s warnings"],
-  ["clear-warnings","Clear warnings","Elimina las advertencias de un miembro"],
+  ["clear-warnings","Clear warnings","Remove a member’s recorded warnings"],
   ["purge","Purge messages","Delete messages from the current channel"],
   ["slowmode","Set slowmode","Set the interval between messages"],
   ["lock","Lock channel","Prevent members from sending messages in a channel"],
@@ -395,7 +395,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  const validId=value=>/^\d{17,20}$/.test(String(value||""));
  if(action==="case"){
   const entry=d.cases.find(x=>x.id===Number(input.caseNumber));
-  return reply(entry?"Caso #"+entry.id+" · "+entry.action+" · Objetivo: "+entry.targetId+" · Motivo: "+entry.reason:"No existe el expediente indicado.");
+  return reply(entry?"Case #"+entry.id+" · "+entry.action+" · Target: "+entry.targetId+" · Reason: "+entry.reason:"The specified case does not exist.");
  }
  if(action==="warnings"||action==="clear-warnings"){
   if(!validId(id))throw Object.assign(new Error("Enter a valid user ID."),{status:400});
@@ -409,10 +409,10 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  if(action==="purge"||action==="slowmode"||action==="lock"||action==="unlock"){
   const channelId=String(input.channelId||"").trim();
   const channel=channelId?await guild.channels.fetch(channelId).catch(()=>null):null;
-  if(!channel||!channel.isTextBased()||channel.type===ChannelType.GuildVoice)throw Object.assign(new Error("Selecciona un canal de texto válido del servidor."),{status:400});
+  if(!channel||!channel.isTextBased()||channel.type===ChannelType.GuildVoice)throw Object.assign(new Error("Select a valid text channel from this server."),{status:400});
   if(action==="purge"){
    const amount=Number(input.amount);
-   if(!Number.isInteger(amount)||amount<1||amount>100)throw Object.assign(new Error("La cantidad debe estar entre 1 y 100 mensajes."),{status:400});
+   if(!Number.isInteger(amount)||amount<1||amount>100)throw Object.assign(new Error("The amount must be between 1 and 100 messages."),{status:400});
    const fetched=await channel.messages.fetch({limit:amount}),filtered=[...fetched.values()].filter(x=>!input.filterUserId||x.author.id===String(input.filterUserId));
    const deleted=await deleteMessagesRegardlessOfAge(channel,filtered);
    const entry=await record(guild,d,"Message purge",channel.id,actorId,"Messages deleted: "+deleted,{count:deleted});
@@ -492,7 +492,7 @@ export async function handleModerationSlash(i){
  const d=dataFor(i.guild.id);
  if(sub==="panel"){const auto=getAutoModerationDashboardSettings(i.guild.id);await i.reply({embeds:[securityPanelEmbed(i.guild,d,"actions",auto)],components:securityPanelRows(i.guild.id,i.user.id,"actions",auto),flags: MessageFlags.Ephemeral});return true;}
  if(sub==="automod"){const auto=getAutoModerationDashboardSettings(i.guild.id);await i.reply({embeds:[securityPanelEmbed(i.guild,d,"automod",auto)],components:securityPanelRows(i.guild.id,i.user.id,"automod",auto),flags: MessageFlags.Ephemeral});return true;}
- const user=i.options.getUser("user"),reason=i.options.getString("reason")||"Sin motivo indicado";
+ const user=i.options.getUser("user"),reason=i.options.getString("reason")||"No reason supplied";
  const reply=async content=>{if(i.deferred||i.replied)await i.editReply({content});else await i.reply({content,flags: MessageFlags.Ephemeral});};
  const target=user?await i.guild.members.fetch(user.id).catch(()=>null):null;
  const bot=await i.guild.members.fetchMe().catch(()=>null),actor=await i.guild.members.fetch(i.user.id).catch(()=>null);
@@ -506,7 +506,7 @@ export async function handleModerationSlash(i){
   }
   if(sub==="warn"){
    const entry=createCase(d,"Warning",user.id,i.user.id,reason);d.warnings.push({caseId:entry.id,userId:user.id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(i.guild,d,entry);
-   await user.send("You have received a warning in "+i.guild.name+". Reason: "+reason).catch(()=>{});await reply("Advertencia registrada para <@"+user.id+"> · Caso #"+entry.id+".");
+   await user.send("You have received a warning in "+i.guild.name+". Reason: "+reason).catch(()=>{});await reply("Warning recorded for <@"+user.id+"> · Case #"+entry.id+".");
   }else if(sub==="warnings"){
    const rows=d.warnings.filter(x=>x.userId===user.id).slice(-15);await reply(rows.length?"Advertencias de <@"+user.id+">:\n"+rows.map(x=>"• Case #"+x.caseId+" · "+x.reason+" · <t:"+Math.floor(new Date(x.createdAt).getTime()/1000)+":R>").join("\n"):"This member has no recorded warnings.");
   }else if(sub==="clear-warnings"){
