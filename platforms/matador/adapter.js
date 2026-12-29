@@ -163,20 +163,41 @@ function removeSnapshotCollection(server, key, resourceId) {
     return false;
 }
 
+function findChannelInServer(server, channelId) {
+    const target = String(channelId || "");
+    if (!target) return null;
+    const visit = rows => {
+        for (const item of snapshotValues(rows)) {
+            if (!item || typeof item !== "object") continue;
+            if (snapshotId(item) === target) return item;
+            const found = visit(item.channels ?? item.children);
+            if (found) return found;
+        }
+        return null;
+    };
+    return visit(server?.channels) || visit(server?.categories);
+}
+
 function findSnapshotResource(readyData, kind, resourceId) {
     const id = String(resourceId || "");
     if (!id) return null;
     for (const server of snapshotServers(readyData)) {
-        const primary = kind === "role" ? "roles" : "channels";
-        const secondary = kind === "role" ? [] : ["categories"];
-        const pools = [primary, ...secondary].flatMap(key => snapshotValues(server?.[key]));
-        const found = pools.find(item => snapshotId(item) === id);
+        const found = kind === "role"
+            ? snapshotValues(server?.roles).find(item => snapshotId(item) === id)
+            : findChannelInServer(server, id);
         if (found) return { server, resource: found };
     }
     return null;
 }
 
 function upsertChannelSnapshot(server, channel) {
+    const id = snapshotId(channel);
+    if (!server || !id) return false;
+    const existing = findChannelInServer(server, id);
+    if (existing) {
+        Object.assign(existing, channel, { id });
+        return false;
+    }
     const kind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
     const isCategory = kind === "category" || kind === "guild_category" || kind === "4";
     const key = isCategory && (server?.categories !== undefined || server?.channels === undefined)
