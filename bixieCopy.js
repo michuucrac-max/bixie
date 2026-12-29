@@ -402,7 +402,7 @@ const COPY = new Map([
   ["Elimina una entrega programada.", "Delete a scheduled role assignment."],
   ["ID de la programación que quieres eliminar.", "ID of the scheduled assignment to delete."],
   ["Abre la Torre de Babel o añade un bloque con tu mensaje.", "Open Babel Tower or add a block with your message."],
-  ["Mensaje personalizado para añadir como bloque (máximo 180 caracteres).", "Message to add as a block (up to 180 characters)."]
+  ["Mensaje personalizado para añadir como bloque (máximo 180 caracteres).", "Message to add as a block (up to 180 characters)."],
   ["Selecciona una categoría", "Select a category"],
   ["Selecciona un artículo para comprar", "Select an item to buy"],
   ["Selecciona el objeto que quieres vender", "Select the item you want to sell"],
