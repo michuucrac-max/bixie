@@ -235,7 +235,7 @@ to{opacity:1;transform:translateY(0)}}
         <article class="home-feature"><span class="home-feature-mark">04</span><div><h3>Community</h3><p>Mensajes de bienvenida, sugerencias, publicaciones anónimas, eventos y sorteos.</p></div></article>
         <article class="home-feature"><span class="home-feature-mark">05</span><div><h3>Support</h3><p>Paneles de tickets, solicitudes privadas, postulaciones y formularios.</p></div></article>
         <article class="home-feature"><span class="home-feature-mark">06</span><div><h3>Actividad y economía</h3><p>Experiencia, niveles, trabajos, colecciones, saldos y clasificaciones del servidor.</p></div></article>
-        <article class="home-feature"><span class="home-feature-mark">07</span><div><h3>Torre de Babel</h3><p>Un muro compartido de mensajes enviados por los visitantes.</p><a href="/babel">Open Torre de Babel</a></div></article>
+        <article class="home-feature"><span class="home-feature-mark">07</span><div><h3>Torre de Babel</h3><p>Un muro compartido de mensajes enviados por los visitantes.</p><a href="/babel">Abrir Torre de Babel</a></div></article>
         <article class="home-feature"><span class="home-feature-mark">08</span><div><h3>Server tools</h3><p>Embeds, contadores, respuestas automáticas, salas de voz y comandos de utilidad.</p></div></article>
       </div>
     </div>
@@ -319,15 +319,15 @@ to{opacity:1;transform:translateY(0)}}
     const detail=document.getElementById("matador-status-detail");
     try{
       const response=await fetch("/api/matador/status",{cache:"no-store"});
-      if(!response.ok)throw new Error("Matador unavailable");
+      if(!response.ok)throw new Error("Matador no disponible");
       const data=await response.json();
-      if(!data.ok||!data.matador)throw new Error("Matador returned an empty status");
+      if(!data.ok||!data.matador)throw new Error("Matador devolvió un estado vacío");
       const status=data.matador;
       const online=Boolean(status.connected);
       dot.classList.toggle("online",online);
-      title.textContent=online?"Bixie is connected to Matador":"Matador is disconnected";
+      title.textContent=online?"Bixie está conectada a Matador":"Matador está desconectado";
       detail.textContent=online
-        ? "Connection active · command catalogue "+(status.commandScope==="global"?"global":"test")
+        ? "Conexión activa · catálogo de comandos "+(status.commandScope==="global"?"global":"test")
         : "La conexión con Matador aún no está disponible.";
       const latency=document.getElementById("matador-latency-value");
       const servers=document.getElementById("matador-server-count");
@@ -350,11 +350,11 @@ to{opacity:1;transform:translateY(0)}}
       }
     }
   }
-  async function loadDesarrolladors(){
+  async function loadDevelopers(){
     const root=document.getElementById("developers");
     try{
       const response=await fetch("/api/developers",{cache:"no-store"});
-      if(!response.ok)throw new Error("Unavailable");
+      if(!response.ok)throw new Error("No disponible");
       const data=await response.json();root.replaceChildren();
       for(const dev of (data.developers||[])){
         const card=document.createElement("article");card.className="dev";
@@ -372,7 +372,7 @@ to{opacity:1;transform:translateY(0)}}
 
 
   document.getElementById("refresh").addEventListener("click",refreshStatus);
-  refreshStatus();refreshMatadorStatus();loadDesarrolladors();
+  refreshStatus();refreshMatadorStatus();loadDevelopers();
   document.getElementById("matador-refresh")?.addEventListener("click",refreshMatadorStatus);
 
   
