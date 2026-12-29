@@ -248,6 +248,20 @@ export function createMatadorRuntime({
         );
     });
 
+    // Matador's current SDK reference does not enumerate member lifecycle
+    // event names/payloads. Observe candidate event types safely until their
+    // native contract is confirmed; do not assume Discord event names here.
+    client.on("event", packet => {
+        const type = String(packet?.type || "").toUpperCase();
+        if (!/(MEMBER|BOOST|PREMIUM)/.test(type)) return;
+        const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
+        logger.info("[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]", {
+            type,
+            serverId: String(data.server_id || data.serverId || data.guild_id || data.guildId || ""),
+            keys: Object.keys(data).slice(0, 24)
+        });
+    });
+
     const handleInteractionEvent = async interaction => {
         const interactionType = getMatadorInteractionKind(interaction);
         if (interactionType === "suggest") {
