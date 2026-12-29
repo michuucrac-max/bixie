@@ -57,7 +57,7 @@ async function save(){
 }
 function cfg(id){data.guilds||={};data.guilds[id]||={automod:{enabled:false,spam:true,links:false,invites:true,caps:false,mentions:true,timeoutMinutes:10,badWords:[]},counters:[],counting:null,automessages:{}};const c=data.guilds[id];c.automod||={enabled:false,spam:true,links:false,invites:true,caps:false,mentions:true,timeoutMinutes:10};c.counters||=[];c.automessages||={};return c;}
 const admin=m=>Boolean(m?.permissions?.has?.(PermissionFlagsBits.Administrator)||m?.permissions?.has?.(PermissionFlagsBits.ManageGuild)||m?.permissions?.has?.(PermissionFlagsBits.ManageMessages)||m?.permissions?.has?.(PermissionFlagsBits.ModerateMembers));
-const em=(t,d)=>buildBixieEmbed({title:"{emoji:tools} "+t,description:d,color:BIXIE_COLORS.brand,category:"tools",footer:"Bixie · Herramientas"});
+const em=(t,d)=>buildBixieEmbed({title:"{emoji:tools} "+t,description:d,color:BIXIE_COLORS.brand,category:"tools",footer:"Bixie · Tools"});
 export const MAX_EMOJI_TEMPLATE_ITEMS = 250;
 export const MAX_EMOJI_TEMPLATE_MESSAGE_LENGTH = 2000;
 const pendingChannelTemplates = new Map();
@@ -461,7 +461,7 @@ export function cleanEmojiName(value,fallback="bixie_emoji"){
  return safe.length>=2?safe:"bixie_emoji";
 }
 export async function renameGuildEmoji(emoji,name,reason="Renombrar emoji desde el gestor de Bixie"){
- if(!emoji||typeof emoji.setName!=="function")throw new TypeError("El emoji no permite actualizar su nombre.");
+ if(!emoji||typeof emoji.setName!=="function")throw new TypeError("This emoji does not allow its name to be changed.");
  const updated=await emoji.setName(String(name),reason);
  if(!updated||String(updated.name)!==String(name))throw new Error("Discord did not confirm the new emoji name.");
  return updated;
@@ -957,7 +957,7 @@ function calc(src){let s=String(src).replace(/×/g,"*").replace(/÷/g,"/").repla
 function toolsAdmin(i){return Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild));}
 function countersDashboardEmbed(guild,c){
  const lines=c.counters.map((x,n)=>{const channel=guild.channels.cache.get(x.channelId);return (n+1)+". "+(channel?"<#"+channel.id+">":"Channel deleted")+" · "+x.label+" · "+x.type;});
- return em("Server counters",lines.join("\n")||"No counters have been configured yet.").addFields({name:"Total",value:String(c.counters.length),inline:true},{name:"Actualización",value:"Automatically every 15 minutes and when members or roles change",inline:true});
+ return em("Server counters",lines.join("\n")||"No counters have been configured yet.").addFields({name:"Total",value:String(c.counters.length),inline:true},{name:"Updates",value:"Automatically every 15 minutes and when members or roles change",inline:true});
 }
 function countersDashboardRows(guildId,userId,c){
  const rows=[new ActionRowBuilder().addComponents(
