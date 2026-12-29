@@ -528,16 +528,16 @@ function economyCloseRow(userId){
 function shopComponentsFor(userId,category="all"){
  const listing=shopEmbedFor(category);
  const categories=Object.entries(ITEM_CATEGORY_LABELS).map(([value,label])=>({label,value,default:value===listing.category}));
- const rows=[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":shopcategory:select").setPlaceholder("Selecciona una categoría").addOptions(categories))];
+ const rows=[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":shopcategory:select").setPlaceholder("Select a category").addOptions(categories))];
  const options=listing.listed.slice(0,25).map(([id,item])=>({label:String(item.name).slice(0,100),value:id,description:("ID: "+itemDisplayId(id)+" · "+fmt(item.price)+" Bolts · "+item.rarity).slice(0,100)}));
- if(options.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":buy:select").setPlaceholder("Selecciona un artículo para comprar").addOptions(options)));
+ if(options.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":buy:select").setPlaceholder("Select an item to buy").addOptions(options)));
  rows.push(economyCloseRow(userId));
  return rows;
 }
 function sellComponentsFor(userId,u,filterId=null){
  const available=stacks(u).filter(stack=>items[stack.id]?.sell>0&&(!filterId||stack.id===filterId));
  const options=available.slice(0,25).map(stack=>({label:(items[stack.id].name+" ×"+stack.amount).slice(0,100),value:stack.id+":"+stack.condition,description:("ID: "+itemDisplayId(stack.id)+" · "+conditionName(stack.condition)+" · "+fmt(price(items[stack.id].sell,stack.condition))+" Bolts").slice(0,100)}));
- const rows=options.length?[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":sell:select").setPlaceholder("Selecciona el objeto que quieres vender").addOptions(options))]:[];
+ const rows=options.length?[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":sell:select").setPlaceholder("Select the item you want to sell").addOptions(options))]:[];
  rows.push(economyCloseRow(userId));return rows;
 }
 const JOB_CATEGORIES={
@@ -577,15 +577,15 @@ function workCategoryMenu(userId,category=null){
  if(!JOB_CATEGORIES[selected]){
   const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" puestos)").join("\n");
   return {embeds:[workEmbed("🧰 Bolsa de empleo · Categorías","Elige una categoría para consultar sus puestos.\n\n"+description+"\n\nCada categoría muestra únicamente los trabajos que pertenecen a ella.")],
-   components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Selecciona una categoría de trabajo").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
+   components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Select a job category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
  }
  const group=JOB_CATEGORIES[selected];
  const jobOptions=group.jobs.map(id=>{const job=JOB_CATALOG[id];return {label:(job.emoji+" "+job.name).slice(0,100),value:id,description:(job.description+" · "+fmt(job.pay)+" Bolts · ambiente "+job.risk).slice(0,100)};});
  const list=group.jobs.map(id=>{const job=JOB_CATALOG[id];return job.emoji+" **"+job.name+"** — "+job.description+"\nPago por turno: **"+fmt(job.pay)+" Bolts** · Ambiente: **"+job.risk+"**";}).join("\n\n");
  return {embeds:[workEmbed(group.emoji+" "+group.label,list+"\n\nSelecciona un puesto para probarlo. Solo puedes mantener un empleo activo.")],
   components:[
-   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workapply:select").setPlaceholder("Selecciona un puesto para solicitarlo").addOptions(jobOptions)),
-   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Cambiar de categoría").addOptions(categories.map(([id,x])=>({label:x.label,value:id,default:id===selected})))),
+   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workapply:select").setPlaceholder("Select a position to apply for").addOptions(jobOptions)),
+   new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Change category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,default:id===selected})))),
    economyCloseRow(userId)
   ]};
 }
@@ -868,7 +868,7 @@ function runAuctionCommand(guildId,userId,request={}){
   }).join("\n\n");
  }
  if(sub==="create"||sub==="crear"){
-  if(!guildId||guildId==="dm")return "Las subastas solo funcionan dentro de un servidor.";
+  if(!guildId||guildId==="dm")return "Auctions are only available inside a server.";
   const itemId=resolveEconomyItemId(request.item),item=itemId?items[itemId]:null,quantity=Math.max(1,Math.min(20,Math.floor(Number(request.quantity)||1))),startingPrice=Math.floor(Number(request.startingPrice)),durationMinutes=Math.max(5,Math.min(1440,Math.floor(Number(request.durationMinutes)||60)));
   if(!itemId||!item)return "No reconozco ese objeto. Usa su ID numérico o consulta tu inventario.";
   if(itemId==="bolts"||item.category==="currency")return "Ese objeto no se puede subastar.";
@@ -904,63 +904,63 @@ function runAuctionCommand(guildId,userId,request={}){
  return "Usa /auction list, /auction create, /auction bid o /auction cancel.";
 }
 export const economySlashCommands=[
- new SlashCommandBuilder().setName("balance").setDescription("🪙 Consulta tu saldo global de Bolts."),
- new SlashCommandBuilder().setName("inventory").setDescription("🎒 Consulta los objetos de tu inventario global."),
- new SlashCommandBuilder().setName("wordgame").setDescription("🔤 Resuelve un desafío de palabras."),
- new SlashCommandBuilder().setName("mine").setDescription("⛏️ Explora una galería y consigue minerales.").addStringOption(o=>o.setName("area").setDescription("Elige una zona minera.").setRequired(false).addChoices({name:"Mina superficial",value:"surface"},{name:"Mina de plata",value:"cavern"},{name:"Galería profunda",value:"core"})),
- new SlashCommandBuilder().setName("archery").setDescription("🏹 Resuelve desafíos de dianas."),
- new SlashCommandBuilder().setName("fish").setDescription("🎣 Explora aguas y encuentra peces raros.").addStringOption(o=>o.setName("area").setDescription("Elige una zona de pesca.").setRequired(false).addChoices({name:"Río de los Sauces",value:"river"},{name:"Lago Espejo",value:"lake"},{name:"Aguas profundas",value:"deep"})),
- new SlashCommandBuilder().setName("gather").setDescription("🌿 Reúne recureres y hallazgos del bosque."),
- new SlashCommandBuilder().setName("shop").setDescription("🛍️ Explora objetos, herramientas y accesorios.").addStringOption(o=>o.setName("category").setDescription("Filtra los artículos por categoría.").setRequired(false).addChoices({name:"Todos",value:"all"},{name:"Herramientas",value:"tools"},{name:"Consumibles",value:"consumables"},{name:"Personalización",value:"cosmetics"},{name:"Materiales",value:"materials"},{name:"Coleccionables",value:"collectibles"},{name:"Cajas",value:"crates"})),
- new SlashCommandBuilder().setName("buy").setDescription("🪙 Compra un artículo con Bolts.").addStringOption(o=>o.setName("item").setDescription("ID numérico o nombre del artículo.").setRequired(true)),
- new SlashCommandBuilder().setName("sell").setDescription("💰 Vende objetos de tu inventario."),
- new SlashCommandBuilder().setName("daily").setDescription("🎁 Reclama tu recompensa diaria."),
- new SlashCommandBuilder().setName("coin-leaderboard").setDescription("🏆 Consulta la clasificación económica."),
- new SlashCommandBuilder().setName("market").setDescription("🌙 Configura el canal del mercado nocturno.")
+ new SlashCommandBuilder().setName("balance").setDescription("View your global Bolts balance."),
+ new SlashCommandBuilder().setName("inventory").setDescription("View the items in your global inventory."),
+ new SlashCommandBuilder().setName("wordgame").setDescription("Solve a word challenge."),
+ new SlashCommandBuilder().setName("mine").setDescription("Explore a mining area and collect ore.").addStringOption(o=>o.setName("area").setDescription("Choose a mining area.").setRequired(false).addChoices({name:"Mina superficial",value:"surface"},{name:"Mina de plata",value:"cavern"},{name:"Galería profunda",value:"core"})),
+ new SlashCommandBuilder().setName("archery").setDescription("Complete archery target challenges."),
+ new SlashCommandBuilder().setName("fish").setDescription("🎣 Explora aguas y encuentra peces raros.").addStringOption(o=>o.setName("area").setDescription("Choose a fishing area.").setRequired(false).addChoices({name:"Río de los Sauces",value:"river"},{name:"Lago Espejo",value:"lake"},{name:"Aguas profundas",value:"deep"})),
+ new SlashCommandBuilder().setName("gather").setDescription("Gather resources and finds from the forest."),
+ new SlashCommandBuilder().setName("shop").setDescription("Browse items, tools and accessories.").addStringOption(o=>o.setName("category").setDescription("Filter items by category.").setRequired(false).addChoices({name:"Todos",value:"all"},{name:"Herramientas",value:"tools"},{name:"Consumibles",value:"consumables"},{name:"Personalización",value:"cosmetics"},{name:"Materiales",value:"materials"},{name:"Coleccionables",value:"collectibles"},{name:"Cajas",value:"crates"})),
+ new SlashCommandBuilder().setName("buy").setDescription("Buy an item using Bolts.").addStringOption(o=>o.setName("item").setDescription("Numeric ID or name of the item.").setRequired(true)),
+ new SlashCommandBuilder().setName("sell").setDescription("Sell items from your inventory."),
+ new SlashCommandBuilder().setName("daily").setDescription("Claim your daily reward."),
+ new SlashCommandBuilder().setName("coin-leaderboard").setDescription("View the economy leaderboard."),
+ new SlashCommandBuilder().setName("market").setDescription("Configure the night market channel.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand(s=>s.setName("channel").setDescription("Configura el canal de anuncios.").addChannelOption(o=>o.setName("channel").setDescription("Canal donde se publicarán los avieres.").setRequired(true))),
- new SlashCommandBuilder().setName("bank").setDescription("🏦 Consulta y administra tu banco global.")
-  .addSubcommand(s=>s.setName("balance").setDescription("Consulta tu billetera y banco."))
+  .addSubcommand(s=>s.setName("channel").setDescription("Configure the announcement channel.").addChannelOption(o=>o.setName("channel").setDescription("Channel where announcements will be posted.").setRequired(true))),
+ new SlashCommandBuilder().setName("bank").setDescription("View and manage your global bank.")
+  .addSubcommand(s=>s.setName("balance").setDescription("View your wallet and bank."))
   .addSubcommand(s=>s.setName("deposit").setDescription("Deposita Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de Bolts que quieres depositar.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true)))
   .addSubcommand(s=>s.setName("withdraw").setDescription("Retira Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de Bolts que quieres retirar.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true))),
  new SlashCommandBuilder().setName("craft").setDescription("🧵 Fabrica objetos especiales con materiales.")
-  .addSubcommand(s=>s.setName("recipes").setDescription("Consulta las recetas disponibles."))
-  .addSubcommand(s=>s.setName("make").setDescription("Fabrica el objeto elegido.").addStringOption(o=>o.setName("recipe").setDescription("Elige una receta.").setRequired(true).addChoices({name:"Lámpara de mesa",value:"moon_lantern"},{name:"Máscara decorativa",value:"fox_mask"},{name:"Marco minimalista",value:"lunar_profile_frame"},{name:"Llave pequeña",value:"small_key"},{name:"Llave reforzada",value:"security_key"}))),
- new SlashCommandBuilder().setName("missions").setDescription("📜 Consulta misiones diarias y semanales.")
+  .addSubcommand(s=>s.setName("recipes").setDescription("View available recipes."))
+  .addSubcommand(s=>s.setName("make").setDescription("Craft the selected item.").addStringOption(o=>o.setName("recipe").setDescription("Choose a recipe.").setRequired(true).addChoices({name:"Lámpara de mesa",value:"moon_lantern"},{name:"Máscara decorativa",value:"fox_mask"},{name:"Marco minimalista",value:"lunar_profile_frame"},{name:"Llave pequeña",value:"small_key"},{name:"Llave reforzada",value:"security_key"}))),
+ new SlashCommandBuilder().setName("missions").setDescription("View your daily and weekly missions.")
   .addSubcommand(s=>s.setName("view").setDescription("Revisa el progreso de tus misiones."))
-  .addSubcommand(s=>s.setName("claim").setDescription("🎁 Reclama una misión completada.").addStringOption(o=>o.setName("period").setDescription("Elige el periodo de la misión.").setRequired(true).addChoices({name:"Daily",value:"daily"},{name:"Weekly",value:"weekly"}))),
- new SlashCommandBuilder().setName("collection").setDescription("🏅 Consulta tus colecciones."),
+  .addSubcommand(s=>s.setName("claim").setDescription("Claim a completed mission.").addStringOption(o=>o.setName("period").setDescription("Choose the mission period.").setRequired(true).addChoices({name:"Daily",value:"daily"},{name:"Weekly",value:"weekly"}))),
+ new SlashCommandBuilder().setName("collection").setDescription("View your collections."),
  new SlashCommandBuilder().setName("use").setDescription("🎁 Usa consumibles u objetos y abre cajas.")
-  .addStringOption(o=>o.setName("item").setDescription("Selecciona un objeto por su ID numérico.").setRequired(true).addChoices(
+  .addStringOption(o=>o.setName("item").setDescription("Select an item using its numeric ID.").setRequired(true).addChoices(
    ...["mystery_crate","supply_crate","locked_toolbox","locked_case","festival_bento","lucky_tea","expedition_pass"].map(id=>({name:("ID "+itemDisplayId(id)+" · "+items[id].name).slice(0,100),value:itemDisplayId(id)}))
   )),
  new SlashCommandBuilder().setName("upgrade").setDescription("🧰 Mejora tus herramientas.")
-  .addSubcommand(s=>s.setName("rod").setDescription("Mejora tu caña de pescar."))
-  .addSubcommand(s=>s.setName("pickaxe").setDescription("Mejora tu pico de minería."))
-  .addSubcommand(s=>s.setName("bag").setDescription("Mejora tu bolsa de exploración."))
-  .addSubcommand(s=>s.setName("bow").setDescription("Mejora tu arco rúnico.")),
- new SlashCommandBuilder().setName("boost").setDescription("✨ Activa una ventaja temporal.")
+  .addSubcommand(s=>s.setName("rod").setDescription("Upgrade your fishing rod."))
+  .addSubcommand(s=>s.setName("pickaxe").setDescription("Upgrade your mining pickaxe."))
+  .addSubcommand(s=>s.setName("bag").setDescription("Upgrade your gathering bag."))
+  .addSubcommand(s=>s.setName("bow").setDescription("Upgrade your runic bow.")),
+ new SlashCommandBuilder().setName("boost").setDescription("Activate a temporary boost.")
   .addSubcommand(s=>s.setName("luck").setDescription("Aumenta la posibilidad de objetos benditos."))
   .addSubcommand(s=>s.setName("fishing").setDescription("Atrae peces raros durante 30 minutos."))
-  .addSubcommand(s=>s.setName("archery").setDescription("Mejora los desafíos de dianas durante 30 minutos.")),
- new SlashCommandBuilder().setName("work").setDescription("💼 Consulta y administra tu empleo.")
+  .addSubcommand(s=>s.setName("archery").setDescription("Improve archery target challenges for 30 minutes.")),
+ new SlashCommandBuilder().setName("work").setDescription("View and manage your job.")
   .addSubcommand(s=>s.setName("list").setDescription("Explora los trabajos y sus condiciones."))
-  .addSubcommand(s=>s.setName("apply").setDescription("Solicita el puesto elegido.").addStringOption(o=>o.setName("job").setDescription("Elige el empleo que quieres solicitar.").setRequired(true).addChoices({name:"Personal de limpieza",value:"maid"},{name:"Herrero",value:"blacksmith"},{name:"Panadero",value:"baker"},{name:"Jardinero",value:"gardener"},{name:"Mensajero",value:"courier"},{name:"Barista",value:"barista"},{name:"Bibliotecario",value:"librarian"},{name:"Sastre",value:"tailor"},{name:"Florista",value:"florist"},{name:"Fontanero",value:"plumber"},{name:"Electricista",value:"electrician"},{name:"Mecánico automotriz",value:"mechanic"},{name:"Auxiliar de enfermería",value:"nurse_assistant"},{name:"Bombero",value:"firefighter"},{name:"Guardia de seguridad",value:"security_guard"},{name:"Obrero de construcción",value:"construction_worker"})))
-  .addSubcommand(s=>s.setName("shift").setDescription("🧩 Inicia un turno interactivo."))
-  .addSubcommand(s=>s.setName("status").setDescription("Consulta tu empleo, pago y próximo turno."))
+  .addSubcommand(s=>s.setName("apply").setDescription("Apply for the selected position.").addStringOption(o=>o.setName("job").setDescription("Choose the job you want to apply for.").setRequired(true).addChoices({name:"Personal de limpieza",value:"maid"},{name:"Herrero",value:"blacksmith"},{name:"Panadero",value:"baker"},{name:"Jardinero",value:"gardener"},{name:"Mensajero",value:"courier"},{name:"Barista",value:"barista"},{name:"Bibliotecario",value:"librarian"},{name:"Sastre",value:"tailor"},{name:"Florista",value:"florist"},{name:"Fontanero",value:"plumber"},{name:"Electricista",value:"electrician"},{name:"Mecánico automotriz",value:"mechanic"},{name:"Auxiliar de enfermería",value:"nurse_assistant"},{name:"Bombero",value:"firefighter"},{name:"Guardia de seguridad",value:"security_guard"},{name:"Obrero de construcción",value:"construction_worker"})))
+  .addSubcommand(s=>s.setName("shift").setDescription("Start an interactive shift."))
+  .addSubcommand(s=>s.setName("status").setDescription("View your job, pay and next shift."))
   .addSubcommand(s=>s.setName("resign").setDescription("Renuncia a tu empleo actual.")),
- new SlashCommandBuilder().setName("auction").setDescription("Subasta objetos a otros miembros usando Bolts del juego.")
-  .addSubcommand(s=>s.setName("list").setDescription("Consulta las subastas activas de este servidor."))
-  .addSubcommand(s=>s.setName("create").setDescription("Publica objetos de tu inventario en una subasta.")
-   .addStringOption(o=>o.setName("item").setDescription("ID numérico o nombre del objeto.").setRequired(true))
+ new SlashCommandBuilder().setName("auction").setDescription("Auction items to other members using in-game Bolts.")
+  .addSubcommand(s=>s.setName("list").setDescription("View this server's active auctions."))
+  .addSubcommand(s=>s.setName("create").setDescription("List items from your inventory in an auction.")
+   .addStringOption(o=>o.setName("item").setDescription("Numeric ID or name of the item.").setRequired(true))
    .addIntegerOption(o=>o.setName("starting_price").setDescription("Precio inicial en Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true))
    .addIntegerOption(o=>o.setName("quantity").setDescription("Cantidad de objetos (1–20).").setMinValue(1).setMaxValue(20))
-   .addIntegerOption(o=>o.setName("duration_minutes").setDescription("Duración en minutos (5–1.440).").setMinValue(5).setMaxValue(1440)))
+   .addIntegerOption(o=>o.setName("duration_minutes").setDescription("Duration in minutes (5–1,440).").setMinValue(5).setMaxValue(1440)))
   .addSubcommand(s=>s.setName("bid").setDescription("Realiza o mejora tu puja por una subasta.")
-   .addIntegerOption(o=>o.setName("auction_id").setDescription("Número de la subasta.").setMinValue(1).setRequired(true))
+   .addIntegerOption(o=>o.setName("auction_id").setDescription("Auction number.").setMinValue(1).setRequired(true))
    .addIntegerOption(o=>o.setName("amount").setDescription("Tu oferta total en Bolts.").setMinValue(1).setMaxValue(1000000).setRequired(true)))
-  .addSubcommand(s=>s.setName("cancel").setDescription("Cancela una subasta tuya que todavía no tiene pujas.")
-   .addIntegerOption(o=>o.setName("auction_id").setDescription("Número de la subasta.").setMinValue(1).setRequired(true))),
+  .addSubcommand(s=>s.setName("cancel").setDescription("Cancel one of your auctions if it has no bids.")
+   .addIntegerOption(o=>o.setName("auction_id").setDescription("Auction number.").setMinValue(1).setRequired(true))),
  ...["crime","prank","courier","vault","museum"].map(name=>new SlashCommandBuilder().setName(name).setDescription(({crime:"Emprende una actividad de aventura.",prank:"Prepara una actividad de entretenimiento.",courier:"Realiza un encargo.",vault:"Resuelve un desafío de lógica.",museum:"Consulta la actividad del museo."})[name]))
 ].map(x=>x.toJSON());
 
@@ -969,7 +969,7 @@ export async function handleEconomySlash(i){
  const ephemeral=i.context!==1;
  const g=i.guildId||"dm";user(g,i.user.id);await recordGlobalEconomyIdentity(i.user);
  if(i.commandName==="auction"){
-  if(!i.guildId){await i.reply({content:"Las subastas solo funcionan dentro de un servidor.",ephemeral:true});return true;}
+  if(!i.guildId){await i.reply({content:"Auctions are only available inside a server.",ephemeral:true});return true;}
   const sub=i.options.getSubcommand(),result=runAuctionCommand(i.guildId,i.user.id,{sub,item:i.options.getString("item"),quantity:i.options.getInteger("quantity")||1,startingPrice:i.options.getInteger("starting_price"),durationMinutes:i.options.getInteger("duration_minutes")||60,auctionId:i.options.getInteger("auction_id"),amount:i.options.getInteger("amount")});
   await save();await i.reply({embeds:[embed("Subastas del servidor",result)],ephemeral});return true;
  }
@@ -1010,11 +1010,11 @@ export async function handleEconomySlash(i){
   if(sub==="balance")await i.reply({embeds:[embed("🏦 Banco de Bixie","**Billetera:** "+fmt(u.coins)+" Bolts\n**Banco:** "+fmt(u.bank)+" Bolts\n**Patrimonio:** "+fmt(u.coins+u.bank)+" Bolts.")],ephemeral});
   else{
    const amount=i.options.getInteger("amount");
-   if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Indica una cantidad entera válida.",ephemeral});
+   if(!Number.isSafeInteger(amount)||amount<1)await i.reply({content:"Enter a valid whole number.",ephemeral});
    else if(sub==="deposit"){
-    if(amount>u.coins||amount>BANK_LIMIT-u.bank)await i.reply({content:"La cantidad supera tu billetera o el límite del banco.",ephemeral});
+    if(amount>u.coins||amount>BANK_LIMIT-u.bank)await i.reply({content:"That amount exceeds your wallet balance or the bank limit.",ephemeral});
     else{u.coins-=amount;u.bank+=amount;u.bankHistory.unshift({type:"deposit",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Depósito realizado","Guardaste **"+fmt(amount)+" Bolts**. Tu banco tiene **"+fmt(u.bank)+" Bolts**.")],ephemeral});}
-   }else if(amount>u.bank)await i.reply({content:"No tienes tantos Bolts en el banco.",ephemeral});
+   }else if(amount>u.bank)await i.reply({content:"You do not have that many Bolts in the bank.",ephemeral});
    else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await i.reply({embeds:[embed("🏦 Retiro realizado","Retiraste **"+fmt(amount)+" Bolts**. Tu billetera tiene **"+fmt(u.coins)+" Bolts**.")],ephemeral});}
   }
   await save();return true;
@@ -1056,7 +1056,7 @@ export async function handleEconomySlash(i){
  else if(n==="buy"){const id=resolveEconomyItemId(i.options.getString("item")),it=id?items[id]:null;if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price||u.coins<it.price)await i.reply({content:"No puedes comprarlo o no tienes suficientes monedas.",ephemeral});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"** por "+fmt(it.price)+" monedas.")]});}}
  else if(n==="work"||n==="mine"||n==="fish"||n==="gather"||n==="archery"){
   const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":n==="gather"?"canvas_bag":n==="archery"?"astral_bow":null;
-  if(tool&&!count(u,tool))await i.reply({content:"Necesitas "+items[tool].emoji+" **"+items[tool].name+"**. Consíguelo en /tienda.",ephemeral});
+  if(tool&&!count(u,tool))await i.reply({content:"You need "+items[tool].emoji+" **"+items[tool].name+"**. Find it in /shop.",ephemeral});
   else if(cooldown(u,n))await i.reply({content:"⏳ Podrás volver <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral});
   else{
    const zone=i.options.getString("area")||(n==="mine"?"surface":"river");
@@ -1070,12 +1070,12 @@ export async function handleEconomySlash(i){
  else if(n==="use")await i.reply({embeds:[embed("🎒 Consumible",useEconomyItem(u,i.options.getString("item")))],ephemeral});
  else if(n==="sell"){
   const available=stacks(u).filter(stack=>items[stack.id]?.sell>0);
-  if(!available.length)await i.reply({content:"No tienes objetos para vender.",ephemeral});
+  if(!available.length)await i.reply({content:"You have no items to sell.",ephemeral});
   else await i.reply({embeds:[embed("💰 Vendedor ambulante","Selecciona un objeto de tu inventario. El vendedor puede rechazar objetos malditos.")],components:sellComponentsFor(uid,u),ephemeral});
  }
- else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","Recibiste **"+fmt(coins)+" Bolts**."+extra)]});}}
+ else if(n==="coin-daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral});else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","You received **"+fmt(coins)+" Bolts**."+extra)]});}}
  else if(n==="coin-leaderboard"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")],components:[economyCloseRow(i.user.id)],ephemeral});}
- else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"Esta configuración requiere un servidor.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"Necesitas Administrar servidor.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"El mercado nocturno se consulta desde un servidor.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado temporal está cerrado. Puede aparecer durante la noche.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
+ else if(n==="market"){if(group==="market"&&sub==="channel"){if(!i.guild)await i.reply({content:"This setting requires a server.",ephemeral});else if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"You need the Manage Server permission.",ephemeral});else{const ch=i.options.getChannel("channel");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral});}}else{if(!i.guild){await i.reply({content:"El mercado nocturno se consulta desde un servidor.",ephemeral});return true;}const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado temporal está cerrado. Puede aparecer durante la noche.",ephemeral});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts)),economyCloseRow(uid)],ephemeral});}}}
  await save();return true;
 }
 
@@ -1102,7 +1102,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
   const activePrefix=message.guild?.id?getGuildPrefix(message.guild.id):"b;";
  const g=message.guild?.id||"dm",uid=message.author.id,u=user(g,uid);u.discordIdentity={username:String(message.author.username||""),globalName:String(message.author.globalName||message.author.username||""),avatarUrl:message.author.displayAvatarURL({size:128,extension:"png"})};
  if(["auction","subasta","subastas"].includes(command)){
-  if(!message.guild?.id){await send("Las subastas solo funcionan dentro de un servidor.");return true;}
+  if(!message.guild?.id){await send("Auctions are only available inside a server.");return true;}
   const sub=(args[0]||"list").toLowerCase(),result=runAuctionCommand(g,uid,{sub,item:args[1],quantity:args[2]||1,startingPrice:args[3],durationMinutes:args[4]||60,auctionId:args[1],amount:args[2]});
   await save();await send({embeds:[embed("Subastas del servidor",result)]});return true;
  }
@@ -1127,16 +1127,16 @@ export async function handleEconomyPrefix(message,command,args=[]){
   }else if(["withdraw","retirar"].includes(sub)){
    if(!Number.isSafeInteger(amount)||amount<1||amount>u.bank)await send("Indica una cantidad válida que no supere tu saldo bancario.");
    else{u.bank-=amount;u.coins+=amount;u.bankHistory.unshift({type:"withdraw",amount,at:Date.now()});u.bankHistory=u.bankHistory.slice(0,20);await send("🏦 Retiraste **"+fmt(amount)+" Bolts**.");}
-  }else await send("Usa b;banco saldo, b;banco depositar CANTIDAD o b;banco retirar CANTIDAD.");
+  }else await send("Use b;bank balance, b;bank deposit AMOUNT or b;bank withdraw AMOUNT.");
  }
  else if(["craft","fabricar"].includes(command)){
   const sub=(args[0]||"").toLowerCase(),recipe=CRAFTING_RECIPES[args[1]];
-  if(["list","recipes","recetas","listar"].includes(sub))await send("🧵 **Recetas**\n"+Object.entries(CRAFTING_RECIPES).map(([id,r])=>items[r.output].name+" — "+Object.entries(r.materials).map(([m,n])=>n+" × "+items[m].name).join(", ")+" + "+fmt(r.cost)+" Bolts").join("\n"));
+  if(["list","recipes","recetas","listar"].includes(sub))await send("🧵 **Recipes**\n"+Object.entries(CRAFTING_RECIPES).map(([id,r])=>items[r.output].name+" — "+Object.entries(r.materials).map(([m,n])=>n+" × "+items[m].name).join(", ")+" + "+fmt(r.cost)+" Bolts").join("\n"));
   else if(["make","crear","fabricar"].includes(sub)){
-   if(!recipe)await send("Indica una receta válida. Usa b;fabricar recetas.");
+   if(!recipe)await send("Enter a valid recipe. Use b;craft recipes.");
    else{
     const missing=Object.entries(recipe.materials).filter(([id,n])=>(u.inventory[id]||[]).filter(s=>(s.condition||"normal")==="normal").reduce((sum,s)=>sum+(Number(s.amount)||0),0)<n);
-    if(missing.length||u.coins<recipe.cost)await send("Te faltan materiales normales o Bolts para fabricar "+items[recipe.output].name+".");
+    if(missing.length||u.coins<recipe.cost)await send("You are missing materials or Bolts to craft "+items[recipe.output].name+".");
     else{for(const [id,n] of Object.entries(recipe.materials))for(let k=0;k<n;k++)take(u,id,"normal");u.coins-=recipe.cost;add(u,recipe.output);u.stats.crafted=(Number(u.stats.crafted)||0)+1;recordMissionProgress(u,"craft",1);await send("✨ Fabricaste **"+items[recipe.output].name+"**.");}
    }
   }else await send("Usa b;fabricar recetas o b;fabricar crear ID_RECETA.");
@@ -1175,7 +1175,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
   const type=["minar"].includes(command)?"mine":["pescar"].includes(command)?"fish":["tiroarco"].includes(command)?"archery":["recolectar"].includes(command)?"gather":["crime","crimen","prank","courier","vault","museum"].includes(command)?"crime":command;
   const tool=type==="mine"?"rusty_pickaxe":type==="fish"?"willow_rod":type==="gather"?"canvas_bag":type==="archery"?"astral_bow":null;
   if(tool&&!count(u,tool))await send("Necesitas "+items[tool].emoji+" "+items[tool].name+". Consíguelo en b;tienda.");
-  else if(cooldown(u,type))await send("⏳ Esta actividad todavía está en descanso.");
+  else if(cooldown(u,type))await send("⏳ This activity is still on cooldown.");
   else{
    const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Encargo secreto",prank:"🎭 La gran travesura",courier:"📦 El paquete perdido",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
     const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Campo de dianas":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.crime;
@@ -1190,7 +1190,7 @@ await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
  await save();return true;
 }
 
-function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard").addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economía",value:"economy",default:true},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}]));}
+function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Change dashboard section").addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Security and moderation",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economy",value:"economy",default:true},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}]));}
 function economyDashboardReturnRow(){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:economy:welcome").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary));}
 export async function handleEconomyDashboardInteraction(i){
  if(!i.customId?.startsWith("econ_dash_"))return false;
@@ -1201,19 +1201,19 @@ export async function handleEconomyDashboardInteraction(i){
  if(i.isStringSelectMenu()&&i.customId==="econ_dash_target"){
   const target=i.values[0];
   const embed= new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor")
-   .setDescription("Aquí puedes decidir si el mercado nocturno aparece en tu servidor y dónde se anuncian sus artículos.\n\n**Mercado:** "+(config.market?.enabled?"Activado":"Desactivado")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).").setFooter({text:"Bixie · Ajustes del mercado"});
+   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Activado":"Desactivado")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).").setFooter({text:"Bixie · Ajustes del mercado"});
   const rows=[economyDashboardCategoryRow()];
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_game_settings").setLabel("Configurar intentos y eventos").setStyle(ButtonStyle.Primary)));
-  if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Selecciona el canal de anuncios").setChannelTypes(ChannelType.GuildText)));
+  if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Select the announcement channel").setChannelTypes(ChannelType.GuildText)));
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)));
   rows.push(economyDashboardReturnRow());
   await i.update({embeds:[embed],components:rows});return true;
  }
  if(i.isChannelSelectMenu()&&i.customId==="econ_dash_channel"){
   const ch=await i.guild.channels.fetch(i.values[0]).catch(()=>null);
-  if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Selecciona un canal de texto válido.",ephemeral:true});return true;}
+  if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Select a valid text channel.",ephemeral:true});return true;}
   d.marketChannelId=ch.id;await save();
-  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Canal del mercado nocturno: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Night market channel: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
  }
  if(i.isButton()&&i.customId==="econ_dash_game_settings"){
   const current=config.guilds?.[i.guild.id]||{attempts:3,eventChance:0.18};
@@ -1229,7 +1229,7 @@ export async function handleEconomyDashboardInteraction(i){
  }
  if(i.isButton()&&i.customId==="econ_dash_toggle_market"){
   config.market ||= {...defaultConfig.market};config.market.enabled=!config.market.enabled;await saveConfig();
-  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Mercado nocturno: **"+(config.market.enabled?"Activado":"Desactivado")+"**\nCanal: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor").setDescription("Night market: **"+(config.market.enabled?"Activado":"Desactivado")+"**\nCanal: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
  }
  return false;
 }
@@ -1238,7 +1238,7 @@ export async function handleEconomyComponent(i){
  if(!i.customId?.startsWith("econ:"))return false;
  const ephemeral=i.context!==1;
  const [,uid,action,value]=i.customId.split(":");
- if(i.user.id!==uid){await i.reply({content:"Este menú pertenece a otra persona.",ephemeral});return true;}
+ if(i.user.id!==uid){await i.reply({content:"This menu belongs to someone else.",ephemeral});return true;}
  const g=i.guildId||"dm",u=user(g,uid),serverState=i.guild?guild(g):null;
  if(i.isStringSelectMenu()){
   const val=i.values[0];
@@ -1259,8 +1259,8 @@ export async function handleEconomyComponent(i){
    return true;
   }
   if(action==="buy"){const it=items[val];if(!it||RETIRED_HOUSING_ITEM_IDS.has(val)||!it.price||u.coins<it.price){await i.reply({content:"No puedes comprarlo o te faltan monedas.",ephemeral});return true;}u.coins-=it.price;add(u,val);await i.update({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"**.")],components:[]});}
-  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Oferta rechazada","«No, gracias. Esa pieza trae mala suerte».")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"Ese objeto ya no está disponible.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Trato cerrado",merchantComment(id,c)+"\nCompra "+items[id].name+conditionName(c)+" por **"+fmt(v)+" monedas**.")] ,components:[]});}
-  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"El vendedor ya se marchó o agotó ese objeto.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"No tienes suficientes monedas.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Compra especial","Conseguiste **"+it.name+"** por "+fmt(v)+" monedas.")] ,components:[]});}
+  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Oferta rechazada","«No, gracias. Esa pieza trae mala suerte».")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"That item is no longer available.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Trato cerrado",merchantComment(id,c)+"\nCompra "+items[id].name+conditionName(c)+" por **"+fmt(v)+" monedas**.")] ,components:[]});}
+  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"The seller has left or that item has sold out.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"You do not have enough coins.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Compra especial","Conseguiste **"+it.name+"** por "+fmt(v)+" monedas.")] ,components:[]});}
   await save();return true;
  }
  if(i.isButton()&&(action==="close"||action==="bagexit")){if(action==="close"){const sessionKey=(i.guildId||"dm")+":"+uid;if(sessions.get(sessionKey)?.type==="work")sessions.delete(sessionKey);}await i.deferUpdate();await i.message.delete().catch(()=>i.editReply({content:action==="bagexit"?"🎒 Bolsa cerrada.":"Menú cerrado.",embeds:[],components:[]}).catch(()=>{}));return true;}
