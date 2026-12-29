@@ -18,7 +18,12 @@ const discordBaseNames = discordBaseCatalogue.commands.map(command => String(com
 assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Discord core catalogue must not contain duplicate root commands.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
+const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 assert.ok(communityFeatures.includes("registerDiscordCommandCatalogue") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module.");
+assert.ok(discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
+for (const legacySource of ["economySlashCommands","birthdaySlashCommands","avatarSlashCommands","moderationSlashCommands","purgeSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","ticketsSlashCommand","botProfileSlashCommands"]) {
+  assert.ok(!communityFeatures.includes(legacySource), "Community feature code must not aggregate Discord command sources: " + legacySource);
+}
 assert.ok(!discordCommandRegistration.includes("platforms/matador") && !discordCommandRegistration.includes("MATADOR_"), "Discord command registration must not depend on Matador command sources or identifiers.");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
