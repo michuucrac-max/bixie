@@ -1354,7 +1354,7 @@
   for (const [source, target] of translationOverrides) translationMap.set(source, target);
   const orderedTranslations = [...translationMap.entries()]
     .sort((left, right) => right[0].length - left[0].length);
-  const isWordCharacter = character => Boolean(character && /[\\p{L}\\p{N}_]/u.test(character));
+  const isWordCharacter = character => Boolean(character && /[\p{L}\p{N}_]/u.test(character));
 
   const protectedSelector = [
     "script", "style", "noscript", "code", "pre", "kbd", "samp", "textarea",
@@ -1371,8 +1371,8 @@
     let translated = String(value ?? "");
     if (!translated.trim()) return translated;
 
-    const leading = translated.match(/^\\s*/u)?.[0] || "";
-    const trailing = translated.match(/\\s*$/u)?.[0] || "";
+    const leading = translated.match(/^\s*/u)?.[0] || "";
+    const trailing = translated.match(/\s*$/u)?.[0] || "";
     const core = translated.slice(leading.length, translated.length - trailing.length);
     const exact = translationMap.get(core);
     if (exact !== undefined) return leading + exact + trailing;
@@ -1399,7 +1399,7 @@
         }
       }
     }
-    translated = translated.replace(/^Page\\s+(\\d+)\\s+of\\s+(\\d+)$/i, "Página $1 de $2");
+    translated = translated.replace(/^Page\s+(\d+)\s+of\s+(\d+)$/i, "Página $1 de $2");
     return translated;
   }
   function isProtected(node) {
