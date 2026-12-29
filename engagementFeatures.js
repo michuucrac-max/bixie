@@ -550,7 +550,7 @@ export function updateWebApplicationForm(guildId, patch = {},formId) {
  if(patch.title!==undefined)app.title=safe(patch.title,180)||"Bixie form";
  if(patch.description!==undefined)app.description=safe(patch.description,900)||"Please answer honestly.";
  if(patch.questions!==undefined){
-  if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Add between 1 and 40 valid questions (up to 1,000 characters each).);
+  if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Agregue entre 1 y 40 preguntas válidas (hasta 1000 caracteres cada una).");
   app.questions=patch.questions.map(q=>safe(q,1000));
  }
  if(patch.channelId!==undefined)app.channelId=patch.channelId?String(patch.channelId):null;
