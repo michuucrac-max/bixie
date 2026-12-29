@@ -757,9 +757,9 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowGroup = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("category"))
-      .setPlaceholder("Categoría de idiomas")
+      .setPlaceholder("Language category")
       .addOptions(
-        { label: "Variantes de español", value: "es", default: group === "es" },
+        { label: "Spanish variants", value: "es", default: group === "es" },
         { label: "Otros idiomas", value: "other", default: group === "other" }
       )
   );
@@ -831,12 +831,12 @@ function ttsFileModal(userId, guildId = null) {
     new ActionRowBuilder().addComponents(
       new TextInputBuilder()
         .setCustomId("text")
-        .setLabel("Texto que se convertirá en audio")
+        .setLabel("Text to convert to audio")
         .setStyle(TextInputStyle.Paragraph)
         .setRequired(true)
         .setMinLength(1)
         .setMaxLength(3500)
-        .setPlaceholder("Escribe aquí el texto que quieres escuchar.")
+        .setPlaceholder("Enter the text you want to hear.")
     )
   );
   return modal;
@@ -962,7 +962,7 @@ export async function handleTtsInteraction(interaction) {
   const action = parts[4];
   const actionGroup = parts[5] === "other" ? "other" : "es";
   if (interaction.user.id !== ownerId) {
-    await interaction.reply({ content: "Este panel solo puede editarlo la persona que lo abrió.", ephemeral: true });
+    await interaction.reply({ content: "Only the person who opened this panel can edit it.", ephemeral: true });
     return true;
   }
 
@@ -982,7 +982,7 @@ export async function handleTtsInteraction(interaction) {
         description: "Audio generado temporalmente con las preferencias de TTS de Bixie."
       });
       await interaction.editReply({
-        content: "Archivo generado con tu configuración actual. Bixie lo procesa en memoria y no lo conserva en sus archivos ni en su base de datos. El adjunto queda en este mensaje privado de Discord.",
+        content: "File generated using your current settings. Bixie processes it in memory and does not keep it in its files or database. The attachment remains in this private Discord message.",
         files: [attachment]
       });
     } catch (error) {
@@ -1012,7 +1012,7 @@ export async function handleTtsInteraction(interaction) {
   if (action === "language") {
     const selected = languages.find(language => language.value === interaction.values?.[0]);
     if (!selected) {
-      await interaction.reply({ content: "Ese idioma no está disponible en el catálogo.", ephemeral: true });
+      await interaction.reply({ content: "That language is not available in the catalogue.", ephemeral: true });
       return true;
     }
     prefs.language = selected.value;
@@ -1024,7 +1024,7 @@ export async function handleTtsInteraction(interaction) {
   if (action === "voice") {
     const selected = voiceTypes.find(option => option.value === interaction.values?.[0]);
     if (!selected) {
-      await interaction.reply({ content: "Ese tipo de voz no está disponible.", ephemeral: true });
+      await interaction.reply({ content: "That voice type is not available.", ephemeral: true });
       return true;
     }
     prefs.voice = selected.value;
@@ -1055,7 +1055,7 @@ export async function handleTtsInteraction(interaction) {
     const member = await guild.members.fetch(ownerId).catch(() => null);
     const voiceChannelId = member?.voice?.channelId;
     if (!voiceChannelId) {
-      await interaction.reply({ content: "Entra a un canal de voz antes de probar la configuración.", ephemeral: true });
+      await interaction.reply({ content: "Join a voice channel before testing the settings.", ephemeral: true });
       return true;
     }
     await interaction.reply({
