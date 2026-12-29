@@ -25,6 +25,11 @@ const commandSourceFixture = Object.fromEntries(COMMAND_SECTIONS.map(section => 
     .filter(name => !coreNames.has(String(name).toLowerCase()))
     .map(name => ({ name, description: "Fixture command description." }))];
 }));
+commandSourceFixture.community.push({ name: "apply", description: "Retired fixture command." });
+commandSourceFixture.tools.push(
+  { name: "prefix", description: "Retired fixture command." },
+  { name: "counter", description: "Retired fixture command." }
+);
 const builtDiscordCatalogue = buildDiscordCommandCatalogue(commandSourceFixture);
 const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
 const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
