@@ -76,7 +76,7 @@ export async function saveGuildPrefix(guildId, requestedValue) {
   const requested = String(requestedValue || "").trim();
   const previous = config.guilds[guildId];
   const reset = ["reset", "default", "predeterminado"].includes(requested.toLowerCase());
-  if (!reset && requested.toLowerCase() === "m;") throw new Error("El prefijo anterior m; ya no está disponible. Usa b; o elige otro.");
+  if (!reset && requested.toLowerCase() === "m;") throw new Error("The former m; prefix is no longer available. Use b; or choose another one.");
   if (!reset && (!requested || requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested))) throw new Error("The prefix must contain between 1 and 5 characters, with no spaces or mentions.");
   if (reset) delete config.guilds[guildId]; else config.guilds[guildId] = { prefix: requested };
   try { const cloud = await persist(); return { prefix: getGuildPrefix(guildId), cloud }; }
@@ -141,7 +141,7 @@ export async function handlePrefixCommand(message,args=[]) {
   if(requested.toLowerCase()==="m;")return message.reply("❌ The former m; prefix is no longer available. Use b; or choose another.");
   if(requested.length>5||/\s/.test(requested)||/[<>@]/.test(requested))return message.reply("❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.");
   const previous=config.guilds[message.guild.id];config.guilds[message.guild.id]={prefix:requested};
-  try {const cloud=await persist();return message.reply(`✅ ¡Listo! El prefijo ahora es **${requested}** en este servidor.${cloud?" Saved to GitHub.":" Guardado localmente; sin GITHUB_TOKEN no se conservará tras reinicios."}`);}
+  try {const cloud=await persist();return message.reply(`✅ Done! This server’s prefix is now **${requested}**.${cloud?" Saved to GitHub.":" Saved locally; without GITHUB_TOKEN it will not persist after a restart."}`);}
   catch(error){if(previous)config.guilds[message.guild.id]=previous;else delete config.guilds[message.guild.id];console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ The prefix could not be saved to GitHub; the previous prefix has been kept.");}
 }
 
