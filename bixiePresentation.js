@@ -26,13 +26,16 @@ const CUSTOM_EMOJI_TAG_GLOBAL = /<a?:[a-z0-9_]{2,32}:\d{17,20}>/gi;
  * Use the same emoji as the footer's image icon and keep only readable text.
  */
 export function buildBixieFooterPayload(value, _emojiKey = "general") {
-  const text = translateBixieCopy(String(value ?? ""))
+  const text = String(value ?? "")
     .replace(CUSTOM_EMOJI_TAG_GLOBAL, " ")
     .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, " ")
     .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/^[\s·•|—–:]+|[\s·•|—–:]+$/g, "")
-    .trim();
+    .trim()
+    .split(" · ")
+    .map(part => translateBixieCopy(part.trim()))
+    .join(" · ");
   return { text: (text || "Bixie").slice(0, 2048) };
 }
 
