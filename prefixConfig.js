@@ -139,7 +139,7 @@ export async function handlePrefixCommand(message,args=[]) {
     catch(error){if(previous)config.guilds[message.guild.id]=previous;console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ The change could not be saved to GitHub; the previous prefix has been kept.");}
   }
   if(requested.toLowerCase()==="m;")return message.reply("❌ The former m; prefix is no longer available. Use b; or choose another.");
-  if(requested.length>5||/\s/.test(requested)||/[<>@]/.test(requested))return message.reply("❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.");
+  if(requested.length>5||/\s/.test(requested)||/[<>@]/.test(requested))return message.reply("❌ The prefix must contain between 1 and 5 characters, with no spaces or mentions.");
   const previous=config.guilds[message.guild.id];config.guilds[message.guild.id]={prefix:requested};
   try {const cloud=await persist();return message.reply(`✅ Done! This server’s prefix is now **${requested}**.${cloud?" Saved to GitHub.":" Saved locally; without GITHUB_TOKEN it will not persist after a restart."}`);}
   catch(error){if(previous)config.guilds[message.guild.id]=previous;else delete config.guilds[message.guild.id];console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ The prefix could not be saved to GitHub; the previous prefix has been kept.");}
@@ -160,7 +160,7 @@ export async function handlePrefixSlash(interaction) {
     return true;
   }
   if (requested.toLowerCase() === "m;") { await interaction.reply({ content: "❌ The former m; prefix is no longer available. Use b; or choose another.", ephemeral: true }); return true; }
-  if (requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested)) { await interaction.reply({ content: "❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.", ephemeral: true }); return true; }
+  if (requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested)) { await interaction.reply({ content: "❌ The prefix must contain between 1 and 5 characters, with no spaces or mentions.", ephemeral: true }); return true; }
   const previous = config.guilds[interaction.guild.id]; config.guilds[interaction.guild.id] = { prefix: requested };
   try { const cloud = await persist(); await interaction.reply({ content: "✅ The prefix is now **" + requested + "**." + (cloud ? " Saved to GitHub." : " Saved locally."), ephemeral: true }); }
   catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; else delete config.guilds[interaction.guild.id]; console.error("[BIXIE] Error guardando prefijo:", error); await interaction.reply({ content: "❌ The change could not be saved. The previous prefix has been kept.", ephemeral: true }); }
