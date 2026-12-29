@@ -1155,61 +1155,61 @@ function profilePageEmbed(user, data, guildId, page = 0) {
     const engagement = guildId ? getEngagementProfile(guildId, user.id) : { messages: 0, commands: 0, achievements: [], pets: [] };
     const guildStats = data.guildStats?.[guildId] || { level: 0, xp: 0 };
     const pages = [
-        { title: "Resumen", fields: [
+        { title: "Summary", fields: [
             { name: "⭐ Stars", value: String(data.stars), inline: true },
-            { name: "💭 Estado", value: social.status || "Disponible", inline: true },
-            { name: "🏆 Nivel", value: String(guildStats.level || 0), inline: true },
+            { name: "💭 Status", value: social.status || "Available", inline: true },
+            { name: "🏆 Level", value: String(guildStats.level || 0), inline: true },
             { name: "✨ XP", value: String(guildStats.xp || 0), inline: true },
-            { name: "👥 Seguidores", value: String(social.followers), inline: true },
-            { name: "➡️ Siguiendo", value: String(social.following), inline: true },
-            { name: "📝 Biografía", value: social.bio || "Todavía no escribió una biografía.", inline: false }
+            { name: "👥 Followers", value: String(social.followers), inline: true },
+            { name: "➡️ Following", value: String(social.following), inline: true },
+            { name: "📝 Biography", value: social.bio || "No biography has been written yet.", inline: false }
         ]},
-        { title: "Interacciones", fields: [
-            { name: "📤 Interacciones dadas", value: String(getInteractionTotal(data.interactions.given)), inline: true },
-            { name: "📥 Interacciones recibidas", value: String(getInteractionTotal(data.interactions.received)), inline: true },
-            { name: "📤 Detalle", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "Todavía no hay interacciones.", inline: false },
-            { name: "📥 Detalle", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,900) || "Todavía no hay interacciones.", inline: false },
-            { name: "🎞️ GIF enviados", value: String(data.gifs.sent), inline: true },
-            { name: "🎞️ GIF recibidos", value: String(data.gifs.received), inline: true }
+        { title: "Interactions", fields: [
+            { name: "📤 Interactions given", value: String(getInteractionTotal(data.interactions.given)), inline: true },
+            { name: "📥 Interactions received", value: String(getInteractionTotal(data.interactions.received)), inline: true },
+            { name: "📤 Detalle", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "There are no interactions yet.", inline: false },
+            { name: "📥 Detalle", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,900) || "There are no interactions yet.", inline: false },
+            { name: "🎞️ GIFs sent", value: String(data.gifs.sent), inline: true },
+            { name: "🎞️ GIFs received", value: String(data.gifs.received), inline: true }
         ]},
-        { title: "Actividad", fields: [
-            { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
-            { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
-            { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
+        { title: "Activity", fields: [
+            { name: "💬 Messages", value: String(data.stats.messages), inline: true },
+            { name: "⚙️ Commands", value: String(data.stats.commands), inline: true },
+            { name: "📝 Summaries", value: String(data.stats.summaries), inline: true }
         ]},
         { title: "Economy", fields: [
-            { name: "🪙 Saldo", value: Number(economy.coins).toLocaleString("es-CO") + " monedas", inline: true },
-            { name: "🧬 Raza activa", value: races.activeRace ? (races.activeRace.emoji + " " + races.activeRace.name + " · " + races.activeRace.rarity) : "Sin raza activa", inline: true },
-            { name: "✨ Esencia", value: String(races.essence), inline: true },
-            { name: "🧬 Espacios de raza", value: String(races.slots.length) + "/3", inline: true },
-            { name: "🎒 Objetos", value: String(economy.items), inline: true },
-            { name: "🧰 Trabajos completados", value: String(economy.jobs), inline: true },
-            { name: "💼 Empleo actual", value: economy.job ? (economy.job.emoji + " " + economy.job.name + " · " + economy.job.shifts + " turnos · combo " + Number(economy.job.combo || 0)) : "Sin empleo activo", inline: false },
-            { name: "⛏️ Minería", value: String(economy.mined), inline: true },
-            { name: "🎣 Pesca", value: String(economy.fished), inline: true },
-            { name: "🏹 Tiro con arco", value: String(economy.archery || 0), inline: true },
-            { name: "🌿 Recolección", value: String(economy.gathered), inline: true },
-            { name: "🧭 Aventuras", value: String(economy.adventures), inline: true },
-            { name: "🎁 Recompensas diarias", value: String(economy.dailyClaims), inline: true },
-            { name: "🤝 Ventas", value: String(economy.sold), inline: true }
+            { name: "🪙 Balance", value: Number(economy.coins).toLocaleString("en-GB") + " coins", inline: true },
+            { name: "🧬 Active race", value: races.activeRace ? (races.activeRace.emoji + " " + races.activeRace.name + " · " + races.activeRace.rarity) : "No active race", inline: true },
+            { name: "✨ Essence", value: String(races.essence), inline: true },
+            { name: "🧬 Race slots", value: String(races.slots.length) + "/3", inline: true },
+            { name: "🎒 Items", value: String(economy.items), inline: true },
+            { name: "🧰 Jobs completed", value: String(economy.jobs), inline: true },
+            { name: "💼 Current job", value: economy.job ? (economy.job.emoji + " " + economy.job.name + " · " + economy.job.shifts +  " shifts · streak " + Number(economy.job.combo || 0)) : "No active job", inline: false },
+            { name: "⛏️ Mining", value: String(economy.mined), inline: true },
+            { name: "🎣 Fishing", value: String(economy.fished), inline: true },
+            { name: "🏹 Archery", value: String(economy.archery || 0), inline: true },
+            { name: "🌿 Gathering", value: String(economy.gathered), inline: true },
+            { name: "🧭 Adventures", value: String(economy.adventures), inline: true },
+            { name: "🎁 Daily rewards", value: String(economy.dailyClaims), inline: true },
+            { name: "🤝 Sales", value: String(economy.sold), inline: true }
         ]}
     ];
-    pages.push({ title: "Logros y mascotas", fields: [
-        { name: "Logros", value: engagement.achievements.map(a => a.emoji + " " + a.label).join(" · ") || "Participá para desbloquear logros.", inline: false },
-        { name: "Mascotas", value: engagement.pets.join("  ") || "Todavía no tienes mascotas.", inline: false },
-        { name: "Participación", value: "Mensajes: " + engagement.messages + " · Comandos: " + engagement.commands, inline: false }
+    pages.push({ title: "Achievements and pets", fields: [
+        { name: "Achievements", value: engagement.achievements.map(a => a.emoji + " " + a.label).join(" · ") || "Take part to unlock achievements.", inline: false },
+        { name: "Pets", value: engagement.pets.join("  ") || "You do not have any pets yet.", inline: false },
+        { name: "Participation", value: "Messages: " + engagement.messages + " · Commands: " + engagement.commands, inline: false }
     ]});
     const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
     const embed = new EmbedBuilder().setTitle("🐾 " + user.username + "’s profile • " + pages[index].title)
         .setThumbnail(social.avatarUrl || user.displayAvatarURL({ size: 512 }))
         .addFields(pages[index].fields)
         .setColor(parseInt(social.color || "E8A8D8", 16))
-        .setFooter({ text: "Bixie • Categoría " + (index + 1) + " de " + pages.length });
+        .setFooter({ text: "Bixie · Category " + (index + 1) + " of " + pages.length });
     if (social.bannerUrl && !isVideoMediaUrl(social.bannerUrl)) embed.setImage(social.bannerUrl);
     return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
-    const categories = ["Resumen","Interacciones","Actividad","Economy","Logros y mascotas"];
+    const categories = ["Summary","Interactions","Activity","Economy","Achievements and pets"];
     const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Choose a profile category").addOptions(options));
@@ -1219,7 +1219,7 @@ function profileRows(ownerId, targetId, page = 0) {
     );
     const actions = new ActionRowBuilder();
     if (ownerId !== targetId) actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Dejar de seguir" : "Seguir").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
+        new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Unfollow" : "Follow").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
     );
     if (ownerId === targetId) actions.addComponents(
         new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Edit my profile").setStyle(ButtonStyle.Primary)
@@ -1229,11 +1229,11 @@ function profileRows(ownerId, targetId, page = 0) {
         new ButtonBuilder().setLabel("Open web profile").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
     );
     actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Cerrar").setEmoji("✖️").setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Close").setEmoji("✖️").setStyle(ButtonStyle.Danger)
     );
     const connections = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Seguidores").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Siguiendo").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Followers").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Following").setStyle(ButtonStyle.Secondary)
     );
     return actions.components.length ? [select, nav, actions, connections] : [select, nav, connections];
 }
@@ -1539,13 +1539,13 @@ export async function handleCommand(
         if (!message.guild) return;
         const target = message.mentions.users.first() || message.author;
         const data = ensureProfile(target.id).guildStats?.[message.guild.id] || { level: 0, xp: 0 };
-        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏅 Rango de " + target.username).setDescription("Nivel **" + (data.level || 0) + "** · **" + (data.xp || 0) + "/100 XP**")] });
+        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏅 " + target.username + "’s rank").setDescription("Level **" + (data.level || 0) + "** · **" + (data.xp || 0) + "/100 XP**")] });
         return;
     }
     if (normalized === "top" || normalized === "leaderboard") {
         if (!message.guild) return;
         const rows = getGuildLeaderboard(message.guild.id, 10);
-        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 XP leaderboard").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Nivel **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "Todavía no hay datos de XP.")], components:[listCloseRow(message.author.id)] });
+        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 XP leaderboard").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Level **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "There is no XP data yet.")], components:[listCloseRow(message.author.id)] });
         return;
     }
 
@@ -1626,25 +1626,25 @@ export async function handleCommand(
             .setTitle("🧩 Bixie • Placeholders")
             .setDescription("You can use these variables in automatic messages and supported text fields. Bixie replaces them when the message is sent.")
             .addFields(
-                { name: "{server}", value: "Nombre del servidor", inline: true },
-                { name: "{memberCount}", value: "Cantidad de miembros", inline: true },
-                { name: "{channel}", value: "Canal donde se publica el mensaje", inline: true },
-                { name: "{date}", value: "Fecha actual", inline: true },
-                { name: "{time}", value: "Hora actual", inline: true },
-                { name: "{role}", value: "Mención del rol configurado", inline: true },
-                { name: "{member}", value: "Mención del miembro", inline: true },
-                { name: "{user}", value: "Alias de {member}", inline: true },
-                { name: "{username}", value: "Nombre de usuario", inline: true },
-                { name: "{userId}", value: "ID del usuario", inline: true },
-                { name: "{author}", value: "Autor de una interacción compatible", inline: true },
-                { name: "{target}", value: "Mención del usuario objetivo", inline: true },
-                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true },
-                { name: "Cumpleaños", value: "{birthday_date} · Día y mes; {day}, {month}, {month_name} · Componentes de fecha; {age} · Años que cumple; {age_line} · Frase con su edad. El año de nacimiento no se publica.", inline: false },
-                { name: "Invitaciones", value: "{inviter} · Mención de quien creó el enlace\n{inviterName} · Nombre del invitador\n{inviterUsername} / {inviterTag} · Usuario y etiqueta\n{inviterId} · ID del invitador\n{inviteCode} · Código utilizado\n{inviteUrl} / {inviteLink} / {invite} · Enlace utilizado\n{inviteCount} · Total acumulado (también {invitesCount}, {inviterInviteCount} y {inviteUses})", inline: false },
-                { name: "Emojis compartidos", value: "Usa {emoji:nombre} en textos y embeds compatibles para insertar un emoji de la biblioteca global de Bixie. Consulta /emoji-library list para ver los nombres disponibles.", inline: false },
+                { name: "{server}", value: "Server name", inline: true },
+                { name: "{memberCount}", value: "Member count", inline: true },
+                { name: "{channel}", value: "Channel where the message is posted", inline: true },
+                { name: "{date}", value: "Current date", inline: true },
+                { name: "{time}", value: "Current time", inline: true },
+                { name: "{role}", value: "Configured role mention", inline: true },
+                { name: "{member}", value: "Member mention", inline: true },
+                { name: "{user}", value: "Alias for {member}", inline: true },
+                { name: "{username}", value: "Username", inline: true },
+                { name: "{userId}", value: "User ID", inline: true },
+                { name: "{author}", value: "Author of a supported interaction", inline: true },
+                { name: "{target}", value: "Target member mention", inline: true },
+                { name: "{targetName}", value: "Target member name", inline: true },
+                { name: "Birthdays", value: "{birthday_date} · Day and month; {day}, {month}, {month_name} · Date components; {age} · Age being celebrated; {age_line} · Phrase with their age. The birth year is not published.", inline: false },
+                { name: "Invites", value: "{inviter} · Mention of the member who created the invite\n{inviterName} · Inviter name\n{inviterUsername} / {inviterTag} · Username and tag\n{inviterId} · Inviter ID\n{inviteCode} · Code used\n{inviteUrl} / {inviteLink} / {invite} · Invite link used\n{inviteCount} · Total attributed joins (also {invitesCount}, {inviterInviteCount} and {inviteUses})", inline: false },
+                { name: "Shared emoji", value: "Use {emoji:name} in supported text and embeds to insert an emoji from Bixie’s global library. Run /emoji-library list to view available names.", inline: false },
             )
             .setColor(BIXIE_COLORS.brand)
-            .setFooter(buildBixieFooterPayload("Bixie • Ayuda de configuración", "tools"));
+            .setFooter(buildBixieFooterPayload("Bixie · Setup guide", "tools"));
         await message.reply({ embeds: [embed] });
         return;
     }

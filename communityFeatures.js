@@ -889,7 +889,7 @@ export async function updateWebAllianceSettings(guildId, patch={}) {
   if(next.publishChannelId&&!/^\d{17,20}$/.test(String(next.publishChannelId)))throw new Error("The publication channel is not valid.");
   if(String(next.messageTemplate||"").length>1900)throw new Error("The alliance message cannot exceed 1,900 characters.");
   const allianceEmbedLimits={embedTitle:256,embedDescription:4096,embedFooter:2048};
-  for(const [key,max] of Object.entries(allianceEmbedLimits))if(String(next[key]||"").length>max)throw new Error("El campo "+key+" supera el límite de "+max+" caracteres.");
+  for(const [key,max] of Object.entries(allianceEmbedLimits))if(String(next[key]||"").length>max)throw new Error("The "+key+" field exceeds the limit of "+max+" characters.");
   if(getDiscordEmbedTextLength({title:next.embedTitle,description:next.embedDescription,footer:next.embedFooter})>6000)throw new Error("El embed de alianza supera los 6000 caracteres combinados que permite Discord.");
   const color=String(next.embedColor||"E8A8D8").replace(/^#/,"");if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("El color debe ser hexadecimal.");
   config.alliances[id]={...next,embedColor:color.toUpperCase(),records:current.records};
@@ -4231,12 +4231,12 @@ export async function registerDashboard(client, options = {}) {
     }
     const missingStandaloneDefinitions = [...coreStandaloneCommandNames].filter(name => !commandByName.has(name));
     if (missingStandaloneDefinitions.length) {
-      throw new Error("[BIXIE][SLASH] Hay comandos marcados como independientes sin definición Slash: " + missingStandaloneDefinitions.join(", "));
+      throw new Error("[BIXIE][SLASH] Commands marked as standalone are missing their slash definitions: " + missingStandaloneDefinitions.join(", "));
     }
     const activeCommands = [...commandByName.values()];
     const activeNames = activeCommands.map(command => String(command.name).toLowerCase());
     const duplicateCommandNames = [...new Set(activeNames.filter((name,index)=>activeNames.indexOf(name)!==index))];
-    if (duplicateCommandNames.length) throw new Error("No se pudo depurar el catálogo Slash: "+duplicateCommandNames.join(", "));
+    if (duplicateCommandNames.length) throw new Error("Could not clean up the slash command catalogue: "+duplicateCommandNames.join(", "));
 
     // TTS y las interacciones son comandos personales globales; se mantienen también sus variantes con prefijo.
     const personalGlobalCommands = [...interactionSlashCommands, ...ttsSlashCommands];
@@ -4248,13 +4248,13 @@ export async function registerDashboard(client, options = {}) {
     const personalNames = personalCommandCatalog.map(command => String(command.name || "").toLowerCase());
     const missingPersonalDefinitions = [...globalCommandNames].filter(name => !personalNames.includes(name));
     if (missingPersonalDefinitions.length) {
-      throw new Error("Faltan definiciones del catálogo personal global: " + missingPersonalDefinitions.join(", "));
+      throw new Error("The global personal command catalogue is missing definitions: " + missingPersonalDefinitions.join(", "));
     }
     const duplicatePersonalNames = [...new Set(personalNames.filter((name, index) => personalNames.indexOf(name) !== index))];
     if (duplicatePersonalNames.length) {
-      throw new Error("Hay comandos personales globales duplicados: " + duplicatePersonalNames.join(", "));
+      throw new Error("The global personal command catalogue contains duplicate commands: " + duplicatePersonalNames.join(", "));
     }
-    // Los nombres de comandos y subcomandos quedan en inglés; descripciones y campos visibles se localizan al español.
+    // Command and subcommand names remain in English; descriptions and visible fields use British English.
     const interactionCommandNames = new Set(
       interactionSlashCommands.map(command => String(command.name || "").toLowerCase())
     );
@@ -4280,15 +4280,15 @@ export async function registerDashboard(client, options = {}) {
 
     const optionOrderIssues = findSlashOptionOrderIssues([...globalCommands, ...guildCommands]);
     if (optionOrderIssues.length) {
-      throw new Error("[BIXIE][SLASH] Opciones obligatorias después de opcionales: " + optionOrderIssues.join(", "));
+      throw new Error("[BIXIE][SLASH] Required options appear after optional options: " + optionOrderIssues.join(", "));
     }
     if (globalCommands.length > 100) {
-      throw new Error("El catálogo personal supera el límite global de Discord: "+globalCommands.length+"/100.");
+      throw new Error("The personal command catalogue exceeds Discord’s global limit: "+globalCommands.length+"/100.");
     }
     const removedRemoteCommands = [];
     if (syncGlobalCommands) {
       const globalRoute = Routes.applicationCommands(client.user.id);
-      const globalSync = await syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global");
+      const globalSync = await syncSlashCommandScope(rest, globalRoute, globalCommands, "the global registry");
       const publishedGlobal = globalSync.published;
       removedRemoteCommands.push(...globalSync.removed);
       const expectedGlobalNames = new Set(globalCommands.map(command => command.name));
@@ -4296,7 +4296,7 @@ export async function registerDashboard(client, options = {}) {
       const requiredInteractionNames = new Set(interactionSlashCommands.map(command => String(command.name).toLowerCase()));
       const missingInteractions = [...requiredInteractionNames].filter(name => !publishedGlobalNames.has(name));
       if (missingInteractions.length) {
-        throw new Error("Faltan comandos de interacción en el registro global de Discord: " + missingInteractions.join(", "));
+        throw new Error("The following interaction commands are missing from Discord’s global registry: " + missingInteractions.join(", "));
       }
       const publishedGlobalByName = new Map(publishedGlobal.map(command => [String(command.name).toLowerCase(), command]));
       const interactionsWithWrongScope = [...requiredInteractionNames].filter(name => {
@@ -4306,17 +4306,17 @@ export async function registerDashboard(client, options = {}) {
         return !installations.includes(0) || !installations.includes(1) || !contexts.includes(0) || !contexts.includes(1) || !contexts.includes(2);
       });
       if (interactionsWithWrongScope.length) {
-        throw new Error("Las siguientes interacciones no admiten instalación en servidor/usuario y contextos de servidor, MD con Bixie y MD privadas: " + interactionsWithWrongScope.join(", "));
+        throw new Error("The following interactions do not support installation for servers/users and the required server, Bixie DM and private DM contexts: " + interactionsWithWrongScope.join(", "));
       }
       const missingGlobal = [...expectedGlobalNames].filter(name => !publishedGlobalNames.has(name));
       const unexpectedGlobal = [...publishedGlobalNames].filter(name => !expectedGlobalNames.has(name));
       if (missingGlobal.length || unexpectedGlobal.length) {
-        throw new Error("Verificación global incorrecta. Faltan: "+missingGlobal.join(", ")+"; sobran: "+unexpectedGlobal.join(", "));
+        throw new Error("Global verification failed. Missing: "+missingGlobal.join(", ")+"; unexpected: "+unexpectedGlobal.join(", "));
       }
     }
 
     if (guildCommands.length > 100) {
-      throw new Error("Los comandos personales globales quedaron publicados y verificados, pero el catálogo administrativo supera el límite por servidor de Discord: "+guildCommands.length+"/100. Se requiere depurar el catálogo administrativo antes de sincronizarlo.");
+      throw new Error("Global personal commands were published and verified, but the administrative catalogue exceeds Discord’s per-server limit: "+guildCommands.length+"/100. The administrative catalogue must be reduced before synchronisation.");
     }
 
     // Publica y verifica cada servidor de forma independiente: un servidor con Missing Access
@@ -4326,43 +4326,43 @@ export async function registerDashboard(client, options = {}) {
     for (const guildId of targetGuildIds) {
       try {
         const guildRoute = Routes.applicationGuildCommands(client.user.id, guildId);
-      const guildSync = await syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId);
+      const guildSync = await syncSlashCommandScope(rest, guildRoute, guildCommands, "server " + guildId);
       const publishedGuild = guildSync.published;
       removedRemoteCommands.push(...guildSync.removed);
       const publishedEmbedCommand = publishedGuild.find(command => String(command.name).toLowerCase() === "embed");
       if (!publishedEmbedCommand) {
-        throw new Error("No se publicó /embed en el servidor " + guildId + ".");
+        throw new Error("/embed was not published in server " + guildId + ".");
       }
       if (Array.isArray(publishedEmbedCommand.options) && publishedEmbedCommand.options.length > 0) {
-        throw new Error("Discord conserva una definición antigua de /embed con opciones. Se esperaba un comando sin ID ni canal en el servidor " + guildId + ".");
+        throw new Error("Discord still has an old /embed definition with options. A command with no ID or channel was expected in server " + guildId + ".");
       }
       const removedDuplicateCommands = ["setwelcome","setbye","setboost","setgoodbye","community-test","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","market","configure","set","welcome-settings","goodbye-settings","private-welcome-settings","boost-settings","logs-settings","reaction-roles","activity-roles","tag-roles","self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings","moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings","tickets-settings","server-settings","economy-settings","revival-settings","bump-settings","bixie-setup"];
       const stillPublishedDuplicates = removedDuplicateCommands.filter(name =>
         publishedGuild.some(command => String(command.name).toLowerCase() === name)
       );
       if (stillPublishedDuplicates.length) {
-        throw new Error("Discord todavía publica atajos duplicados que deben retirarse en el servidor " + guildId + ": " + stillPublishedDuplicates.join(", "));
+        throw new Error("Discord is still publishing duplicate shortcuts that must be removed from server " + guildId + ": " + stillPublishedDuplicates.join(", "));
       }
       const expectedGuildNames = new Set(guildCommands.map(command => command.name));
       const publishedGuildNames = new Set(publishedGuild.map(command => command.name));
       const misplacedGlobalCommands = [...globalCommandNames].filter(name => publishedGuildNames.has(name));
       if (misplacedGlobalCommands.length) {
-        throw new Error("Los comandos personales globales no deben duplicarse en servidores: " + misplacedGlobalCommands.join(", "));
+        throw new Error("Global personal commands must not be duplicated in servers: " + misplacedGlobalCommands.join(", "));
       }
       const missingGuild = [...expectedGuildNames].filter(name => !publishedGuildNames.has(name));
       const unexpectedGuild = [...publishedGuildNames].filter(name => !expectedGuildNames.has(name));
       if (missingGuild.length || unexpectedGuild.length) {
-        throw new Error("Verificación incorrecta en el servidor "+guildId+". Faltan: "+missingGuild.join(", ")+"; sobran: "+unexpectedGuild.join(", "));
+        throw new Error("Verification failed in server "+guildId+". Missing: "+missingGuild.join(", ")+"; unexpected: "+unexpectedGuild.join(", "));
       }
         synchronizedGuildIds.push(guildId);
       } catch (error) {
-        const detail = "Servidor " + guildId + ": " + String(error?.message || error);
+        const detail = "Server " + guildId + ": " + String(error?.message || error);
         guildSyncFailures.push(detail);
-        console.error("[BIXIE][SLASH] No se pudo sincronizar este servidor; se continuará con los demás:", detail);
+        console.error("[BIXIE][SLASH] Could not synchronise this server; the others will continue:", detail);
       }
     }
     if (guildSyncFailures.length) {
-      throw new Error("No se pudieron verificar todos los catálogos por servidor. Sincronizados: " +
+      throw new Error("Not all per-server catalogues could be verified. Synchronized: " +
         synchronizedGuildIds.length + "/" + targetGuildIds.length + ". Errores: " + guildSyncFailures.join(" | "));
     }
     const removedNames = [...new Set(removedRemoteCommands)].filter(Boolean);
@@ -4848,9 +4848,9 @@ export async function handleGuildMemberAdd(member) {
       const temporaryRole=await member.guild.roles.fetch(verification.temporaryRoleId).catch(()=>null);
       const botMember=member.guild.members.me||await member.guild.members.fetchMe().catch(()=>null);
       if(!temporaryRole||temporaryRole.managed||temporaryRole.id===member.guild.id||!botMember||temporaryRole.position>=botMember.roles.highest.position){
-        throw new Error("El rol temporal no existe o está por encima del rol de Bixie.");
+        throw new Error("The temporary role does not exist or is above Bixie’s highest role.");
       }
-      if(!member.roles.cache.has(temporaryRole.id))await member.roles.add(temporaryRole,"Rol temporal asignado al entrar, pendiente de CAPTCHA");
+      if(!member.roles.cache.has(temporaryRole.id))await member.roles.add(temporaryRole,"Temporary role assigned on join, pending CAPTCHA");
       const guildState=getGuildState(member.guild.id);
       guildState.roleTransitions||={};
       const transitionKey="verification:"+member.id+":"+verification.verifierId+":join";
@@ -5334,13 +5334,13 @@ async function processRoleTransitions(client,guildId){
           if(!replacement||replacement.managed||replacement.id===guild.id||!botMember||
             !botMember.permissions.has(PermissionFlagsBits.ManageRoles)||
             replacement.position>=botMember.roles.highest.position){
-            throw new Error("El rol de reemplazo no existe o Bixie ya no puede administrarlo. Se conservará la transición para reintentar.");
+            throw new Error("The replacement role does not exist or Bixie can no longer manage it. The transition will be kept for a retry.");
           }
           if(!member.roles.cache.has(replacement.id)){
-            await member.roles.add(replacement,"Rol de reemplazo tras vencer una recompensa temporal");
+            await member.roles.add(replacement,"Replacement role after a temporary reward expires");
           }
         }
-        await member.roles.remove(timedRoleId,task.reason||"Terminó el rol temporal");
+        await member.roles.remove(timedRoleId,task.reason||"Temporary role expired");
       }
       delete transitions[transitionKey];
       saveState();
@@ -5797,26 +5797,26 @@ function scheduleVerificationWordHide(message, challengeKey, nonce) {
   timer.unref?.();
 }
 
-async function applyVerificationRoleRewards(guild,member,settings,verifierId="default",reason="Verificación CAPTCHA completada"){
+async function applyVerificationRoleRewards(guild,member,settings,verifierId="default",reason="CAPTCHA verification completed"){
   const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!botMember||(guild.client?.matadorNative !== true&&!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
+  if(!botMember||(guild.client?.matadorNative !== true&&!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie needs Manage Roles to grant rewards.");
   const rewards=Array.isArray(settings.rewardRoles)&&settings.rewardRoles.length
     ? settings.rewardRoles
     : (settings.roleId?[{roleId:settings.roleId,durationMinutes:0,replacementRoleId:""}]:[]);
-  if(!rewards.length)throw new Error("Este verificador todavía no tiene roles de recompensa.");
+  if(!rewards.length)throw new Error("This verification flow has no reward roles yet.");
 
   const prepared=[];
   for(const reward of rewards){
     const roleId=String(reward.roleId||"");
     const role=await guild.roles.fetch(roleId).catch(()=>null);
-    if(!role||role.managed||role.id===guild.id||role.position>=botMember.roles.highest.position)throw new Error("Bixie no puede administrar uno de los roles configurados. Revisa su jerarquía.");
+    if(!role||role.managed||role.id===guild.id||role.position>=botMember.roles.highest.position)throw new Error("Bixie cannot manage one of the configured roles. Check the role hierarchy.");
     const durationMinutes=Math.max(0,Math.min(43200,Number(reward.durationMinutes)||0));
     const replacementRoleId=String(reward.replacementRoleId||"");
     let replacement=null;
     if(replacementRoleId){
       replacement=await guild.roles.fetch(replacementRoleId).catch(()=>null);
       if(!replacement||replacement.managed||replacement.id===guild.id||replacement.id===role.id||replacement.position>=botMember.roles.highest.position){
-        throw new Error("Bixie no puede administrar uno de los roles de reemplazo configurados.");
+        throw new Error("Bixie cannot manage one of the configured replacement roles.");
       }
     }
     prepared.push({role,durationMinutes,replacementRoleId:replacement?.id||null});
@@ -5949,7 +5949,7 @@ async function handleVerificationMessage(message) {
   try {
     const member=await message.guild.members.fetch(message.author.id);
     if(settings.requiredRoleIds?.length&&!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId)))throw new Error("El usuario ya no conserva los roles requeridos para este verificador.");
-    await applyVerificationRoleRewards(message.guild,member,settings,challenge.verifierId||"default","Verificación CAPTCHA completada");
+    await applyVerificationRoleRewards(message.guild,member,settings,challenge.verifierId||"default","CAPTCHA verification completed");
     await sendTemporaryVerificationNotice(message.channel, { content: formatVerificationMessage(settings, "verificationSuccessMessage", { mention: "<@" + message.author.id + ">", username: message.author.username, server: message.guild.name }), allowedMentions: { users: [message.author.id] } });
   } catch (error) {
     console.error("[BIXIE] Error asignando el rol de verificación:", error);
@@ -5959,18 +5959,18 @@ async function handleVerificationMessage(message) {
 
 export async function completeWebVerification(client,guildId,userId,verifierId="default"){
   const settings=getWebVerificationSettings(String(guildId),verifierId);
-  if(!settings?.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))throw new Error("La verificación web no está activa en este servidor.");
+  if(!settings?.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))throw new Error("Web verification is not enabled in this server.");
   const guild=client.guilds.cache.get(String(guildId))||await client.guilds.fetch(String(guildId)).catch(()=>null);
-  if(!guild)throw new Error("Bixie ya no está disponible en este servidor.");
+  if(!guild)throw new Error("Bixie is no longer available in this server.");
   const member=await guild.members.fetch(String(userId)).catch(()=>null);
-  if(!member)throw new Error("No encontramos tu cuenta entre los miembros del servidor.");
-  if(settings.requiredRoleIds?.length&&!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId)))throw new Error("No cumples los roles requeridos para este verificador.");
+  if(!member)throw new Error("We could not find your account among the members of this server.");
+  if(settings.requiredRoleIds?.length&&!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId)))throw new Error("You do not have the required roles for this verification flow.");
   if(isVerifierCompleted(guild.id,member.id,verifierId))return {alreadyVerified:true,guildName:guild.name};
   if(String(verifierId||"default")==="default"&&settings.roleId&&member.roles.cache.has(settings.roleId)){
     recordVerifierCompleted(guild.id,member.id,"default",{roleIds:[settings.roleId]});
     return {alreadyVerified:true,guildName:guild.name};
   }
-  const grantedRoles=await applyVerificationRoleRewards(guild,member,settings,verifierId,"Verificación web de Bixie completada");
+  const grantedRoles=await applyVerificationRoleRewards(guild,member,settings,verifierId,"Bixie web verification completed");
   const successMessage=formatVerificationMessage(settings,"verificationSuccessMessage",{
     mention:member.user.globalName||member.user.username,
     username:member.user.globalName||member.user.username,
@@ -5983,7 +5983,7 @@ export async function completeWebVerification(client,guildId,userId,verifierId="
 export async function handleVerificationInteraction(interaction) {
   if (interaction.isChatInputCommand() && interaction.commandName === "verification") {
     if (!interaction.guild || !isAdmin(interaction)) {
-      await interaction.reply({ content: "You need the Manage server permission to configure verification.", ephemeral: true });
+      await interaction.reply({ content: "You need the Manage Server permission to configure verification.", ephemeral: true });
       return true;
     }
     const action = interaction.options.getSubcommand();
@@ -7062,9 +7062,9 @@ export async function handleDashboardInteraction(interaction) {
         interaction.options.getString("event", true),
         interaction.user.id
       );
-      await interaction.editReply("🧪 " + result + " Se usó tu cuenta como miembro de prueba; no se modificaron roles ni membresías.");
+      await interaction.editReply("🧪 " + result + " Your account was used as the test member; no roles or memberships were changed.");
     } catch (error) {
-      await interaction.editReply("No se pudo enviar la prueba: " + String(error.message || "Error desconocido").slice(0,500));
+      await interaction.editReply("The test could not be sent: " + String(error.message || "Unknown error").slice(0,500));
     }
     return true;
   }
@@ -7475,20 +7475,20 @@ export async function handleDashboardInteraction(interaction) {
     if(target==="activity_roles"){
       const requiredRoleId=values.requiredRoleId.trim(),messageThreshold=Number(values.messageThreshold),addRoleId=values.addRoleId.trim(),removeRoleId=values.removeRoleId.trim();
       const validId=value=>!value||/^\d{17,20}$/.test(value);
-      if(!validId(requiredRoleId)||!validId(addRoleId)||!validId(removeRoleId)||!addRoleId||!Number.isInteger(messageThreshold)||messageThreshold<1||messageThreshold>50000||removeRoleId===addRoleId){await interaction.followUp({content:"Revisa los IDs de roles y el umbral de mensajes (1 a 50000). El rol de destino es obligatorio.",ephemeral:true}).catch(()=>{});return true;}
+      if(!validId(requiredRoleId)||!validId(addRoleId)||!validId(removeRoleId)||!addRoleId||!Number.isInteger(messageThreshold)||messageThreshold<1||messageThreshold>50000||removeRoleId===addRoleId){await interaction.followUp({content:"Check the role IDs and message threshold (1 to 50,000). A destination role is required.",ephemeral:true}).catch(()=>{});return true;}
       const bot=interaction.guild.members.me;
-      for(const id of [requiredRoleId,addRoleId,removeRoleId].filter(Boolean)){const role=await interaction.guild.roles.fetch(id).catch(()=>null);if(!role||role.managed||role.id===interaction.guild.id||(id!==requiredRoleId&&(!bot||role.position>=bot.roles.highest.position))){await interaction.followUp({content:"Uno de los roles no existe o Bixie no puede administrarlo por su jerarquía.",ephemeral:true}).catch(()=>{});return true;}}
+      for(const id of [requiredRoleId,addRoleId,removeRoleId].filter(Boolean)){const role=await interaction.guild.roles.fetch(id).catch(()=>null);if(!role||role.managed||role.id===interaction.guild.id||(id!==requiredRoleId&&(!bot||role.position>=bot.roles.highest.position))){await interaction.followUp({content:"One of the roles does not exist or Bixie cannot manage it because of the role hierarchy.",ephemeral:true}).catch(()=>{});return true;}}
       config.activityRoleRules||={};config.activityRoleRules[guildId]=[{id:"discord-dashboard",enabled:true,requiredRoleId,messageThreshold,addRoleId,removeRoleId}];saveConfig();
       await interaction.followUp({content:"Rule saved: after "+messageThreshold+" messages, Bixie will assign <@&"+addRoleId+">"+(removeRoleId?" and remove <@&"+removeRoleId+">":"")+".",ephemeral:true}).catch(()=>{});return true;
     }
-    if(target==="multiplier"){const value=Number(values.value),minutes=Number(values.minutes);if(!Number.isInteger(value)||value<1||value>10||!Number.isInteger(minutes)||minutes<1||minutes>10080){await interaction.followUp({content:"El multiplicador debe ser 1–10 y la duración 1–10080 minutos.",ephemeral:true}).catch(()=>{});return true;}config.xpSettings||={};config.xpSettings[guildId]={multiplier:value,multiplierExpiresAt:Date.now()+minutes*60000};}
-    else if(target==="thoughts"){const interval=Number(values.interval),enabled=values.enabled.trim().toLowerCase();if(!Number.isInteger(interval)||interval<30||interval>10080||!["true","false"].includes(enabled)){await interaction.followUp({content:"El intervalo debe ser 30–10080 y el estado true o false.",ephemeral:true}).catch(()=>{});return true;}config.thoughts||={};config.thoughts[guildId]||={channelId:null,lastSentAt:0};Object.assign(config.thoughts[guildId],{intervalMinutes:interval,enabled:enabled==="true"});}
+    if(target==="multiplier"){const value=Number(values.value),minutes=Number(values.minutes);if(!Number.isInteger(value)||value<1||value>10||!Number.isInteger(minutes)||minutes<1||minutes>10080){await interaction.followUp({content:"The multiplier must be 1–10 and the duration 1–10,080 minutes.",ephemeral:true}).catch(()=>{});return true;}config.xpSettings||={};config.xpSettings[guildId]={multiplier:value,multiplierExpiresAt:Date.now()+minutes*60000};}
+    else if(target==="thoughts"){const interval=Number(values.interval),enabled=values.enabled.trim().toLowerCase();if(!Number.isInteger(interval)||interval<30||interval>10080||!["true","false"].includes(enabled)){await interaction.followUp({content:"The interval must be 30–10,080 and the status must be true or false.",ephemeral:true}).catch(()=>{});return true;}config.thoughts||={};config.thoughts[guildId]||={channelId:null,lastSentAt:0};Object.assign(config.thoughts[guildId],{intervalMinutes:interval,enabled:enabled==="true"});}
     else if(target==="trap_days"){const days=Number(values.days);if(!Number.isInteger(days)||days<0||days>7){await interaction.followUp({content:"Days must be between 0 and 7.",ephemeral:true}).catch(()=>{});return true;}guildSettings("security",guildId).banDeleteDays=days;}
     else if(target==="verification_duration"){const minutes=Number(values.minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>43200){await interaction.followUp({content:"Duration must be between 1 and 43,200 minutes.",ephemeral:true}).catch(()=>{});return true;}await updateWebVerificationSettings(guildId,{temporaryMinutes:minutes},verifierId);}
-    else if(target==="captcha_settings"){const seconds=Number(values.seconds),attempts=Number(values.attempts),webWait=Number(values.webWait);if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10||!Number.isInteger(webWait)||webWait<5||webWait>60){await interaction.followUp({content:"La vigencia debe ser de 60 a 1800 seconds, los intentos de 1 a 10 y la espera web de 5 a 60 seconds.",ephemeral:true}).catch(()=>{});return true;}config.verification||={};config.verification[guildId]||={enabled:false};Object.assign(config.verification[guildId],{expiresSeconds:seconds,maxAttempts:attempts,webWaitSeconds:webWait});}
+    else if(target==="captcha_settings"){const seconds=Number(values.seconds),attempts=Number(values.attempts),webWait=Number(values.webWait);if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10||!Number.isInteger(webWait)||webWait<5||webWait>60){await interaction.followUp({content:"The expiry must be 60 to 1,800 seconds, attempts 1 to 10, and the web wait 5 to 60 seconds.",ephemeral:true}).catch(()=>{});return true;}config.verification||={};config.verification[guildId]||={enabled:false};Object.assign(config.verification[guildId],{expiresSeconds:seconds,maxAttempts:attempts,webWaitSeconds:webWait});}
     else if(target==="captcha_messages"){
       const color=String(values.panelColor||"").trim().replace(/^#/,"");
-      if(color&&!/^[0-9a-f]{6}$/i.test(color)){await interaction.followUp({content:"El color del embed debe tener seis caracteres hexadecimales, por ejemplo E8A8D8.",ephemeral:true}).catch(()=>{});return true;}
+      if(color&&!/^[0-9a-f]{6}$/i.test(color)){await interaction.followUp({content:"The embed colour must contain six hexadecimal characters, for example E8A8D8.",ephemeral:true}).catch(()=>{});return true;}
       config.verification||={};config.verification[guildId]||={enabled:false};
       const current=config.verification[guildId];
       const assign=(key,value)=>{const text=String(value||"").trim();if(text)current[key]=text;else delete current[key];};
@@ -7502,7 +7502,7 @@ export async function handleDashboardInteraction(interaction) {
       assign("verificationSystemErrorMessage",values.systemErrorMessage);
     }
     else if(target==="rankup"){config.rankup||={};config.rankup[guildId]||={};config.rankup[guildId].message=values.message.trim().slice(0,1800);}
-    saveConfig();const returnTarget=target==="captcha_messages"?"captcha_settings":target==="verification_duration"?"captcha:"+verifierId+":verification_duration":target;await interaction.editReply({embeds:[dashboardEmbed(category,guildId)],components:dashboardRows(guildId,category,returnTarget)}).catch(()=>{});await interaction.followUp({content:"Configuración guardada correctamente.",ephemeral:true}).catch(()=>{});return true;
+    saveConfig();const returnTarget=target==="captcha_messages"?"captcha_settings":target==="verification_duration"?"captcha:"+verifierId+":verification_duration":target;await interaction.editReply({embeds:[dashboardEmbed(category,guildId)],components:dashboardRows(guildId,category,returnTarget)}).catch(()=>{});await interaction.followUp({content:"Settings saved successfully.",ephemeral:true}).catch(()=>{});return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_event_private:")) {
     const event = interaction.customId.split(":")[1];
@@ -7717,7 +7717,7 @@ export async function handleDashboardInteraction(interaction) {
         return true;
       }
       await updateWebVerificationSettings(interaction.guild.id,{challengeStyle:key},verifierId);
-      const labels={code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
+      const labels={code:"Private code",math:"Maths challenge",buttons:"Button challenge",web_wait:"Web verification · legacy wait",web_sequence:"Web verification · sequence",web_turnstile:"Web · Cloudflare Turnstile"};
       await interaction.update({
         embeds:[dashboardEmbed("security",interaction.guild.id)],
         components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")
@@ -7728,25 +7728,25 @@ export async function handleDashboardInteraction(interaction) {
     if(kind==="field"){
       const current=getWebVerificationSettings(interaction.guild.id,verifierId);
       const fields={
-        expiresSeconds:{label:"Vigencia",min:60,max:1800,current:current.expiresSeconds,unit:"segundos"},
-        maxAttempts:{label:"Intentos permitidos",min:1,max:10,current:current.maxAttempts,unit:"intentos"},
-        webWaitSeconds:{label:"Wait web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
-        temporaryMinutes:{label:"Temporary role duration",min:1,max:43200,current:current.temporaryMinutes,unit:"minutos"}
+        expiresSeconds:{label:"Expiry",min:60,max:1800,current:current.expiresSeconds,unit:"seconds"},
+        maxAttempts:{label:"Allowed attempts",min:1,max:10,current:current.maxAttempts,unit:"attempts"},
+        webWaitSeconds:{label:"Web wait",min:5,max:60,current:current.webWaitSeconds,unit:"seconds"},
+        temporaryMinutes:{label:"Temporary role duration",min:1,max:43200,current:current.temporaryMinutes,unit:"minutes"}
       };
       const field=fields[key];
       if(!field){await interaction.reply({content:"Select a valid setting.",ephemeral:true});return true;}
       await interaction.deferUpdate().catch(()=>{});
-      const raw=await collectDashboardText(interaction,"Escribe la nueva "+field.label.toLowerCase()+" ("+field.min+"–"+field.max+" "+field.unit+"). Valor actual: "+field.current+".",8);
+      const raw=await collectDashboardText(interaction,"Enter the new "+field.label.toLowerCase()+" ("+field.min+"–"+field.max+" "+field.unit+"). Current value: "+field.current+".",8);
       if(raw===null){
         await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")}).catch(()=>{});
         return true;
       }
       const value=Number(String(raw).trim());
       if(!Number.isInteger(value)||value<field.min||value>field.max){
-        await interaction.followUp({content:field.label+" debe estar entre "+field.min+" y "+field.max+". No se modificó ningún otro ajuste.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:field.label+" must be between "+field.min+" and "+field.max+". No other settings were changed.",ephemeral:true}).catch(()=>{});
       }else{
         await updateWebVerificationSettings(interaction.guild.id,{[key]:value},verifierId);
-        await interaction.followUp({content:field.label+" actualizado. Los demás ajustes permanecen intactos.",ephemeral:true}).catch(()=>{});
+        await interaction.followUp({content:field.label+" updated. All other settings remain unchanged.",ephemeral:true}).catch(()=>{});
       }
       await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")}).catch(()=>{});
       return true;
@@ -7771,7 +7771,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     await updateWebVerificationSettings(interaction.guild.id,{challengeStyle:style},verifierId);
-    const labels={code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
+    const labels={code:"Private code",math:"Maths challenge",buttons:"Button challenge",web_wait:"Web verification · legacy wait",web_sequence:"Web verification · sequence",web_turnstile:"Web · Cloudflare Turnstile"};
     await interaction.update({
       embeds:[dashboardEmbed("security",interaction.guild.id)],
       components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")
@@ -7789,22 +7789,22 @@ export async function handleDashboardInteraction(interaction) {
     const key=interaction.values?.[0];
     const current=getWebVerificationSettings(interaction.guild.id,verifierId);
     const fields={
-      expiresSeconds:{label:"Vigencia",min:60,max:1800,current:current.expiresSeconds,unit:"segundos"},
-      maxAttempts:{label:"Intentos permitidos",min:1,max:10,current:current.maxAttempts,unit:"intentos"},
-      webWaitSeconds:{label:"Wait web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
-      temporaryMinutes:{label:"Temporary role duration",min:1,max:43200,current:current.temporaryMinutes,unit:"minutos"}
+      expiresSeconds:{label:"Expiry",min:60,max:1800,current:current.expiresSeconds,unit:"seconds"},
+      maxAttempts:{label:"Allowed attempts",min:1,max:10,current:current.maxAttempts,unit:"attempts"},
+      webWaitSeconds:{label:"Web wait",min:5,max:60,current:current.webWaitSeconds,unit:"seconds"},
+      temporaryMinutes:{label:"Temporary role duration",min:1,max:43200,current:current.temporaryMinutes,unit:"minutes"}
     };
     const field=fields[key];
     if(!field){await interaction.reply({content:"Select a valid setting.",ephemeral:true});return true;}
     await interaction.deferUpdate().catch(()=>{});
-    const raw=await collectDashboardText(interaction,"Escribe la nueva "+field.label.toLowerCase()+" ("+field.min+"–"+field.max+" "+field.unit+"). Valor actual: "+field.current+".",8);
+    const raw=await collectDashboardText(interaction,"Enter the new "+field.label.toLowerCase()+" ("+field.min+"–"+field.max+" "+field.unit+"). Current value: "+field.current+".",8);
     if(raw===null){await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")}).catch(()=>{});return true;}
     const value=Number(String(raw).trim());
     if(!Number.isInteger(value)||value<field.min||value>field.max){
-      await interaction.followUp({content:field.label+" debe estar entre "+field.min+" y "+field.max+". No se modificó ningún otro ajuste.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:field.label+" must be between "+field.min+" and "+field.max+". No other settings were changed.",ephemeral:true}).catch(()=>{});
     }else{
       await updateWebVerificationSettings(interaction.guild.id,{[key]:value},verifierId);
-      await interaction.followUp({content:field.label+" actualizado. Los demás ajustes permanecen intactos.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:field.label+" updated. All other settings remain unchanged.",ephemeral:true}).catch(()=>{});
     }
     await interaction.editReply({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")}).catch(()=>{});
     return true;
@@ -7940,7 +7940,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       verificationAttemptsExhaustedMessage:{label:"Attempts exhausted",max:1900,prompt:"Enter the message shown when attempts are exhausted. Variables: {mention}, {username}, {server}."},
       verificationExpiredMessage:{label:"Challenge expired",max:1900,prompt:"Enter the message shown when the challenge expires. Variables: {mention}, {username}, {server}."},
       verificationSuccessMessage:{label:"Successful verification",max:1900,prompt:"Enter the message shown when verification is completed. Variables: {mention}, {username}, {server}."},
-      verificationSystemErrorMessage:{label:"Role assignment error",max:1900,prompt:"Escribe el mensaje cuando Bixie no pueda asignar los roles. Variables: {mention}, {username}, {server}."}
+      verificationSystemErrorMessage:{label:"Role assignment error",max:1900,prompt:"Enter the message shown when Bixie cannot assign the roles. Variables: {mention}, {username}, {server}."}
     };
     const field=fields[key];
     if(!field){await interaction.reply({content:"Select a valid embed or response field.",ephemeral:true});return true;}
