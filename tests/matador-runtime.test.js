@@ -298,51 +298,39 @@ test("publishes dashboard as its own native Matador command", async () => {
     assert.equal(logger.entries.some(entry => entry.join(" ").includes("ruta actual de /tools")), false);
 });
 
-test("large Discord catalogs keep native commands and use /bixie-more autocomplete for overflow", async () => {
+test("Matador native catalogue keeps 93 overflow routes available through /bixie-more autocomplete", async () => {
     const client = new FakeMatadorClient();
     const runtime = createMatadorRuntime({
         env: {
             MATADOR_TOKEN: "test-token",
             MATADOR_APP_ID: "matador-app-1",
-            MATADOR_SERVER_ID: "130869014535602177",
-            BIXIE_HOME_GUILD_ID: "official-guild"
+            MATADOR_SERVER_ID: "130869014535602177"
         },
         logger: createLogger(),
         clientFactory: () => client
     });
-    const commands = new Map(Array.from({ length: 110 }, (_, index) => {
-        const name = "extra-" + String(index).padStart(3, "0");
-        const options = index === 109
-            ? [{ type: 3, name: "reason", description: "Motivo", required: true }]
-            : [];
-        return [name, { name, type: 1, description: "Comando adicional " + index, options }];
-    }));
-    const discordClient = {
-        application: { commands: { fetch: async () => commands } },
-        guilds: { cache: { get: () => ({ commands: { fetch: async () => new Map() } }) } }
-    };
 
-    const result = await runtime.registerMatadorCommands(discordClient);
+    const result = await runtime.registerMatadorCommands();
     assert.equal(result.count, 100);
-    assert.equal(result.overflow, 12);
+    assert.equal(result.covered, 192);
+    assert.equal(result.overflow, 93);
     assert.equal(result.direct, 99);
     const published = client.registerCalls[0].commands;
+    assert.equal(published.length, 100);
     assert.equal(published.at(-1).name, "bixie-more");
-    assert.equal(published.some(command => command.name === "extra-109"), false);
-    assert.ok(published.some(command => command.name === "extra-000"));
 
     client.emit("INTERACTION", {
         kind: "suggest",
         name: "bixie-more",
         id: "suggestion-1",
         token: "suggestion-token",
-        options: [{ name: "command", value: "extra-109", focused: true }]
+        options: [{ name: "command", value: "cele", focused: true }]
     });
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(client.replies.length, 1);
     const choices = client.replies[0].payload.choices;
-    assert.deepEqual(choices, ["extra-109"]);
+    assert.deepEqual(choices, ["celebrate"]);
     assert.ok(choices.every(choice => typeof choice === "string"),
         "Matador autocomplete choices must be strings, not Discord-style choice objects");
 });
