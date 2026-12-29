@@ -165,16 +165,16 @@ function birthdayPanelEmbed(guild, config) {
   const template = templateFor(config);
   return new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Cumpleaños · Panel de administración")
+    .setTitle("Birthdays · Administration panel")
     .setDescription("Choose where and how Bixie announces birthdays. Each member records their own date using **/birthday set**; the panel cannot view or change personal dates.")
     .addFields(
-      { name: "Announcement channel", value: config.channelId ? "<#" + config.channelId + ">" : "Sin configurar", inline: true },
-      { name: "Zona horaria", value: config.timeZone || "UTC", inline: true },
-      { name: "Plantilla", value: template.title || "Sin título", inline: false },
-      { name: "Edad", value: "Se calcula automáticamente y se muestra mediante {age}.", inline: false },
-      { name: "Birth year", value: "Siempre permanece privado y no se incluye en el anuncio.", inline: false }
+      { name: "Announcement channel", value: config.channelId ? "<#" + config.channelId + ">" : "Not configured", inline: true },
+      { name: "Time zone", value: config.timeZone || "UTC", inline: true },
+      { name: "Template", value: template.title || "Untitled", inline: false },
+      { name: "Age", value: "Calculated automatically and displayed using {age}.", inline: false },
+      { name: "Birth year", value: "It always remains private and is not included in the announcement.", inline: false }
     )
-    .setFooter(buildBixieFooterPayload(guild.name + " · Solo el equipo administrador puede usar este panel", "birthday"));
+    .setFooter(buildBixieFooterPayload(guild.name + " · Only server administrators can use this panel", "birthday"));
 }
 function birthdayPanelPayload(guild, userId, config) {
   const channel = new ChannelSelectMenuBuilder()
@@ -182,11 +182,11 @@ function birthdayPanelPayload(guild, userId, config) {
     .setChannelTypes(ChannelType.GuildText)
     .setMinValues(1)
     .setMaxValues(1)
-    .setPlaceholder(config.channelId ? "Change birthday channel" : "Seleccionar canal de cumpleaños");
+    .setPlaceholder(config.channelId ? "Change birthday channel" : "Select birthday channel");
   const channelRow = new ActionRowBuilder().addComponents(channel);
   const buttons = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_birthday:timezone:" + guild.id + ":" + userId).setLabel("Zona horaria").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_birthday:template:" + guild.id + ":" + userId).setLabel("Editar plantilla").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_birthday:timezone:" + guild.id + ":" + userId).setLabel("Time zone").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_birthday:template:" + guild.id + ":" + userId).setLabel("Edit template").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("molly_birthday:images:" + guild.id + ":" + userId).setLabel("Images").setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId("molly_birthday:test:" + guild.id + ":" + userId).setLabel("Publicar prueba").setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId("molly_birthday:refresh:" + guild.id + ":" + userId).setLabel("Actualizar").setStyle(ButtonStyle.Secondary)
