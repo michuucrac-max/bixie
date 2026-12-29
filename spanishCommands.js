@@ -1663,7 +1663,7 @@ function cleanEnglishCommandOptions(options, command = "", parents = []) {
     if (Array.isArray(option.choices)) {
       for (const choice of option.choices) {
         if (choice && typeof choice.name === "string") {
-          choice.name = ENGLISH_CHOICE_NAMES[choice.name] || cleanEnglishCommandText(choice.name);
+          choice.name = ENGLISH_CHOICE_NAMES[choice.name] || cleanEnglishCommandText(translateBixieCopy(choice.name));
         }
         if (choice && typeof choice === "object") delete choice.name_localizations;
       }
@@ -1681,7 +1681,7 @@ export function localizeSlashCommand(command) {
     if (legacyName) published.name = legacyName;
   }
   if (typeof published.description === "string") {
-    published.description = ROOT_DESCRIPTIONS_EN[published.name] || cleanEnglishCommandText(published.description);
+    published.description = ROOT_DESCRIPTIONS_EN[published.name] || ("Open the " + String(published.name || "command").replace(/[-_]/g, " ") + " tools and settings.");
   }
   // Publish English names and British English descriptions without changing
   // command values, permissions, handlers or the legacy Discord schema.
