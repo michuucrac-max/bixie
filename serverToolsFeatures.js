@@ -358,7 +358,7 @@ async function requestEmojiRemoval({guild,user,names,removeAll,reply,ephemeral=t
  );
  const content=(removeAll?"You are about to remove every removable emoji from this server.":"Confirm the removal of the selected emojis.")+
   "\nCount: **"+selection.targets.length+"**"+(preview?"\n"+preview+extra:"")+
-  (notes.length?"\n\n"+notes.join("\n"):"")+"\n\nEsta acción no se puede deshacer. La confirmación vence en 5 minutos.";
+  (notes.length?"\n\n"+notes.join("\n"):"")+"\n\nThis action cannot be undone. The confirmation expires in five minutes.";
  const payload={content,components:[row]};
  await reply(ephemeral?{...payload,flags: MessageFlags.Ephemeral}:payload);return true;
 }
@@ -909,8 +909,8 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
   const emoji=result.emoji;
   await channel.send({content:emoji.toString()});
   await respond({content:result.created
-   ? "Emoji **"+emoji.name+"** creado y publicado en <#"+channel.id+"> ("+format.toUpperCase()+")."
-   : "Ese emoji ya existía; Bixie lo detectó y no lo volvió a crear. Publicado en <#"+channel.id+"> ("+format.toUpperCase()+")."});
+   ? "Emoji **"+emoji.name+"** created and posted in <#"+channel.id+"> ("+format.toUpperCase()+")."
+   : "That emoji already existed; Bixie detected it and did not create a duplicate. Posted in <#"+channel.id+"> ("+format.toUpperCase()+")."});
   return true;
  }
  const emojis=await guild.emojis.fetch().catch(()=>null);if(!emojis)throw new Error("The emojis in this server could not be retrieved.");
@@ -1333,23 +1333,23 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
     backup=await fetchEmojiFile(emoji.url);
     if(Boolean(backup.animated)!==Boolean(emoji.animated))throw new Error("The original emoji backup did not preserve its static/animated type.");
    }catch(error){
-    results.push({ok:false,detail:originalName+": the original image could not be backed up ("+(error.message||"error")+"). No se retiró el emoji.",visual:emoji.toString()});
+    results.push({ok:false,detail:originalName+": the original image could not be backed up ("+(error.message||"error")+"). The original emoji was not removed.",visual:emoji.toString()});
     continue;
    }
    try{await emoji.delete("Free a slot to replace the emoji through Bixie");}
    catch(error){
-    results.push({ok:false,detail:originalName+": Discord no permitió retirar el emoji anterior ("+(error.message||"error")+"). No se hizo el reemplazo.",visual:emoji.toString()});
+    results.push({ok:false,detail:originalName+": Discord could not remove the previous emoji ("+(error.message||"error")+"). The replacement was not made.",visual:emoji.toString()});
     continue;
    }
    try{
     const replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Replace emoji after freeing a slot · "+message.author.username});
-    results.push({ok:true,detail:originalName+" → "+replacement.name+" (reemplazo creado tras liberar el cupo)",visual:replacement.toString()});
+    results.push({ok:true,detail:originalName+" → "+replacement.name+" (replacement created after freeing a slot)",visual:replacement.toString()});
    }catch(error){
     try{
      const restored=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(backup.bytes),name:originalName,reason:"Restore the original emoji after a Bixie replacement failed"});
-     results.push({ok:false,detail:originalName+": falló la imagen nueva; el original se restauró con un ID nuevo ("+restored.id+"). Error: "+(error.message||"Discord rejected the new image"),visual:restored.toString()});
+     results.push({ok:false,detail:originalName+": the new image failed; the original was restored with a new ID ("+restored.id+"). Error: "+(error.message||"Discord rejected the new image"),visual:restored.toString()});
     }catch(restoreError){
-     results.push({ok:false,detail:originalName+": falló la creación nueva y también la restauración automática. Discord rechazó restaurarla: "+(restoreError.message||"unknown error")});
+     results.push({ok:false,detail:originalName+": the new creation and automatic restoration both failed. Discord refused to restore the original: "+(restoreError.message||"unknown error")});
     }
    }
    continue;
@@ -1363,8 +1363,8 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
   try{
    replacement=await message.guild.emojis.create({attachment:toDiscordEmojiImageData(file.bytes),name:entry.name,reason:"Replace emoji image through Bixie · "+message.author.username});
   }catch(error){
-   const restored=await emoji.edit({name:originalName,reason:"Restaurar emoji tras fallar su reemplazo"}).catch(()=>emoji);
-   results.push({ok:false,detail:originalName+": no se pudo crear la nueva imagen ("+(error.message||"Discord error")+"). The original emoji was kept.",visual:restored.toString()});
+   const restored=await emoji.edit({name:originalName,reason:"Restore emoji after a replacement failed"}).catch(()=>emoji);
+   results.push({ok:false,detail:originalName+": the new image could not be created ("+(error.message||"Discord error") + "). The original emoji was kept.",visual:restored.toString()});
    continue;
   }
   try{
@@ -1373,17 +1373,17 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
   }catch(error){
    await replacement.delete("Revert replacement because the previous emoji could not be removed").catch(()=>{});
    const restored=await emoji.edit({name:originalName,reason:"Restore the original name after the previous emoji could not be removed"}).catch(()=>emoji);
-   results.push({ok:false,detail:originalName+": la imagen nueva se revirtió porque Discord no permitió retirar el emoji anterior.",visual:restored.toString()});
+   results.push({ok:false,detail:originalName+": the new image was reverted because Discord would not allow the previous emoji to be removed.",visual:restored.toString()});
   }
  }
  const success=results.filter(item=>item.ok).length,failed=results.length-success;
  const afterInventory=await message.guild.emojis.fetch().catch(()=>message.guild.emojis.cache);
  const after=getEmojiSlotAvailability(message.guild,afterInventory);
- const details="**Emoji editing complete.**\nSuccessful: **"+success+"** · Con errores: **"+failed+"**\n"+
+ const details="**Emoji editing complete.**\nSuccessful: **"+success+"** · Failed: **"+failed+"**\n"+
   results.map(item=>(item.ok?getBixieSystemEmoji("success", "✅")+" ":getBixieSystemEmoji("warning", "⚠️")+" ")+item.detail).join("\n")+
-  "\n\nInventario final: "+formatEmojiSlotAvailability(after)+".";
+  "\n\nFinal inventory: "+formatEmojiSlotAvailability(after)+".";
  const cleanup=await clearEmojiTemplateSession(key,session,true,[message]);
- await sendTextInChunks(message.channel,details+(cleanup.failed.length?"\n\n"+getBixieSystemEmoji("warning", "⚠️")+" No pude borrar todos los mensajes de esta sesión. Comprueba que Bixie conserve Gestionar mensajes en el canal.":""));
+ await sendTextInChunks(message.channel,details+(cleanup.failed.length?"\n\n"+getBixieSystemEmoji("warning", "⚠️")+" I could not delete every message from this session. Check that Bixie still has Manage Messages in the channel.":""));
  const visuals=results.map(item=>item.visual).filter(Boolean);
  let visualChunk="";
  for(const visual of visuals){
