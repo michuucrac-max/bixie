@@ -12,13 +12,18 @@ import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catal
 const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
 const personalInteractionRoots = COMMAND_SECTIONS.find(section => section.id === "personal")?.commands.standalone || [];
-const commandSourceFixture = {
-  communityAutomationSlashCommands: [...CORE_STANDALONE_COMMAND_NAMES]
-    .filter(name => !personalInteractionRoots.includes(name))
-    .map(name => ({ name, description: "Fixture command description." })),
-  interactionSlashCommands: personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })),
-  ttsSlashCommands: [{ name: "tts", description: "Fixture TTS description." }]
-};
+const coreNames = new Set(JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8")).commands.map(command => String(command.name).toLowerCase()));
+const commandSourceFixture = Object.fromEntries(COMMAND_SECTIONS.map(section => {
+  if (section.id === "personal") {
+    return [section.id, {
+      interactions: personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })),
+      tts: [{ name: "tts", description: "Fixture TTS description." }]
+    }];
+  }
+  return [section.id, section.commands.standalone
+    .filter(name => !coreNames.has(String(name).toLowerCase()))
+    .map(name => ({ name, description: "Fixture command description." }))];
+}));
 const builtDiscordCatalogue = buildDiscordCommandCatalogue(commandSourceFixture);
 const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
 const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
@@ -47,6 +52,11 @@ assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !com
 assert.ok(!discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "The pure catalogue builder must receive feature definitions from the Discord registrar and source aggregator.");
 for (const featureSource of ["economySlashCommands","birthdaySlashCommands","raceSlashCommands","socialSlashCommands","avatarSlashCommands","serverToolSlashCommands","moderationSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","babelTowerSlashCommands","scheduledRoleSlashCommands","prefixSlashCommands","engagementSlashCommands","multiServerSlashCommands","botProfileSlashCommands","communityAutomationSlashCommands","ticketsSlashCommand"]) {
   assert.ok(discordCommandSources.includes(featureSource), "Discord platform source aggregator must include " + featureSource + ".");
+for (const section of COMMAND_SECTIONS) {
+  assert.ok(discordCommandSources.includes(section.id + ": Object.freeze("), "Discord feature sources must be grouped under section " + section.id + ".");
+}
+assert.ok(discordCommandSources.includes('byName(multiServerSlashCommands, roleCommands)') && discordCommandSources.includes('byName(multiServerSlashCommands, communityMemberCommands)'), "Multi-server commands must be split between Roles and Community.");
+assert.ok(discordCommandSources.includes('byName(serverToolSlashCommands, serverInfoCommands)'), "Server information must be grouped under Server, separately from utility tools.");
 }
 assert.ok(discordCommandRegistration.includes("buildDiscordCommandCatalogue(DISCORD_COMMAND_SOURCES)") && discordCommandCatalogue.includes("export function buildDiscordCommandCatalogue"), "REST registration must consume a separately built Discord command catalogue using the Discord-owned sources.");
 assert.ok(discordRetiredCommands.platform === "discord" && discordRetiredCommands.retiredRoots.length === 57, "Retired Discord roots must be maintained in a dedicated platform-owned list.");
