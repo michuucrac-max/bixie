@@ -142,6 +142,53 @@ function installBixieEnglishResponseAdapter(target, methods) {
     }
 }
 
+function installBixieEnglishChannelAdapter(channel) {
+    if (!channel || typeof channel !== "object") return;
+    installBixieEnglishResponseAdapter(channel, ["send"]);
+}
+
+function installBixieEnglishChannelCollection(collection) {
+    if (!collection || typeof collection.values !== "function") return;
+    for (const channel of collection.values()) installBixieEnglishChannelAdapter(channel);
+}
+
+function installBixieEnglishChannelManager(manager) {
+    if (!manager || typeof manager !== "object") return;
+    installBixieEnglishChannelCollection(manager.cache);
+    const originalFetch = manager.fetch;
+    if (typeof originalFetch !== "function" || originalFetch.__bixieEnglishFetchAdapter === true) return;
+    const wrappedFetch = async function (...args) {
+        const result = await originalFetch.apply(this, args);
+        if (result && typeof result.send === "function") installBixieEnglishChannelAdapter(result);
+        else installBixieEnglishChannelCollection(result);
+        return result;
+    };
+    Object.defineProperty(wrappedFetch, "__bixieEnglishFetchAdapter", { value: true });
+    manager.fetch = wrappedFetch;
+}
+
+function installBixieEnglishGuildAdapter(guild) {
+    if (!guild || typeof guild !== "object") return;
+    installBixieEnglishChannelManager(guild.channels);
+    installBixieEnglishChannelCollection(guild.channels?.cache);
+}
+
+function installBixieEnglishClientAdapter(discordClient) {
+    if (!discordClient || typeof discordClient !== "object") return;
+    installBixieEnglishChannelManager(discordClient.channels);
+    for (const guild of discordClient.guilds?.cache?.values?.() || []) {
+        installBixieEnglishGuildAdapter(guild);
+    }
+}
+
+function installBixieEnglishUserAdapter(userOrMember) {
+    if (!userOrMember || typeof userOrMember !== "object") return;
+    installBixieEnglishResponseAdapter(userOrMember, ["send"]);
+    if (userOrMember.user && typeof userOrMember.user === "object") {
+        installBixieEnglishResponseAdapter(userOrMember.user, ["send"]);
+    }
+}
+
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -619,6 +666,7 @@ async function ensureBixieGuildRole(guild) {
 // La configuración de servidores se realiza con comandos Slash independientes.
 
 client.on(Events.GuildCreate, async guild => {
+    installBixieEnglishGuildAdapter(guild);
     // Durante el arranque inicial, ClientReady recorrerá todos los servidores.
     // Este evento cubre las incorporaciones posteriores sin volver a sincronizar
     // los comandos globales ni modificar los otros servidores.
@@ -638,6 +686,7 @@ client.on(Events.GuildCreate, async guild => {
 client.once(
     Events.ClientReady,
     async readyClient => { // Initialize Discord-primary JSON storage before starting feature services.
+        installBixieEnglishClientAdapter(readyClient);
         // Discord is the authoritative JSON document store. PostgreSQL is retained
         // only as an optional compatibility cache and migration source.
         configureDiscordJsonStorage(readyClient);
@@ -862,6 +911,9 @@ client.on(
     Events.MessageCreate,
     async message => {
         installBixieEnglishResponseAdapter(message, ["reply"]);
+        installBixieEnglishChannelAdapter(message.channel);
+        installBixieEnglishGuildAdapter(message.guild);
+        installBixieEnglishUserAdapter(message.author);
 
         if (message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
             if (!message.author.bot) {
@@ -1237,6 +1289,10 @@ client.on(
     Events.InteractionCreate,
     async interaction => {
         installBixieEnglishResponseAdapter(interaction, ["reply", "editReply", "followUp", "update", "showModal"]);
+        installBixieEnglishChannelAdapter(interaction.channel);
+        installBixieEnglishGuildAdapter(interaction.guild);
+        installBixieEnglishUserAdapter(interaction.user);
+        installBixieEnglishUserAdapter(interaction.member);
 
         try {
             if (interaction.isButton() && interaction.customId?.startsWith("molly_prefix_exit:")) {
