@@ -21,8 +21,22 @@ import {
     validateMatadorRouteArguments,
     createMatadorMessageFacade,
     toMatadorPayload,
-    stripMatadorEmojis
+    stripMatadorEmojis,
+    translateMatadorCopy
 } from "../matadorCommandBridge.js";
+
+test("translates standard Matador interface copy without rewriting custom text", () => {
+    assert.equal(translateMatadorCopy("Selecciona una opción"), "Select an option");
+    assert.equal(translateMatadorCopy("No se pudo completar la acción."), "The action could not be completed.");
+    assert.equal(translateMatadorCopy("My own server greeting"), "My own server greeting");
+    assert.deepEqual(toMatadorPayload({
+        content: "No hay resultados.",
+        buttons: [{ id: "panel:open", label: "Abrir" }]
+    }), {
+        content: "No results found.",
+        buttons: [{ id: "panel:open", label: "⁠Open" }]
+    });
+});
 
 test("includes the exact Matador permission indices and decimal values", () => {
     const expected = [
