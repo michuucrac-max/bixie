@@ -2,11 +2,11 @@
   "use strict";
 
   const documents = {
-    guide: { title: "Guía de desarrollo", type: "markdown", url: "/matador-docs/source/guide" },
-    sdk: { title: "SDK Python", type: "markdown", url: "/matador-docs/source/sdk" },
-    setup: { title: "Bixie en Matador", type: "markdown", url: "/matador-docs/source/setup" },
-    node: { title: "Ejemplo JavaScript", type: "code", language: "JavaScript · Node.js", url: "/matador-docs/source/node" },
-    python: { title: "Ejemplo Python", type: "code", language: "Python · SDK Matador", url: "/matador-docs/source/python" }
+    guide: { title: "Development guide", type: "markdown", url: "/matador-docs/source/guide" },
+    sdk: { title: "Python SDK", type: "markdown", url: "/matador-docs/source/sdk" },
+    setup: { title: "Bixie on Matador", type: "markdown", url: "/matador-docs/source/setup" },
+    node: { title: "JavaScript example", type: "code", language: "JavaScript · Node.js", url: "/matador-docs/source/node" },
+    python: { title: "Python example", type: "code", language: "Python · Matador SDK", url: "/matador-docs/source/python" }
   };
   const contentRoot = document.getElementById("matador-doc-content");
   const toc = document.getElementById("matador-doc-toc");
@@ -112,7 +112,7 @@
       if (fenceStart(line)) {
         closeIntro();
         const marker = line.trim().startsWith("~~~") ? "~~~" : fenceChar.repeat(3);
-        const language = line.trim().slice(3).trim() || "código";
+        const language = line.trim().slice(3).trim() || "code";
         const codeLines = [];
         index += 1;
         while (index < lines.length && !lines[index].trim().startsWith(marker)) {
@@ -122,7 +122,7 @@
         if (index < lines.length) index += 1;
         output.push('<div class="doc-code"><div class="doc-code-head"><span>' +
           escapeHtml(language.toUpperCase()) +
-          '</span><button type="button" data-copy-code>Copiar</button></div><pre><code>' +
+          '</span><button type="button" data-copy-code>Copy</button></div><pre><code>' +
           escapeHtml(codeLines.join("\n")) + '</code></pre></div>');
         continue;
       }
@@ -220,7 +220,7 @@
     if (!headings.length) {
       const note = document.createElement("p");
       note.className = "matador-doc-muted";
-      note.textContent = "Este ejemplo no necesita índice.";
+      note.textContent = "This example does not need a contents list.";
       toc.append(note);
       return;
     }
@@ -234,16 +234,16 @@
   }
 
   function applySearch() {
-    const query = String(search.value || "").trim().toLocaleLowerCase("es");
+    const query = String(search.value || "").trim().toLocaleLowerCase("en-GB");
     const sections = [...contentRoot.querySelectorAll(".doc-section")];
     let visible = 0;
     for (const section of sections) {
-      const matches = !query || section.textContent.toLocaleLowerCase("es").includes(query);
+      const matches = !query || section.textContent.toLocaleLowerCase("en-GB").includes(query);
       section.hidden = !matches;
       if (matches) visible += 1;
     }
     const intro = contentRoot.querySelector(".doc-intro");
-    if (intro) intro.hidden = Boolean(query) && !intro.textContent.toLocaleLowerCase("es").includes(query);
+    if (intro) intro.hidden = Boolean(query) && !intro.textContent.toLocaleLowerCase("en-GB").includes(query);
     for (const link of toc.querySelectorAll("a")) {
       const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
       link.hidden = Boolean(query) && !(target && !target.closest("[hidden]"));
@@ -253,7 +253,7 @@
       if (!empty) {
         empty = document.createElement("p");
         empty.className = "doc-empty doc-search-empty";
-        empty.textContent = "No hay resultados para esta búsqueda en esta sección.";
+        empty.textContent = "No results were found in this section.";
         contentRoot.append(empty);
       }
     } else if (empty) empty.remove();
@@ -273,18 +273,18 @@
     if (!documents[id]) id = "guide";
     setActiveTab(id);
     const item = documents[id];
-    contentRoot.innerHTML = '<div class="matador-doc-loading"><span class="matador-doc-spinner" aria-hidden="true"></span><strong>Cargando ' +
-      escapeHtml(item.title) + '…</strong><span>Obteniendo el contenido de la documentación.</span></div>';
-    toc.innerHTML = '<p class="matador-doc-muted">Generando índice…</p>';
+    contentRoot.innerHTML = '<div class="matador-doc-loading"><span class="matador-doc-spinner" aria-hidden="true"></span><strong>Loading ' +
+      escapeHtml(item.title) + '…</strong><span>Loading the documentation content.</span></div>';
+    toc.innerHTML = '<p class="matador-doc-muted">Building contents…</p>';
     try {
       const response = await fetch(item.url, { cache: "no-store", credentials: "same-origin" });
-      if (!response.ok) throw new Error("No se pudo cargar el documento (HTTP " + response.status + ").");
+      if (!response.ok) throw new Error("Could not load the document (HTTP " + response.status + ").");
       const source = await response.text();
       if (item.type === "code") {
         contentRoot.innerHTML = '<section class="doc-section doc-source" id="example"><h2>' +
-          escapeHtml(item.title) + '</h2><p>Ejemplo de referencia. Configura un servidor de pruebas antes de registrar comandos.</p>' +
+          escapeHtml(item.title) + '</h2><p>Reference example. Set up a test server before registering commands.</p>' +
           '<div class="doc-code"><div class="doc-code-head"><span>' + escapeHtml(item.language) +
-          '</span><button type="button" data-copy-code>Copiar</button></div><pre><code>' +
+          '</span><button type="button" data-copy-code>Copy</button></div><pre><code>' +
           escapeHtml(source) + '</code></pre></div></section>';
       } else {
         contentRoot.innerHTML = renderMarkdown(source);
@@ -292,8 +292,8 @@
       buildToc();
       applySearch();
     } catch (error) {
-      contentRoot.innerHTML = '<div class="doc-empty"><strong>No se pudo cargar la documentación.</strong><p>' +
-        escapeHtml(error.message) + '</p><a href="https://github.com/michuucrac-max/molly/tree/main" target="_blank" rel="noopener noreferrer">Abrir el repositorio</a></div>';
+      contentRoot.innerHTML = '<div class="doc-empty"><strong>Could not load the documentation.</strong><p>' +
+        escapeHtml(error.message) + '</p><a href="https://github.com/michuucrac-max/molly/tree/main" target="_blank" rel="noopener noreferrer">Open the repository</a></div>';
       toc.replaceChildren();
     }
   }
@@ -307,10 +307,10 @@
       const code = copy.closest(".doc-code")?.querySelector("code")?.textContent || "";
       try {
         await navigator.clipboard.writeText(code);
-        copy.textContent = "Copiado";
-        setTimeout(() => { copy.textContent = "Copiar"; }, 1500);
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = "Copy"; }, 1500);
       } catch {
-        copy.textContent = "No disponible";
+        copy.textContent = "Unavailable";
       }
       return;
     }
