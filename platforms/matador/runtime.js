@@ -169,7 +169,8 @@ export function createMatadorRuntime({
     clientFactory = options => new MatadorClient(options),
     onInteraction = null,
     onComponentInteraction = null,
-    onMessageCreate = null
+    onMessageCreate = null,
+    onMemberEvent = null
 } = {}) {
     const token = String(env.MATADOR_TOKEN || "").trim();
     if (!token) return null;
@@ -248,18 +249,16 @@ export function createMatadorRuntime({
         );
     });
 
-    // Matador's current SDK reference does not enumerate member lifecycle
-    // event names/payloads. Observe candidate event types safely until their
-    // native contract is confirmed; do not assume Discord event names here.
-    client.on("event", packet => {
-        const type = String(packet?.type || "").toUpperCase();
-        if (!/(MEMBER|BOOST|PREMIUM)/.test(type)) return;
-        const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
-        logger.info("[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]", {
-            type,
-            serverId: String(data.server_id || data.serverId || data.guild_id || data.guildId || ""),
-            keys: Object.keys(data).slice(0, 24)
-        });
+    // These member events and payload fields are documented by Matador's
+    // Bot/Core Gateway contract. The adapter updates its per-server snapshot
+    // before emitting memberCacheUpdate, so leave events retain the old member.
+    client.on("memberCacheUpdate", async update => {
+        if (typeof onMemberEvent !== "function") return;
+        try {
+            await onMemberEvent(update, client, logger);
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR][COMMUNITY] Member event handler failed:", error?.stack || error?.message || error);
+        }
     });
 
     const handleInteractionEvent = async interaction => {
