@@ -18,8 +18,38 @@ const retiredDocument = JSON.parse(fs.readFileSync(RETIRED_CATALOGUE_PATH, "utf8
 
 if (coreDocument?.schemaVersion !== 1 ||
     coreDocument?.platform !== "discord" ||
-    !Array.isArray(coreDocument.commands)) {
+    !coreDocument.sections || typeof coreDocument.sections !== "object" ||
+    Array.isArray(coreDocument.sections) ||
+    !coreDocument.counts || typeof coreDocument.counts !== "object") {
     throw new Error("[BIXIE][DISCORD][COMMANDS] The core Discord command catalogue is invalid.");
+}
+
+const expectedCoreSections = COMMAND_SECTIONS.map(section => section.id);
+const suppliedCoreSections = Object.keys(coreDocument.sections).sort();
+if (suppliedCoreSections.length !== expectedCoreSections.length ||
+    suppliedCoreSections.some((name, index) => name !== [...expectedCoreSections].sort()[index])) {
+    throw new Error("[BIXIE][DISCORD][COMMANDS] Core definitions must use all ten Discord manifest sections.");
+}
+
+const DISCORD_CORE_COMMANDS = [];
+for (const section of COMMAND_SECTIONS) {
+    const definitions = coreDocument.sections[section.id];
+    if (!Array.isArray(definitions)) {
+        throw new Error("[BIXIE][DISCORD][COMMANDS] Core definitions for " + section.id + " must be an array.");
+    }
+    const allowedNames = new Set(section.commands.standalone.map(name => String(name).toLowerCase()));
+    for (const command of definitions) {
+        const name = String(command?.name || "").trim().toLowerCase();
+        if (!name || !allowedNames.has(name)) {
+            throw new Error("[BIXIE][DISCORD][COMMANDS] Core command " + (name || "(unnamed)") +
+                " is not owned by the " + section.id + " section.");
+        }
+        DISCORD_CORE_COMMANDS.push(command);
+    }
+}
+if (Number(coreDocument.counts.sections) !== COMMAND_SECTIONS.length ||
+    Number(coreDocument.counts.commands) !== DISCORD_CORE_COMMANDS.length) {
+    throw new Error("[BIXIE][DISCORD][COMMANDS] Core catalogue counts do not match its section definitions.");
 }
 if (retiredDocument?.schemaVersion !== 1 ||
     retiredDocument?.platform !== "discord" ||
@@ -27,7 +57,7 @@ if (retiredDocument?.schemaVersion !== 1 ||
     throw new Error("[BIXIE][DISCORD][COMMANDS] The retired Discord command catalogue is invalid.");
 }
 
-const coreNames = coreDocument.commands.map(command => String(command?.name || "").trim().toLowerCase());
+const coreNames = DISCORD_CORE_COMMANDS.map(command => String(command?.name || "").trim().toLowerCase());
 if (coreNames.some(name => !name) || new Set(coreNames).size !== coreNames.length) {
     throw new Error("[BIXIE][DISCORD][COMMANDS] Core Discord command names must be present and unique.");
 }
@@ -45,7 +75,6 @@ if (activeRetiredNames.length) {
     throw new Error("[BIXIE][DISCORD][COMMANDS] A retired command is still marked active in the Discord manifest: " + activeRetiredNames.join(", "));
 }
 
-const DISCORD_CORE_COMMANDS = coreDocument.commands;
 const RETIRED_DISCORD_COMMAND_NAMES = new Set(retiredNames);
 
 function findSlashOptionOrderIssues(commands) {
