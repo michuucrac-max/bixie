@@ -484,6 +484,25 @@ app.use(express.static(path.join(__dirname, "web", "public"), {
         }
     }
 }));
+
+// Apply the same known Bixie copy catalogue to website API errors and status
+// payloads. Exact known strings are translated; IDs, URLs and custom user data
+// remain untouched by the payload translator's structural-field rules.
+app.use((req, res, next) => {
+    if (!String(req.path || "").startsWith("/api/")) return next();
+    const originalJson = res.json;
+    res.json = function (body) {
+        return originalJson.call(this, translateBixiePayload(body));
+    };
+    const originalSend = res.send;
+    res.send = function (body) {
+        return originalSend.call(this, typeof body === "string"
+            ? translateBixiePayload(body)
+            : body);
+    };
+    return next();
+});
+
 mountWebPortal(app, client, { getStatus: () => getMatadorRuntime()?.getStatus?.() || { enabled: false, connected: false, status: "disabled" } });
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
