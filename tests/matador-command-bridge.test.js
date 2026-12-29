@@ -22,7 +22,8 @@ import {
     createMatadorMessageFacade,
     toMatadorPayload,
     stripMatadorEmojis,
-    translateMatadorCopy
+    translateMatadorCopy,
+    toMatadorPayload
 } from "../matadorCommandBridge.js";
 
 test("translates standard Matador interface copy without rewriting custom text", () => {
@@ -36,6 +37,23 @@ test("translates standard Matador interface copy without rewriting custom text",
         content: "No results found.",
         buttons: [{ id: "panel:open", label: "⁠Open" }]
     });
+});
+
+test("translates native buttons and menus to British English", () => {
+    const payload = toMatadorPayload({
+        content: "No hay resultados.",
+        buttons: [{ id: "panel:open", label: "Abrir" }],
+        menus: [{
+            id: "panel:select",
+            hint: "Selecciona una opción",
+            choices: [{ value: "one", label: "Opción" }]
+        }]
+    });
+    assert.equal(payload.content, "No results found.");
+    assert.equal(payload.buttons[0].label, "⁠Open");
+    assert.equal(payload.menus[0].hint, "Select an option");
+    assert.equal(payload.menus[0].choices[0].label, "Option");
+    assert.equal(payload.menus[0].id, "panel:select");
 });
 
 test("includes the exact Matador permission indices and decimal values", () => {
