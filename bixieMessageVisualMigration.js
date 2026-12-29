@@ -34,7 +34,7 @@ function cleanBixieVisualText(value) {
  */
 export function migrateBixieManagedEmbed(rawEmbed) {
   if (!rawEmbed || typeof rawEmbed !== "object") return null;
-  const footerText = String(rawEmbed.footer?.text || "").trim();
+  const footerText = cleanBixieVisualText(rawEmbed.footer?.text || "");
   if (!/^Bixie(?:\s*[·—|:]|$)/i.test(footerText)) return null;
 
   const original = EmbedBuilder.from(rawEmbed).toJSON();
