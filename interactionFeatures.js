@@ -593,30 +593,30 @@ async function getWeddingMedia(client,event){
  return {image:/\.gif(?:$|[?#])/i.test(sourceUrl)?sourceUrl:null,files:[],sourceUrl};
 }
 function buildWeddingEventEmbed(event,proposal,names,media={}){
- const first=names?.first||"Usuario";
- const second=names?.second||"Usuario";
+ const first=names?.first||"Member";
+ const second=names?.second||"Member";
  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand);
  if(event==="propose"){
-  embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Declaración de matrimonio")
+  embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Wedding proposal")
    .setDescription("**"+first+"** has declared their love for **"+second+"** and proposed marriage.\n\n**"+second+"**, do you accept?")
    .addFields({name:"Proposed by",value:"<@"+proposal.a+">",inline:true},{name:"Recipient",value:"<@"+proposal.b+">",inline:true});
  }else if(event==="accept"){
-  embed.setTitle(getBixieSystemEmoji("hearts", "💞") + " ¡La propuesta fue aceptada!")
+  embed.setTitle(getBixieSystemEmoji("hearts", "💞") + " Proposal accepted!")
    .setDescription("**"+first+"** and **"+second+"** have accepted the proposal. Bixie has recorded them as a couple.")
    .addFields({name:"Couple",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }else if(event==="decline"){
   embed.setTitle("Wedding proposal declined")
-   .setDescription("**"+second+"** ha decidido rechazar la propuesta de **"+first+"**. No se ha registrado una boda.")
+   .setDescription("**"+second+"** has declined **"+first+"**’s proposal. No wedding has been recorded.")
    .addFields({name:"Proposal",value:"<@"+proposal.a+"> → <@"+proposal.b+">",inline:false});
  }else{
   const status=proposal?.status||"single";
-  embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Estado de pareja")
+  embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Relationship status")
    .setDescription(status==="married"
     ? "**"+first+"** and **"+second+"** are listed as a couple on Bixie."
     : status==="pending"
      ? "**"+first+"** has sent **"+second+"** a proposal that is still pending."
      : "**"+first+"** does not have a wedding recorded on Bixie.");
-  if(status==="married")embed.addFields({name:"Pareja registrada",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
+  if(status==="married")embed.addFields({name:"Registered couple",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }
  if(media.image)embed.setImage(media.image);
  if(media.sourceUrl&&!media.image)embed.addFields({name:"Animation",value:"[Abrir GIF o vídeo]("+media.sourceUrl+")",inline:false});
@@ -676,7 +676,7 @@ function buildInteractionStatsEmbed(target){
   .filter(row=>row.uses||row.receivedUses||row.gifCount)
   .sort((a,b)=>(b.uses+b.receivedUses)-(a.uses+a.receivedUses)||b.gifCount-a.gifCount);
  const description=rows.length?rows.map(row=>"**"+row.label+"** — "+row.uses+" sent · "+row.receivedUses+" received · "+row.gifCount+" GIFs available").join("\n").slice(0,3900):"No interactions or GIFs have been recorded yet.";
- return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Interacciones · "+userDisplayName(target))
+ return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Interactions · "+userDisplayName(target))
   .addFields({name:"Sent",value:String(totalGiven),inline:true},{name:"Received",value:String(totalReceived),inline:true},{name:"GIFs sent",value:String(p.gifs?.sent||0),inline:true},{name:"GIFs received",value:String(p.gifs?.received||0),inline:true},{name:"Action catalogue",value:description})
   .setThumbnail("https://bixie.go.altare.global/assets/molly-avatar.webp")
   .setFooter(buildBixieFooterPayload("Bixie · Interaction statistics", "social"));
@@ -698,7 +698,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
    return true;
   }
   const result = Math.floor(Math.random() * sides) + 1;
-  await message.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setDescription(getBixieSystemEmoji("gaming", "🎲") + " **"+userDisplayName(message.author)+"** lanzó un dado de **"+sides+"** caras y obtuvo **"+result+"**.")]});
+  await message.reply({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setDescription(getBixieSystemEmoji("gaming", "🎲") + " **"+userDisplayName(message.author)+"** rolled a **"+sides+"**-sided die and got **"+result+"**.")]});
   return true;
  }
  const action = findAction(commandName);
@@ -740,8 +740,8 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
   const sender=profile(message.author.id),receiver=profile(target.id);
   const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand)
    .setDescription(selfAction
-    ? "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"realiza esta acción")+"."
-    : "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"interactúa con")+" **"+userDisplayName(target)+"**.")
+    ? "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"performs this action")+"."
+    : "**"+userDisplayName(message.author)+"** "+(ACTION_VERBS[action]||"interacts with")+" **"+userDisplayName(target)+"**.")
    .setFooter(buildBixieFooterPayload("Bixie · Social interactions", "social"));
   if(mediaForPost.image)embed.setImage(mediaForPost.image);
   interactionCountersEmbed(embed,userDisplayName(message.author),userDisplayName(target),action,sender,receiver,selfAction);
@@ -812,7 +812,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
  }
  return false;
 }
-function buttons(action,senderId,targetId){const icons={hug:"🤗",pat:"🫳",kiss:"💋",cry:"🥺",carry:"🫂",blush:"😊",wave:"👋",dance:"💃"};const actionLabel=ACTION_DEFINITIONS[action]?.[0]||"Responder";const controls=[new ButtonBuilder().setCustomId("molly_interact:"+action+":"+senderId+":"+targetId).setLabel(action==="kiss"?"💞 Corresponder":(icons[action]||"✨")+" "+String(actionLabel).slice(0,75)).setStyle(ButtonStyle.Primary)];if(action==="kiss")controls.push(new ButtonBuilder().setCustomId("molly_interact_decline:"+senderId+":"+targetId).setLabel("🚫 No corresponder").setStyle(ButtonStyle.Secondary));return new ActionRowBuilder().addComponents(controls);}
+function buttons(action,senderId,targetId){const icons={hug:"🤗",pat:"🫳",kiss:"💋",cry:"🥺",carry:"🫂",blush:"😊",wave:"👋",dance:"💃"};const actionLabel=ACTION_DEFINITIONS[action]?.[0]||"Respond";const controls=[new ButtonBuilder().setCustomId("molly_interact:"+action+":"+senderId+":"+targetId).setLabel(action==="kiss"?"💞 Reciprocate":(icons[action]||"✨")+" "+String(actionLabel).slice(0,75)).setStyle(ButtonStyle.Primary)];if(action==="kiss")controls.push(new ButtonBuilder().setCustomId("molly_interact_decline:"+senderId+":"+targetId).setLabel("🚫 Do not reciprocate").setStyle(ButtonStyle.Secondary));return new ActionRowBuilder().addComponents(controls);}
 export async function handleInteractionFeatures(i){
  if(!i.isChatInputCommand())return false;
  const actionName=i.commandName;
@@ -823,7 +823,7 @@ export async function handleInteractionFeatures(i){
   const target=selfAction?i.user:i.options.getUser("usuario",true);
   if(!selfAction&&(target.bot||target.id===i.user.id)){await i.reply({content:"Mention another member. You cannot send an interaction to yourself or a bot.",ephemeral: i.context !== 1});return true;}
   const urls=await getActionGifUrls(i.client,action);
-  if(!urls.length){await i.reply({content:getBixieSystemEmoji("media", "🎞️")+" Esta acción todavía no tiene una animación disponible en la biblioteca de GIF.",ephemeral: i.context !== 1});return true;}
+  if(!urls.length){await i.reply({content:getBixieSystemEmoji("media", "🎞️")+" This action does not have an animation available in the GIF library yet.",ephemeral: i.context !== 1});return true;}
   // MP4/WebM conversion can take longer than Discord's initial response window.
   // Acknowledge immediately, then edit the deferred response with the finished embed.
   await i.deferReply();
@@ -833,8 +833,8 @@ export async function handleInteractionFeatures(i){
   const sender=profile(i.user.id),receiver=profile(target.id);
   const interactionEmbed=new EmbedBuilder().setColor(BIXIE_COLORS.brand)
    .setDescription(selfAction
-    ?"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"realiza esta acción.")+"."
-    :"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"interactúa con")+" **"+userDisplayName(target)+"**.")
+    ?"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"performs this action.")+"."
+    :"**"+userDisplayName(i.user)+"** "+(ACTION_VERBS[action]||"interacts with")+" **"+userDisplayName(target)+"**.")
    .setFooter(buildBixieFooterPayload("Bixie · Social interactions", "social"));
   interactionEmbed.setImage(media.image);
   interactionCountersEmbed(interactionEmbed,userDisplayName(i.user),userDisplayName(target),action,sender,receiver,selfAction);
@@ -931,7 +931,7 @@ export async function handleInteractionFeatureButton(i){
  if(i.customId.startsWith("molly_interact_decline:")){
   const [,senderId,targetId]=i.customId.split(":");
   if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("not_verified", "🚫")+" Este botón solo puede usarlo la persona que recibió el beso.",ephemeral:i.context!==1});return true;}
-  await i.update({content:"🚫 **"+userDisplayName(i.user)+"** decidió no corresponder el beso de **"+await fetchDisplayName(i.client,senderId)+"**.",embeds:[],components:[],allowedMentions:{parse:[]}});return true;
+  await i.update({content:"🚫 **"+userDisplayName(i.user)+"** chose not to reciprocate **"+await fetchDisplayName(i.client,senderId)+"**’s kiss.",embeds:[],components:[],allowedMentions:{parse:[]}});return true;
  }
  if(i.customId.startsWith("molly_interact:")){
   const [,action,originalId,targetId]=i.customId.split(":");
@@ -946,7 +946,7 @@ export async function handleInteractionFeatureButton(i){
   const sender=profile(i.user.id),target=profile(originalId);
   const replyEmbed=new EmbedBuilder().setColor(BIXIE_COLORS.brand)
    .setDescription("**"+userDisplayName(i.user)+"** also "+(ACTION_VERBS[action]||"interacts with")+" **"+await fetchDisplayName(i.client,originalId)+"**.")
-   .setFooter(buildBixieFooterPayload("Bixie · Interacciones de la comunidad", "community"));
+   .setFooter(buildBixieFooterPayload("Bixie · Community interactions", "community"));
   replyEmbed.setImage(media.image);
   interactionCountersEmbed(replyEmbed,userDisplayName(i.user),await fetchDisplayName(i.client,originalId),action,sender,target);
   await i.editReply({embeds:[replyEmbed],files:media.files,allowedMentions:{parse:[]}});
@@ -955,7 +955,7 @@ export async function handleInteractionFeatureButton(i){
  if(i.customId.startsWith("molly_wedding:")){
    const [,action,id]=i.customId.split(":"),proposal=data.marriages[id];
    if(!proposal||proposal.status!=="pending"){await i.reply({content:"This proposal is no longer available.",ephemeral:i.context!==1});return true;}
-   if(i.user.id!==proposal.b){await i.reply({content:"Solo la persona destinataria puede responder.",ephemeral:i.context!==1});return true;}
+   if(i.user.id!==proposal.b){await i.reply({content:"Only the recipient can respond.",ephemeral:i.context!==1});return true;}
    await i.deferUpdate();
    const status=action==="accept"?"married":"declined";
    const updated=await respondToWeddingProposal(i.client,proposal,status);
