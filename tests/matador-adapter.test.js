@@ -3,8 +3,42 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { WebSocketServer } from "ws";
-import { MatadorClient } from "../matadorAdapter.js";
+import { MatadorClient, normalizeMatadorGatewayPacket, normalizeMatadorReadySnapshot } from "../platforms/matador/adapter.js";
 import { MATADOR_ATTACHMENT_FILES, toMatadorPayload } from "../matadorCommandBridge.js";
+
+test("normalises Matador Gateway event envelopes without breaking the t/d form", () => {
+    assert.deepEqual(normalizeMatadorGatewayPacket({
+        t: "READY",
+        d: { servers: [{ id: "server-a" }] }
+    }), {
+        type: "READY",
+        data: { servers: [{ id: "server-a" }] }
+    });
+    assert.deepEqual(normalizeMatadorGatewayPacket({
+        type: "READY",
+        data: { servers: [{ id: "server-b" }] }
+    }), {
+        type: "READY",
+        data: { servers: [{ id: "server-b" }] }
+    });
+    assert.deepEqual(normalizeMatadorGatewayPacket({
+        event: { type: "READY", data: { servers: [{ id: "server-c" }] } }
+    }), {
+        type: "READY",
+        data: { servers: [{ id: "server-c" }] }
+    });
+});
+
+test("unwraps Matador READY data/result envelopes and guild collections", () => {
+    assert.deepEqual(
+        normalizeMatadorReadySnapshot({ data: { result: { guilds: { "server-a": { id: "server-a" } } } } }),
+        { guilds: { "server-a": { id: "server-a" } }, servers: { "server-a": { id: "server-a" } } }
+    );
+    assert.deepEqual(
+        normalizeMatadorReadySnapshot({ servers: [{ id: "server-b" }], bot: { id: "bixie" } }),
+        { servers: [{ id: "server-b" }], bot: { id: "bixie" } }
+    );
+});
 
 test("requires a Matador bot token before making requests", async () => {
     const client = new MatadorClient({ token: "" });
