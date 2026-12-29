@@ -427,10 +427,10 @@ export async function backfillInteractionLibrary(channel){
 }
 const marriage=new SlashCommandBuilder().setName("wedding").setDescription("💍 Administra las bodas de la comunidad.")
  .setIntegrationTypes(0, 1).setContexts(0, 1, 2)
- .addSubcommand(s=>s.setName("proponer").setDescription("💍 Envía una propuesta de boda.").addUserOption(o=>o.setName("usuario").setDescription("Persona a quien quieres proponerle matrimonio.").setRequired(true)))
+ .addSubcommand(s=>s.setName("proponer").setDescription("💍 Send a wedding proposal.").addUserOption(o=>o.setName("usuario").setDescription("Member you want to send a wedding proposal to.").setRequired(true)))
  .addSubcommand(s=>s.setName("aceptar").setDescription("✅ Acepta una propuesta pendiente."))
  .addSubcommand(s=>s.setName("rechazar").setDescription("🚫 Rechaza una propuesta pendiente."))
- .addSubcommand(s=>s.setName("estado").setDescription("💞 Consulta tu estado de pareja."));
+ .addSubcommand(s=>s.setName("estado").setDescription("💞 View your relationship status."));
 const SELF_ACTIONS = new Set(["cry","sleep","happy","confused"]);
 const ACTION_COMMAND_EMOJIS={hug:"🤗",pat:"🫳",kiss:"💋",cry:"🥺",carry:"🫂",blush:"😊",wave:"👋",dance:"💃",smile:"😊",cheer:"🎉",laugh:"😄",wink:"😉",cuddle:"🫶",highfive:"🙌",handhold:"🤝",nuzzle:"🐾"};
 const ACTION_COMMAND_DESCRIPTIONS = Object.fromEntries(Object.entries(ACTION_DEFINITIONS).map(([action, [label]]) => [
@@ -447,11 +447,11 @@ const actionSlashCommands = Object.entries(ACTION_DEFINITIONS).map(([action]) =>
  return builder.toJSON();
 });
 const interactionsCommand = new SlashCommandBuilder()
- .setName("interactions").setDescription("📊 Consulta las estadísticas de interacciones de una persona.")
+ .setName("interactions").setDescription("📊 View a member's interaction statistics.")
  .setIntegrationTypes(0, 1).setContexts(0, 1, 2)
- .addUserOption(option=>option.setName("usuario").setDescription("👤 Persona cuyas estadísticas quieres consultar.").setRequired(false));
+ .addUserOption(option=>option.setName("usuario").setDescription("👤 Member whose statistics you want to view.").setRequired(false));
 const rollCommand = new SlashCommandBuilder()
- .setName("roll").setDescription("🎲 Lanza un dado con la cantidad de caras indicada.")
+ .setName("roll").setDescription("🎲 Roll a die with the selected number of sides.")
  .setIntegrationTypes(0, 1).setContexts(0, 1, 2)
  .addIntegerOption(option=>option.setName("caras").setDescription("Cantidad de caras, entre 2 y 1.000.").setMinValue(2).setMaxValue(1000).setRequired(false));
 export const interactionSlashCommands=[...actionSlashCommands,interactionsCommand.toJSON(),marriage.toJSON(),rollCommand.toJSON()];
@@ -598,11 +598,11 @@ function buildWeddingEventEmbed(event,proposal,names,media={}){
  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand);
  if(event==="propose"){
   embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Declaración de matrimonio")
-   .setDescription("**"+first+"** le ha declarado su amor a **"+second+"** y le ha propuesto matrimonio.\n\n**"+second+"**, ¿aceptas la propuesta?")
+   .setDescription("**"+first+"** has declared their love for **"+second+"** and proposed marriage.\n\n**"+second+"**, do you accept?")
    .addFields({name:"Quien propone",value:"<@"+proposal.a+">",inline:true},{name:"Persona destinataria",value:"<@"+proposal.b+">",inline:true});
  }else if(event==="accept"){
   embed.setTitle(getBixieSystemEmoji("hearts", "💞") + " ¡La propuesta fue aceptada!")
-   .setDescription("**"+first+"** y **"+second+"** han aceptado unirse en matrimonio. Bixie ya registra su unión como pareja.")
+   .setDescription("**"+first+"** and **"+second+"** have accepted the proposal. Bixie has recorded them as a couple.")
    .addFields({name:"Pareja",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }else if(event==="decline"){
   embed.setTitle("Propuesta de matrimonio rechazada")
@@ -821,14 +821,14 @@ export async function handleInteractionFeatures(i){
   const action=actionName;
   const selfAction=SELF_ACTIONS.has(action);
   const target=selfAction?i.user:i.options.getUser("usuario",true);
-  if(!selfAction&&(target.bot||target.id===i.user.id)){await i.reply({content:"Menciona a otra persona; no puedes enviarte una interacción a ti mismo ni a un bot.",ephemeral: i.context !== 1});return true;}
+  if(!selfAction&&(target.bot||target.id===i.user.id)){await i.reply({content:"Mention another member. You cannot send an interaction to yourself or a bot.",ephemeral: i.context !== 1});return true;}
   const urls=await getActionGifUrls(i.client,action);
   if(!urls.length){await i.reply({content:getBixieSystemEmoji("media", "🎞️")+" Esta acción todavía no tiene una animación disponible en la biblioteca de GIF.",ephemeral: i.context !== 1});return true;}
   // MP4/WebM conversion can take longer than Discord's initial response window.
   // Acknowledge immediately, then edit the deferred response with the finished embed.
   await i.deferReply();
   const media=await prepareInteractionMedia(pickNonRepeatingGif(action, urls)).catch(error=>{console.error("[BIXIE][GIF] No se pudo preparar la animación:",error.message);return null;});
-  if(!media){await i.editReply({content:"No pude preparar esta animación para mostrarla en el observatorio. Inténtalo con otro GIF."});return true;}
+  if(!media){await i.editReply({content:"This animation could not be prepared for the embed. Try another GIF."});return true;}
   registerInteraction(i.user.id,action,target.id,{countGif:true});
   const sender=profile(i.user.id),receiver=profile(target.id);
   const interactionEmbed=new EmbedBuilder().setColor(BIXIE_COLORS.brand)
@@ -857,7 +857,7 @@ export async function handleInteractionFeatures(i){
    const sub=i.options.getSubcommand(),me=i.user.id;
    if(sub==="propose"){
     const target=i.options.getUser("user",true);
-    if(target.bot||target.id===me){await i.reply({content:"Elige a otra persona; no puedes proponerte matrimonio a ti mismo ni a un bot.",ephemeral:i.context!==1});return true;}
+    if(target.bot||target.id===me){await i.reply({content:"Choose another member. You cannot send a wedding proposal to yourself or a bot.",ephemeral:i.context!==1});return true;}
     const existing=Object.values(data.marriages).find(x=>x.status==="married"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
     if(existing){await i.reply({content:"Una de las dos personas ya tiene una boda registrada.",ephemeral:i.context!==1});return true;}
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
@@ -878,7 +878,7 @@ export async function handleInteractionFeatures(i){
     const status=sub==="accept"?"married":"declined";
     const updated=await respondToWeddingProposal(i.client,pending,status);
     if(updated){
-     await i.editReply({content:status==="married"?"Has aceptado la propuesta. El anuncio se actualizó con la celebración.":"Has rechazado la propuesta. El anuncio se actualizó con el resultado."});
+     await i.editReply({content:status==="married"?"You accepted the proposal. The announcement has been updated.":"You declined the proposal. The announcement has been updated."});
     }else{
      const payload=await weddingEventPayload(i.client,status==="married"?"accept":"decline",pending,{
       first:await fetchDisplayName(i.client,pending.a),second:await fetchDisplayName(i.client,pending.b)
@@ -909,10 +909,10 @@ export async function handleInteractionFeatureButton(i){
  if(!i.isButton())return false;
  if(i.customId.startsWith("molly_interactions_catalog:")){
   const [,action,ownerId,pageText]=i.customId.split(":");
-  if(i.user.id!==ownerId){await i.reply({content:"Solo quien pidió el catálogo puede navegarlo o cerrarlo.",ephemeral:true});return true;}
+  if(i.user.id!==ownerId){await i.reply({content:"Only the person who requested the catalogue can browse or close it.",ephemeral:true});return true;}
   if(action==="close"){
    await i.deferUpdate();
-   await i.message.delete().catch(()=>i.editReply({content:"Catálogo cerrado.",embeds:[],components:[]}).catch(()=>{}));
+   await i.message.delete().catch(()=>i.editReply({content:"Catalogue closed.",embeds:[],components:[]}).catch(()=>{}));
    return true;
   }
   const pages=buildInteractionCatalogPages();
@@ -923,7 +923,7 @@ export async function handleInteractionFeatureButton(i){
  }
  if(i.customId.startsWith("molly_interactions_close:")){
   const ownerId=i.customId.split(":")[1];
-  if(i.user.id!==ownerId){await i.reply({content:"Solo quien abrió esta lista puede cerrarla.",ephemeral:true});return true;}
+  if(i.user.id!==ownerId){await i.reply({content:"Only the person who opened this list can close it.",ephemeral:true});return true;}
   await i.deferUpdate();
   await i.message.delete().catch(()=>i.editReply({content:"Lista cerrada.",embeds:[],components:[]}).catch(()=>{}));
   return true;
@@ -937,15 +937,15 @@ export async function handleInteractionFeatureButton(i){
   const [,action,originalId,targetId]=i.customId.split(":");
   if(i.user.id!==targetId){await i.reply({content:getBixieSystemEmoji("general", "✨")+" Este botón es para la persona que recibió la interacción.",ephemeral: i.context !== 1});return true;}
   const urls=await getActionGifUrls(i.client,action);
-  if(!urls.length){await i.reply({content:"No hay GIF disponibles para esta acción. Bixie revisó el historial de la biblioteca.",ephemeral: i.context !== 1});return true;}
+  if(!urls.length){await i.reply({content:"There are no GIFs available for this action. Bixie has checked the library history.",ephemeral: i.context !== 1});return true;}
   // Acknowledge before converting the media so Discord does not expire the button interaction.
   await i.deferReply();
   const media=await prepareInteractionMedia(pickNonRepeatingGif(action, urls)).catch(error=>{console.error("[BIXIE][GIF] No se pudo preparar la respuesta:",error.message);return null;});
-  if(!media){await i.editReply({content:"No pude preparar esta animación para mostrarla dentro del embed."});return true;}
+  if(!media){await i.editReply({content:"This animation could not be prepared for the embed."});return true;}
   registerInteraction(i.user.id,action,originalId,{countGif:true});
   const sender=profile(i.user.id),target=profile(originalId);
   const replyEmbed=new EmbedBuilder().setColor(BIXIE_COLORS.brand)
-   .setDescription("**"+userDisplayName(i.user)+"** también "+(ACTION_VERBS[action]||"interactúa con")+" **"+await fetchDisplayName(i.client,originalId)+"**.")
+   .setDescription("**"+userDisplayName(i.user)+"** also "+(ACTION_VERBS[action]||"interacts with")+" **"+await fetchDisplayName(i.client,originalId)+"**.")
    .setFooter(buildBixieFooterPayload("Bixie · Interacciones de la comunidad", "community"));
   replyEmbed.setImage(media.image);
   interactionCountersEmbed(replyEmbed,userDisplayName(i.user),await fetchDisplayName(i.client,originalId),action,sender,target);
@@ -954,7 +954,7 @@ export async function handleInteractionFeatureButton(i){
  }
  if(i.customId.startsWith("molly_wedding:")){
    const [,action,id]=i.customId.split(":"),proposal=data.marriages[id];
-   if(!proposal||proposal.status!=="pending"){await i.reply({content:"Esta propuesta ya no está disponible.",ephemeral:i.context!==1});return true;}
+   if(!proposal||proposal.status!=="pending"){await i.reply({content:"This proposal is no longer available.",ephemeral:i.context!==1});return true;}
    if(i.user.id!==proposal.b){await i.reply({content:"Solo la persona destinataria puede responder.",ephemeral:i.context!==1});return true;}
    await i.deferUpdate();
    const status=action==="accept"?"married":"declined";
