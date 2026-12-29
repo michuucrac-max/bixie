@@ -786,7 +786,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(panelId("reset"))
-      .setLabel("Restablecer")
+      .setLabel("Reset")
       .setStyle(ButtonStyle.Danger)
   );
 
