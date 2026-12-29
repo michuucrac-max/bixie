@@ -223,8 +223,8 @@ const emojiCommand = new SlashCommandBuilder()
  .addStringOption(o=>o.setName("value").setDescription("Nombre de un emoji existente o enlace CDN/proxy de Discord.").setMaxLength(1000).setRequired(false))
  .addStringOption(o=>o.setName("name").setDescription("Name for the new emoji (2–32 characters).").setMaxLength(32).setRequired(false));
 
-const EMOJI_HELP_EMBED = () => em("Bixie · Gestor de emojis",
- "Elige **Agregar emojis** para preparar una lista de nuevos emojis, **Editar emojis existentes** para cambiar nombres o imágenes por ID, o **Eliminar emojis** para retirar varios por nombre o todos los eliminables del servidor. La eliminación solicita confirmación y omite los emojis administrados por integraciones. Los enlaces deben pertenecer al CDN/proxy de Discord; se aceptan PNG, JPEG, GIF, WebP y AVIF de menos de 256 KB. Si el servidor está lleno, Bixie respalda y elimina el anterior para crear un reemplazo del mismo tipo, y lo restaura desde la copia si la creación falla.");
+const EMOJI_HELP_EMBED = () => em("Bixie · Emoji manager",
+ "Choose **Add emojis** to prepare a list of new emojis, **Edit existing emojis** to rename or replace images by ID, or **Delete emojis** to remove selected names or all removable server emojis. Deletion requires confirmation and skips emojis managed by integrations. Links must use Discord’s CDN or proxy; supported formats are PNG, JPEG, GIF, WebP and AVIF under 256 KB. If the server is full, Bixie backs up and removes an existing emoji to create a replacement of the same type, then restores the backup if creation fails.");
 
 export const MAX_EMOJI_BYTES = 256 * 1024;
 export function getEmojiSlotLimits(guild){
@@ -248,9 +248,9 @@ export function formatEmojiSlotAvailability(availability){
  const limits=availability?.limits||{static:50,animated:50,total:100};
  const counts=availability?.counts||{static:0,animated:0,total:0};
  const remaining=availability?.remaining||{static:0,animated:0,total:0};
- return "Normales: **"+counts.static+"/"+limits.static+"** usados ("+remaining.static+" libres) · "+
-  "Animados: **"+counts.animated+"/"+limits.animated+"** usados ("+remaining.animated+" libres) · "+
-  "Total: **"+counts.total+"/"+limits.total+"** usados ("+remaining.total+" libres)";
+ return "Static: **"+counts.static+"/"+limits.static+"** used ("+remaining.static+" available) · "+
+  "Animated: **"+counts.animated+"/"+limits.animated+"** used ("+remaining.animated+" available) · "+
+  "Total: **"+counts.total+"/"+limits.total+"** used ("+remaining.total+" available)";
 }
 function isAnimatedEmojiFile(format,bytes,url){
  if(format==="gif")return true;
