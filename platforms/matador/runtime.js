@@ -403,12 +403,12 @@ export function createMatadorRuntime({
         logger.info("[BIXIE][MATADOR] HTTP authentication succeeded. Waiting for Gateway events.");
 
         if (String(env.MATADOR_REGISTER_PING || "").trim().toLowerCase() === "true") {
-            logger.warn("[BIXIE][MATADOR] MATADOR_REGISTER_PING is obsolete. The complete catalogue is currently imported from Discord.");
+            logger.warn("[BIXIE][MATADOR] MATADOR_REGISTER_PING is obsolete. The Matador command manifest is the catalogue source.");
         }
         return client.bot;
     }
 
-    async function registerDiscordCommands(discordClient) {
+    async function registerMatadorCommands(discordClient) {
         // Discord remains the source of shared Bixie media, including interaction GIFs.
         if (discordClient) client.discordClient = discordClient;
         if (!syncCommands) {
@@ -423,9 +423,9 @@ export function createMatadorRuntime({
                 testServerId + ". Remove it from Altare to publish commands globally to every server where the app is installed.");
         }
 
-        const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId });
+        const catalog = await loadMatadorCommandCatalog();
         if (!catalog.commands.length) {
-            throw new Error("The Discord compatibility catalogue is empty. The current Matador command list has been left unchanged.");
+            throw new Error("The native Matador command catalogue is empty. No registrations were changed.");
         }
 
         // Matador commands belong to the application, not to one server.
@@ -475,12 +475,12 @@ export function createMatadorRuntime({
         overflowCommandCount = Number(catalog.overflowCount) || 0;
 
         logger.info("[BIXIE][MATADOR] Global catalogue synchronised: " + catalog.commands.length + "/100 comandos; " +
-            (Number(catalog.directCount) || 0) + " native commands covering " + coveredCommandCount + " rutas de Bixie.");
+            (Number(catalog.directCount) || 0) + " native commands covering " + coveredCommandCount + " Bixie routes.");
         if (overflowCommandCount > 0) {
             logger.info("[BIXIE][MATADOR] " + overflowCommandCount + " additional routes are available through /" + catalog.overflowCommandName + " with search.");
         }
         if (catalog.duplicateCount > 0) {
-            logger.info("[BIXIE][MATADOR] Consolidated " + catalog.duplicateCount + " duplicate definitions from the Discord catalogue.");
+            logger.info("[BIXIE][MATADOR] Consolidated " + catalog.duplicateCount + " duplicate definitions from the Matador command sources.");
         }
         if (catalog.unsupportedContextCount > 0) {
             logger.warn("[BIXIE][MATADOR] Skipped " + catalog.unsupportedContextCount + " context-menu commands: Matador does not yet provide a compatible target for those actions.");
@@ -756,7 +756,8 @@ export function createMatadorRuntime({
     return Object.freeze({
         client,
         start,
-        registerDiscordCommands,
+        registerMatadorCommands,
+        registerDiscordCommands: registerMatadorCommands,
         syncOfficialServerStructure,
         mirrorDiscordMessage,
         getStatus,

@@ -1,6 +1,12 @@
 import { collectMatadorDashboardText } from "./dashboard-input.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { translateBixieCopy } from "../../bixieCopy.js";
+import { MATADOR_COMMAND_SOURCES } from "./command-sources.js";
+import {
+    MATADOR_DASHBOARD_ROUTED_COMMANDS,
+    MATADOR_PERSONAL_COMMAND_MODULES,
+    MATADOR_STANDALONE_COMMAND_NAMES
+} from "./command-registry.js";
 
 /** Matador native permission masks, based on the current public matador-chat enum.
  * That project is unofficial. Bit 12 is deliberately unmapped: its source says
@@ -600,53 +606,31 @@ function valuesFromCollection(value) {
 }
 
 /**
- * Fetches the global command catalog and one guild-scoped catalog (the bot
- * publishes the same administrative catalog to every guild during setup).
+ * Builds Matador's catalogue from its own allowlist and feature command sources.
+ * Discord application/guild command endpoints are deliberately not consulted.
  */
+export async function loadMatadorCommandCatalog(options = {}) {
+    const allowedRoots = new Set([
+        ...MATADOR_STANDALONE_COMMAND_NAMES,
+        ...MATADOR_DASHBOARD_ROUTED_COMMANDS,
+        ...MATADOR_PERSONAL_COMMAND_MODULES.filter(name => name === "tts" || name === "interactions")
+    ]);
+    const filterRoots = collection => (collection || []).filter(item => {
+        const source = commandJson(item);
+        const root = cleanName(matadorName(source?.name));
+        return root && allowedRoots.has(root);
+    });
+    const collections = [
+        filterRoots(MATADOR_COMMAND_SOURCES.features),
+        filterRoots(MATADOR_COMMAND_SOURCES.base),
+        filterRoots(MATADOR_COMMAND_SOURCES.auxiliary)
+    ].filter(collection => collection.length);
 
-export async function loadMatadorCommandCatalog(discordClient, options = {}) {
-    if (!discordClient?.application?.commands?.fetch) {
-        throw new Error("El catálogo de comandos de Discord todavía no está disponible.");
+    if (!collections.length) {
+        throw new Error("[BIXIE][MATADOR] The native Matador command manifest has no matching command definitions.");
     }
-
-    const collections = [];
-    const globalCommands = await discordClient.application.commands.fetch();
-    collections.push(valuesFromCollection(globalCommands));
-
-    const sourceGuildId = String(options.sourceGuildId || "").trim();
-    let sourceGuild = null;
-    if (sourceGuildId) {
-        sourceGuild = discordClient.guilds?.cache?.get?.(sourceGuildId) || null;
-        if (!sourceGuild && typeof discordClient.guilds?.fetch === "function") {
-            try {
-                sourceGuild = await discordClient.guilds.fetch(sourceGuildId);
-            } catch (error) {
-                throw new Error("No se pudo consultar el servidor oficial de Discord (" + sourceGuildId + "): " + (error?.message || error));
-            }
-        }
-        if (!sourceGuild) {
-            throw new Error("Bixie no tiene acceso al servidor oficial de Discord configurado (" + sourceGuildId + "). No se usará otro servidor como sustituto.");
-        }
-        if (!sourceGuild.commands?.fetch) {
-            throw new Error("El servidor oficial de Discord no permite consultar su catálogo de comandos administrativos.");
-        }
-    } else {
-        sourceGuild = discordClient.guilds?.cache?.first?.() || null;
-    }
-
-    if (sourceGuild?.commands?.fetch) {
-        try {
-            const guildCommands = await sourceGuild.commands.fetch();
-            collections.push(valuesFromCollection(guildCommands));
-        } catch (error) {
-            if (sourceGuildId) {
-                throw new Error("No se pudo obtener el catálogo administrativo del servidor oficial: " + (error?.message || error));
-            }
-            console.warn("[BIXIE][MATADOR] No se pudo consultar el catálogo de un servidor:", error?.message || error);
-        }
-    }
-
-    return buildMatadorCommandCatalog(collections);
+    const catalog = buildMatadorCommandCatalog(collections, options);
+    return { ...catalog, source: "matador-manifest" };
 }
 
 function collectOptionValues(input, result = {}) {

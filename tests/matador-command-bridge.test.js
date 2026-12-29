@@ -1013,62 +1013,25 @@ test("reads Matador decimal permission bitfields and nested permission objects",
     assert.equal(permissions.has(PermissionFlagsBits.Administrator), false);
 });
 
-test("loads administrative commands only from the configured official Discord server", async () => {
-    const requested = [];
-    const officialCommands = new Map([
-        ["official-admin", {
-            name: "official-admin",
-            description: "Comando administrativo oficial.",
-            type: 1,
-            options: []
-        }]
-    ]);
-    const otherGuild = {
-        id: "other-guild",
-        commands: { fetch: async () => new Map([["wrong", { name: "wrong", description: "No", type: 1, options: [] }]]) }
-    };
-    const officialGuild = {
-        id: "official-guild",
-        commands: { fetch: async () => officialCommands }
-    };
+test("builds the Matador catalogue from its own manifest and feature sources", async () => {
+    let discordCatalogueRequested = false;
     const discordClient = {
-        application: { commands: { fetch: async () => new Map() } },
-        guilds: {
-            cache: {
-                get: id => id === "official-guild" ? officialGuild : null,
-                first: () => otherGuild
-            },
-            fetch: async id => {
-                requested.push(id);
-                return id === "official-guild" ? officialGuild : null;
-            }
-        }
+        application: { commands: { fetch: async () => { discordCatalogueRequested = true; throw new Error("Discord must not be queried"); } } },
+        guilds: { cache: { first: () => { discordCatalogueRequested = true; return null; } } }
     };
 
-    const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" });
+    const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "discord-server-only" });
 
-    assert.deepEqual(requested, []);
-    assert.ok(catalog.routes.has("official-admin"));
+    assert.equal(discordCatalogueRequested, false);
+    assert.equal(catalog.source, "matador-manifest");
+    assert.ok(catalog.routes.has("security"));
+    assert.ok(catalog.routes.has("verification-setup"));
+    assert.ok(catalog.commands.some(command => command.name === "verification-setup"));
+    assert.ok(catalog.commands.find(command => command.name === "verification-setup").options.some(option => option.name === "channel"));
+    assert.equal(catalog.routes.has("official-admin"), false);
     assert.equal(catalog.routes.has("wrong"), false);
-    assert.equal(catalog.commands.some(command => command.name === "official-admin"), true);
 });
 
-test("refuses to substitute another Discord guild when the official source is unavailable", async () => {
-    const discordClient = {
-        application: { commands: { fetch: async () => new Map() } },
-        guilds: {
-            cache: { get: () => null, first: () => ({ commands: { fetch: async () => new Map() } }) },
-            fetch: async () => { throw new Error("Missing Access"); }
-        }
-    };
-
-    await assert.rejects(
-        loadMatadorCommandCatalog(discordClient, { sourceGuildId: "official-guild" }),
-        /No se pudo consultar el servidor oficial/
-    );
-});
-
- 
 test("does not publish unsupported user/message context-menu commands", () => {
     const catalog = buildMatadorCommandCatalog([[
         { name: "Inspect user", description: "User context", type: 2, options: [] },

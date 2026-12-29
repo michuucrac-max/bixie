@@ -26,7 +26,9 @@
         "giveaway",
         "automessage",
         "birthday",
-        "babel"
+        "babel",
+        "apply",
+        "automation"
       ],
       "personalModules": []
     },
@@ -114,7 +116,9 @@
         "scared",
         "sleep",
         "wedding",
-        "roll"
+        "roll",
+        "tts",
+        "interactions"
       ],
       "personalModules": [
         "tts",
@@ -130,7 +134,9 @@
       ],
       "standalone": [
         "roles",
-        "role-schedule"
+        "role-schedule",
+        "tag-role",
+        "interactionrole"
       ],
       "personalModules": []
     },
@@ -146,7 +152,10 @@
         "report",
         "purge",
         "purgeall",
-        "mod"
+        "mod",
+        "verification",
+        "security-config",
+        "autoreact"
       ],
       "personalModules": []
     },
@@ -217,7 +226,10 @@
         "tools",
         "channel-template",
         "role-template",
-        "emoji"
+        "emoji",
+        "counter",
+        "counting",
+        "prefix"
       ],
       "personalModules": []
     },
