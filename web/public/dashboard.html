@@ -585,7 +585,7 @@ function createGuildRow(g){
  const img=document.createElement("img");img.src=g.icon||"https://cdn.discordapp.com/embed/avatars/0.png";img.alt="";img.loading="lazy";img.onerror=()=>{img.onerror=null;img.src="https://cdn.discordapp.com/embed/avatars/0.png";};
  const info=document.createElement("span");info.className="server-row-info";
  const name=document.createElement("strong");name.textContent=g.name;
- const detail=document.createElement("small");detail.textContent=active?(Number(g.memberCount)||0).toLocaleString("es-CO")+" miembros · Bixie instalada":"Puedes administrar este servidor · Bixie todavía no está instalada";
+ const detail=document.createElement("small");detail.textContent=active?(Number(g.memberCount)||0).toLocaleString("en-GB")+" miembros · Bixie instalada":"Puedes administrar este servidor · Bixie todavía no está instalada";
  info.append(name,detail);
  const action=document.createElement("span");action.className="server-row-action";action.textContent=active?"Abrir dashboard ↗":"Añadir Bixie ↗";
  row.append(img,info,action);return row;
@@ -705,7 +705,7 @@ async function loadOverview(){
  $("overview-name").textContent=d.guild.name;$("overview-user-avatar").src=d.user.avatar;$("overview-user-name").textContent=d.user.username;
  $("overview-user-role").textContent="Rol más alto: "+d.user.highestRole;$("overview-user-role").style.color=d.user.highestRoleColor;
  $("overview-user-level").textContent="Nivel "+d.user.level+" · "+d.user.xp+"/100 XP";
- $("stat-members").textContent=d.guild.memberCount.toLocaleString("es-CO");$("stat-channels").textContent=d.guild.channelCount;$("stat-roles").textContent=d.guild.roleCount;$("stat-boosts").textContent=d.guild.boostCount;
+ $("stat-members").textContent=d.guild.memberCount.toLocaleString("en-GB");$("stat-channels").textContent=d.guild.channelCount;$("stat-roles").textContent=d.guild.roleCount;$("stat-boosts").textContent=d.guild.boostCount;
  $("stats-notice").textContent=d.statsNotice;drawServerChart();
  }catch(e){msg("guild-message",e.message,true);}
 }
@@ -1008,7 +1008,7 @@ function parseIdList(value){return value.split(/[,\r\n]/).map(x=>x.trim()).filte
 function renderModerationCases(cases=[]){
  const host=$("moderation-cases");host.replaceChildren();
  if(!cases.length){host.textContent="Todavía no hay expedientes registrados.";return;}
- for(const item of cases){const card=document.createElement("div");card.className="placeholder-item";const left=document.createElement("div");const title=document.createElement("strong");title.textContent="Caso #"+item.id+" · "+(item.action||"Acción");const detail=document.createElement("small");detail.textContent="Objetivo: "+item.targetId+" · Actor: "+item.moderatorId+" · "+(item.reason||"Sin motivo")+" · "+new Date(item.createdAt).toLocaleString("es-CO");left.append(title,detail);card.append(left);host.append(card);}
+ for(const item of cases){const card=document.createElement("div");card.className="placeholder-item";const left=document.createElement("div");const title=document.createElement("strong");title.textContent="Caso #"+item.id+" · "+(item.action||"Acción");const detail=document.createElement("small");detail.textContent="Objetivo: "+item.targetId+" · Actor: "+item.moderatorId+" · "+(item.reason||"Sin motivo")+" · "+new Date(item.createdAt).toLocaleString("en-GB");left.append(title,detail);card.append(left);host.append(card);}
 }
 async function loadModeration(){
  await loadDashboardChannels();await loadDashboardRoles();
@@ -1174,7 +1174,7 @@ async function saveForms(publish=false){
 }
 async function loadReminder(){const d=await api("/api/dashboard/"+selected+"/settings");$("reminder-enabled").checked=d.bump.enabled;$("reminder-minutes").value=d.bump.reminderMinutes||120;$("reminder-bot-id").value=d.bump.botId||"";}
 async function saveReminder(){try{await api("/api/dashboard/"+selected+"/settings",{method:"PUT",body:JSON.stringify({bump:{enabled:$("reminder-enabled").checked,reminderMinutes:Number($("reminder-minutes").value),botId:$("reminder-bot-id").value.trim()}})});msg("reminder-message-status","✓ Recordatorio guardado.");}catch(e){msg("reminder-message-status",friendly,true);}}
-async function loadBump(){const d=await api("/api/servers/"+selected+"/bump-status");$("bump-count").textContent=Number(d.bumpCount||0).toLocaleString("es-CO");$("bump-register").classList.toggle("hidden",d.registered);$("bump-register-button").classList.toggle("hidden",d.registered);$("bump-button").disabled=!d.registered||d.remainingMs>0;$("bump-timer").textContent=d.remainingMs>0?Math.ceil(d.remainingMs/60000)+" min":(d.registered?"Disponible":"Registrá tu servidor");$("bump-button").textContent=d.remainingMs>0?"Bump en espera":"🚀 Hacer bump";msg("bump-message","");}
+async function loadBump(){const d=await api("/api/servers/"+selected+"/bump-status");$("bump-count").textContent=Number(d.bumpCount||0).toLocaleString("en-GB");$("bump-register").classList.toggle("hidden",d.registered);$("bump-register-button").classList.toggle("hidden",d.registered);$("bump-button").disabled=!d.registered||d.remainingMs>0;$("bump-timer").textContent=d.remainingMs>0?Math.ceil(d.remainingMs/60000)+" min":(d.registered?"Disponible":"Registrá tu servidor");$("bump-button").textContent=d.remainingMs>0?"Bump en espera":"🚀 Hacer bump";msg("bump-message","");}
 function updateServerBannerPreview(){const box=$("server-banner-preview");if(!box)return;box.replaceChildren();const url=$("server-banner").value.trim();if(!url){const note=document.createElement("span");note.textContent="Vista previa de portada: imagen, GIF o vídeo";box.append(note);return;}try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("HTTPS requerido");const video=/\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(parsed.pathname+parsed.search);const media=document.createElement(video?"video":"img");media.src=url;media.alt="";media.referrerPolicy="no-referrer";if(video){media.muted=true;media.autoplay=true;media.loop=true;media.playsInline=true;}media.style.objectFit="cover";media.onerror=()=>{box.replaceChildren();const note=document.createElement("span");note.textContent="No se pudo cargar la portada. Usa un enlace HTTPS directo y público.";box.append(note);};box.append(media);}catch{const note=document.createElement("span");note.textContent="El enlace de portada debe ser HTTPS";box.append(note);}}
 async function loadProfile(){try{const d=await api("/api/servers/"+selected+"/manage");$("server-description").value=d.description||"";$("server-invite").value=d.invite||"";$("server-website").value=d.website||"";$("server-banner").value=d.banner||"";updateServerBannerPreview();$("server-tags").value=(d.tags||[]).join(", ");$("server-category").value=d.category||"community";$("server-language").value=d.language||"es";$("register-server").classList.add("hidden");}catch(e){$("register-server").classList.remove("hidden");}}
 let botProfilePreviewUrls={avatar:null,banner:null},botProfileBaseName="Bixie";
