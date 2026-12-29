@@ -386,7 +386,7 @@ function recordMissionProgress(u,type,amount=1){
 function missionSetText(label,period){
  const rows=period.tasks.map(t=>(t.progress>=t.target?"✅":"▫️")+" "+t.label+" — **"+Math.min(t.progress,t.target)+"/"+t.target+"**").join("\n");
  const complete=period.tasks.every(t=>t.progress>=t.target);
- return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Diarias"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Ready to claim":"");
+ return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Daily"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Ready to claim":"");
 }
 function claimMissionReward(u,kind){
  refreshMissionPeriods(u);
@@ -444,8 +444,8 @@ function collectionReport(u){
   lines.push((complete?"🌟":"▫️")+" **"+set.name+"** — "+owned+"/"+set.items.length);
   if(complete&&!u.collections.claimed.includes(set.id)){u.collections.claimed.push(set.id);u.coins+=set.reward;gained+=set.reward;}
  }
- if(gained)lines.push("\n🏆 Nuevas colecciones: bonificación de **"+fmt(gained)+" Bolts**.");
- lines.push("\nCada conjunto se recompensa una sola vez y conserva tus objetos.");
+ if(gained)lines.push("\n🏆 New collections: bonus of **"+fmt(gained)+" Bolts**.");
+ lines.push("\nEach collection is rewarded only once, and you keep your items.");
  return lines.join("\n");
 }
 
@@ -575,7 +575,7 @@ function normalizeJobCategory(value){const key=String(value||"").trim().toLowerC
 function workCategoryMenu(userId,category=null){
  const selected=normalizeJobCategory(category),categories=Object.entries(JOB_CATEGORIES);
  if(!JOB_CATEGORIES[selected]){
-  const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" puestos)").join("\n");
+  const description=categories.map(([id,x])=>x.emoji+" **"+x.label+"** — "+x.description+" ("+x.jobs.length+" positions)").join("\n");
   return {embeds:[workEmbed("🧰 Bolsa de empleo · Categorías","Elige una categoría para consultar sus puestos.\n\n"+description+"\n\nCada categoría muestra únicamente los trabajos que pertenecen a ella.")],
    components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+userId+":workcategory:select").setPlaceholder("Select a job category").addOptions(categories.map(([id,x])=>({label:x.label,value:id,description:x.description.slice(0,100)})))),economyCloseRow(userId)]};
  }
@@ -607,10 +607,12 @@ function sessionEmbed(s){
  const makeEmbed = s.type === "work" ? workEmbed : embed;
  if(s.mode==="word"){
   const blanks=Array.from(s.word||"").map((letter,index)=>index<(s.letterProgress||0)?letter:"＿").join(" ");
-  return makeEmbed(s.title,s.description+"\n\n🔤 **Forma la palabra:** "+blanks+"\nPulsa las letras en el orden correcto.\n**Progreso:** "+(s.letterProgress||0)+"/"+s.word.length+" · **Attempts:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
+  return makeEmbed(s.title,s.description+"\n\n🔤 **Form the word:** "+blanks+"\nPress the letters in the correct order.\n**Progress:** "+(s.letterProgress||0)+"/"+s.word.length+" · **Attempts:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
  }
  if(s.mode==="sequence"){
-  const preview=s.phase==="memorize"?"\n\n👀 **Memoriza esta secuencia:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPulsa «Ya la memoricé» cuando estés listo.":"\n\n🧠 **Repite la secuencia sin verla.**\n**Paso:** "+(s.step+1)+"/"+s.sequence.length+" · **Attempts:** "+s.lives+(s.notice?"\n"+s.notice:"");
+  const preview=s.phase==="memorize"
+   ? "\n\n👀 **Memorise this sequence:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPress “I’ve memorised it” when you are ready."
+   : "\n\n🧠 **Repeat the sequence without looking.**\n**Step:** "+(s.step+1)+"/"+s.sequence.length+" · **Attempts:** "+s.lives+(s.notice?"\n"+s.notice:"");
   return makeEmbed(s.title,s.description+preview);
  }
  if(s.challenge){
@@ -1061,7 +1063,7 @@ export async function handleEconomySlash(i){
   else{
    const zone=i.options.getString("area")||(n==="mine"?"surface":"river");
     const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Target range":"🌿 Whispering woods";
-   const desc=n==="mine"?"Explora galerías, identifica vetas y reúne minerales de distinta rareza.":n==="fish"?"Elige el momento adecuado y descubre qué especies habitan esta zona.":n==="archery"?"Resuelve patrones de dianas y gana medallas y fragmentos encantados.":"Encuentra recureres en el bosque.";
+   const desc=n==="mine"?"Explore tunnels, identify mineral veins and collect ores of different rarities.":n==="fish"?"Elige el momento adecuado y descubre qué especies habitan esta zona.":n==="archery"?"Solve target patterns and earn medals and enchanted fragments.":"Find resources in the forest.";
    const pool=n==="mine"?(miningZones[zone]||miningZones.surface).pool:n==="fish"?(fishingZones[zone]||fishingZones.river).pool:n==="archery"?["target_medal","rune_fragment","moonstone"]:["forest_herb","sealed_letter","moonstone"];
    const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardian of the depths":n==="mine"?"🪨 Crystal golem":"✨ Guardian of the targets"):event?actionEvents[n][0]:title,boss?"An ancient guardian appears. Complete its challenges to earn an extraordinary reward.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
