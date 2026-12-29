@@ -438,7 +438,7 @@ export function parseEmojiCreateTemplate(content, attachmentCount=0) {
   if(parts[0]?.toUpperCase()!=="EMOJI"||![2,3].includes(parts.length))throw new Error("Use EMOJI|CDN_URL|name, or EMOJI|name when attaching an image.");
   const usesAttachment=parts.length===2;
   const rawName=usesAttachment?parts[1]:parts[2];
-  if(!rawName||rawName.length<2||rawName.length>32)throw new Error("Cada emoji necesita un nombre de entre 2 y 32 caracteres.");
+  if(!rawName||rawName.length<2||rawName.length>32)throw new Error("Each emoji needs a name between 2 and 32 characters long.");
   const name=rawName.normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^a-z0-9_]/gi,"_").replace(/_+/g,"_").replace(/^_+|_+$/g,"");
   if(name.length<2||name.length>32)throw new Error("The emoji name must remain between 2 and 32 valid characters after normalisation.");
   if(usesAttachment)entries.push({name,attachmentIndex:attachmentIndex++});
@@ -510,7 +510,7 @@ async function fetchEmojiFile(raw){
 async function fetchUploadedEmojiFile(attachment){
  const url=new URL(String(attachment?.url||""));
  if(url.protocol!=="https:"||url.hostname.toLowerCase()!=="cdn.discordapp.com"||!url.pathname.startsWith("/attachments/")||url.username||url.password){
-  throw new Error("Los archivos adjuntos deben proceder del CDN HTTPS oficial de Discord.");
+  throw new Error("Attachments must come from Discord’s official HTTPS CDN.");
  }
  if(Number(attachment.size||0)>=MAX_EMOJI_BYTES)throw new Error("Each emoji file must be under 256 KB.");
  const response=await fetch(url.href,{redirect:"error",signal:AbortSignal.timeout(10000),headers:{"user-agent":"Bixie-Emoji-Importer/1.0"}});
@@ -925,7 +925,7 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
 export const serverToolSlashCommands=[
  new SlashCommandBuilder().setName("counter").setDescription("Create and manage channels that display current server statistics.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addSubcommand(s=>s.setName("create").setDescription("Create a channel to display a counter.").addStringOption(o=>o.setName("channel_type").setDescription("Type of channel to create.").setRequired(true).addChoices({name:"Text",value:"text"},{name:"Voice",value:"voice"},{name:"Forum (Community-enabled servers)",value:"forum"})).addStringOption(o=>o.setName("type").setDescription("Statistic to display in the counter.").setRequired(true).addChoices({name:"Members",value:"members"},{name:"People",value:"humans"},{name:"Bots",value:"bots"},{name:"Banned members",value:"bans"},{name:"Members with a role",value:"role"},
  {name:"Boosts",value:"boosts"},{name:"Boosters",value:"boosters"},{name:"Channels",value:"channels"},{name:"Roles",value:"roles"})).addStringOption(o=>o.setName("label").setDescription("Text displayed before the number, such as members.").setMaxLength(70).setRequired(true)).addChannelOption(o=>o.setName("category").setDescription("Category where the channel will be created (optional).").addChannelTypes(ChannelType.GuildCategory).setRequired(false)).addRoleOption(o=>o.setName("role").setDescription("Role whose members will be counted.").setRequired(false))).addSubcommand(s=>s.setName("label").setDescription("Change the text displayed by an existing counter.").addStringOption(o=>o.setName("channel_id").setDescription("ID of the channel containing the counter.").setRequired(true)).addStringOption(o=>o.setName("label").setDescription("New text displayed alongside the number.").setMaxLength(70).setRequired(true))).addSubcommand(s=>s.setName("edit").setDescription("Change the text, statistic or role used by a counter.").addStringOption(o=>o.setName("channel_id").setDescription("ID of the channel containing the counter.").setRequired(true)).addStringOption(o=>o.setName("type").setDescription("Statistic the channel will count from now on.").addChoices({name:"Members",value:"members"},{name:"People",value:"humans"},{name:"Bots",value:"bots"},{name:"Banned members",value:"bans"},{name:"Members with a role",value:"role"},
- {name:"Boosts",value:"boosts"},{name:"Boosters",value:"boosters"},{name:"Channels",value:"channels"},{name:"Roles",value:"roles"})).addStringOption(o=>o.setName("label").setDescription("Text displayed before the number.").setMaxLength(70)).addRoleOption(o=>o.setName("role").setDescription("Role to include in the count."))).addSubcommand(s=>s.setName("list").setDescription("Muestra los contadores configurados.")).addSubcommand(s=>s.setName("delete").setDescription("Remove a counter and stop updating its channel.").addStringOption(o=>o.setName("channel_id").setDescription("ID of the counter channel.").setRequired(true))),
+ {name:"Boosts",value:"boosts"},{name:"Boosters",value:"boosters"},{name:"Channels",value:"channels"},{name:"Roles",value:"roles"})).addStringOption(o=>o.setName("label").setDescription("Text displayed before the number.").setMaxLength(70)).addRoleOption(o=>o.setName("role").setDescription("Role to include in the count."))).addSubcommand(s=>s.setName("list").setDescription("Show the configured counters.")).addSubcommand(s=>s.setName("delete").setDescription("Remove a counter and stop updating its channel.").addStringOption(o=>o.setName("channel_id").setDescription("ID of the counter channel.").setRequired(true))),
  new SlashCommandBuilder().setName("counting").setDescription("Configure the channel used for the counting game.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addSubcommand(s=>s.setName("configure").setDescription("Choose the channel for the game.").addChannelOption(o=>o.setName("channel").setDescription("Text channel where members will post the numbers.").addChannelTypes(ChannelType.GuildText).setRequired(true)).addIntegerOption(o=>o.setName("start_number").setDescription("Starting number for the sequence (1–1,000,000).").setMinValue(1).setMaxValue(1000000).setRequired(false))).addSubcommand(s=>s.setName("status").setDescription("View the counting channel and the next valid number.")),
  new SlashCommandBuilder().setName("server-info").setDescription("View general server, member and statistics information."),
  channelTemplateCommand,
@@ -965,7 +965,7 @@ function countersDashboardRows(guildId,userId,c){
   new ButtonBuilder().setCustomId("molly_st_counter:refresh:"+guildId+":"+userId).setLabel("Refresh counts").setStyle(ButtonStyle.Secondary)
  )];
  if(c.counters.length)rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_st_counter:unlink:"+guildId+":"+userId).setPlaceholder("Select a counter to unlink").setChannelTypes(ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildForum).setMinValues(1).setMaxValues(1)));
- rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary)));
+ rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to dashboard").setStyle(ButtonStyle.Secondary)));
  return rows;
 }
 function countingDashboardEmbed(guild,c){
@@ -978,7 +978,7 @@ function countingDashboardRows(guildId,userId){
    new ButtonBuilder().setCustomId("molly_st_counting:start:"+guildId+":"+userId).setLabel("Change starting number").setStyle(ButtonStyle.Primary),
    new ButtonBuilder().setCustomId("molly_st_counting:disable:"+guildId+":"+userId).setLabel("Desactivar juego").setStyle(ButtonStyle.Danger)
   ),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary))
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to dashboard").setStyle(ButtonStyle.Secondary))
  ];
 }
 export async function openServerToolsDashboardPanel(interaction,mode="counters"){
@@ -1331,7 +1331,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
    let backup;
    try{
     backup=await fetchEmojiFile(emoji.url);
-    if(Boolean(backup.animated)!==Boolean(emoji.animated))throw new Error("La copia del emoji original no conserva su tipo estático/animado.");
+    if(Boolean(backup.animated)!==Boolean(emoji.animated))throw new Error("The original emoji backup did not preserve its static/animated type.");
    }catch(error){
     results.push({ok:false,detail:originalName+": the original image could not be backed up ("+(error.message||"error")+"). No se retiró el emoji.",visual:emoji.toString()});
     continue;
@@ -1590,7 +1590,7 @@ async function handleEmojiTemplateReply(message,key,session,content){
  const after=getEmojiSlotAvailability(message.guild,existing);
  const visuals=created.map(emoji=>emoji.toString());
  const cleanup=await clearEmojiTemplateSession(key,session,true,[message]);
- await message.channel.send("**Batch applied.** Emojis created: **"+created.length+"** · Skipped because they already existed or were duplicates: **"+alreadyPresent.length+"**.\nRemaining slots: **"+after.remaining.static+"** static and **"+after.remaining.animated+"** animated."+(cleanup.failed.length?"\n"+getBixieSystemEmoji("warning", "⚠️")+" No pude borrar todos los mensajes de la sesión. Comprueba que Bixie conserve Gestionar mensajes en este canal.":"")).catch(()=>{});
+ await message.channel.send("**Batch applied.** Emojis created: **"+created.length+"** · Skipped because they already existed or were duplicates: **"+alreadyPresent.length+"**.\nRemaining slots: **"+after.remaining.static+"** static and **"+after.remaining.animated+"** animated."+(cleanup.failed.length?"\n"+getBixieSystemEmoji("warning", "⚠️")+" Not all session messages could be deleted. Check that Bixie still has Manage Messages in this channel.":"")).catch(()=>{});
  let visualChunk="";
  for(const visual of visuals){
   const next=(visualChunk?" ":"")+visual;
