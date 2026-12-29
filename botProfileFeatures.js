@@ -181,9 +181,9 @@ function requireGuild(interaction) {
 function errorText(error) {
   const message = String(error?.message || "");
   if (/50013|Missing Permissions|Missing Access/i.test(message)) {
-    return "Discord rechazó el cambio. Comprueba que Bixie tenga permiso para cambiar su apodo y que el archivo sea válido.";
+    return "Discord rejected the change. Check that Bixie can edit its nickname and that the file is valid.";
   }
-  return message.slice(0, 500) || "No se pudo actualizar el perfil de Bixie.";
+  return message.slice(0, 500) || "Bixie’s profile could not be updated.";
 }
 
 async function panelPayload(guild) {
@@ -194,16 +194,16 @@ async function panelPayload(guild) {
     .setDescription("This identity is only shown in this server. Bixie global profile remains unchanged.")
     .setThumbnail(profile.avatarUrl)
     .addFields(
-      { name: "Apodo", value: profile.nickname || "Nombre original de Bixie", inline: true },
-      { name: "Avatar", value: profile.avatarIsCustom ? "Personalizado en este servidor" : "Avatar global", inline: true },
-      { name: "Biografía", value: resolveBixieEmojiText(profile.bio || "Sin biografía personalizada"), inline: false },
-      { name: "Banner", value: profile.bannerIsCustom ? "Personalizado en este servidor" : "Sin banner específico", inline: true }
+      { name: "Nickname", value: profile.nickname || "Bixie’s original name", inline: true },
+      { name: "Avatar", value: profile.avatarIsCustom ? "Custom in this server" : "Global avatar", inline: true },
+      { name: "Biography", value: resolveBixieEmojiText(profile.bio || "No custom biography"), inline: false },
+      { name: "Banner", value: profile.bannerIsCustom ? "Custom in this server" : "No server-specific banner", inline: true }
     );
   if (profile.bannerUrl) embed.setImage(profile.bannerUrl);
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Edit name and biography").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Reset profile").setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setLabel("Abrir dashboard web").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
+    new ButtonBuilder().setLabel("Open web dashboard").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
   );
   return { embeds: [embed], components: [row] };
 }
@@ -228,7 +228,7 @@ async function showEditModal(interaction) {
   if (profile.bio) bio.setValue(profile.bio);
   const modal = new ModalBuilder()
     .setCustomId("molly_botprofile:save:" + interaction.guild.id)
-    .setTitle("Editar perfil de Bixie")
+    .setTitle("Edit Bixie profile")
     .addComponents(
       new ActionRowBuilder().addComponents(nickname),
       new ActionRowBuilder().addComponents(bio)
@@ -245,7 +245,7 @@ export const botProfileSlashCommands = [
       {
         type: 1,
         name: "panel",
-        description: "Abre el editor del perfil de Bixie."
+        description: "Open the Bixie profile editor."
       },
       {
         type: 1,
@@ -254,8 +254,8 @@ export const botProfileSlashCommands = [
         options: [
           { type: 3, name: "nickname", description: "Bixie nickname in this server (up to 32 characters).", required: false, max_length: 32 },
           { type: 3, name: "bio", description: "Biography shown in this server (up to 190 characters).", required: false, max_length: 190 },
-          { type: 11, name: "avatar", description: "Imagen PNG, JPG, GIF o WebP para el avatar de Bixie.", required: false },
-          { type: 11, name: "banner", description: "Imagen PNG, JPG, GIF o WebP para el banner de Bixie.", required: false }
+          { type: 11, name: "avatar", description: "PNG, JPG, GIF or WebP image for Bixie’s avatar.", required: false },
+          { type: 11, name: "banner", description: "PNG, JPG, GIF or WebP image for Bixie’s banner.", required: false }
         ]
       },
       {
