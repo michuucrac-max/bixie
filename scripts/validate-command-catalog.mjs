@@ -11,11 +11,12 @@ import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catal
 
 const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
 const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
+const personalInteractionRoots = COMMAND_SECTIONS.find(section => section.id === "personal")?.commands.standalone || [];
 const commandSourceFixture = {
   communityAutomationSlashCommands: [...CORE_STANDALONE_COMMAND_NAMES]
-    .filter(name => name !== "hug")
+    .filter(name => !personalInteractionRoots.includes(name))
     .map(name => ({ name, description: "Fixture command description." })),
-  interactionSlashCommands: [{ name: "hug", description: "Fixture interaction description." }],
+  interactionSlashCommands: personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })),
   ttsSlashCommands: [{ name: "tts", description: "Fixture TTS description." }]
 };
 const builtDiscordCatalogue = buildDiscordCommandCatalogue(commandSourceFixture);
