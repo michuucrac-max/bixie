@@ -94,7 +94,7 @@ async function save() {
   fs.renameSync(tmp, FILE);
 
   if (!isDatabaseReady()) {
-    throw new Error("El almacenamiento principal de Discord todavía no está disponible; la copia local quedó conservada.");
+    throw new Error("Discord’s primary storage is not available yet; the local copy has been retained.");
   }
   await setStoredJson(KEY, snapshot);
 }
@@ -293,11 +293,11 @@ function monitorVoiceConnection(connection, guildId) {
 async function connect(client, guildId, voiceChannelId) {
   const id = String(guildId);
   const guild = client.guilds.cache.get(id);
-  if (!guild) throw new Error("Bixie no está disponible en este servidor.");
+  if (!guild) throw new Error("Bixie is not available in this server.");
 
   const voice = await guild.channels.fetch(String(voiceChannelId)).catch(() => null);
   if (!voice || voice.type !== ChannelType.GuildVoice) {
-    throw new Error("No encuentro el canal de voz al que estás conectado.");
+    throw new Error("I cannot find the voice channel you are connected to.");
   }
 
   const me = guild.members.me || await guild.members.fetchMe();
@@ -305,7 +305,7 @@ async function connect(client, guildId, voiceChannelId) {
   if (!permissions?.has(PermissionFlagsBits.ViewChannel) ||
       !permissions?.has(PermissionFlagsBits.Connect) ||
       !permissions?.has(PermissionFlagsBits.Speak)) {
-    throw new Error("Bixie necesita permisos para ver, conectar y hablar en ese canal.");
+    throw new Error("Bixie needs permission to view, connect to and speak in that channel.");
   }
 
   const current = sessions.get(id);
@@ -412,7 +412,7 @@ async function getAudio(text, prefs) {
       }
 
       const audio = Buffer.concat(chunks);
-      if (audio.length < 100) throw new Error("El servicio de voz devolvió audio vacío.");
+      if (audio.length < 100) throw new Error("The voice service returned empty audio.");
 
       console.info(
         "[BIXIE][TTS][SYNTH] Audio generado en memoria:",
@@ -448,11 +448,11 @@ async function getAudio(text, prefs) {
 
 export async function buildTtsAudioBuffer(value, prefs, synthesize = getAudio) {
   const text = cleanText(value);
-  if (!text) throw new Error("Escribe un texto para generar el audio.");
-  if (text.length > 3500) throw new Error("El texto debe tener como máximo 3500 caracteres para crear el archivo.");
+  if (!text) throw new Error("Enter some text to generate the audio.");
+  if (text.length > 3500) throw new Error("The text must be no longer than 3,500 characters to create the file.");
   // Un único flujo MP3 evita concatenar cabeceras/fragmentos de varios archivos independientes.
   const audio = await synthesize(text, prefs);
-  if (!Buffer.isBuffer(audio) || audio.length < 100) throw new Error("El servicio no generó un archivo de audio válido.");
+  if (!Buffer.isBuffer(audio) || audio.length < 100) throw new Error("The service did not generate a valid audio file.");
   return { audio, chunks: 1 };
 }
 
@@ -551,7 +551,7 @@ async function speakText(client, guildId, voiceChannelId, text, prefs, userId) {
         try { session.player.stop(true); } catch {}
         try { session.connection.destroy(); } catch {}
         if (sessions.get(String(guildId)) === session) sessions.delete(String(guildId));
-        throw new Error("Falló la reproducción del fragmento " + (index + 1) + "/" + parts.length + ": " + describeTtsError(error), {
+        throw new Error("Playback failed for segment " + (index + 1) + "/" + parts.length + ": " + describeTtsError(error), {
           cause: error
         });
       }
@@ -668,7 +668,7 @@ function notifyTtsFailure(message, error) {
   if (!userId || now - (lastFailureNoticeAt.get(userId) || 0) < 15000) return;
   lastFailureNoticeAt.set(userId, now);
   // Los detalles técnicos quedan en los registros; el canal solo recibe un aviso claro.
-  message.reply("No pude leer este mensaje después de varios intentos. Puedes volver a enviarlo dentro de un momento; la próxima lectura volverá a intentarlo automáticamente.").catch(() => {});
+  message.reply("I could not read this message after several attempts. You can send it again shortly; the next reading will retry automatically.").catch(() => {});
 }
 
 export async function handleTtsMessage(message, prefix = "b;") {
@@ -747,7 +747,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
       .setStyle(prefs.enabled ? ButtonStyle.Secondary : ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(panelId("test"))
-      .setLabel("Probar voz")
+      .setLabel("Test voice")
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(panelId("file"))
@@ -766,7 +766,7 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowLanguage = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("language:" + group))
-      .setPlaceholder(group === "es" ? "Selecciona una variante de español" : "Selecciona otro idioma")
+      .setPlaceholder(group === "es" ? "Select a Spanish variant" : "Select another language")
       .addOptions(options)
   );
   const rowVoice = new ActionRowBuilder().addComponents(
@@ -873,38 +873,38 @@ export async function handleTtsPrefix(message, command, args = []) {
 
   if (voiceJoinCommands.has(name) || voiceLeaveCommands.has(name)) {
     if (!message.guild) {
-      await message.reply("Este comando solo funciona dentro de un servidor.");
+      await message.reply("This command only works inside a server.");
       return true;
     }
     if (voiceLeaveCommands.has(name)) {
       const session = sessions.get(message.guild.id);
       const connection = session?.connection || getVoiceConnection(message.guild.id);
       if (!connection) {
-        await message.reply("Bixie no está conectada a ningún canal de voz en este servidor.");
+        await message.reply("Bixie is not connected to a voice channel in this server.");
         return true;
       }
       const member = message.member || await message.guild.members.fetch(message.author.id).catch(() => null);
       const activeVoiceId = session?.voiceId || connection.joinConfig.channelId;
       const canManageVoice = member?.permissions?.has(PermissionFlagsBits.ManageGuild);
       if (member?.voice?.channelId !== activeVoiceId && !canManageVoice) {
-        await message.reply("Solo alguien conectado al mismo canal de voz o con permiso de Gestionar servidor puede desconectar a Bixie.");
+        await message.reply("Only someone in the same voice channel, or someone with Manage Server, can disconnect Bixie.");
         return true;
       }
       try { session?.player?.stop(true); } catch {}
       try { connection.destroy(); } catch {}
       sessions.delete(message.guild.id);
-      await message.reply("Me desconecté del canal de voz.");
+      await message.reply("I have disconnected from the voice channel.");
       return true;
     }
 
     const member = message.member || await message.guild.members.fetch(message.author.id).catch(() => null);
     const voiceChannelId = member?.voice?.channelId;
     if (!voiceChannelId) {
-      await message.reply("Primero entra al canal de voz al que quieres invitar a Bixie.");
+      await message.reply("Join the voice channel where you want Bixie to connect first.");
       return true;
     }
     const session = await connect(message.client, message.guild.id, voiceChannelId);
-    await message.reply("Ya estoy en <#" + session.connection.joinConfig.channelId + ">. Puedes usar TTS aquí o hablar normalmente.");
+    await message.reply("I’m already in <#" + session.connection.joinConfig.channelId + ">. You can use TTS here or speak normally.");
     return true;
   }
 
@@ -913,11 +913,11 @@ export async function handleTtsPrefix(message, command, args = []) {
   if (subcommand === "generate" || subcommand === "generar") {
     const text = cleanText((args || []).slice(1).join(" "));
     if (!text) {
-      await message.reply("Escribe el texto que quieres convertir. Ejemplo: b;tts generate Hola, mundo.");
+      await message.reply("Enter the text you want to convert. Example: b;tts generate Hello, world.");
       return true;
     }
     if (text.length > 1200) {
-      await message.reply("Para generar un archivo de audio, el texto debe tener como máximo 1200 caracteres. Para leer mensajes largos en voz, usa el TTS habitual del canal.");
+      await message.reply("To generate an audio file, the text must be no longer than 1,200 characters. To read longer messages aloud, use the channel’s usual TTS.");
       return true;
     }
     await message.reply("Estoy generando el audio TTS…");
@@ -931,7 +931,7 @@ export async function handleTtsPrefix(message, command, args = []) {
       });
     } catch (error) {
       console.warn("[BIXIE][TTS][GENERATE] No se pudo generar el archivo:", describeTtsError(error));
-      await message.reply("No pude generar el audio esta vez. Inténtalo nuevamente.");
+      await message.reply("I could not generate the audio this time. Please try again.");
     }
     return true;
   }
@@ -944,9 +944,9 @@ export async function handleTtsPrefix(message, command, args = []) {
 
   try {
     await message.author.send(payload);
-    await message.reply("Te envié tu panel privado de TTS por mensaje directo. Desde allí puedes editar tus preferencias.");
+    await message.reply("I have sent your private TTS panel by direct message. You can edit your preferences there.");
   } catch {
-    await message.reply("No pude enviarte el panel por mensaje directo. Abre **/tts** para configurarlo de forma privada dentro del servidor.");
+    await message.reply("I could not send your panel by direct message. Open **/tts** to configure it privately inside the server.");
   }
   return true;
 }
