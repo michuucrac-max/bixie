@@ -1858,12 +1858,12 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const picture = typeof media === "string"
                 ? media
                 : String(media?.name || media?.picture || media?.media || media?.id || "");
-            if (!picture) throw new Error("Matador no devolvió la referencia de la imagen subida.");
+            if (!picture) throw new Error("Matador did not return a reference for the uploaded image.");
             const created = await client.request("servers/" + encodeURIComponent(guildId) + "/emoji", {
                 method: "POST", body: { name: requestedName, picture }
             });
             const emoji = emojiProxy({ ...created, name: requestedName, picture });
-            if (!emoji) throw new Error("Matador no devolvió el emoji creado.");
+            if (!emoji) throw new Error("Matador did not return the created emoji.");
             emojiCache.set(emoji.id, emoji);
             return emoji;
         }
@@ -2416,7 +2416,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
             channels: guildFacade?.channels || {
                 cache: makeMatadorCollection(),
                 fetch: async () => {
-                    throw new Error("Esta interacción Matador no contiene un servidor ni un snapshot de canales.");
+                    throw new Error("This Matador interaction does not contain a server or a channel snapshot.");
                 }
             },
             matadorNative: true,
@@ -2488,7 +2488,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 await interaction.update({});
             }
             if (!channelId) {
-                throw new Error("No se puede enviar un mensaje adicional sin channel_id en la interacción Matador.");
+                throw new Error("A follow-up message cannot be sent because the Matador interaction has no channel_id.");
             }
             const response = await client.request("channels/" + encodeURIComponent(channelId) + "/messages", {
                 method: "POST",
@@ -2555,7 +2555,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
             void interaction.update({}).catch(() => {});
         } else {
             void interaction.wait({
-                content: privateVerificationFlow ? "Comprobando la verificación." : "Bixie está procesando tu solicitud…",
+                content: privateVerificationFlow ? "Checking verification." : "Bixie is processing your request…",
                 ...(privateVerificationFlow ? { private: true } : {})
             }).catch(() => {});
         }
@@ -2685,7 +2685,7 @@ export function createMatadorMessageFacade(raw = {}, client) {
                 const targetId = safeId(id);
                 const found = guild?.channels?.cache?.get?.(targetId);
                 if (found) return found;
-                throw new Error("Matador no incluyó el canal solicitado en el snapshot de este servidor.");
+                throw new Error("Matador did not include the requested channel in this server snapshot.");
             }
         },
         guilds: client.guilds || null
