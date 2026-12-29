@@ -99,14 +99,24 @@ La API de bots de Matador no documenta consultas GET de miembros, roles o canale
 
 ## Diagnósticos confirmados del adaptador
 
-La auditoría del código de Bixie del **28 de diciembre de 2026** confirmó algunos límites que conviene tener presentes al probar la instalación:
+Los registros de producción del **28 de diciembre de 2026** confirman que Matador autentica, conecta el Gateway, recibe `READY` y publica los 100 comandos. Los 87 tests de `npm run test:matador` también pasan, pero usan escenarios locales/simulados y no validan cada interacción real.
 
-- **`/community test`:** el controlador compartido llama a `client.guilds.fetch()`, pero la fachada de una interacción Matador no expone el administrador global `client.guilds`. Matador entrega el servidor y el miembro que iniciaron la interacción. La función de prueba debe adaptarse para recibir ese contexto nativo. Las vistas previas privadas también necesitan una operación de DM de Matador; el método `member.user.send()` pertenece al flujo Discord y no está implementado en la fachada actual.
-- **Botones, menús y formularios:** el runtime y el despachador tienen rutas para `button`, `menu` y `form`, y los tests simulan sobres planos y anidados. Eso confirma la conversión local, no la recepción real en producción. Un test verde no demuestra que Matador haya enviado el mismo esquema de evento ni que todos los controladores estén adaptados.
-- **Medios:** los archivos locales se suben a Matador y sus referencias `attachment://` se reemplazan por la URL devuelta. En `npm run start:matador` no hay cliente Discord para renovar URL firmadas de adjuntos alojados allí; en ese caso Bixie conserva la URL original y puede quedar caducada. No confundas ese problema de imagen con un fallo de botones o menús.
-- **Economía:** las carteras están indexadas por ID de usuario en `globalUsers` y se comparten entre servidores. El mercado y las subastas guardan estado en `guilds[guildId]`; las sesiones activas de actividades se identifican por servidor y usuario. «Global» no implica que las identidades Discord y Matador estén enlazadas automáticamente.
+Problemas observados que siguen pendientes de corrección y prueba:
 
-El diagnóstico detallado, incluidos los puntos de código y el procedimiento para inspeccionar un evento real sin registrar tokens, está en [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md), sección «Auditoría del adaptador de Bixie».
+- **`/community test`:** error `Cannot read properties of undefined (reading 'fetch')`. La función intenta usar `interaction.client.guilds.fetch()`, pero la fachada Matador no tiene `client.guilds`. Debe operar con `interaction.guild` e `interaction.member`. La fachada actual sí incluye envío de DM nativo mediante `member.user.send()`.
+- **Carga infinita:** existe una ruta en los despachadores donde, después de enviar una respuesta diferida, un controlador falla y el despachador retorna sin editar la respuesta pendiente. También se ocultan los errores del watchdog de espera. Hay que finalizar las respuestas diferidas con `editReply()` y registrar fallos de confirmación.
+- **Entrada de texto en paneles:** los formularios nativos se intentan crear con ID, título y el campo `value`, pero Matador respondió `Forms need an id, a title and 1 to 10 fields`. La serialización o el esquema recibido por Matador debe verificarse con una petición real saneada y un evento de formulario real. Los tests actuales no demuestran esa compatibilidad.
+- **GIF de `/happy`:** la respuesta de `POST /media` no contenía una URL HTTPS reconocida por el adaptador; por eso no pudo publicar `molly-interaction.gif`. Hay que confirmar el formato real de respuesta, sin construir URLs a partir de IDs.
+- **`b;profile`:** `profilePageEmbed` pasa el avatar de la fachada a `setThumbnail` sin comprobar que exista una URL válida. Cuando la fachada devuelve `null`, el constructor del embed falla.
+- **Tickets de Discord:** el `DiscordAPIError[10062]` de `handleTicketsInteraction` pertenece a Discord y se debe diagnosticar en el despachador Discord, no atribuirlo a Matador.
+
+### Economía compartida entre las plataformas
+
+La economía y el perfil económico son **globales entre Discord y Matador**: ambas capas utilizan `economyFeatures.js` y la misma cartera `state.globalUsers[userId]`. Bolts, banco, inventario, empleo, progreso y enfriamientos personales no deben separarse por plataforma ni por servidor. El adaptador debe conservar el identificador canónico de Bixie de la persona.
+
+El estado de mercados y subastas sí pertenece a `guilds[guildId]`; las sesiones activas se aíslan por servidor y usuario. El log de inicio confirma que se cargaron documentos económicos (`users: 5`, `guilds: 19`, `items: 64`), pero no incluye una operación de saldo o empleo terminada, así que todavía hace falta probar comandos reales de economía en ambas plataformas.
+
+El análisis de código, los errores exactos, las causas confirmadas y los límites de los tests están en [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md), sección «Auditoría del adaptador de Bixie».
 
 ## Estructura del servidor y permisos
 
