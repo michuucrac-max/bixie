@@ -177,7 +177,7 @@ export function buildEmbedFromTemplate(draft = {}, resolveText = value => String
     ? draft.footer.iconURL || draft.footer.icon_url
     : null);
   const resolvedFooter = String(footerSource || "");
-  const footerEmoji = resolvedFooter.match(/<(a?):[a-z0-9_]{2,32}:(\\d{17,20})>/i);
+  const footerEmoji = resolvedFooter.match(/<(a?):[a-z0-9_]{2,32}:(\d{17,20})>/i);
   const resolvedFooterIcon = footerIcon || (footerEmoji
     ? "https://cdn.discordapp.com/emojis/" + footerEmoji[2] + (footerEmoji[1] ? ".gif" : ".webp")
     : null);
