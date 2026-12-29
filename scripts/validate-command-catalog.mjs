@@ -19,7 +19,7 @@ assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Disco
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
-assert.ok(communityFeatures.includes("registerDiscordCommandCatalogue") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module.");
+assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !communityFeatures.includes("registerDashboard") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module and be invoked directly by the Discord adapter.");
 assert.ok(discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "Discord command source aggregation must remain inside the Discord platform.");
 for (const legacySource of ["economySlashCommands","birthdaySlashCommands","avatarSlashCommands","moderationSlashCommands","purgeSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","ticketsSlashCommand","botProfileSlashCommands"]) {
   assert.ok(!communityFeatures.includes(legacySource), "Community feature code must not aggregate Discord command sources: " + legacySource);
