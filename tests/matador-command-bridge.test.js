@@ -1,4 +1,5 @@
 import test from "node:test";
+import { localizeSlashCommand } from "../spanishCommands.js";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 import {
@@ -31,6 +32,35 @@ import {
     MATADOR_PERSONAL_COMMAND_MODULES,
     MATADOR_STANDALONE_COMMAND_NAMES
 } from "../platforms/matador/command-registry.js";
+
+test("publishes British English command, subcommand, option and choice descriptions", () => {
+    const command = localizeSlashCommand({
+        name: "race",
+        description: "Administra tus razas y tu esencia.",
+        options: [{
+            type: 1,
+            name: "roll",
+            description: "Realiza giros para descubrir razas.",
+            options: [
+                { type: 4, name: "amount", description: "Cantidad de giros (1–5).", required: true }
+            ]
+        }, {
+            type: 1,
+            name: "catalog",
+            description: "Consulta el catálogo de razas."
+        }]
+    });
+
+    assert.equal(command.description, "Manage your races and essence.");
+    assert.equal(command.options[0].description, "Roll to discover races. Duplicates can be converted into essence.");
+    assert.equal(command.options[0].options[0].description, "Number of race rolls to make, from 1 to 5.");
+    assert.equal(command.options[1].description, "View available races, rarity, odds and abilities.");
+    const allDescriptions = [
+        command.description,
+        ...command.options.flatMap(option => [option.description, ...(option.options || []).map(child => child.description)])
+    ];
+    assert.ok(allDescriptions.every(value => !/[áéíóúñ¿¡]/i.test(value)));
+});
 
 test("loads a separate British English Matador command and route manifest", () => {
     assert.equal(MATADOR_COMMAND_MANIFEST.language, "en-GB");
