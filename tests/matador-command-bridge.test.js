@@ -1095,23 +1095,30 @@ test("reads Matador decimal permission bitfields and nested permission objects",
     assert.equal(permissions.has(PermissionFlagsBits.Administrator), false);
 });
 
-test("builds the Matador catalogue from its own manifest and feature sources", async () => {
-    let discordCatalogueRequested = false;
-    const discordClient = {
-        application: { commands: { fetch: async () => { discordCatalogueRequested = true; throw new Error("Discord must not be queried"); } } },
-        guilds: { cache: { first: () => { discordCatalogueRequested = true; return null; } } }
-    };
+test("loads a complete Matador-native snapshot without reading Discord command registries", async () => {
+    const catalog = await loadMatadorCommandCatalog();
 
-    const catalog = await loadMatadorCommandCatalog(discordClient, { sourceGuildId: "discord-server-only" });
-
-    assert.equal(discordCatalogueRequested, false);
-    assert.equal(catalog.source, "matador-manifest");
+    assert.equal(catalog.source, "matador-native-snapshot");
+    assert.equal(catalog.commands.length, 100);
+    assert.equal(catalog.availableCount, 192);
+    assert.equal(catalog.directCount, 99);
+    assert.equal(catalog.overflowCount, 93);
+    assert.equal(catalog.duplicateCount, 0);
+    assert.equal(catalog.unsupportedContextCount, 0);
+    assert.ok(catalog.routes instanceof Map);
+    assert.equal(catalog.routes.size, 192);
     assert.ok(catalog.routes.has("security"));
     assert.ok(catalog.routes.has("verification-setup"));
     assert.ok(catalog.commands.some(command => command.name === "verification-setup"));
-    assert.ok(catalog.commands.find(command => command.name === "verification-setup").options.some(option => option.name === "channel"));
+    assert.ok(catalog.commands.find(command => command.name === "verification-setup").options.some(option => option.name === "channel" && option.kind === "channel"));
     assert.equal(catalog.routes.has("official-admin"), false);
     assert.equal(catalog.routes.has("wrong"), false);
+
+    const overflow = catalog.routes.get("bixie-more");
+    assert.ok(overflow?.overflow === true);
+    assert.ok(overflow.overflowRoutes instanceof Map);
+    assert.equal(overflow.overflowRoutes.size, 93);
+    assert.ok(overflow.overflowRoutes.has("celebrate"));
 });
 
 test("does not publish unsupported user/message context-menu commands", () => {
