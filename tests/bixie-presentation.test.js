@@ -39,7 +39,7 @@ test("loading embed uses a friendly title for verification setup", () => {
     }
   };
   const embed = buildBixieLoadingEmbed(interaction).toJSON();
-  assert.match(embed.title, /Preparando la verificación/);
+  assert.match(embed.title, /Setting up verification/);
   assert.match(embed.description, /Your request has been received/);
 });
 
