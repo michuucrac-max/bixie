@@ -81,7 +81,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     const guildId = String(interaction.guildId || "");
     if (!userId || userId !== pending.userId || guildId !== pending.guildId) {
         await interaction.reply({
-            content: "This form belongs to another person or server.",
+            content: "Este formulario pertenece a otra persona o servidor.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -90,7 +90,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     const value = readInputValue(interaction, "value");
     if (value === null) {
         await interaction.reply({
-            content: "Matador did not return the expected text field. Nothing was changed; please try again.",
+            content: "Matador no devolvió el campo de texto esperado. No se cambió nada; inténtalo de nuevo.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -107,7 +107,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     } else if (trimmed.length > pending.maxLength) {
         pending.resolve(null);
         await interaction.reply({
-            content: "The text exceeds the limit of " + pending.maxLength + " characters. No changes were saved.",
+            content: "El texto supera el límite de " + pending.maxLength + " caracteres. No se guardaron los cambios.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -116,7 +116,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     }
 
     await interaction.reply({
-        content: "Response received. You can continue editing in the Bixie panel.",
+        content: "Respuesta recibida. Puedes continuar editando en el panel de Bixie.",
         ephemeral: true
     }).catch(error => {
         logger.warn("[BIXIE][MATADOR][FORMS] Could not confirm form submission:", error?.message || error);
