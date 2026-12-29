@@ -1127,7 +1127,7 @@ function matadorOverwriteBody(permissions = {}, client) {
         const allow = discordPermissionBitsToMatador(permissions.allow, client);
         const deny = discordPermissionBitsToMatador(permissions.deny, client);
         if (!allow.ok || !deny.ok) {
-            throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + [...new Set([...allow.missing, ...deny.missing])].join(", "));
+            throw new Error("MATADOR_PERMISSION_MAP is missing mappings for: " + [...new Set([...allow.missing, ...deny.missing])].join(", "));
         }
         return { allow: allow.value, deny: deny.value };
     }
@@ -1145,7 +1145,7 @@ function matadorOverwriteBody(permissions = {}, client) {
         if (enabled) allow |= mapped;
         else deny |= mapped;
     }
-    if (missing.length) throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + missing.join(", "));
+    if (missing.length) throw new Error("MATADOR_PERMISSION_MAP is missing mappings for: " + missing.join(", "));
     return { allow: allow.toString(), deny: deny.toString() };
 }
 
@@ -1280,7 +1280,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                         body.permissions = permissions.toString();
                     } else {
                         const translated = discordPermissionBitsToMatador(changes.permissions?.bitfield ?? changes.permissions, client);
-                        if (!translated.ok) throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + translated.missing.join(", "));
+                        if (!translated.ok) throw new Error("MATADOR_PERMISSION_MAP is missing mappings for: " + translated.missing.join(", "));
                         body.permissions = translated.value;
                     }
                 }
@@ -1649,7 +1649,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                         else bitfield |= mapped;
                     }
                     if (unmapped.length) {
-                        throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + unmapped.join(", "));
+                        throw new Error("MATADOR_PERMISSION_MAP is missing mappings for: " + unmapped.join(", "));
                     }
                     requestedPermissions = bitfield.toString();
                 } else {
@@ -1658,7 +1658,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                         client
                     );
                     if (!translated.ok) {
-                        throw new Error("Faltan equivalencias en MATADOR_PERMISSION_MAP para: " + translated.missing.join(", "));
+                        throw new Error("MATADOR_PERMISSION_MAP is missing mappings for: " + translated.missing.join(", "));
                     }
                     requestedPermissions = translated.value;
                 }
@@ -1839,9 +1839,9 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 bytes = source;
             } else {
                 const rawUrl = typeof source === "string" ? source : source?.url || source?.attachment || source?.imageURL;
-                if (!rawUrl) throw new Error("Matador necesita la imagen o GIF del emoji.");
+                if (!rawUrl) throw new Error("Matador needs the emoji image or GIF.");
                 const url = new URL(String(rawUrl));
-                if (url.protocol !== "https:") throw new Error("La imagen del emoji debe usar HTTPS.");
+                if (url.protocol !== "https:") throw new Error("The emoji image must use HTTPS.");
                 const response = await fetch(url);
                 if (!response.ok) throw new Error("The image for Matador could not be downloaded (HTTP " + response.status + ").");
                 contentType = String(response.headers.get("content-type") || contentType).split(";")[0];
