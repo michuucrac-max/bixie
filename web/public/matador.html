@@ -100,6 +100,7 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     <div class="server-grid" id="server-list" aria-label="Matador server list">
       <p class="empty">Loading servers…</p>
     </div>
+    <p class="note" id="gateway-diagnostics" aria-live="polite">Checking the Matador Gateway snapshot…</p>
   </section>
 
   <section class="panel" id="selected-server" aria-live="polite">
@@ -182,9 +183,17 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     if (!servers.length) {
       const empty = document.createElement("p");
       empty.className = "empty";
-      empty.textContent = status.connected
-        ? "The connection is active, but Matador has not supplied any servers in READY yet."
-        : "There is no active Matador connection.";
+      if (!status.enabled) {
+        empty.textContent = "Matador is not configured. Check the MATADOR_TOKEN setting in the hosting environment.";
+      } else if (!status.gatewayConnected) {
+        empty.textContent = status.lastGatewayError
+          ? "The Matador Gateway is disconnected: " + status.lastGatewayError
+          : "The Matador Gateway is not connected yet. Check the connection log in the hosting console.";
+      } else if (!status.gatewayReady) {
+        empty.textContent = "The Gateway connection is open, but Bixie has not received Matador's READY snapshot yet.";
+      } else {
+        empty.textContent = "Matador sent READY, but its snapshot did not contain a readable server collection.";
+      }
       list.append(empty);
       renderServerDetail(null);
       return;
@@ -229,9 +238,24 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
 
   function renderStatus(status) {
     const connected = Boolean(status.connected);
+    const gatewayConnected = Boolean(status.gatewayConnected);
     $("status-dot").classList.toggle("online", connected);
     $("status-dot").classList.toggle("warning", Boolean(status.enabled) && !connected);
-    $("status-label").textContent = connected ? "Bixie connected to Matador" : status.enabled ? "Matador disconnected" : "Matador not configured";
+    $("status-label").textContent = connected ? "Bixie connected to Matador"
+      : !status.enabled ? "Matador not configured"
+        : gatewayConnected && !status.gatewayReady ? "Matador Gateway connected · waiting for READY"
+          : gatewayConnected && status.gatewayReady ? "Matador READY received · server data unavailable"
+            : "Matador disconnected";
+    const serverCount = Array.isArray(status.servers) ? status.servers.length : 0;
+    const payloadKeys = Array.isArray(status.readyPayloadKeys) ? status.readyPayloadKeys : [];
+    const diagnostics = $("gateway-diagnostics");
+    if (diagnostics) {
+      if (!status.enabled) diagnostics.textContent = "The Matador runtime is not loaded. Check MATADOR_TOKEN and the [BIXIE][MATADOR] startup messages.";
+      else if (!gatewayConnected) diagnostics.textContent = "Gateway: disconnected. " + (status.lastGatewayError || status.lastGatewayWarning || "No Gateway error has been reported.");
+      else if (!status.gatewayReady) diagnostics.textContent = "Gateway: connected. Waiting for READY. Last event: " + (status.lastGatewayEventType || "none") + ".";
+      else if (!serverCount) diagnostics.textContent = "READY received at " + (status.gatewayReadyAt || "an unknown time") + ". Snapshot fields: " + (payloadKeys.join(", ") || "none") + ". Server collection: " + (status.readyServerCollectionType || "missing") + ".";
+      else diagnostics.textContent = "Gateway: connected · READY: received · server records: " + number(serverCount) + " · last event: " + (status.lastGatewayEventType || "unknown") + ".";
+    }
     $("members").textContent = number(status.members);
     $("channels").textContent = number(status.channels);
     $("categories").textContent = number(status.categories);
@@ -255,7 +279,7 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     if (loading) return;
     loading = true;
     $("refresh-status").disabled = true;
-    $("refresh-status").textContent = "Actualizando…";
+    $("refresh-status").textContent = "Refreshing…";
     try {
       const response = await fetch("/api/matador/status", { cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error("HTTP " + response.status);
