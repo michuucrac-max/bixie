@@ -516,8 +516,8 @@ function shopEmbedFor(category="all"){
  const intro=selected==="all"
   ?"Welcome to Bixie’s shop! Browse adventure items, tools and cosmetics. Choose a category from the menu, then select what you would like to buy."
   :"Browse "+ITEM_CATEGORY_LABELS[selected].toLowerCase()+" and their prices, then choose an item from the menu below.";
- let description=intro+"\n\n**Artículos disponibles:** "+listed.length+"\n\n"+(lines.join("\n\n")||"There are no items in this category at the moment. Try another section.");
- if(listed.length>25)description+="\n\nLa lista es larga; el menú te muestra hasta 25 opciones de esta categoría.";
+ let description=intro+"\n\n**Items available:** "+listed.length+"\n\n"+(lines.join("\n\n")||"There are no items in this category at the moment. Try another section.");
+ if(listed.length>25)description+="\n\nThis list is long; the menu shows up to 25 items in this category.";
  const shopEmbed = embed(categoryEmoji+" Bixie’s shop · "+ITEM_CATEGORY_LABELS[selected],description.slice(0,3900),{footer:"Bixie · Spend your Bolts and enjoy your collection"});
  if (economyVisualAssets.shop) shopEmbed.setImage(economyVisualAssets.shop);
  return {embed:shopEmbed,listed,category:selected};
@@ -615,9 +615,9 @@ function sessionEmbed(s){
  }
  if(s.challenge){
   const q=s.challenge[s.step];
-  return makeEmbed(s.title,s.description+"\n\n**"+q.question+"**\n"+q.options.map((v,k)=>String.fromCharCode(65+k)+") "+v).join("\n")+"\n\n**Pregunta "+(s.step+1)+"/"+s.challenge.length+"** · Aciertos: "+s.score+" · Intentos: "+s.lives);
+  return makeEmbed(s.title,s.description+"\n\n**"+q.question+"**\n"+q.options.map((v,k)=>String.fromCharCode(65+k)+") "+v).join("\n")+"\n\n**Question "+(s.step+1)+"/"+s.challenge.length+"** · Correct answers: "+s.score+" · Attempts: "+s.lives);
  }
- return makeEmbed(s.title,s.description+"\n\n**Memorizá la secuencia:** "+s.sequence.map(x=>String(x).toUpperCase()).join(" → ")+"\n**Paso "+(s.step+1)+"/3** · Aciertos: "+s.score+" · Intentos: "+s.lives+"\nRepetí la secuencia con los botones.");
+ return makeEmbed(s.title,s.description+"\n\n**Memorise the sequence:** "+s.sequence.map(x=>String(x).toUpperCase()).join(" → ")+"\n**Step "+(s.step+1)+"/3** · Correct answers: "+s.score+" · Attempts: "+s.lives+"\nRepeat the sequence using the buttons.");
 }
 function challengeRows(uid,s){let controls;if(s.mode==="word")controls=row(uid,"letter",s.letterOptions.map((letter,index)=>[String(index),"🔤 "+letter]));else if(s.mode==="sequence"&&s.phase==="memorize")controls=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ:"+uid+":sequence:start").setLabel("👀 I’ve memorised it").setStyle(ButtonStyle.Success));else if(s.mode==="sequence")controls=row(uid,"sequence",s.sequenceOptions.map(option=>[option.value,option.label]));else{const q=s.challenge?.[s.step];controls=q?row(uid,"step",q.options.map((v,k)=>[String.fromCharCode(97+k),"🔹 "+v.slice(0,76)])):row(uid,"step",[["a","🔵 Blue"],["b","🟣 Violet"]]);}return s.type==="work"?[controls,economyCloseRow(uid)]:[controls];}
 const jobChallenges={
@@ -864,7 +864,7 @@ function runAuctionCommand(guildId,userId,request={}){
   if(!rows.length)return "There are no active auctions in this server. You can list an item with /auction create.";
   return rows.map(item=>{
    const current=Number(item.highestBid)>0?Number(item.highestBid):Number(item.startingPrice),minimum=Number(item.highestBid)>0?Number(item.highestBid)+1:Number(item.startingPrice);
-   return "**#"+item.id+" · "+(Number(item.quantity)||1)+" × "+(items[item.itemId]?.name||item.itemId)+"**\nPuja actual: **"+fmt(current)+" Bolts** · Siguiente mínima: **"+fmt(minimum)+" Bolts**\nVendedor: <@"+item.sellerId+"> · Finaliza <t:"+Math.ceil(Number(item.endsAt)/1000)+":R>";
+   return "**#"+item.id+" · "+(Number(item.quantity)||1)+" × "+(items[item.itemId]?.name||item.itemId)+"**\nCurrent bid: **"+fmt(current)+" Bolts** · Next minimum: **"+fmt(minimum)+" Bolts**\nSeller: <@"+item.sellerId+"> · Ends <t:"+Math.ceil(Number(item.endsAt)/1000)+":R>";
   }).join("\n\n");
  }
  if(sub==="create"||sub==="crear"){
@@ -1161,8 +1161,8 @@ export async function handleEconomyPrefix(message,command,args=[]){
    }else if(["list","listar"].includes(sub)){const view=workCategoryMenu(uid,args[1]);await send(view);}
    else if(["apply","solicitar"].includes(sub)){const result=applyForJob(u,id);if(result.ok)await save();await send({embeds:[embed(result.title,result.message)],components:[economyCloseRow(uid)]});}
    else if(["resign","renunciar"].includes(sub)){if(!u.job)await send("💼 You do not have an active job.");else{const old=JOB_CATALOG[u.job.id]?.name||u.job.id;u.job=null;u.jobExpired=false;u.jobReapplyAt=now+12*60*60*1000;await send("📨 You resigned from **"+old+"**. You can choose another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>.");}}
-   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 No tienes empleo. Usa "+activePrefix+"work list para revisar los puestos.");else if(!JOB_CATALOG[u.job.id])await send("Tu puesto guardado ya no está disponible. Usa "+activePrefix+"work resign y solicita uno nuevo.");else if(cooldown(u,"work"))await send("⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("I could not start the shift because your job is no longer available.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
-   else await send("🧰 Usa "+activePrefix+"work para ver tu empleo; "+activePrefix+"work list para explorar puestos; "+activePrefix+"work apply PUESTO para solicitar uno; "+activePrefix+"work shift para trabajar; "+activePrefix+"work resign para renunciar.");
+   else if(["shift","turno"].includes(sub)){if(!u.job)await send(u.jobExpired?"💼 Tu empleo anterior terminó por inactividad. Puedes solicitar otro con "+activePrefix+"work apply PUESTO.":"💼 You do not have a job. Use "+activePrefix+"work list to browse positions.");else if(!JOB_CATALOG[u.job.id])await send("Your saved position is no longer available. Use "+activePrefix+"work resign and apply for another one.");else if(cooldown(u,"work"))await send("⏳ Your next shift will be available <t:"+Math.ceil((now+cooldown(u,"work"))/1000)+":R>.");else{const ss=startWorkSession(g,uid,u);if(!ss)await send("I could not start the shift because your job is no longer available.");else await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}}
+   else await send("🧰 Use "+activePrefix+"work to view your job; "+activePrefix+"work list to browse positions; "+activePrefix+"work apply JOB to apply; "+activePrefix+"work shift to work; "+activePrefix+"work resign to resign.");
   }
  else if(["wordgame","word"].includes(command)){const q={question:"Which word is an anagram of ROMA?",options:["AMOR","MESA","LUNA"],correct:0};const ss=start(g,uid,"wordgame","🔤 Word game","Choose the correct answer. You have "+(config.guilds?.[g]?.attempts||3)+" attempts.",[],[q]);await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});}
  else if(["shop","tienda"].includes(command)){const categoryMap={todos:"all",herramientas:"tools",consumibles:"consumables",personalizacion:"cosmetics",personalización:"cosmetics",materiales:"materials",coleccionables:"collectibles",cajas:"crates"};const requested=(args[0]||"all").toLowerCase(),category=categoryMap[requested]||requested;const listing=shopEmbedFor(category);await send({embeds:[listing.embed],components:shopComponentsFor(uid,listing.category)});}
