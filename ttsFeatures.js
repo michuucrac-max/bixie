@@ -52,7 +52,7 @@ const monitoredConnections = new WeakSet();
 
 const ttsCommand = new SlashCommandBuilder()
   .setName("tts")
-  .setDescription("Abre tu panel personal para configurar la lectura en voz alta.")
+  .setDescription("Open your personal panel to configure text-to-speech.")
   .setIntegrationTypes(0)
   .setContexts(0);
 
@@ -925,7 +925,7 @@ export async function handleTtsPrefix(message, command, args = []) {
       const audio = await getAudio(text, { ...prefs });
       const attachment = new AttachmentBuilder(audio, { name: "bixie-tts.mp3", description: "Audio TTS temporal generado por Bixie" });
       await message.reply({
-        content: "Audio generado. Bixie no guarda una copia en archivos ni en su base de datos; el audio queda adjunto a este mensaje de Discord.",
+        content: "Audio generated. Bixie does not keep a copy in its files or database; the audio remains attached to this Discord message.",
         files: [attachment],
         allowedMentions: { parse: [] }
       });
@@ -1047,7 +1047,7 @@ export async function handleTtsInteraction(interaction) {
       : interaction.guild;
     if (!guild) {
       await interaction.reply({
-        content: "Abre el panel desde un servidor para poder probar el audio en un canal de voz.",
+        content: "Open the panel from a server to test audio in a voice channel.",
         ephemeral: true
       });
       return true;
