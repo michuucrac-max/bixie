@@ -646,11 +646,9 @@ export async function closeDatabase() {
     ready = false;
 }
 
-// Initialize PostgreSQL during module evaluation so feature modules that
-// load their stores at startup see the database as ready before reading data.
-// index.js may call initializeDatabase() again safely; the operation is idempotent.
-try {
-    await initializeDatabase();
-} catch (error) {
-    console.error("[BIXIE][DB] Inicialización temprana fallida:", error.message);
-}
+// Do not connect to PostgreSQL during module evaluation.
+// The Discord platform calls initializeDatabase() from ClientReady, after the
+// HTTP server is already listening. Feature modules use their local fallbacks
+// during import and hydrate their primary documents in their explicit startup
+// initialisers. This keeps a slow or unavailable secondary database from
+// preventing the public website from opening its port.
