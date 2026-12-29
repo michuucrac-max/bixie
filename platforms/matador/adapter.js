@@ -215,7 +215,9 @@ function upsertChannelSnapshot(server, channel) {
 }
 
 function removeChannelSnapshot(server, channelId) {
-    let removed = false;
+    let removedChannel = false;
+    const removedCategory = removeSnapshotCollection(server, "categories", channelId);
+    removedChannel = removeSnapshotCollection(server, "channels", channelId);
     const removeNested = rows => {
         for (const item of snapshotValues(rows)) {
             if (!item || typeof item !== "object") continue;
@@ -223,26 +225,30 @@ function removeChannelSnapshot(server, channelId) {
             if (childrenKey) {
                 const before = item[childrenKey].length;
                 item[childrenKey] = item[childrenKey].filter(child => snapshotId(child) !== String(channelId));
-                removed = removed || item[childrenKey].length !== before;
+                removedChannel = removedChannel || item[childrenKey].length !== before;
                 removeNested(item[childrenKey]);
             }
         }
     };
-    for (const key of ["channels", "categories"]) {
-        removed = removeSnapshotCollection(server, key, channelId) || removed;
-        removeNested(server?.[key]);
-    }
-    if (removed) {
+    removeNested(server?.categories);
+    removeNested(server?.channels);
+    if (removedCategory) {
+        updateCount(server, ["category_count", "categoryCount", "categories_count", "categoriesCount"], -1);
+    } else if (removedChannel) {
         updateCount(server, ["channel_count", "channelCount", "channels_count", "channelsCount"], -1);
     }
-    return removed;
+    return Boolean(removedCategory || removedChannel);
 }
 
 function unwrapResource(data, kind) {
-    if (!data || typeof data !== "object") return null;
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
     const key = kind === "role" ? "role" : "channel";
     const nested = data[key] || data.data?.[key] || data.data;
-    return nested && typeof nested === "object" && !Array.isArray(nested) ? nested : data;
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) return nested;
+    const resourceKeys = kind === "role"
+        ? ["id", "role_id", "name", "permissions", "permission_names", "position", "color", "hoist", "mentionable"]
+        : ["id", "channel_id", "name", "kind", "channel_type", "type", "topic", "parent_id", "position", "overwrites"];
+    return resourceKeys.some(field => Object.prototype.hasOwnProperty.call(data, field)) ? data : null;
 }
 
 function eventResourceType(type) {
