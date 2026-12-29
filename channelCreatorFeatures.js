@@ -18,10 +18,10 @@ import { BIXIE_COLORS, buildBixieFooterPayload } from "./bixiePresentation.js";
 const SESSION_TTL_MS = 10 * 60 * 1000;
 const sessions = new Map();
 const CHANNEL_TYPES = Object.freeze({
-  text: { type: ChannelType.GuildText, label: "Text", description: "A standard text channel." },
-  voice: { type: ChannelType.GuildVoice, label: "Voice", description: "A voice room for the server." },
-  announcement: { type: ChannelType.GuildAnnouncement, label: "Announcements", description: "An announcement channel; requires Community to be enabled." },
-  forum: { type: ChannelType.GuildForum, label: "Forum", description: "A post-based channel; requires Community to be enabled." }
+  text: { type: ChannelType.GuildText, label: "Texto", description: "Un canal de texto para mensajes." },
+  voice: { type: ChannelType.GuildVoice, label: "Voz", description: "Una sala de voz para el servidor." },
+  announcement: { type: ChannelType.GuildAnnouncement, label: "Anuncios", description: "Un canal de anuncios; requiere que la Comunidad esté activada." },
+  forum: { type: ChannelType.GuildForum, label: "Foro", description: "Un canal basado en publicaciones; requiere que la Comunidad esté activada." }
 });
 
 export function normalizeChannelCreatorName(value, type = "text") {
@@ -76,14 +76,14 @@ function isManager(interaction) {
 
 function makeEmbed(title, description, color = BIXIE_COLORS.brand) {
   return new EmbedBuilder().setColor(color).setTitle(title).setDescription(description)
-    .setFooter(buildBixieFooterPayload("Bixie · Channel manager", "tools"));
+    .setFooter(buildBixieFooterPayload("Bixie · Gestor de canales", "tools"));
 }
 
 function typeMenu() {
   return new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId("bixie_channel_creator:type")
-      .setPlaceholder("1 · Select the channel type")
+      .setPlaceholder("1 · Selecciona el tipo de canal")
       .addOptions(Object.entries(CHANNEL_TYPES).map(([value, item]) => ({
         label: item.label, value, description: item.description
       })))
@@ -93,9 +93,9 @@ function typeMenu() {
 function nameModal(type) {
   return new ModalBuilder()
     .setCustomId("bixie_channel_creator:name:" + type)
-    .setTitle("Create channel · " + CHANNEL_TYPES[type].label)
+    .setTitle("Crear canal · " + CHANNEL_TYPES[type].label)
     .addComponents(new ActionRowBuilder().addComponents(
-      new TextInputBuilder().setCustomId("name").setLabel("Channel name")
+      new TextInputBuilder().setCustomId("name").setLabel("Nombre del canal")
         .setStyle(TextInputStyle.Short).setMinLength(2).setMaxLength(95)
         .setRequired(true).setPlaceholder("Ejemplo: anuncios, equipo, sala-de-juegos")
     ));
@@ -113,20 +113,20 @@ function getSession(interaction, token) {
 
 function sessionEmbed(session) {
   const type = CHANNEL_TYPES[session.type];
-  const category = session.categoryId ? "<#" + session.categoryId + ">" : "No category";
-  return makeEmbed("Configure channel", [
-    "Review the settings before creating the channel.",
+  const category = session.categoryId ? "<#" + session.categoryId + ">" : "Sin categoría";
+  return makeEmbed("Configurar canal", [
+    "Revisa los ajustes antes de crear el canal.",
     "",
-    "**Name:** " + session.name,
-    "**Type:** " + type.label,
-    "**Visibility:** " + (session.visibility === "private" ? "Private" : "Public"),
-    "**Category:** " + category,
-    "**Authorised roles:** " + (session.allowedRoleIds.length ? session.allowedRoleIds.map(id => "<@&" + id + ">").join(", ") : "None"),
-    "**Authorised members:** " + (session.allowedUserIds.length ? session.allowedUserIds.map(id => "<@" + id + ">").join(", ") : "None"),
+    "**Nombre:** " + session.name,
+    "**Tipo:** " + type.label,
+    "**Visibilidad:** " + (session.visibility === "private" ? "Privado" : "Público"),
+    "**Categoría:** " + category,
+    "**Roles autorizados:** " + (session.allowedRoleIds.length ? session.allowedRoleIds.map(id => "<@&" + id + ">").join(", ") : "Ninguno"),
+    "**Miembros autorizados:** " + (session.allowedUserIds.length ? session.allowedUserIds.map(id => "<@" + id + ">").join(", ") : "Ninguno"),
     "",
     session.visibility === "private"
-      ? "In private mode, @everyone cannot view the channel. Only the creator, Bixie and the selected roles or members will have access."
-      : "In public mode, all members can view the channel."
+      ? "En modo privado, @everyone no puede ver el canal. Solo tendrán acceso quien lo creó, Bixie y los roles o miembros seleccionados."
+      : "En modo público, todos los miembros pueden ver el canal."
   ].join("\n"));
 }
 
@@ -134,37 +134,37 @@ function sessionComponents(token, session) {
   return [
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("bixie_channel_creator:visibility:" + token)
-        .setPlaceholder("2 · Visibility")
+        .setPlaceholder("2 · Visibilidad")
         .addOptions([
-          { label: "Public", value: "public", description: "Visible to all members.", default: session.visibility === "public" },
-          { label: "Private", value: "private", description: "Only the creator and authorised people.", default: session.visibility === "private" }
+          { label: "Público", value: "public", description: "Visible para todos los miembros.", default: session.visibility === "public" },
+          { label: "Privado", value: "private", description: "Solo para quien lo creó y las personas autorizadas.", default: session.visibility === "private" }
         ])
     ),
     new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("bixie_channel_creator:category:" + token)
-        .setPlaceholder("3 · Category (optional)").setMinValues(0).setMaxValues(1)
+        .setPlaceholder("3 · Categoría (opcional)").setMinValues(0).setMaxValues(1)
         .addChannelTypes(ChannelType.GuildCategory)
     ),
     new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("bixie_channel_creator:roles:" + token)
-        .setPlaceholder("4 · Authorised roles (up to 5)").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("4 · Roles autorizados (hasta 5)").setMinValues(0).setMaxValues(5)
     ),
     new ActionRowBuilder().addComponents(
       new UserSelectMenuBuilder().setCustomId("bixie_channel_creator:users:" + token)
-        .setPlaceholder("5 · Authorised members (up to 25)").setMinValues(0).setMaxValues(25)
+        .setPlaceholder("5 · Miembros autorizados (hasta 25)").setMinValues(0).setMaxValues(25)
     ),
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("bixie_channel_creator:create:" + token)
-        .setLabel("Create channel").setStyle(ButtonStyle.Success),
+        .setLabel("Crear canal").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("bixie_channel_creator:cancel:" + token)
-        .setLabel("Cancel").setStyle(ButtonStyle.Secondary)
+        .setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
     )
   ];
 }
 
 async function replyExpired(interaction) {
   await interaction.reply({
-    content: "This setup has expired. Return to the dashboard and open Create Channel to start again.",
+    content: "Esta configuración ha caducado. Vuelve al dashboard y abre Crear canal para empezar de nuevo.",
     ephemeral: true
   }).catch(() => {});
   return true;
@@ -177,11 +177,11 @@ export async function handleChannelCreatorInteraction(interaction) {
       customId === "molly_dash_server_action" &&
       interaction.values?.[0] === "create_channel") {
     if (!isManager(interaction)) {
-      await interaction.reply({ content: "You need Manage Channels to create new channels.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas el permiso Gestionar canales para crear canales nuevos.", ephemeral: true });
       return true;
     }
     await interaction.update({
-      embeds: [makeEmbed("Create channel", "Choose the channel type first. You can then set its privacy, category and who can access it.")],
+      embeds: [makeEmbed("Crear canal", "Primero elige el tipo de canal. Después podrás configurar su privacidad, categoría y quién tendrá acceso.")],
       components: [typeMenu()]
     });
     return true;
@@ -194,7 +194,7 @@ export async function handleChannelCreatorInteraction(interaction) {
     }
     const type = String(interaction.values?.[0] || "");
     if (!CHANNEL_TYPES[type]) {
-      await interaction.reply({ content: "Select a valid channel type.", ephemeral: true });
+      await interaction.reply({ content: "Selecciona un tipo de canal válido.", ephemeral: true });
       return true;
     }
     await interaction.showModal(nameModal(type));
@@ -210,7 +210,7 @@ export async function handleChannelCreatorInteraction(interaction) {
     const type = nameMatch[1];
     const name = normalizeChannelCreatorName(interaction.fields.getTextInputValue("name"), type);
     if (name.length < 2) {
-      await interaction.reply({ content: "Enter a name containing at least two characters.", ephemeral: true });
+      await interaction.reply({ content: "Escribe un nombre de al menos dos caracteres.", ephemeral: true });
       return true;
     }
     const token = String(interaction.id);
@@ -230,7 +230,7 @@ export async function handleChannelCreatorInteraction(interaction) {
   const match = customId.match(/^bixie_channel_creator:(visibility|category|roles|users|create|cancel):([0-9]{17,20})$/);
   if (!match) return false;
   if (!isManager(interaction)) {
-    await interaction.reply({ content: "You need Manage Channels to change this setup.", ephemeral: true });
+    await interaction.reply({ content: "Necesitas el permiso Gestionar canales para modificar esta configuración.", ephemeral: true });
     return true;
   }
   const [, action, token] = match;
@@ -242,7 +242,7 @@ export async function handleChannelCreatorInteraction(interaction) {
     const value = interaction.values?.[0] || "";
     const category = value ? await interaction.guild.channels.fetch(value).catch(() => null) : null;
     if (value && category?.type !== ChannelType.GuildCategory) {
-      await interaction.reply({ content: "The selected category no longer exists or is not valid.", ephemeral: true });
+      await interaction.reply({ content: "La categoría seleccionada ya no existe o no es válida.", ephemeral: true });
       return true;
     }
     session.categoryId = category?.id || null;
@@ -265,18 +265,18 @@ export async function handleChannelCreatorInteraction(interaction) {
       const type = CHANNEL_TYPES[session.type];
       if ([ChannelType.GuildAnnouncement, ChannelType.GuildForum].includes(type.type) &&
           !interaction.guild.features.includes("COMMUNITY")) {
-        throw new Error("Announcement and forum channels require Community to be enabled for this server.");
+        throw new Error("Los canales de anuncios y foros requieren que la función Comunidad esté activada en este servidor.");
       }
       const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
       if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageChannels)) {
-        throw new Error("Bixie needs the Manage Channels permission.");
+        throw new Error("Bixie necesita el permiso Gestionar canales.");
       }
       let parent = null;
       if (session.categoryId) {
         parent = await interaction.guild.channels.fetch(session.categoryId).catch(() => null);
-        if (parent?.type !== ChannelType.GuildCategory) throw new Error("The selected category no longer exists.");
+        if (parent?.type !== ChannelType.GuildCategory) throw new Error("La categoría seleccionada ya no existe.");
         if (interaction.__matador !== true && !parent.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels)) {
-          throw new Error("Bixie does not have Manage Channels permission in that category.");
+          throw new Error("Bixie no tiene permiso para gestionar canales en esa categoría.");
         }
       }
       const permissionOverwrites = channelCreatorPermissions(interaction.guild.id, bot.id, {
@@ -299,9 +299,9 @@ export async function handleChannelCreatorInteraction(interaction) {
         "El canal se creó correctamente.",
         "",
         "**Canal:** " + channel,
-        "**Type:** " + type.label,
-        "**Visibility:** " + (session.visibility === "private" ? "Private" : "Public"),
-        "**Categoría:** " + (parent ? parent.name : "No category"),
+        "**Tipo:** " + type.label,
+        "**Visibilidad:** " + (session.visibility === "private" ? "Privado" : "Público"),
+        "**Categoría:** " + (parent ? parent.name : "Sin categoría"),
         session.visibility === "private" ? "El acceso está limitado al creador, Bixie y las personas o roles autorizados." : "El canal está visible para todos los miembros."
       ].join("\n"), BIXIE_COLORS.success);
       await interaction.editReply({ embeds: [success], components: [], allowedMentions: { parse: [] } }).catch(() => {});
