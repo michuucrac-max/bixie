@@ -1,17 +1,17 @@
-# Arquitectura de plataformas de Bixie
+# Bixie platform architecture
 
-Bixie comparte funciones de negocio cuando resulta útil, pero Discord y Matador tienen capas de plataforma distintas. Una interacción Matador no se debe convertir en una interacción Discord para que el SDK la acepte; cada plataforma conserva su entrada, conexión, eventos, componentes, cliente y adaptador de permisos.
+Bixie shares business logic where it is useful, but Discord and Matador have separate platform layers. A Matador interaction must not be turned into a Discord interaction merely to satisfy a library. Each platform keeps its own entry point, connection, events, components, client and permission adapter.
 
-## Entradas y procesos
+## Entry points and processes
 
-| Entrada | Responsabilidad |
+| Entry point | Responsibility |
 |---|---|
-| `index.js` | Lanzador combinado de Altare. Carga Matador y Discord en el mismo proceso. |
-| `platforms/discord/index.js` | Cliente, Gateway, comandos, componentes, eventos y cierre de Discord. |
-| `platforms/matador/index.js` | Runtime, Gateway, comandos, componentes, formularios, eventos y cierre de Matador. |
-| `platforms/matador/state.js` | Puente mínimo para que el portal y el lanzador combinado consulten el estado del runtime Matador. |
+| `index.js` | Altare's combined launcher. Starts Discord and Matador in one process. |
+| `platforms/discord/index.js` | Discord client, Gateway, commands, components, events and shutdown. |
+| `platforms/matador/index.js` | Matador runtime, Gateway, commands, components, forms, events and shutdown. |
+| `platforms/matador/state.js` | Minimal bridge allowing the web portal and combined launcher to read Matador runtime status. |
 
-Comandos npm disponibles:
+Available npm commands:
 
 ```bash
 npm start
@@ -19,44 +19,72 @@ npm run start:discord
 npm run start:matador
 ```
 
-Altare debe conservar `npm start` para el funcionamiento completo. `npm run start:discord` inicia Discord solo. `npm run start:matador` inicia el Gateway y el despachador Matador sin crear un cliente Discord, pero **todavía no sincroniza ni reconstruye el catálogo de comandos**: esa fuente de compatibilidad se obtiene temporalmente de Discord cuando funciona el proceso combinado. Por tanto, el modo Matador aislado sirve para depurar la conexión y las interacciones que ya tengan rutas cargadas; no reemplaza todavía al arranque combinado para ejecutar el catálogo completo de comandos. No se debe ejecutar dos instancias combinadas que usen el mismo token de Discord o Matador a la vez.
+Altare should keep `npm start` for the full service. `npm run start:discord` starts Discord only. `npm run start:matador` starts the Matador Gateway and dispatcher without creating a Discord client.
 
-## Capas de Matador
+**Current limitation:** standalone Matador startup can connect and handle routes that have already been loaded, but command registration still depends on the compatibility catalogue supplied by Discord during combined startup. Standalone Matador does not yet build or register the complete Bixie command list independently. Do not run two combined instances with the same Discord or Matador token.
 
-- `platforms/matador/adapter.js`: cliente HTTP/Gateway y operaciones nativas documentadas.
-- `platforms/matador/runtime.js`: conexión y ciclo de vida; enruta eventos Matador.
-- `platforms/matador/command-bridge.js`: traduce datos Matador a una fachada limitada para reutilizar lógica de negocio compatible.
-- `platforms/matador/command-dispatcher.js`: despacho de comandos y componentes Matador.
-- `platforms/matador/dashboard-input.js`: entrada de texto mediante formularios nativos Matador.
-- `platforms/matador/server-sync.js`: utilidades de estructura, desactivadas en el arranque normal.
+## Matador layers
 
-Los archivos Matador de la raíz son adaptadores de compatibilidad que reexportan desde `platforms/matador/`. El código nuevo debe importar directamente la ruta de su plataforma.
+- `platforms/matador/adapter.js`: HTTP client, Gateway and native operations.
+- `platforms/matador/runtime.js`: connection lifecycle, reconnection, command registration and event routing.
+- `platforms/matador/command-bridge.js`: adapts Matador data to a limited facade for compatible shared business logic.
+- `platforms/matador/command-dispatcher.js`: Matador command, component and member-event dispatch.
+- `platforms/matador/dashboard-input.js`: text input through native Matador forms.
+- `platforms/matador/server-sync.js`: structural synchronisation utilities, disabled during normal startup.
 
-La caché Matador de roles/canales combina el snapshot `READY`, las escrituras REST exitosas y eventos de recursos del Gateway. Se actualiza solo el servidor identificado por cada respuesta o evento; no sincroniza estructura entre servidores. Las respuestas parciales se fusionan y las eliminaciones limpian tanto canales planos como canales dentro de categorías.
+The Matador files at the repository root are compatibility re-exports from `platforms/matador/`. New code should import from the platform directory.
 
-## Catálogos de comandos
+The Matador role and channel cache combines the `READY` snapshot, successful REST writes and Gateway resource events. Each update is scoped to the server ID supplied by that response or event. It does not copy structure between servers. Partial snapshots are merged; channel deletion also removes entries nested within categories.
 
-Los despachadores y mapas de rutas de Discord y Matador son independientes. Ninguna actualización del catálogo Discord debe sobrescribir automáticamente el mapa de rutas de Matador ni viceversa.
+## Command catalogues
 
-**Puente actual, todavía transitorio:** el registro de compatibilidad de Matador obtiene las definiciones activas desde el catálogo Discord después de que Discord termina de registrar su catálogo. El runtime Matador traduce y conserva su propio catálogo global y su propio mapa de rutas. Esto permite preservar el conjunto actual de comandos mientras se completa la migración, pero la fuente de las definiciones todavía no está totalmente desacoplada. No sustituir este puente por una lista nativa parcial: Matador reemplaza su lista completa de hasta 100 comandos en cada registro.
+Discord and Matador have separate dispatchers and route maps. Updating the Discord catalogue must not overwrite Matador's route map, and updating Matador must not change Discord's command definitions.
 
-La siguiente etapa para independencia completa es un manifiesto nativo Matador versionado y pruebas de paridad por ruta. Debe migrarse por bloques, y publicarse solo cuando el manifiesto esté completo y validado.
+**The current catalogue bridge is transitional.** During combined startup, Matador's compatibility registration reads the active Discord global command catalogue and the administrative catalogue from the configured official Discord server. It then translates those definitions into Matador's own global command list and builds a separate Matador route map.
 
-## Interacciones y formularios
+This preserves the current set of commands while the migration is in progress, but the source definitions are not yet fully independent. The current structure is therefore separated at the runtime and dispatch layers, not yet at the command-definition source.
 
-Discord utiliza sus eventos y componentes de Discord.js. Matador utiliza los tipos nativos `button`, `menu`, `form` y `suggest`. El editor de embeds recoge texto con un formulario Matador; no intenta usar `awaitMessages`, `createMessageCollector` ni borrar mensajes en el canal.
+Do not replace this bridge with a partial native list. Matador replaces the application's full command catalogue on registration, with a maximum of 100 native commands.
 
-Las funciones de negocio compartidas deben recibir una interfaz mínima explícita. No deben asumir que una interacción Matador tiene métodos de Discord que no están implementados.
+The remaining migration is a versioned Matador-native manifest containing all command definitions, option schemas and dispatcher routes. It must be built and tested in full before production registration changes. The existing overflow command `/bixie-more` covers routes beyond the native command limit; a future manifest must preserve that behaviour and every route currently exposed by Bixie.
 
-## Permisos y seguridad
+## Interactions and forms
 
-- Los permisos de la persona que ejecuta una acción se comprueban en el contexto de la plataforma.
-- En Discord, los permisos efectivos del bot se pueden comprobar localmente con Discord.js.
-- En Matador, un snapshot `READY` parcial no es prueba de que un permiso falte. Las operaciones nativas de Matador deben confirmar si el bot puede completar la acción; los errores reales de la API se muestran como tales.
-- Una falta de datos no concede acceso. No se fabrican permisos de administrador ni se permite que un usuario evada sus propios requisitos.
-- No se reconcilian automáticamente roles, canales, categorías ni overwrites de Matador al iniciar.
-- No se implementan rutas HTTP ni permisos que no estén documentados o verificados.
+Discord uses Discord.js events and components. Matador uses its own interaction types: `button`, `menu`, `form` and `suggest`.
 
-## Funciones que requieren API nativa confirmada
+The Matador embed editor collects text through a native form. It must not depend on Discord-only methods such as `awaitMessages`, `createMessageCollector` or channel message deletion.
 
-Las salas de voz temporales no están disponibles en Matador mientras la documentación no especifique las operaciones y parámetros necesarios para gestionar canales de voz y mover miembros. La misma regla se aplica a cualquier otra función sin método o ruta documentada: se marca como no compatible en lugar de fingir que se completó.
+Shared business functions should receive an explicit minimum interface. They must not assume that a Matador interaction has Discord methods which are not implemented by the adapter.
+
+## Member events
+
+Matador's documented Gateway events `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE` are handled by the adapter and dispatched to Bixie's shared community handlers.
+
+- Join events update the correct server snapshot and invoke the welcome flow.
+- Leave events retain the previous member snapshot while the farewell handler runs.
+- Update events pass the previous and current member snapshots to the member-update handler.
+
+Events are ignored when their server or member ID is missing or cannot be matched. A member from one server must never be inserted into another server's cache.
+
+Boost automation still requires a live confirmation that the Matador member update payload exposes a reliable before-and-after boost state.
+
+## Private verification messages
+
+Bixie attempts to open a conversation using Matador's documented `POST /dms` operation and then sends the challenge to the returned channel. The public API audit we reviewed did not complete a bot DM test, so live delivery still needs to be confirmed with the deployed application.
+
+When the DM operation fails, Bixie attempts to send the challenge through Matador's `private: true` interaction response. The challenge is not posted in the public verification channel. If both private routes fail, the member receives an error and the challenge remains undisclosed.
+
+## Permissions and security
+
+- The caller's permissions are checked in the context of the platform where the action was requested.
+- Discord bot permissions can be checked locally through Discord.js.
+- A partial Matador `READY` snapshot is not proof that a permission is absent. Native Matador operations must be allowed to confirm whether the bot can perform the action; real API errors should be reported as such.
+- Missing data never grants access. Bixie must not manufacture administrator permissions or allow a user to bypass their own requirements.
+- Matador roles, channels, categories and permission overwrites are not reconciled automatically at startup.
+- Do not implement HTTP routes or permissions that have not been documented or verified.
+
+Matador's permission bitfield is separate from Discord's. The adapter keeps its own mapping, including the documented decimal values and bit positions. Bit 12 remains unmapped. See [MATADOR_SETUP.md](MATADOR_SETUP.md) for the reference table.
+
+## Features that require confirmed native API support
+
+Temporary voice rooms are not enabled on Matador until the required native voice-channel and member-move operations have been documented and verified. The same rule applies to any feature without a confirmed method or route: mark it as unsupported rather than claiming that it succeeded.
