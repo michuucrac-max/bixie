@@ -6258,7 +6258,7 @@ export async function handleVerificationInteraction(interaction) {
   const guild=interaction.guild;
   const settings=guild?getWebVerificationSettings(guild.id,verifierId):null;
   if (!guild || !settings?.enabled || interaction.channelId !== settings.channelId) {
-    await interaction.editReply({ content: "La verificación no está activa en este canal.", ephemeral: true });
+    await interaction.reply({ content: "La verificación no está activa en este canal." });
     return true;
   }
 
@@ -6271,23 +6271,23 @@ export async function handleVerificationInteraction(interaction) {
   const member = await guild.members.fetch(interaction.user.id);
   if(isVerifierCompleted(guild.id,member.id,verifierId)||(verifierId==="default"&&settings.roleId&&member.roles.cache.has(settings.roleId))){
     if(verifierId==="default"&&!isVerifierCompleted(guild.id,member.id,verifierId))recordVerifierCompleted(guild.id,member.id,verifierId,{roleIds:[settings.roleId]});
-    await interaction.editReply({content:"Ya completaste este verificador.",ephemeral:true});
+    await interaction.editReply({content:"Ya completaste este verificador."});
     return true;
   }
   const challengeKey = verificationChallengeKey(guild.id,interaction.user.id,verifierId);
   const existing = verificationChallenges.get(challengeKey);
   if (existing && Date.now() < existing.expiresAt) {
-    await interaction.editReply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal.", ephemeral: true });
+    await interaction.editReply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal." });
     return true;
   }
   const cooldownRemaining=getVerificationCooldownRemaining(guild.id,member.id,verifierId);
   if(cooldownRemaining>0){
-    await interaction.editReply({content:"Espera "+Math.ceil(cooldownRemaining/1000)+" segundos antes de iniciar otro CAPTCHA.",ephemeral:true});
+    await interaction.editReply({content:"Espera "+Math.ceil(cooldownRemaining/1000)+" segundos antes de iniciar otro CAPTCHA."});
     return true;
   }
   const challengeStyle = ["math", "buttons"].includes(settings.challengeStyle) ? settings.challengeStyle : "code";
   if (["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle)) {
-    await interaction.editReply({ content: "Este servidor utiliza la verificación web. Abre el botón **Verificarme** del panel y completa el proceso en la página de Bixie.", ephemeral: true });
+    await interaction.editReply({ content: "Este servidor utiliza la verificación web. Abre el botón **Verificarme** del panel y completa el proceso en la página de Bixie." });
     return true;
   }
   if (challengeStyle === "buttons") {
@@ -6312,8 +6312,7 @@ export async function handleVerificationInteraction(interaction) {
     await interaction.editReply({
       content: "Memoriza la palabra: **" + challenge.word +
         "**. Desaparecerá en unos segundos; después tendrás que reconstruirla letra por letra.",
-      components: buildVerificationWordRows(nonce, challenge.choices),
-      ephemeral: true
+      components: buildVerificationWordRows(nonce, challenge.choices)
     });
     const promptMessage = await interaction.fetchReply().catch(() => null);
     if (promptMessage) scheduleVerificationWordHide(promptMessage, challengeKey, nonce);
@@ -6365,7 +6364,6 @@ export async function handleVerificationInteraction(interaction) {
       await interaction.editReply({
         content: challengePrompt + challengeInstructions +
           "\n\nMatador no permitió abrir el mensaje directo. El desafío se muestra aquí solo para ti.",
-        private: true,
         allowedMentions: { parse: [] }
       });
     } catch (privateError) {
@@ -6374,8 +6372,7 @@ export async function handleVerificationInteraction(interaction) {
         message: privateError?.message || String(privateError)
       });
       await interaction.editReply({
-        content: "No pude mostrarte el desafío. Comprueba la configuración de mensajes privados e inténtalo de nuevo.",
-        ephemeral: true
+        content: "No pude mostrarte el desafío. Comprueba la configuración de mensajes privados e inténtalo de nuevo."
       }).catch(() => {});
       return true;
     }
@@ -6400,7 +6397,6 @@ export async function handleVerificationInteraction(interaction) {
       content: challengeStyle === "math"
         ? "Te envié la operación por mensaje directo. Escribe el resultado en este canal antes de que venza."
         : "Te envié el código por mensaje directo. Escribe sus seis dígitos en este canal antes de que venza.",
-      private: true,
       allowedMentions: { parse: [] }
     });
   }
