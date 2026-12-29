@@ -6,6 +6,9 @@
     "script", "style", "textarea", "input", "select", "option", "code", "pre", "svg",
     "[contenteditable='true']", ".user-generated-content", ".user-content",
     ".update-copy", ".bio", ".profile-bio", ".username", ".user-name",
+    ".guild-name", ".server-name", ".channel-name", ".role-name",
+    ".message-content", ".post-content", ".comment-content", ".feed-item",
+    ".tower-block", ".babel-block",
     "[data-user-content='true']"
   ].join(",");
 
@@ -34,7 +37,7 @@
   }
 
   function start() {
-    if (!document.body || document.documentElement.dataset.bixieTextCleaned === "true") return;
+    if (!document.body || document.body.classList.contains("babel-page") || document.documentElement.dataset.bixieTextCleaned === "true") return;
     document.documentElement.dataset.bixieTextCleaned = "true";
     cleanStaticText();
 
