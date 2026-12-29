@@ -5,36 +5,21 @@ import { registerDiscordCommandCatalogue } from "./platforms/discord/command-reg
 // ─────────────────────────────────────────────────────────────
 // ROUTING · Rutas agrupadas y comandos directos desde commands/sections/*.json
 // ─────────────────────────────────────────────────────────────
-import { economySlashCommands } from "./economyFeatures.js";
-import { birthdaySlashCommands } from "./birthdayFeatures.js";
-import { raceSlashCommands } from "./raceFeatures.js";
-import { socialSlashCommands } from "./socialFeatures.js";
-import { avatarSlashCommands } from "./avatarFeatures.js";
 import path from "node:path";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { randomBytes, randomInt } from "node:crypto";
 import { createButtonWordChallenge, applyButtonWordChallengeStep } from "./verificationCaptcha.js";
 import { setGuildLevel, setCommunityXpConfig } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed, saveEmbedTemplate, getDiscordEmbedTextLength } from "./embedStorage.js";
-import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 import { buildBixieEmbed, buildBixieProgressEmbed, BIXIE_COLORS, buildBixieFooterPayload } from "./bixiePresentation.js";
 import { BIXIE_IMAGE_ASSETS, resolveBixieImageAsset } from "./discordImageAssets.js";
 import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName } from "./roleNicknameTemplate.js";
-import { moderationSlashCommands, purgeSlashCommands } from "./moderationFeatures.js";
-import { interactionSlashCommands } from "./interactionFeatures.js";
-import { ttsSlashCommands } from "./ttsFeatures.js";
-import { temporaryVoiceSlashCommands } from "./temporaryVoiceFeatures.js";
-import { babelTowerSlashCommands } from "./babelTowerFeatures.js";
-import { scheduledRoleSlashCommands } from "./scheduledRoleFeatures.js";
-import { ticketsSlashCommand, ticketDashboardRows } from "./ticketFeatures.js";
-import { prefixSlashCommands, getGuildPrefix } from "./prefixConfig.js";
-import { engagementSlashCommands, engagementDashboardRows, canManageApplications } from "./engagementFeatures.js";
+import { ticketDashboardRows } from "./ticketFeatures.js";
+import { getGuildPrefix } from "./prefixConfig.js";
+import { engagementDashboardRows, canManageApplications } from "./engagementFeatures.js";
 import { collectDashboardText, collectDashboardFields } from "./dashboardInput.js";
 // Commands for the independent multi-server community modules.
-import { multiServerSlashCommands } from "./multiServerFeatures.js";
-import { botProfileSlashCommands } from "./botProfileFeatures.js";
-import { communityAutomationSlashCommands } from "./communityAutomationFeatures.js";
 import { getCommandUsage } from "./commandStats.js";
 import {
   ActionRowBuilder,
@@ -4081,27 +4066,7 @@ export function isDashboardEntryCommand(interaction) {
 
 
 export async function registerDashboard(client, options = {}) {
-  return registerDiscordCommandCatalogue(client, options, {
-    avatarSlashCommands,
-    botProfileSlashCommands,
-    ticketsSlashCommand,
-    birthdaySlashCommands,
-    prefixSlashCommands,
-    economySlashCommands,
-    raceSlashCommands,
-    serverToolSlashCommands,
-    moderationSlashCommands,
-    purgeSlashCommands,
-    temporaryVoiceSlashCommands,
-    babelTowerSlashCommands,
-    scheduledRoleSlashCommands,
-    interactionSlashCommands,
-    engagementSlashCommands,
-    multiServerSlashCommands,
-    communityAutomationSlashCommands,
-    socialSlashCommands,
-    ttsSlashCommands
-  });
+  return registerDiscordCommandCatalogue(client, options);
 }
 
 function guildSettings(bucket, guildId) {
