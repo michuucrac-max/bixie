@@ -467,7 +467,7 @@
     for (const [source, target] of translations) {
       if (translated.includes(source)) translated = translated.split(source).join(target);
     }
-    translated = translated.replace(/^Página\\s+(\\d+)\\s+de\\s+(\\d+)$/i, "Page $1 of $2");
+    translated = translated.replace(/^Página\s+(\d+)\s+de\s+(\d+)$/i, "Page $1 of $2");
     return translated;
   }
 
