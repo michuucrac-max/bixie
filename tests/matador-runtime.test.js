@@ -350,10 +350,12 @@ test("logs candidate Matador member and boost gateway event types without dumpin
     });
 
     const entry = logger.entries.find(item =>
-        item.join(" ").includes("[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]") &&
-        item.join(" ").includes("SERVER_MEMBER_ADD")
+        item[1] === "[BIXIE][MATADOR][COMMUNITY-EVENT-CANDIDATE]"
     );
     assert.ok(entry, "expected a diagnostic entry for a member lifecycle candidate");
+    assert.equal(entry[2]?.type, "SERVER_MEMBER_ADD");
+    assert.equal(entry[2]?.serverId, "server-1");
+    assert.deepEqual(entry[2]?.keys, ["server_id", "user", "roles"]);
     assert.equal(JSON.stringify(entry).includes("member-1"), false,
         "the diagnostic must not log member-identifying payload values");
     runtime.stop();
