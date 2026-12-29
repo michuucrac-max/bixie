@@ -22,9 +22,9 @@ Discord and Matador keep separate clients, event listeners, command dispatchers,
 
 ### Command catalogue status
 
-Matador currently stores and dispatches its own global command catalogue and its own route map. However, the compatibility loader still imports the active command definitions from Discord during the combined startup. The catalogue source has therefore not yet been fully decoupled.
+Matador now has its own section and route list in `platforms/matador/command-manifest.json`, validated by `platforms/matador/command-registry.js`. Its dispatcher no longer imports Discord's route registry. The combined startup still imports the active Discord command definitions and option schemas as a temporary source for the Matador compatibility catalogue. Route classification is independent; the complete command-definition source is not yet independent.
 
-Do not replace the current catalogue with a partial hand-written list. Matador replaces the whole application command list on registration and allows up to 100 commands. The full migration requires a native Matador manifest containing every command, option schema and dispatcher route, followed by parity tests before production registration changes.
+Do not replace the current published catalogue with a partial hand-written list. Matador replaces the whole application command list on registration and allows up to 100 commands. The remaining migration is to move every command definition and option schema into the Matador manifest, then run parity tests before changing production registration.
 
 ## Altare environment variables
 
