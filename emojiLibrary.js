@@ -2415,15 +2415,15 @@ export async function handleEmojiLibraryPrefix(client, message, commandName, arg
   const words = Array.isArray(args) ? args : String(args || "").trim().split(/\s+/);
   if (String(words[0] || "").toLowerCase() !== "start") return false;
   if (!isEmojiLibraryDeveloper(message?.author?.id)) {
-    await message.reply("Este comando está reservado a los programadores verificados de Bixie.").catch(() => {});
+    await message.reply("This command is restricted to verified Bixie developers.").catch(() => {});
     return true;
   }
   const result = startEmojiCatalogDistribution(client);
   if (!result.started) {
-    await message.reply("La distribución de emojis ya está en ejecución.").catch(() => {});
+    await message.reply("Emoji distribution is already running.").catch(() => {});
     return true;
   }
-  await message.reply("Distribución iniciada: Bixie revisará los diez servidores, limpiará Core y comenzará a llenar los cupos normales y animados. Las solicitudes lentas quedarán pendientes sin duplicarse mientras avanzan las otras colas.").catch(() => {});
+  await message.reply("Distribution started: Bixie will check all ten servers, clean Core and begin filling the static and animated slots. Slow requests will remain pending without being duplicated while the other queues continue.").catch(() => {});
   return true;
 }
 
