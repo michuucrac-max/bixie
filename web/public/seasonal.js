@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const decorationPattern = /(?:\\p{Extended_Pictographic}(?:\\uFE0F|\\uFE0E)?(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\uFE0E)?)*(?:[\\u{1F3FB}-\\u{1F3FF}])?|[♡✦☑])/gu;
+  const decorationPattern = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\uFE0E\u200D♡✦☑]/gu;
   const excluded = [
     "script", "style", "textarea", "input", "select", "option", "code", "pre", "svg",
     "[contenteditable='true']", ".user-generated-content", ".user-content",
