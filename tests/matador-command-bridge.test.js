@@ -779,7 +779,7 @@ test("preserves already-native Matador buttons and menus when updating a message
         menus: [{ id: "panel:select", hint: "Elige", choices: [{ label: "A", value: "a" }] }]
     });
 
-    assert.deepEqual(payload.buttons, [{ label: "\u2060Back", id: "panel:back", main: true }]);
+    assert.deepEqual(payload.buttons, [{ label: "\u2060Volver", id: "panel:back", main: true }]);
     assert.deepEqual(payload.menus, [{
         id: "panel:select",
         hint: "Elige",
@@ -1196,8 +1196,8 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
         embeds: [{ image: { url: "attachment://banner.gif" } }],
         form: {
             id: "bixie-settings",
-            title: "Settings",
-            fields: [{ id: "name", label: "Name", long: false }]
+            title: "Ajustes",
+            fields: [{ id: "name", label: "Nombre", long: false }]
         }
     }, {
         attachments: [{ name: "banner.gif", url: "https://cdn.example.test/banner.gif" }]
@@ -1205,8 +1205,8 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
     assert.equal(result.cards[0].image, "https://cdn.example.test/banner.gif");
     assert.deepEqual(result.form, {
         id: "bixie-settings",
-        title: "Settings",
-        fields: [{ id: "name", label: "Name", long: false, required: true, placeholder: "" }]
+        title: "Ajustes",
+        fields: [{ id: "name", label: "Nombre", long: false, required: true, placeholder: "" }]
     });
 });
 
