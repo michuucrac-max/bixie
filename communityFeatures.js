@@ -5578,7 +5578,7 @@ async function handleAllianceSubmission(message) {
   const icon=guildInfo.icon?"https://cdn.discordapp.com/icons/"+guildInfo.id+"/"+guildInfo.icon+".png?size=512":"";
   const extra={
     alliance:record.name,allianceName:record.name,allianceLink:record.invite,allianceInvite:record.invite,
-    allianceDescription:record.description||"No disponible",allianceWebsite:record.website||"No especificado",
+    allianceDescription:record.description||"Unavailable",allianceWebsite:record.website||"Not specified",
     allianceCategory:record.category||"Not specified",allianceLanguage:record.language||"Not specified",
     allianceTags:record.tags?.join(", ")||features||"No tags",
     allianceOwner:"<@"+record.ownerId+">",allianceOwnerName:record.ownerName,allianceOwnerId:record.ownerId,
@@ -6511,7 +6511,7 @@ export async function handleDashboardInteraction(interaction) {
     const roleCategory = categoryRaw === "roles";
     if (!interaction.guild || (roleCategory ? !canManageRoleSettings(interaction) : !isAdmin(interaction))) {
       await interaction.reply({
-        content: roleCategory ? "Necesitas Gestionar roles para volver a esta sección." : "Necesitas Gestionar servidor para volver a la configuración del servidor.",
+        content: roleCategory ? "You need Manage Roles to return to this section." : "You need Manage Server to return to server settings.",
         ephemeral: true
       });
       return true;
@@ -7776,7 +7776,7 @@ export async function handleDashboardInteraction(interaction) {
       embeds:[dashboardEmbed("security",interaction.guild.id)],
       components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")
     });
-    await interaction.followUp({content:"Método guardado en el verificador seleccionado: **"+labels[style]+"**.",ephemeral:true}).catch(()=>{});
+    await interaction.followUp({content:"Method saved for the selected verification flow: **"+labels[style]+"**.",ephemeral:true}).catch(()=>{});
     return true;
   }
 
@@ -7933,13 +7933,13 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const verifierId=interaction.customId.split(":")[1]||"default";
     const key=interaction.values?.[0];
     const fields={
-      verificationPanelTitle:{label:"Título del panel",max:256,prompt:"Escribe el título del panel de verificación."},
-      verificationPanelDescription:{label:"Descripción del panel",max:4096,prompt:"Escribe la descripción del panel de verificación."},
-      verificationPanelColor:{label:"Color del panel",max:7,prompt:"Escribe un color hexadecimal de seis caracteres, por ejemplo E8A8D8."},
-      verificationWrongMessage:{label:"Respuesta incorrecta",max:1900,prompt:"Escribe el mensaje para una respuesta incorrecta. Variables: {mention}, {username}, {attempts}, {server}."},
-      verificationAttemptsExhaustedMessage:{label:"Intentos agotados",max:1900,prompt:"Escribe el mensaje cuando se agoten los attempts. Variables: {mention}, {username}, {server}."},
-      verificationExpiredMessage:{label:"Desafío vencido",max:1900,prompt:"Escribe el mensaje cuando venza el desafío. Variables: {mention}, {username}, {server}."},
-      verificationSuccessMessage:{label:"Verificación correcta",max:1900,prompt:"Escribe el mensaje al completar la verificación. Variables: {mention}, {username}, {server}."},
+      verificationPanelTitle:{label:"Panel title",max:256,prompt:"Enter the verification panel title."},
+      verificationPanelDescription:{label:"Panel description",max:4096,prompt:"Enter the verification panel description."},
+      verificationPanelColor:{label:"Panel colour",max:7,prompt:"Enter a six-character hexadecimal colour, for example E8A8D8."},
+      verificationWrongMessage:{label:"Incorrect answer",max:1900,prompt:"Enter the message shown after an incorrect answer. Variables: {mention}, {username}, {attempts}, {server}."},
+      verificationAttemptsExhaustedMessage:{label:"Attempts exhausted",max:1900,prompt:"Enter the message shown when attempts are exhausted. Variables: {mention}, {username}, {server}."},
+      verificationExpiredMessage:{label:"Challenge expired",max:1900,prompt:"Enter the message shown when the challenge expires. Variables: {mention}, {username}, {server}."},
+      verificationSuccessMessage:{label:"Successful verification",max:1900,prompt:"Enter the message shown when verification is completed. Variables: {mention}, {username}, {server}."},
       verificationSystemErrorMessage:{label:"Role assignment error",max:1900,prompt:"Escribe el mensaje cuando Bixie no pueda asignar los roles. Variables: {mention}, {username}, {server}."}
     };
     const field=fields[key];
@@ -8038,7 +8038,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
     const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
-      await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
+      await interaction.reply({ content: "Bixie needs Manage Nicknames to apply nickname formats.", ephemeral: true });
       return true;
     }
     if (roleId) {
@@ -8089,10 +8089,10 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       :[...rules,{roleId,template:"{user}",font,updatedAt:Date.now()}];
     saveConfig();await flushCommunityStorage();
     await interaction.update({embeds:[dashboardOptionEmbed("roles",guildId,"role_nickname")],components:dashboardRows(guildId,"roles","role_nickname")});
-    const fontLabels={normal:"Normal",bold:"Negrita",italic:"Cursiva",bold_italic:"Negrita cursiva",sans_bold:"Sans serif negrita",monospace:"Monoespaciada",sans_italic:"Sans serif cursiva",sans_bold_italic:"Sans serif negrita cursiva",script:"Manuscrita",bold_script:"Manuscrita negrita",comic:"Comic / manuscrita (aproximada)",double_struck:"Doble trazo",fraktur:"Fraktur",bold_fraktur:"Fraktur negrita",circled:"Circundada"};
+    const fontLabels={normal:"Normal",bold:"Bold",italic:"Italic",bold_italic:"Bold italic",sans_bold:"Sans-serif bold",monospace:"Monospaced",sans_italic:"Sans-serif italic",sans_bold_italic:"Sans-serif bold italic",script:"Script",bold_script:"Bold script",comic:"Comic / script (approximate)",double_struck:"Double-struck",fraktur:"Fraktur",bold_fraktur:"Bold Fraktur",circled:"Circled"};
     const sync=await synchronizeRoleNicknameMembers(interaction.guild,roleId);
     const syncNotice=roleNicknameSyncNotice(sync);
-    await interaction.followUp({content:"Estilo **"+fontLabels[font]+"** guardado para "+role.name+"."+syncNotice+" Los administradores también se incluyen cuando su rol más alto está por debajo del de Bixie. Los estilos son sustituciones Unicode; Comic es una aproximación.",ephemeral:true}).catch(()=>{});
+    await interaction.followUp({content:"Style **"+fontLabels[font]+"** saved for "+role.name+"."+syncNotice+" Administrators are also included when their highest role is below Bixie’s. Styles use Unicode substitutions; Comic is an approximation.",ephemeral:true}).catch(()=>{});
     return true;
   }
 
@@ -8119,7 +8119,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       return true;
     }
     if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
-      await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
+      await interaction.reply({ content: "Bixie needs Manage Nicknames to apply nickname formats.", ephemeral: true });
       return true;
     }
     config.roleNicknameFormats ||= {};

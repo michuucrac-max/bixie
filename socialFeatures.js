@@ -319,7 +319,7 @@ export async function handleSocialInteraction(interaction) {
     }
     try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); await flushSocialStorage(); }
     catch (error) { await interaction.reply({ content: error.message, ephemeral: interaction.context !== 1 }); return true; }
-    await interaction.reply({ content: getBixieSystemEmoji("success", "✨") + " Tu perfil público fue actualizado y sincronizado con la web.", ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: getBixieSystemEmoji("success", "✨") + " Your public profile has been updated and synchronised with the website.", ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_guild_profile_submit:")) {

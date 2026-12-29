@@ -727,7 +727,7 @@ async function publishAnonymous(interaction) {
     .setFooter(buildBixieFooterPayload(data.anonymous.footer || "Bixie · Anonymous messages", "community"));
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   anonymousCooldowns.set(cooldownKey, Date.now());
-  await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Tu mensaje anónimo fue publicado.", ephemeral: true });
+  await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Your anonymous message has been published.", ephemeral: true });
 }
 
 async function publishConfession(interaction) {
@@ -763,7 +763,7 @@ async function publishConfession(interaction) {
     .setTimestamp();
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   confessionCooldowns.set(key, Date.now());
-  await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Tu confesión se publicó sin mostrar tu identidad.", ephemeral: true });
+  await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Your confession was posted without revealing your identity.", ephemeral: true });
 }
 
 // =============================================================
@@ -852,7 +852,7 @@ async function sendSuggestion(interaction) {
   await saveStore();
   suggestionCooldowns.set(key, Date.now());
   await interaction.reply({
-    content: getBixieSystemEmoji("success", "✅") + " Tu propuesta fue enviada de forma privada. Referencia: **" + record.id.slice(0, 8).toUpperCase() + "**. El equipo podrá actualizar su estado.",
+    content: getBixieSystemEmoji("success", "✅") + " Your proposal was sent privately. Reference: **" + record.id.slice(0, 8).toUpperCase() + "**. The team can update its status.",
     ephemeral: true
   });
 }
