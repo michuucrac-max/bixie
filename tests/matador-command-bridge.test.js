@@ -24,6 +24,25 @@ import {
     stripMatadorEmojis,
     translateMatadorCopy
 } from "../matadorCommandBridge.js";
+import {
+    MATADOR_COMMAND_MANIFEST,
+    MATADOR_COMMAND_SECTIONS,
+    MATADOR_DASHBOARD_ROUTED_COMMANDS,
+    MATADOR_PERSONAL_COMMAND_MODULES,
+    MATADOR_STANDALONE_COMMAND_NAMES
+} from "../platforms/matador/command-registry.js";
+
+test("loads a separate British English Matador command and route manifest", () => {
+    assert.equal(MATADOR_COMMAND_MANIFEST.language, "en-GB");
+    assert.equal(MATADOR_COMMAND_SECTIONS.length, 10);
+    assert.equal(MATADOR_COMMAND_MANIFEST.dashboardRouteCount, MATADOR_DASHBOARD_ROUTED_COMMANDS.size);
+    assert.equal(MATADOR_COMMAND_MANIFEST.standaloneCommandCount, MATADOR_STANDALONE_COMMAND_NAMES.size);
+    assert.ok(MATADOR_STANDALONE_COMMAND_NAMES.has("verification"));
+    assert.ok(MATADOR_STANDALONE_COMMAND_NAMES.has("emoji"));
+    assert.ok(MATADOR_STANDALONE_COMMAND_NAMES.has("ping"));
+    assert.ok(MATADOR_PERSONAL_COMMAND_MODULES.includes("tts"));
+    assert.equal(MATADOR_STANDALONE_COMMAND_NAMES.has("discord-only-command"), false);
+});
 
 test("translates standard Matador interface copy without rewriting custom text", () => {
     assert.equal(translateMatadorCopy("Selecciona una opción"), "Select an option");
