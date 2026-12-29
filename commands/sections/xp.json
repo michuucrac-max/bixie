@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "xp",
-  "title": "Experiencia y niveles",
-  "description": "Experiencia por servidor, niveles, anuncios, recompensas y consultas de rango.",
+  "title": "Experience and levels",
+  "description": "Per-server experience, levels, announcements, rewards and rank lookups.",
   "controllers": [
     "communityFeatures.js",
     "logic.js"
