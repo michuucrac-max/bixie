@@ -142,9 +142,36 @@ function installBixieEnglishResponseAdapter(target, methods) {
     }
 }
 
+function installBixieEnglishMessageAdapter(message) {
+    if (!message || typeof message !== "object") return;
+    installBixieEnglishResponseAdapter(message, ["reply", "edit"]);
+    installBixieEnglishChannelAdapter(message.channel);
+}
+
+function installBixieEnglishMessageCollection(collection) {
+    if (!collection || typeof collection.values !== "function") return;
+    for (const message of collection.values()) installBixieEnglishMessageAdapter(message);
+}
+
+function installBixieEnglishMessageManager(manager) {
+    if (!manager || typeof manager !== "object") return;
+    installBixieEnglishMessageCollection(manager.cache);
+    const originalFetch = manager.fetch;
+    if (typeof originalFetch !== "function" || originalFetch.__bixieEnglishFetchAdapter === true) return;
+    const wrappedFetch = async function (...args) {
+        const result = await originalFetch.apply(this, args);
+        if (result && typeof result.reply === "function") installBixieEnglishMessageAdapter(result);
+        else installBixieEnglishMessageCollection(result);
+        return result;
+    };
+    Object.defineProperty(wrappedFetch, "__bixieEnglishFetchAdapter", { value: true });
+    manager.fetch = wrappedFetch;
+}
+
 function installBixieEnglishChannelAdapter(channel) {
     if (!channel || typeof channel !== "object") return;
     installBixieEnglishResponseAdapter(channel, ["send"]);
+    installBixieEnglishMessageManager(channel.messages);
 }
 
 function installBixieEnglishChannelCollection(collection) {
@@ -155,27 +182,53 @@ function installBixieEnglishChannelCollection(collection) {
 function installBixieEnglishChannelManager(manager) {
     if (!manager || typeof manager !== "object") return;
     installBixieEnglishChannelCollection(manager.cache);
-    const originalFetch = manager.fetch;
-    if (typeof originalFetch !== "function" || originalFetch.__bixieEnglishFetchAdapter === true) return;
-    const wrappedFetch = async function (...args) {
-        const result = await originalFetch.apply(this, args);
-        if (result && typeof result.send === "function") installBixieEnglishChannelAdapter(result);
-        else installBixieEnglishChannelCollection(result);
-        return result;
-    };
-    Object.defineProperty(wrappedFetch, "__bixieEnglishFetchAdapter", { value: true });
-    manager.fetch = wrappedFetch;
+    for (const method of ["fetch", "create"]) {
+        const original = manager[method];
+        if (typeof original !== "function" || original.__bixieEnglishChannelAdapter === true) continue;
+        const wrapped = async function (...args) {
+            const result = await original.apply(this, args);
+            if (result && typeof result.send === "function") installBixieEnglishChannelAdapter(result);
+            else installBixieEnglishChannelCollection(result);
+            return result;
+        };
+        Object.defineProperty(wrapped, "__bixieEnglishChannelAdapter", { value: true });
+        manager[method] = wrapped;
+    }
+}
+
+function installBixieEnglishResponseManager(manager, methods, adapt) {
+    if (!manager || typeof manager !== "object") return;
+    if (manager.cache) {
+        if (typeof manager.cache.values === "function") {
+            for (const item of manager.cache.values()) adapt(item);
+        } else adapt(manager.cache);
+    }
+    for (const method of methods) {
+        const original = manager[method];
+        if (typeof original !== "function" || original.__bixieEnglishManagerAdapter === true) continue;
+        const wrapped = async function (...args) {
+            const result = await original.apply(this, args);
+            if (result && typeof result.values === "function") {
+                for (const item of result.values()) adapt(item);
+            } else adapt(result);
+            return result;
+        };
+        Object.defineProperty(wrapped, "__bixieEnglishManagerAdapter", { value: true });
+        manager[method] = wrapped;
+    }
 }
 
 function installBixieEnglishGuildAdapter(guild) {
     if (!guild || typeof guild !== "object") return;
     installBixieEnglishChannelManager(guild.channels);
     installBixieEnglishChannelCollection(guild.channels?.cache);
+    installBixieEnglishResponseManager(guild.members, ["fetch"], installBixieEnglishUserAdapter);
 }
 
 function installBixieEnglishClientAdapter(discordClient) {
     if (!discordClient || typeof discordClient !== "object") return;
     installBixieEnglishChannelManager(discordClient.channels);
+    installBixieEnglishResponseManager(discordClient.users, ["fetch"], installBixieEnglishUserAdapter);
     for (const guild of discordClient.guilds?.cache?.values?.() || []) {
         installBixieEnglishGuildAdapter(guild);
     }
