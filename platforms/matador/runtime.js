@@ -209,8 +209,20 @@ export function createMatadorRuntime({
     });
 
     client.on("ready", ready => {
-        const botId = ready?.user?.id || ready?.bot?.id || client.bot?.id || "disponible";
-        logger.info("[BIXIE][MATADOR] READY recibido. Bot:", String(botId));
+        const botId = ready?.user?.id || ready?.bot?.id || client.bot?.id || "available";
+        const servers = matadorServersFromReady(ready);
+        const keys = ready && typeof ready === "object" ? Object.keys(ready).slice(0, 30) : [];
+        logger.info("[BIXIE][MATADOR] READY snapshot received:", {
+            botId: String(botId),
+            serverCount: servers.length,
+            serverCollectionType: Array.isArray(ready?.servers) ? "array"
+                : ready?.servers instanceof Map ? "map"
+                    : ready?.servers && typeof ready.servers === "object" ? "object" : "missing",
+            readyPayloadKeys: keys
+        });
+        if (!servers.length) {
+            logger.warn("[BIXIE][MATADOR] READY arrived without a readable server collection. The status page will show the snapshot fields for diagnosis.");
+        }
     });
 
     client.on("gatewayClose", ({ code }) => {
@@ -680,6 +692,13 @@ export function createMatadorRuntime({
 
     function getStatus() {
         const ready = client.readyData;
+        const gateway = client.getGatewayStatus?.() || {
+            connected: false,
+            ready: Boolean(ready),
+            serverCount: matadorServersFromReady(ready).length,
+            serverCollectionType: "unknown",
+            readyPayloadKeys: ready && typeof ready === "object" ? Object.keys(ready).slice(0, 30) : []
+        };
         const servers = matadorServersFromReady(ready);
         const serverStats = servers.map(item => {
             const id = String(item?.id || item?.server_id || "").trim();
@@ -719,10 +738,26 @@ export function createMatadorRuntime({
             present: Boolean(homeStats),
             stats: homeStats
         };
+        const connected = Boolean(gateway.connected && gateway.ready);
+        const connectionStage = !gateway.connected ? "gateway-disconnected"
+            : !gateway.ready ? "awaiting-ready"
+                : servers.length ? "ready" : "ready-without-servers";
         return {
             enabled: true,
-            connected: Boolean(ready),
-            status: ready ? "online" : "offline",
+            connected,
+            gatewayConnected: Boolean(gateway.connected),
+            gatewayReady: Boolean(gateway.ready),
+            connectionStage,
+            status: connected ? "online" : gateway.connected ? "waiting-ready" : "offline",
+            gatewayOpenedAt: gateway.openedAt || null,
+            gatewayReadyAt: gateway.readyAt || null,
+            lastGatewayEventType: gateway.lastEventType || null,
+            lastGatewayWarning: gateway.lastWarning || null,
+            lastGatewayError: gateway.lastError || null,
+            lastGatewayClose: gateway.lastClose || null,
+            readyServerCount: servers.length,
+            readyServerCollectionType: gateway.serverCollectionType || "missing",
+            readyPayloadKeys: Array.isArray(gateway.readyPayloadKeys) ? gateway.readyPayloadKeys : [],
             botName: stripMatadorEmojis(client.bot?.name || client.bot?.username || "Bixie"),
             latencyMs: Number.isFinite(Number(client.lastLatencyMs)) ? Math.max(0, Math.round(Number(client.lastLatencyMs))) : null,
             uptimeSeconds: startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0,
