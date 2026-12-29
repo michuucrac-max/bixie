@@ -320,36 +320,36 @@ export async function updateWebGuildEventSettings(guildId, patch = {}) {
   return getWebGuildEventSettings(id);
 }
 const DEFAULT_VERIFICATION_PANEL_DESCRIPTIONS = Object.freeze({
-  code: "Pulsa el botón para recibir por privado un código de un solo uso y escríbelo en este canal.",
-  math: "Pulsa el botón para resolver una operación enviada por mensaje privado.",
-  buttons: "Memoriza una palabra breve y reconstruye su secuencia letra por letra con botones privados en Discord.",
-  web_wait: "Inicia sesión con Discord y completa la espera de seguridad en la página de Bixie.",
-  web_sequence: "Inicia sesión con Discord, memoriza una palabra breve y fórmala con los botones en la página de Bixie.",
-  web_turnstile: "Inicia sesión con Discord y completa la comprobación externa de seguridad para continuar."
+  code: "Select the button to receive a one-time code by direct message, then enter it in this channel.",
+  math: "Select the button to receive a maths question by direct message, then submit your answer here.",
+  buttons: "Memorise the short word and rebuild it letter by letter using the private buttons in Discord.",
+  web_wait: "Sign in with Discord and complete the security check on the Bixie website.",
+  web_sequence: "Sign in with Discord, memorise a short word and enter it using the buttons on the Bixie website.",
+  web_turnstile: "Sign in with Discord and complete the external security check to continue."
 });
 const DEFAULT_VERIFICATION_MESSAGES = Object.freeze({
-  verificationWrongMessage: "{emoji:error} Ese código no coincide, {mention}. Te quedan {attempts} attempts.",
-  verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los intentos, {mention}. Puedes tocar **Verificarme** para empezar otra vez.",
-  verificationExpiredMessage: "{emoji:info} El desafío caducó, {mention}. Pulsa **Verificarme** para intentarlo de nuevo.",
-  verificationSuccessMessage: "{emoji:success} ¡Listo, {mention}! Ya puedes entrar y disfrutar del servidor.",
-  verificationSystemErrorMessage: "{emoji:warning} Tu respuesta fue correcta, {mention}, pero Bixie no pudo asignar el rol. Avísale a un moderador."
+  verificationWrongMessage: "That code does not match, {mention}. {attempts} attempts remain.",
+  verificationAttemptsExhaustedMessage: "You have used all available attempts, {mention}. Select **Verify** to start again.",
+  verificationExpiredMessage: "The challenge has expired, {mention}. Select **Verify** to try again.",
+  verificationSuccessMessage: "Verification complete, {mention}. You now have access to the server.",
+  verificationSystemErrorMessage: "Your answer was correct, {mention}, but Bixie could not assign the role. Contact a moderator."
 });
 
 function defaultVerificationMessage(settings = {}, key) {
   const style = String(settings.challengeStyle || "code");
   const discordButtonDefaults = {
-    verificationWrongMessage: "{emoji:error} Esa no era la opción correcta. Te quedan {attempts} attempts.",
-    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los attempts. Toca **Verificarme** para generar otro desafío.",
-    verificationExpiredMessage: "{emoji:info} El desafío caducó. Toca **Verificarme** para empezar de nuevo.",
-    verificationSuccessMessage: "{emoji:success} ¡Todo listo! Ya tienes acceso al servidor.",
-    verificationSystemErrorMessage: "{emoji:warning} La respuesta era correcta, pero Bixie no pudo asignar el rol. Avísale a un moderador."
+    verificationWrongMessage: "That was not the correct option. {attempts} attempts remain.",
+    verificationAttemptsExhaustedMessage: "You have used all available attempts. Select **Verify** to request another challenge.",
+    verificationExpiredMessage: "The challenge has expired. Select **Verify** to start again.",
+    verificationSuccessMessage: "You now have access to the server.",
+    verificationSystemErrorMessage: "Your answer was correct, but Bixie could not assign the role. Contact a moderator."
   };
   const webDefaults = {
-    verificationWrongMessage: "{emoji:error} La palabra no coincide. Te quedan {attempts} attempts.",
-    verificationAttemptsExhaustedMessage: "{emoji:warning} Se agotaron los attempts. Puedes iniciar otro desafío cuando quieras.",
-    verificationExpiredMessage: "{emoji:info} El desafío terminó. Inicia uno nuevo para continuar.",
-    verificationSuccessMessage: "{emoji:success} ¡Verificación completada! Ya puedes volver a Discord.",
-    verificationSystemErrorMessage: "{emoji:warning} No se pudo completar la verificación. Avísale a un moderador."
+    verificationWrongMessage: "The word does not match. {attempts} attempts remain.",
+    verificationAttemptsExhaustedMessage: "You have used all available attempts. You can start another challenge at any time.",
+    verificationExpiredMessage: "The challenge has ended. Start a new one to continue.",
+    verificationSuccessMessage: "Verification complete. You can return to Discord.",
+    verificationSystemErrorMessage: "Verification could not be completed. Contact a moderator."
   };
   if (style === "buttons" && Object.hasOwn(discordButtonDefaults, key)) return discordButtonDefaults[key];
   if (["web_wait","web_sequence","web_turnstile"].includes(style) && Object.hasOwn(webDefaults, key)) return webDefaults[key];
@@ -373,9 +373,9 @@ function buildVerificationPanelEmbed(settings = {}, panel = null) {
     ? settings.challengeStyle
     : "code";
   const configuredTitle = panel?.title ?? settings.verificationPanelTitle;
-  const title = resolveBixieEmojiText(String(panel?.title ?? settings.verificationPanelTitle ?? (getBixieSystemEmoji("verification", "✅") + " Verificación de Bixie"))).slice(0, 256);
+  const title = resolveBixieEmojiText(String(panel?.title ?? settings.verificationPanelTitle ?? "Bixie verification")).slice(0, 256);
   const configuredDescription = panel?.description ?? settings.verificationPanelDescription;
-  const defaultDescription = getBixieSystemEmoji("general", "✨") + " " + DEFAULT_VERIFICATION_PANEL_DESCRIPTIONS[style];
+  const defaultDescription = DEFAULT_VERIFICATION_PANEL_DESCRIPTIONS[style];
   const description = resolveBixieEmojiText(String(configuredDescription || defaultDescription)).slice(0, 4096);
   const color = String(panel?.color ?? settings.verificationPanelColor ?? "").replace(/^#/, "");
   const numericColor = /^[0-9a-f]{6}$/i.test(color) ? Number.parseInt(color, 16) : BIXIE_COLORS.brand;
@@ -386,7 +386,7 @@ function buildVerificationPanelEmbed(settings = {}, panel = null) {
     category: "verification",
     footer: panel?.name && panel.id !== "main"
       ? "Bixie · " + String(panel.name).slice(0, 200)
-      : "Bixie · Un pasito y ya casi estás dentro"
+      : "Complete the check to access the server"
   });
 }
 
@@ -406,7 +406,7 @@ export function getWebVerificationSettings(guildId, verifierId = "default") {
     : (v.roleId?[{roleId:String(v.roleId),durationMinutes:0,replacementRoleId:""}]:[]);
   return {
     verifierId:id,
-    name:String(v.name||(id==="default"?"Verificación principal":"Verificador")).slice(0,64),
+    name:String(v.name||(id==="default"?"Main verification":"Verifier")).slice(0,64),
     enabled:v.enabled===true,
     profileType:["entry","special","temporary"].includes(v.profileType)?v.profileType:"entry",
     requiredRoleIds:Array.isArray(v.requiredRoleIds)?[...new Set(v.requiredRoleIds.map(String).filter(id=>/^[0-9]{17,20}$/.test(id)))].slice(0,10):[],
@@ -425,21 +425,21 @@ export function getWebVerificationSettings(guildId, verifierId = "default") {
     expiresSeconds:Math.max(60,Number(v.expiresSeconds)||300),
     maxAttempts:Math.max(1,Number(v.maxAttempts)||5),
     webWaitSeconds:Math.max(5,Math.min(60,Number(v.webWaitSeconds)||10)),
-    verificationPanelTitle:String(v.verificationPanelTitle||"🔐 Verificación de Bixie").slice(0,256),
+    verificationPanelTitle:String(v.verificationPanelTitle||"Bixie verification").slice(0,256),
     verificationPanelDescription:String(v.verificationPanelDescription||"").slice(0,4096),
     verificationPanelColor:/^[0-9a-f]{6}$/i.test(panelColor)?panelColor.toUpperCase():"E8A8D8",
     panels:[
       {
-        id:"main",name:String(v.verificationPanelName||"Panel principal").slice(0,64),
-        title:String(v.verificationPanelTitle||"🔐 Verificación de Bixie").slice(0,256),
+        id:"main",name:String(v.verificationPanelName||"Main panel").slice(0,64),
+        title:String(v.verificationPanelTitle||"Bixie verification").slice(0,256),
         description:String(v.verificationPanelDescription||"").slice(0,4096),
         color:/^[0-9a-f]{6}$/i.test(panelColor)?panelColor.toUpperCase():"E8A8D8",
         messageId:String(v.panelMessageId||""),messageChannelId:String(v.panelChannelId||"")
       },
       ...(Array.isArray(v.panels)
         ? v.panels.filter(item=>item&&/^[a-f0-9]{12}$/.test(String(item.id||""))).slice(0,10).map(item=>({
-            id:String(item.id),name:String(item.name||"Panel adicional").slice(0,64),
-            title:String(item.title||"🔐 Verificación de Bixie").slice(0,256),
+            id:String(item.id),name:String(item.name||"Additional panel").slice(0,64),
+            title:String(item.title||"Bixie verification").slice(0,256),
             description:String(item.description||"").slice(0,4096),
             color:/^[0-9a-f]{6}$/i.test(String(item.color||""))?String(item.color).toUpperCase():"E8A8D8",
             messageId:String(item.messageId||""),messageChannelId:String(item.messageChannelId||"")
@@ -468,7 +468,7 @@ export async function createWebVerificationProfile(guildId,name="") {
   config.verification||={};
   const root=config.verification[id]||{};
   root.verifiers=Array.isArray(root.verifiers)?root.verifiers:[];
-  if(root.verifiers.length>=20)throw new Error("Cada servidor puede tener hasta 20 verificadores adicionales.");
+  if(root.verifiers.length>=20)throw new Error("Each server can have up to 20 additional verification flows.");
   const verifierId=randomBytes(8).toString("hex");
   root.verifiers.push({
     id:verifierId,name:label,enabled:false,channelId:"",roleId:"",rewardRoles:[],
@@ -487,7 +487,7 @@ export async function createWebVerificationPanel(guildId,verifierId="default",na
   config.verification ||= {};
   const root=config.verification[id]||{};
   const profile=profileId==="default"?root:(Array.isArray(root.verifiers)?root.verifiers.find(item=>String(item.id)===profileId):null);
-  if(!profile)throw new Error("No se encontró ese verificador.");
+  if(!profile)throw new Error("That verification flow could not be found.");
   profile.panels=Array.isArray(profile.panels)?profile.panels:[];
   if(profile.panels.length>=10)throw new Error("Cada verificador admite hasta diez embeds adicionales.");
   const panelId=randomBytes(6).toString("hex");
@@ -504,7 +504,7 @@ export async function deleteWebVerificationPanel(guildId,verifierId="default",pa
   if(!targetId||targetId==="main")throw new Error("El panel principal no se puede eliminar.");
   const root=config.verification?.[id];
   const profile=profileId==="default"?root:(Array.isArray(root?.verifiers)?root.verifiers.find(item=>String(item.id)===profileId):null);
-  if(!profile||!Array.isArray(profile.panels)||!profile.panels.some(item=>String(item.id)===targetId))throw new Error("No se encontró ese embed CAPTCHA.");
+  if(!profile||!Array.isArray(profile.panels)||!profile.panels.some(item=>String(item.id)===targetId))throw new Error("That CAPTCHA embed could not be found.");
   const removed=profile.panels.find(item=>String(item.id)===targetId);
   profile.panels=profile.panels.filter(item=>String(item.id)!==targetId);
   if(profileId!=="default")root.verifiers=(root.verifiers||[]).map(item=>String(item.id)===profileId?profile:item);
@@ -519,7 +519,7 @@ export async function duplicateWebVerificationProfile(guildId,sourceVerifierId="
   config.verification||={};
   const root=config.verification[id]||{};
   root.verifiers=Array.isArray(root.verifiers)?root.verifiers:[];
-  if(root.verifiers.length>=20)throw new Error("Cada servidor puede tener hasta 20 verificadores adicionales.");
+  if(root.verifiers.length>=20)throw new Error("Each server can have up to 20 additional verification flows.");
   const verifierId=randomBytes(8).toString("hex");
   const copy={...source};
   delete copy.verifierId;
@@ -540,7 +540,7 @@ export async function deleteWebVerificationProfile(guildId,verifierId) {
   const id=String(guildId),profileId=String(verifierId||"");
   if(!profileId||profileId==="default")throw new Error("El verificador principal no se puede eliminar.");
   const root=config.verification?.[id];
-  if(!root||!Array.isArray(root.verifiers)||!root.verifiers.some(item=>String(item.id)===profileId))throw new Error("No se encontró ese verificador.");
+  if(!root||!Array.isArray(root.verifiers)||!root.verifiers.some(item=>String(item.id)===profileId))throw new Error("That verification flow could not be found.");
   root.verifiers=root.verifiers.filter(item=>String(item.id)!==profileId);
   saveConfig();
   await flushCommunityStorage();
@@ -552,7 +552,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
   config.verification||={};
   const root=config.verification[id]||{};
   const current=profileId==="default"?root:(Array.isArray(root.verifiers)?root.verifiers.find(item=>String(item.id)===profileId):null);
-  if(!current)throw new Error("No se encontró ese verificador.");
+  if(!current)throw new Error("That verification flow could not be found.");
   const next={...current};
   if(patch.panelId!==undefined){
     const panelId=String(patch.panelId||"");
@@ -560,7 +560,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
     const panelTitle=patch.panelTitle===undefined?undefined:String(patch.panelTitle||"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").slice(0,256);
     const panelDescription=patch.panelDescription===undefined?undefined:String(patch.panelDescription||"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").slice(0,4096);
     const rawPanelColor=patch.panelColor===undefined?undefined:String(patch.panelColor||"").replace(/^#/,"");
-    if(panelName!==undefined&&!panelName)throw new Error("El nombre del embed no puede estar vacío.");
+    if(panelName!==undefined&&!panelName)throw new Error("The embed name cannot be empty.");
     if(rawPanelColor!==undefined&&!/^[0-9a-f]{6}$/i.test(rawPanelColor))throw new Error("El color del embed debe ser hexadecimal de seis caracteres.");
     if(panelId==="main"){
       if(panelName!==undefined)next.verificationPanelName=panelName;
@@ -570,7 +570,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
     }else{
       next.panels=Array.isArray(next.panels)?next.panels:[];
       const panelIndex=next.panels.findIndex(item=>String(item.id)===panelId);
-      if(panelIndex<0)throw new Error("No se encontró el embed CAPTCHA seleccionado.");
+      if(panelIndex<0)throw new Error("The selected CAPTCHA embed could not be found.");
       const updatedPanel={...next.panels[panelIndex]};
       if(panelName!==undefined)updatedPanel.name=panelName;
       if(panelTitle!==undefined)updatedPanel.title=panelTitle;
@@ -583,11 +583,11 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
   for(const key of ["name","enabled","profileType","requiredRoleIds","channelId","roleId","rewardRoles","temporaryRoleId","finalRoleId","removeOnVerifyRoleId","removeOnVerifyRoleIds","joinRoleIds","challengeStyle",...numericKeys]){
     if(patch[key]!==undefined)next[key]=patch[key];
   }
-  if(next.profileType!==undefined&&!["entry","special","temporary"].includes(String(next.profileType)))throw new Error("Selecciona un tipo de verificador válido.");
+  if(next.profileType!==undefined&&!["entry","special","temporary"].includes(String(next.profileType)))throw new Error("Select a valid verification type.");
   if(next.requiredRoleIds!==undefined){
     if(!Array.isArray(next.requiredRoleIds)||next.requiredRoleIds.length>10)throw new Error("Configura hasta diez roles requeridos.");
     next.requiredRoleIds=[...new Set(next.requiredRoleIds.map(String).filter(Boolean))];
-    if(next.requiredRoleIds.some(roleId=>!/^[0-9]{17,20}$/.test(roleId)))throw new Error("Uno de los roles requeridos no es válido.");
+    if(next.requiredRoleIds.some(roleId=>!/^[0-9]{17,20}$/.test(roleId)))throw new Error("One of the required roles is not valid.");
   }
   if(next.removeOnVerifyRoleIds!==undefined){
     if(!Array.isArray(next.removeOnVerifyRoleIds)||next.removeOnVerifyRoleIds.length>10)throw new Error("Configura hasta diez roles para retirar al verificar.");
@@ -604,7 +604,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
   }
   if(next.name!==undefined){
     next.name=String(next.name||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,64);
-    if(!next.name)throw new Error("El nombre del verificador no puede estar vacío.");
+    if(!next.name)throw new Error("The verification name cannot be empty.");
   }
   for(const key of ["verificationPanelTitle","verificationPanelDescription","verificationWrongMessage","verificationAttemptsExhaustedMessage","verificationExpiredMessage","verificationSuccessMessage","verificationSystemErrorMessage"]){
     if(patch[key]!==undefined&&(patch.panelId===undefined||!["verificationPanelTitle","verificationPanelDescription"].includes(key)))next[key]=String(patch[key]||"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").slice(0,key==="verificationPanelTitle"?256:key==="verificationPanelDescription"?4096:1900);
@@ -614,21 +614,21 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
     if(!/^[0-9a-f]{6}$/i.test(color))throw new Error("El color del embed debe ser hexadecimal de seis caracteres.");
     next.verificationPanelColor=color.toUpperCase();
   }
-  if(!["code","math","buttons","web_wait","web_sequence","web_turnstile"].includes(next.challengeStyle||"code"))throw new Error("Selecciona un método CAPTCHA válido.");
+  if(!["code","math","buttons","web_wait","web_sequence","web_turnstile"].includes(next.challengeStyle||"code"))throw new Error("Select a valid CAPTCHA method.");
   if(!Number.isInteger(Number(next.webWaitSeconds??10))||Number(next.webWaitSeconds??10)<5||Number(next.webWaitSeconds??10)>60)throw new Error("La espera web debe estar entre 5 y 60 seconds.");
   if(!Number.isInteger(Number(next.expiresSeconds??300))||Number(next.expiresSeconds??300)<60||Number(next.expiresSeconds??300)>1800)throw new Error("La vigencia debe estar entre 60 y 1800 seconds.");
-  if(!Number.isInteger(Number(next.maxAttempts??5))||Number(next.maxAttempts??5)<1||Number(next.maxAttempts??5)>10)throw new Error("Los intentos deben estar entre 1 y 10.");
-  if(!Number.isInteger(Number(next.temporaryMinutes??60))||Number(next.temporaryMinutes??60)<1||Number(next.temporaryMinutes??60)>43200)throw new Error("La duración del rol temporal debe estar entre 1 y 43200 minutos.");
+  if(!Number.isInteger(Number(next.maxAttempts??5))||Number(next.maxAttempts??5)<1||Number(next.maxAttempts??5)>10)throw new Error("The number of attempts must be between 1 and 10.");
+  if(!Number.isInteger(Number(next.temporaryMinutes??60))||Number(next.temporaryMinutes??60)<1||Number(next.temporaryMinutes??60)>43200)throw new Error("The temporary role duration must be between 1 and 43,200 minutes.");
   if(Array.isArray(next.rewardRoles)){
     if(next.rewardRoles.length>10)throw new Error("Configura hasta diez roles de recompensa.");
     const rewardIds=new Set();
     const replacementIds=new Set();
     for(const reward of next.rewardRoles){
-      if(!/^\d{17,20}$/.test(reward.roleId)||rewardIds.has(reward.roleId))throw new Error("Los roles de recompensa deben ser válidos y no repetirse.");
+      if(!/^\d{17,20}$/.test(reward.roleId)||rewardIds.has(reward.roleId))throw new Error("Reward roles must be valid and unique.");
       rewardIds.add(reward.roleId);
-      if(!Number.isInteger(reward.durationMinutes)||reward.durationMinutes<0||reward.durationMinutes>43200)throw new Error("La duración de cada rol debe estar entre 0 y 43200 minutos.");
+      if(!Number.isInteger(reward.durationMinutes)||reward.durationMinutes<0||reward.durationMinutes>43200)throw new Error("Each role duration must be between 0 and 43,200 minutes.");
       if(reward.replacementRoleId){
-        if(!/^\d{17,20}$/.test(reward.replacementRoleId)||reward.replacementRoleId===reward.roleId||replacementIds.has(reward.replacementRoleId))throw new Error("Los roles de reemplazo deben ser válidos y no repetirse.");
+        if(!/^\d{17,20}$/.test(reward.replacementRoleId)||reward.replacementRoleId===reward.roleId||replacementIds.has(reward.replacementRoleId))throw new Error("Replacement roles must be valid and unique.");
         replacementIds.add(reward.replacementRoleId);
       }
     }
@@ -636,7 +636,7 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
       if(rewardIds.has(replacementId))throw new Error("Un rol de reemplazo no puede ser otra recompensa del mismo verificador.");
     }
     for(const key of ["temporaryRoleId","finalRoleId","removeOnVerifyRoleId"]){
-      if(next[key]&&rewardIds.has(String(next[key])))throw new Error("Un rol de recompensa no puede duplicar una función de rol del CAPTCHA.");
+      if(next[key]&&rewardIds.has(String(next[key])))throw new Error("A reward role cannot duplicate another CAPTCHA role.");
     }
     if((next.removeOnVerifyRoleIds||[]).some(roleId=>rewardIds.has(String(roleId))))throw new Error("Un rol para retirar no puede duplicar una recompensa del CAPTCHA.");
   }
@@ -685,11 +685,11 @@ async function findExistingVerificationPanelMessage(channel,guild,verifierId,pan
 export async function publishWebVerificationPanel(guild,verifierId="default",panelId="main") {
   const settings=getWebVerificationSettings(guild.id,verifierId);
   const selectedPanel=settings.panels.find(item=>String(item.id)===String(panelId||"main"));
-  if(!selectedPanel)throw new Error("No se encontró el embed CAPTCHA seleccionado.");
+  if(!selectedPanel)throw new Error("The selected CAPTCHA embed could not be found.");
   const hasRewardRole=Array.isArray(settings.rewardRoles)&&settings.rewardRoles.length>0;
-  if(!settings.enabled||!settings.channelId||(!settings.roleId&&!hasRewardRole))throw new Error("Guarda y activa el CAPTCHA con un canal y al menos un rol de recompensa antes de publicar el panel.");
+  if(!settings.enabled||!settings.channelId||(!settings.roleId&&!hasRewardRole))throw new Error("Save and enable CAPTCHA with a channel and at least one reward role before publishing the panel.");
   const channel = await guild.channels.fetch(settings.channelId).catch(() => null);
-  if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal de verificación no está disponible.");
+  if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("The verification channel is unavailable.");
   const webMode = ["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle);
   const row = new ActionRowBuilder().addComponents(webMode
     ? new ButtonBuilder().setLabel("Verificarme").setStyle(ButtonStyle.Link).setURL((process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/$/, "") + "/verify?guild=" + guild.id + (String(verifierId||"default")==="default"?"":"&verifier="+encodeURIComponent(String(verifierId))))
@@ -709,7 +709,7 @@ export async function publishWebVerificationPanel(guild,verifierId="default",pan
   const message=previous?await previous.edit(payload):await channel.send(payload);
   const root=config.verification?.[String(guild.id)]||{};
   const profile=String(verifierId||"default")==="default"?root:(Array.isArray(root.verifiers)?root.verifiers.find(item=>String(item.id)===String(verifierId)):null);
-  if(!profile)throw new Error("No se encontró ese verificador.");
+  if(!profile)throw new Error("That verification flow could not be found.");
   if(selectedPanel.id==="main"){
     profile.panelMessageId=message.id;
     profile.panelChannelId=channel.id;
@@ -738,7 +738,7 @@ export async function publishAllWebVerificationPanels(guild) {
     }
   }
   const published = results.filter(item => !item.error);
-  if (!published.length) throw new Error("No se pudo publicar ningún panel: " + results.map(item => item.name + ": " + item.error).join(" · "));
+  if (!published.length) throw new Error("No verification panel could be published: " + results.map(item => item.name + ": " + item.error).join(" · "));
   return { published, failed: results.filter(item => item.error) };
 }
 
