@@ -25,13 +25,13 @@ export async function verifyTurnstileToken({
   timeoutMs=8000
 }={}){
   if(typeof secret!=="string"||secret.trim().length<10){
-    throw new TurnstileVerificationError("Turnstile is not configured on this server.",503);
+    throw new TurnstileVerificationError("Turnstile no está configurado en este servidor.",503);
   }
   if(typeof token!=="string"||token.length<20||token.length>2048){
-    throw new TurnstileVerificationError("The verification token is not valid.",400);
+    throw new TurnstileVerificationError("El token de verificación no es válido.",400);
   }
   if(typeof fetchImpl!=="function"){
-    throw new TurnstileVerificationError("The external verification service is unavailable.",503);
+    throw new TurnstileVerificationError("El servicio externo de verificación no está disponible.",503);
   }
   const body=new URLSearchParams({secret:secret.trim(),response:token});
   if(remoteIp)body.set("remoteip",String(remoteIp).slice(0,64));
@@ -44,25 +44,25 @@ export async function verifyTurnstileToken({
       signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(timeoutMs):undefined
     });
   }catch{
-    throw new TurnstileVerificationError("Could not contact the verification service. Please try again.",502);
+    throw new TurnstileVerificationError("No se pudo contactar con el servicio de verificación. Inténtalo de nuevo.",502);
   }
   if(!response?.ok){
-    throw new TurnstileVerificationError("The verification service returned an unexpected response.",502);
+    throw new TurnstileVerificationError("El servicio de verificación devolvió una respuesta inesperada.",502);
   }
   let result;
   try{result=await response.json();}
-  catch{throw new TurnstileVerificationError("The verification service returned an invalid response.",502);}
+  catch{throw new TurnstileVerificationError("El servicio de verificación devolvió una respuesta no válida.",502);}
   if(result?.success!==true){
-    throw new TurnstileVerificationError("The security check was not accepted. Complete a new challenge.",400,result?.["error-codes"]||[]);
+    throw new TurnstileVerificationError("La comprobación de seguridad no fue aceptada. Completa un nuevo desafío.",400,result?.["error-codes"]||[]);
   }
   if(expectedHostname&&String(result.hostname||"").toLowerCase()!==String(expectedHostname).toLowerCase()){
-    throw new TurnstileVerificationError("The check was completed from an unauthorised domain.",400);
+    throw new TurnstileVerificationError("La comprobación se completó desde un dominio no autorizado.",400);
   }
   if(expectedAction&&result.action!==expectedAction){
-    throw new TurnstileVerificationError("The check action does not match.",400);
+    throw new TurnstileVerificationError("La acción de la comprobación no coincide.",400);
   }
   if(expectedCdata&&result.cdata!==expectedCdata){
-    throw new TurnstileVerificationError("The check does not belong to this challenge.",400);
+    throw new TurnstileVerificationError("La comprobación no pertenece a este desafío.",400);
   }
   return {
     hostname:String(result.hostname||""),
