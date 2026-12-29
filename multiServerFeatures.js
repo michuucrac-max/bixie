@@ -414,8 +414,8 @@ function panelPayload(guildId, page = "anonymous") {
   let description = "";
 
   if (page === "anonymous") {
-    description = "**Anonymous messages**\nChannel: " + (data.anonymous.channelId ? "<#" + data.anonymous.channelId + ">" : "Sin configurar") +
-      "\nEstado: **" + (data.anonymous.enabled ? "Activado" : "Desactivado") + "**" +
+    description = "**Anonymous messages**\nChannel: " + (data.anonymous.channelId ? "<#" + data.anonymous.channelId + ">" : "Not configured") +
+      "\nEstado: **" + (data.anonymous.enabled ? "Enabled" : "Disabled") + "**" +
       "\nTitle: **" + resolveBixieEmojiText(clip(data.anonymous.title, 100)) + "**" +
       "\nFooter: **" + clip(data.anonymous.footer, 150) + "**" +
       "\nPer-person cooldown: **" + data.anonymous.cooldownSeconds + " seconds**\n\nUse /anonymous to post without revealing your identity. Change the channel, presentation and posting interval here.";
@@ -432,8 +432,8 @@ function panelPayload(guildId, page = "anonymous") {
       new ButtonBuilder().setCustomId("molly_tools_anonymous_cooldown").setLabel("Change cooldown").setStyle(ButtonStyle.Secondary)
     ));
   } else if (page === "confessions") {
-    description = "**Anonymous confessions**\nChannel: " + (data.confessions.channelId ? "<#" + data.confessions.channelId + ">" : "Sin configurar") +
-      "\nEstado: **" + (data.confessions.enabled ? "Activado" : "Desactivado") + "**" +
+    description = "**Anonymous confessions**\nChannel: " + (data.confessions.channelId ? "<#" + data.confessions.channelId + ">" : "Not configured") +
+      "\nEstado: **" + (data.confessions.enabled ? "Enabled" : "Disabled") + "**" +
       "\nPer-person cooldown: **" + data.confessions.cooldownSeconds + " seconds**" +
       "\n\nUse /confess to post a confession without revealing your identity. The text is not stored alongside the author; configure the channel and interval here.";
     rows.push(new ActionRowBuilder().addComponents(
@@ -469,9 +469,9 @@ function panelPayload(guildId, page = "anonymous") {
     }
   } else if (page === "museum") {
     const museum = data.museum;
-    description = "**Community museum**\nWatched channel: " + (museum.sourceChannelId ? "<#" + museum.sourceChannelId + ">" : "Sin configurar") +
-      "\nCanal de exposición: " + (museum.outputChannelId ? "<#" + museum.outputChannelId + ">" : "Sin configurar") +
-      "\nReacción: " + museum.emoji + "\nEstado: **" + (museum.enabled ? "Activado" : "Desactivado") +
+    description = "**Community museum**\nWatched channel: " + (museum.sourceChannelId ? "<#" + museum.sourceChannelId + ">" : "Not configured") +
+      "\nCanal de exposición: " + (museum.outputChannelId ? "<#" + museum.outputChannelId + ">" : "Not configured") +
+      "\nReacción: " + museum.emoji + "\nEstado: **" + (museum.enabled ? "Enabled" : "Disabled") +
       "**\n\nWhen a post receives the selected reaction, Bixie creates an entry in the museum and updates the star count.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_museum_source")
@@ -512,8 +512,8 @@ function panelPayload(guildId, page = "anonymous") {
       "\nPer-person cooldown: **" + data.suggestions.cooldownSeconds + " seconds**" +
       "\nSaved records: **" + data.suggestions.records.length + "**" +
       "\nEstados recientes: recibidas " + (counts.received || 0) + " · en revisión " + (counts.reviewing || 0) +
-      " · planificadas " + (counts.planned || 0) + " · implementadas " + (counts.implemented || 0) +
-      "\n\nUsa /suggestion para enviar una propuesta estructurada. El equipo recibe categoría, contexto e identificador; puede actualizar su estado y notificarte. Las sugerencias se mantienen privadas.";
+      " · planned " + (counts.planned || 0) + " · implemented " + (counts.implemented || 0) +
+      "\n\nUse /suggestion to send a structured proposal. The team receives its category, context and reference; they can update its status and notify you. Suggestions remain private.";
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:suggestions")
         .setLabel(data.suggestions.enabled ? "Disable suggestions" : "Enable suggestions")
@@ -539,15 +539,15 @@ export const multiServerSlashCommands = [
   new SlashCommandBuilder().setName("roles")
     .setDescription("Manage server roles or open the role settings panel.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
-    .addSubcommand(sub => sub.setName("add").setDescription("Asigna un rol a una persona o a los miembros que puedas gestionar.")
-      .addRoleOption(o => o.setName("role").setDescription("Rol que se asignará.").setRequired(true))
-      .addUserOption(o => o.setName("user").setDescription("Persona destinataria; déjalo vacío para aplicarlo a los miembros que puedas gestionar.").setRequired(false)))
-    .addSubcommand(sub => sub.setName("remove").setDescription("Elige uno o varios roles para retirarlos.")
-      .addUserOption(o => o.setName("user").setDescription("Persona destinataria; déjalo vacío para aplicarlo a los miembros que puedas gestionar.").setRequired(false)))
-    .addSubcommand(sub => sub.setName("panel").setDescription("Abre la categoría Roles del dashboard.")),
+    .addSubcommand(sub => sub.setName("add").setDescription("Assign a role to a member or to members you are allowed to manage.")
+      .addRoleOption(o => o.setName("role").setDescription("Role to assign.").setRequired(true))
+      .addUserOption(o => o.setName("user").setDescription("Target member; leave blank to apply this to members you are allowed to manage.").setRequired(false)))
+    .addSubcommand(sub => sub.setName("remove").setDescription("Choose one or more roles to remove.")
+      .addUserOption(o => o.setName("user").setDescription("Target member; leave blank to apply this to members you are allowed to manage.").setRequired(false)))
+    .addSubcommand(sub => sub.setName("panel").setDescription("Open the Roles section of the dashboard.")),
   new SlashCommandBuilder().setName("anonymous")
     .setDescription("Post an anonymous message in this server’s configured channel.")
-    .addStringOption(option => option.setName("message").setDescription("Texto que se publicará sin mostrar tu identidad.").setMaxLength(1800).setRequired(true)),
+    .addStringOption(option => option.setName("message").setDescription("Text to post without revealing your identity.").setMaxLength(1800).setRequired(true)),
   new SlashCommandBuilder().setName("suggestion")
     .setDescription("Send a structured, private proposal to the Bixie team.")
     .addStringOption(option => option.setName("idea").setDescription("Describe the proposal, the problem and the expected outcome.").setMaxLength(1800).setRequired(true))
@@ -559,7 +559,7 @@ export const multiServerSlashCommands = [
     )),
   new SlashCommandBuilder().setName("confess")
     .setDescription("Post an anonymous confession in the configured channel.")
-    .addStringOption(option => option.setName("message").setDescription("Texto de la confesión; no se mostrará tu identidad.").setMaxLength(1800).setRequired(true))
+    .addStringOption(option => option.setName("message").setDescription("Confession text; your identity will not be shown.").setMaxLength(1800).setRequired(true))
 ].map(command => command.toJSON());
 
 // =============================================================
