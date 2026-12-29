@@ -449,10 +449,10 @@ function collectionReport(u){
  return lines.join("\n");
 }
 
-const conditionName=c=>c==="blessed"?" ✨ Bendito":c==="cursed"?" ☠️ Maldito":"";
+const conditionName=c=>c==="blessed"?" ✨ Blessed":c==="cursed"?" ☠️ Cursed":"";
 const price=(n,c)=>Math.round(n*(c==="blessed"?1.35:c==="cursed"?0.65:1));
 function count(u,id){return (u.inventory[id]||[]).reduce((a,s)=>a+s.amount,0);}
-function merchantComment(id,condition){if(condition==="blessed")return "“What a lovely item! It has a special shine. I’ll keep it.”";const lines={river_fish:"“Fresh catch! Just what I needed for the stall.”",golden_koi:"“A golden koi! You do not see these every day.”",copper_ore:"«Buen mineral. Puedo trabajar con esto»",silver_ore:"«La plata está bastante limpia. Trato hecho»",forest_herb:"«Estas hierbas son difíciles de encontrar. Me interesan»",iron_ingot:"«Un lingote bien trabajado. Acepto»",sealed_letter:"«No haré preguntas sobre esta carta... trato hecho»",honey_bread:"«Huele delicioso. Me llevo uno»",blue_flower:"«Qué color tan bonito. Va directo al escaparate»",parcel:"«El paquete llegó intacto. Buen trabajo»"};return lines[id]||"«No está mal. Creo que podemos llegar a un acuerdo»";}
+function merchantComment(id,condition){if(condition==="blessed")return "“What a lovely item! It has a special shine. I’ll keep it.”";const lines={river_fish:"“Fresh catch! Just what I needed for the stall.”",golden_koi:"“A golden koi! You do not see these every day.”",copper_ore:"“Good ore. I can work with this.”",silver_ore:"“The silver is fairly clean. Deal.”",forest_herb:"“These herbs are hard to find. I’m interested.”",iron_ingot:"“A well-made ingot. I’ll take it.”",sealed_letter:"“I won’t ask questions about this letter… deal.”",honey_bread:"“Smells lovely. I’ll take one.”",blue_flower:"“What a lovely colour. Straight to the display.”",parcel:"“The parcel arrived intact. Good work.”"};return lines[id]||"“Not bad. I think we can agree on a price.”";}
 function add(u,id,c="normal"){u.inventory[id]||=[];const s=u.inventory[id].find(x=>x.condition===c);if(s)s.amount++;else u.inventory[id].push({amount:1,condition:c});}
 function take(u,id,c){const a=u.inventory[id]||[],s=a.find(x=>x.condition===c&&x.amount>0);if(!s)return false;s.amount--;u.inventory[id]=a.filter(x=>x.amount>0);if(!u.inventory[id].length)delete u.inventory[id];return true;}
 function stacks(u){return Object.entries(u.inventory).flatMap(([id,a])=>a.map(s=>({id,...s})).filter(s=>s.amount>0));}
@@ -607,10 +607,10 @@ function sessionEmbed(s){
  const makeEmbed = s.type === "work" ? workEmbed : embed;
  if(s.mode==="word"){
   const blanks=Array.from(s.word||"").map((letter,index)=>index<(s.letterProgress||0)?letter:"＿").join(" ");
-  return makeEmbed(s.title,s.description+"\n\n🔤 **Forma la palabra:** "+blanks+"\nPulsa las letras en el orden correcto.\n**Progreso:** "+(s.letterProgress||0)+"/"+s.word.length+ · **Attempts:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
+  return makeEmbed(s.title,s.description+"\n\n🔤 **Forma la palabra:** "+blanks+"\nPulsa las letras en el orden correcto.\n**Progreso:** "+(s.letterProgress||0)+"/"+s.word.length+" · **Attempts:** "+s.lives+(s.notice?"\n\n"+s.notice:""));
  }
  if(s.mode==="sequence"){
-  const preview=s.phase==="memorize"?"\n\n👀 **Memoriza esta secuencia:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPulsa «Ya la memoricé» cuando estés listo.":"\n\n🧠 **Repite la secuencia sin verla.**\n**Paso:** "+(s.step+1)+"/"+s.sequence.length+ · **Attempts:** "+s.lives+(s.notice?"\n"+s.notice:"");
+  const preview=s.phase==="memorize"?"\n\n👀 **Memoriza esta secuencia:**\n"+s.sequence.map(x=>x.label).join(" → ")+"\nPulsa «Ya la memoricé» cuando estés listo.":"\n\n🧠 **Repite la secuencia sin verla.**\n**Paso:** "+(s.step+1)+"/"+s.sequence.length+" · **Attempts:** "+s.lives+(s.notice?"\n"+s.notice:"");
   return makeEmbed(s.title,s.description+preview);
  }
  if(s.challenge){
@@ -622,94 +622,94 @@ function sessionEmbed(s){
 function challengeRows(uid,s){let controls;if(s.mode==="word")controls=row(uid,"letter",s.letterOptions.map((letter,index)=>[String(index),"🔤 "+letter]));else if(s.mode==="sequence"&&s.phase==="memorize")controls=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ:"+uid+":sequence:start").setLabel("👀 I’ve memorised it").setStyle(ButtonStyle.Success));else if(s.mode==="sequence")controls=row(uid,"sequence",s.sequenceOptions.map(option=>[option.value,option.label]));else{const q=s.challenge?.[s.step];controls=q?row(uid,"step",q.options.map((v,k)=>[String.fromCharCode(97+k),"🔹 "+v.slice(0,76)])):row(uid,"step",[["a","🔵 Blue"],["b","🟣 Violet"]]);}return s.type==="work"?[controls,economyCloseRow(uid)]:[controls];}
 const jobChallenges={
  maid:[
-  {question:"El patrón pide limpiar una mesa que ya brilla. ¿Qué pienso?",options:["Otra vuelta… por los Bolts.","La mesa se limpia sola.","Declaro vacaciones a la mopa."],correct:0},
-  {question:"El gato se sienta sobre la ropa doblada. ¿Qué hago?",options:["Le preparo otra manta.","Lo nombro supervisor.","Le cobro alquiler."],correct:0},
-  {question:"Quiero una propina extra del patrón. ¿Qué hago?",options:["Me inclino tiernamente y agradezco.","Pongo cara de tragedia.","Persigo al patrón con la mopa."],correct:0,tip:true}
+  {question:"The boss asks me to clean a table that is already shining. What do I think?",options:["One more round… for the Bolts.","The table cleans itself.","I declare a holiday for the mop."],correct:0},
+  {question:"The cat sits on the folded laundry. What do I do?",options:["I prepare another blanket for it.","I appoint it as supervisor.","I charge it rent."],correct:0},
+  {question:"I want an extra tip from the boss. What should I do?",options:["I bow politely and say thank you.","I put on a tragic expression.","I chase the boss with the mop."],correct:0,tip:true}
  ],
  gardener:[
-  {question:"Una flor se niega a abrir justo hoy. ¿Qué hago?",options:["Le pongo música suave.","La regaño bajito.","Le cambio el nombre."],correct:0},
-  {question:"Un caracol se llevó mi etiqueta. ¿Qué hago?",options:["Lo sigo y recupero la etiqueta.","Le doy las herramientas.","Me hago el que no vio nada."],correct:0},
-  {question:"Quiero una propina del cliente. ¿Qué hago?",options:["Le explico cómo cuidar su planta.","Le vendo el caracol.","Le pido que me riegue a mí."],correct:0,tip:true}
+  {question:"A flower refuses to bloom today. What do I do?",options:["I play it some gentle music.","I give it a quiet telling-off.","I give it a new name."],correct:0},
+  {question:"A snail has taken my label. What do I do?",options:["I follow it and retrieve the label.","I give it the tools.","I pretend I did not see anything."],correct:0},
+  {question:"I want a tip from the customer. What should I do?",options:["I explain how to look after their plant.","I sell them the snail.","I ask them to water me instead."],correct:0,tip:true}
  ],
  plumber:[
-  {question:"El grifo gotea justo al ritmo de una canción. ¿Qué hago?",options:["Aviso y reviso el encargo.","Le pongo nombre artístico.","Me uno al concierto."],correct:0},
-  {question:"El cliente dice que la tubería hace ruidos raros.",options:["Registro el aviso y consulto al equipo.","Le respondo con otro ruido.","Finjo que no escuché."],correct:0},
-  {question:"Quiero que valoren mi turno con una propina.",options:["Dejo todo ordenado y explico el trabajo.","Me llevo la llave inglesa.","Pido aplaueres obligatorios."],correct:0,tip:true}
+  {question:"The tap drips in time with a song. What do I do?",options:["I report it and check the job details.","I give it a stage name.","I join the concert."],correct:0},
+  {question:"The customer says the pipe is making strange noises.",options:["I log the report and check with the team.","I answer with another noise.","I pretend I did not hear it."],correct:0},
+  {question:"I want the customer to reward my shift with a tip.",options:["I leave everything tidy and explain the work.","I take the spanner with me.","I demand compulsory applause."],correct:0,tip:true}
  ],
  blacksmith:[
-  {question:"Un gnomo pide una espada a su medida. ¿Qué hago?",options:["Adapto el encargo a su tamaño.","Le ofrezco una cuchara.","Le digo que crezca."],correct:0},
-  {question:"El cliente cambia el diseño por tercera vez.",options:["Respiro y confirmo el nuevo pedido.","Cambio todo a escondidas.","Me escondo tras el yunque."],correct:0},
-  {question:"Quiero una propina por mi pieza. ¿Qué hago?",options:["La entrego pulida y agradezco.","Le cuento mi drama con el carbón.","Le cobro por mirarla."],correct:0,tip:true}
+  {question:"A gnome asks for a sword made to measure. What do I do?",options:["I adapt the order to their size.","I offer them a spoon.","I tell them to grow taller."],correct:0},
+  {question:"The customer changes the design for the third time.",options:["I take a breath and confirm the new order.","I change everything behind their back.","I hide behind the anvil."],correct:0},
+  {question:"I want a tip for my piece. What should I do?",options:["I deliver it polished and say thank you.","I tell them about my charcoal troubles.","I charge them for looking at it."],correct:0,tip:true}
  ],
  tailor:[
-  {question:"El maniquí aparece con una bufanda nueva. ¿Qué hago?",options:["Reviso si forma parte del encargo.","Le pregunto dónde la compró.","Lo contrato como modelo."],correct:0},
-  {question:"El cliente cambia el color al final.",options:["Confirmo el cambio antes de seguir.","Uso el color que me gusta.","Cierro el taller."],correct:0},
-  {question:"Quiero una propina por el arreglo. ¿Qué hago?",options:["Muestro el detalle y agradezco.","Digo que la aguja fue difícil.","Me llevo los botones."],correct:0,tip:true}
+  {question:"The mannequin appears with a new scarf. What do I do?",options:["I check whether it is part of the order.","I ask where it bought it.","I hire it as a model."],correct:0},
+  {question:"The customer changes the colour at the last minute.",options:["I confirm the change before carrying on.","I use the colour I like.","I close the workshop."],correct:0},
+  {question:"I want a tip for the alteration. What should I do?",options:["I show the detail and say thank you.","I say the needle was difficult to work with.","I take the buttons."],correct:0,tip:true}
  ],
  electrician:[
-  {question:"Un foco parpadea al ritmo de la música. ¿Qué hago?",options:["Aviso y espero la revisión autorizada.","Organizo un baile.","Lo declaro artista."],correct:0},
-  {question:"Me piden improvisar una tarea sin autorización.",options:["Pido que la revise el personal responsable.","Digo que sí a todo.","Hago como que no oí."],correct:0},
-  {question:"Quiero una propina por mi atención. ¿Qué hago?",options:["Explico el resultado con amabilidad.","Prometo luces de colores gratis.","Me quedo con el interruptor."],correct:0,tip:true}
+  {question:"A light flickers in time with the music. What do I do?",options:["I report it and wait for an authorised inspection.","I organise a dance.","I declare it an artist."],correct:0},
+  {question:"I am asked to improvise a task without authorisation.",options:["I ask the responsible staff member to review it.","I say yes to everything.","I pretend I did not hear."],correct:0},
+  {question:"I want a tip for my service. What should I do?",options:["I explain the result politely.","I promise free coloured lights.","I keep the switch."],correct:0,tip:true}
  ],
  mechanic:[
-  {question:"Un coche toca la bocina cada vez que lo miras.",options:["Anoto el detalle y reviso el pedido.","Le devuelvo el saludo.","Le pongo una multa imaginaria."],correct:0},
-  {question:"El cliente no recuerda qué ruido escuchó.",options:["Le pido que lo describa con calma.","Adivino por su cara.","Cambio una pieza al azar."],correct:0},
-  {question:"Quiero una propina por mi turno. ¿Qué hago?",options:["Entrego todo ordenado y explico la revisión.","Le cuento un chiste larguísimo.","Le cobro por la bocina."],correct:0,tip:true}
+  {question:"A car honks every time you look at it.",options:["I make a note of it and check the order.","I wave back.","I give it an imaginary parking ticket."],correct:0},
+  {question:"The customer cannot remember which noise they heard.",options:["I ask them to describe it carefully.","I guess from their expression.","I replace a random part."],correct:0},
+  {question:"I want a tip for my shift. What should I do?",options:["I hand everything back neatly and explain the inspection.","I tell them a very long joke.","I charge it for the horn."],correct:0,tip:true}
  ],
  baker:[
-  {question:"La masa quedó con forma de nube. ¿Qué hago?",options:["La convierto en el pan especial del día.","La acuso de escaparse.","La guardo en un cajón."],correct:0},
-  {question:"Un pedido trae una nota con muchas estrellas.",options:["Confirmo el diseño antes de decorarlo.","Pongo estrellas por todas partes.","Ignoro la nota."],correct:0},
-  {question:"Quiero una propina por el pedido. ¿Qué hago?",options:["Cuido la presentación y doy las gracias.","Me guardo la cereza.","Pido que puntúen mi peinado."],correct:0,tip:true}
+  {question:"The dough looks like a cloud. What do I do?",options:["I turn it into the special bread of the day.","I accuse it of trying to escape.","I put it in a drawer."],correct:0},
+  {question:"An order comes with a note covered in stars.",options:["I confirm the design before decorating it.","I put stars everywhere.","I ignore the note."],correct:0},
+  {question:"I want a tip for the order. What should I do?",options:["I take care with the presentation and say thank you.","I keep the cherry for myself.","I ask them to rate my hairstyle."],correct:0,tip:true}
  ],
  barista:[
-  {question:"Alguien pide un café con espuma de estrella.",options:["Intento dibujar una estrella.","Le sirvo una nube sin avisar.","Le entrego una cuchara."],correct:0},
-  {question:"La fila crece y alguien cambia su pedido.",options:["Respiro y confirmo la comanda.","Adivino lo que quería.","Me escondo tras la cafetera."],correct:0},
-  {question:"Quiero una propina extra. ¿Qué hago?",options:["Hago una figura bonita y agradezco.","Le pongo espuma hasta la tapa.","Le cobro por sonreír."],correct:0,tip:true}
+  {question:"Someone orders a coffee with star-shaped foam.",options:["I try to draw a star.","I serve them a cloud without warning.","I hand them a spoon."],correct:0},
+  {question:"The queue is growing and someone changes their order.",options:["I take a breath and confirm the order.","I guess what they wanted.","I hide behind the coffee machine."],correct:0},
+  {question:"I want an extra tip. What should I do?",options:["I make a pretty design and say thank you.","I fill it with foam right up to the lid.","I charge them for smiling."],correct:0,tip:true}
  ],
  librarian:[
-  {question:"Un libro vuelve con una nota misteriosa.",options:["La entrego en el mostrador.","La uso de marcapáginas.","La escondo en otro libro."],correct:0},
-  {question:"Alguien busca un libro que describe como azul y mágico.",options:["Busco pistas en el catálogo.","Le señalo cualquier estante.","Le digo que lo imagine."],correct:0},
-  {question:"Quiero una propina por ayudar a un lector.",options:["Le recomiendo algo que encaje con sus gustos.","Le escondo el libro favorito.","Le cobro por cada página."],correct:0,tip:true}
+  {question:"A book is returned with a mysterious note.",options:["I hand it in at the desk.","I use it as a bookmark.","I hide it in another book."],correct:0},
+  {question:"Someone is looking for a book they describe as blue and magical.",options:["I look for clues in the catalogue.","I point to a random shelf.","I tell them to imagine it."],correct:0},
+  {question:"I want a tip for helping a reader.",options:["I recommend something that suits their tastes.","I hide their favourite book.","I charge them for every page."],correct:0,tip:true}
  ],
  nurse_assistant:[
-  {question:"El carrito de material chirría en cada curva.",options:["Aviso y lo organizo con el equipo.","Le pongo un cascabel.","Lo dejo en medio del pasillo."],correct:0},
-  {question:"Una persona pide consejo médico.",options:["La acompaño y aviso al profesional.","Improviso una respuesta clínica.","Cambio de tema."],correct:0},
-  {question:"Una familia agradece tu ayuda y ofrece dinero.",options:["Agradezco y sigo las normas del centro.","Acepto sin consultar.","Lo escondo en el carrito."],correct:0,tip:false}
+  {question:"The equipment trolley squeaks at every turn.",options:["I report it and organise it with the team.","I put a bell on it.","I leave it in the middle of the corridor."],correct:0},
+  {question:"Someone asks for medical advice.",options:["I accompany them and notify the qualified professional.","I make up a clinical answer.","I change the subject."],correct:0},
+  {question:"A family thanks you for your help and offers money.",options:["I say thank you and follow the facility rules.","I accept without checking.","I hide it in the trolley."],correct:0,tip:false}
  ],
  courier:[
-  {question:"El GPS te manda a una fuente en medio del parque.",options:["Verifico la dirección del paquete.","Dejo el paquete a un pato.","Sigo al primer ciclista."],correct:0},
-  {question:"Un perro amistoso quiere inspeccionar la caja.",options:["Confirmo la entrega con cuidado.","Le pido que firme.","Lo nombro repartidor."],correct:0},
-  {question:"Quiero una propina por mi entrega. ¿Qué hago?",options:["Aviso al llegar y entrego con amabilidad.","Dejo el paquete en cualquier puerta.","Pido una propina por adelantado."],correct:0,tip:true}
+  {question:"The GPS sends you to a fountain in the middle of the park.",options:["I check the parcel address.","I leave the parcel with a duck.","I follow the first cyclist."],correct:0},
+  {question:"A friendly dog wants to inspect the parcel.",options:["I complete the delivery carefully.","I ask it to sign.","I appoint it as a courier."],correct:0},
+  {question:"I want a tip for my delivery. What should I do?",options:["I let them know I have arrived and hand it over politely.","I leave the parcel at any door.","I ask for a tip in advance."],correct:0,tip:true}
  ],
  florist:[
-  {question:"Una flor se cae justo al terminar el ramo.",options:["La acomodo y reviso el conjunto.","La nombro flor independiente.","La escondo bajo la cinta."],correct:0},
-  {question:"El cliente cambia el color del ramo.",options:["Confirmo el nuevo diseño.","Me quedo con el ramo.","Elijo por sorteo."],correct:0},
-  {question:"Quiero una propina por el ramo. ¿Qué hago?",options:["Añado una tarjeta cuidada y agradezco.","Le digo que las flores se ofenden.","Me llevo el jarrón."],correct:0,tip:true}
+  {question:"A flower falls out just as I finish the bouquet.",options:["I arrange it and check the whole bouquet.","I declare it an independent flower.","I hide it under the ribbon."],correct:0},
+  {question:"The customer changes the colour of the bouquet.",options:["I confirm the new design.","I keep the bouquet.","I choose at random."],correct:0},
+  {question:"I want a tip for the bouquet. What should I do?",options:["I add a carefully written card and say thank you.","I tell them the flowers get offended.","I take the vase."],correct:0,tip:true}
  ],
  firefighter:[
-  {question:"En el simulacro, la alarma suena como una canción.",options:["Confirmo la señal con el equipo.","Empiezo a bailar.","La desconecto por molesta."],correct:0},
-  {question:"El ejercicio cambia de plan a mitad del turno.",options:["Escucho la nueva indicación.","Sigo mi propio guion.","Me voy por café."],correct:0},
-  {question:"El equipo recibe un agradecimiento.",options:["Lo comparto con todo el equipo.","Me atribuyo todo el mérito.","Pido dinero por cada aplauso."],correct:0,tip:false}
+  {question:"During the drill, the alarm sounds like a song.",options:["I confirm the signal with the team.","I start dancing.","I switch it off because it is annoying."],correct:0},
+  {question:"The exercise plan changes halfway through the shift.",options:["I listen to the new instructions.","I follow my own script.","I go and get a coffee."],correct:0},
+  {question:"The team receives a thank-you message.",options:["I share it with the whole team.","I take all the credit.","I ask for money for every round of applause."],correct:0,tip:false}
  ],
  security_guard:[
-  {question:"Un maniquí aparece sentado en la entrada.",options:["Compruebo la situación antes de reportar.","Le pido su identificación.","Lo invito a la cafetería."],correct:0},
-  {question:"La máquina expendedora hace un ruido erespechoso.",options:["Aviso y sigo la ronda.","La interrogo.","Le doy mi tarjeta."],correct:0},
-  {question:"Alguien ofrece dinero para saltarse el registro.",options:["Rechazo la oferta y sigo las reglas.","Acepto y miro a otro lado.","Le pido que vuelva mañana."],correct:0,tip:false}
+  {question:"A mannequin appears sitting at the entrance.",options:["I check the situation before reporting it.","I ask for its identification.","I invite it to the café."],correct:0},
+  {question:"The vending machine is making a suspicious noise.",options:["I report it and continue my patrol.","I interrogate it.","I give it my card."],correct:0},
+  {question:"Someone offers money to skip the check-in process.",options:["I decline the offer and follow the rules.","I accept and look the other way.","I ask them to come back tomorrow."],correct:0,tip:false}
  ],
  construction_worker:[
-  {question:"El plano parece un laberinto. ¿Qué haces?",options:["Pido revisar la leyenda con el equipo.","Giro el plano al azar.","Lo uso de mantel."],correct:0},
-  {question:"Una pieza del proyecto parece de otro color.",options:["Confirmo el material antes de usarlo.","La pinto sin consultar.","La guardo en el bolsillo."],correct:0},
-  {question:"Quiero una propina por mi ayuda. ¿Qué hago?",options:["Dejo el área ordenada y agradezco.","Pongo mi nombre en cada ladrillo.","Pido pago por mirar el plano."],correct:0,tip:true}
+  {question:"The blueprint looks like a maze. What do you do?",options:["I ask the team to check the key.","I turn the blueprint at random.","I use it as a tablecloth."],correct:0},
+  {question:"One of the project parts seems to be a different colour.",options:["I check the material before using it.","I paint it without checking.","I put it in my pocket."],correct:0},
+  {question:"I want a tip for my help. What should I do?",options:["I leave the area tidy and say thank you.","I write my name on every brick.","I ask to be paid for looking at the blueprint."],correct:0,tip:true}
  ],
  observatory:[
-  {question:"Dos estrellas parecen haberse cambiado de sitio.",options:["Compruebo el mapa celeste.","Les mando una queja.","Cambio el nombre de ambas."],correct:0},
-  {question:"El telescopio muestra una nube con forma de conejo.",options:["Registro el hallazgo y lo comparto.","La declaro planeta.","Cierro el observatorio."],correct:0},
-  {question:"Quiero reconocimiento por mi descubrimiento.",options:["Comparto el hallazgo y agradezco al equipo.","Me invento tres estrellas más.","Me quedo con el telescopio."],correct:0,tip:true}
+  {question:"Two stars seem to have swapped places.",options:["I check the star chart.","I send them a complaint.","I rename them both."],correct:0},
+  {question:"The telescope shows a cloud shaped like a rabbit.",options:["I record the discovery and share it.","I declare it a planet.","I close the observatory."],correct:0},
+  {question:"I want recognition for my discovery.",options:["I share the discovery and thank the team.","I make up three more stars.","I keep the telescope."],correct:0,tip:true}
  ],
  anomaly_mapper:[
-  {question:"Un portal deja caer confeti sobre el mapa.",options:["Marco la zona y aviso al equipo.","Me pongo a bailar.","Dibujo una salida falsa."],correct:0},
-  {question:"Las flechas del mapa cambian de dirección.",options:["Comparo las pistas antes de elegir.","Sigo la más brillante sin mirar.","Doy vuelta al mapa."],correct:0},
-  {question:"Quiero una recompensa extra por el mapa.",options:["Entrego el informe claro y agradezco.","Oculto una ruta.","Le cobro al portal."],correct:0,tip:true}
+  {question:"A portal drops confetti onto the map.",options:["I mark the area and notify the team.","I start dancing.","I draw a fake exit."],correct:0},
+  {question:"The arrows on the map change direction.",options:["I compare the clues before choosing.","I follow the brightest one without checking.","I turn the map upside down."],correct:0},
+  {question:"I want an extra reward for the map.",options:["I submit a clear report and say thank you.","I hide a route.","I charge the portal."],correct:0,tip:true}
  ],
  relic_restorer:[
   {question:"Una estatua antigua parece tener cosquillas.",options:["Documento el detalle y aviso al equipo.","Le hago cosquillas también.","La tapo con una sábana."],correct:0},
@@ -742,7 +742,7 @@ const bossChallenges=[
 const missionChallenges={
  crime:[{question:"El mapa antiguo muestra tres símbolos. ¿Cuál coincide con la marca del pergamino?",options:["La estrella azul","El círculo vacío","La hoja roja"],correct:0},{question:"Una puerta encantada responde a una secuencia de luces.",options:["Azul, dorado, azul","Rojo, rojo, negro","Verde, negro, rojo"],correct:0},{question:"El guardián ofrece un último acertijo.",options:["La respuesta está en las pistas anteriores","Elegir al azar","Ignorar el acertijo"],correct:0}],
  prank:[{question:"El festival está por comenzar. ¿Qué preparas primero?",options:["Una sorpresa de confeti y música","Una broma que asuste a todos","Cancelar la celebración"],correct:0},{question:"La banda está lista, pero falta la señal.",options:["Esperas el compás acordado","Interrumpes la canción","Te marchas"],correct:0},{question:"La sorpresa salió bien. ¿Cómo cierras el evento?",options:["Agradeces y repartes dulces","Dejas todo desordenado","Apagas las luces"],correct:0}],
- vault:[{question:"La bóveda muestra tres runas: sol, luna y estrella.",options:["Sigues el orden grabado en la pared","Pulsas todas a la vez","Eliges una al azar"],correct:0},{question:"El segundo acertijo habla de la luz que aparece de noche.",options:["La luna","El sol","La antorcha"],correct:0},{question:"La cerradura final pide la runa que guía a los viajeros.",options:["La estrella","La piedra","La nube"],correct:0}],
+ vault:[{question:"The vault displays three runes: sun, moon and star.",options:["I follow the order engraved on the wall","I press them all at once","I choose one at random"],correct:0},{question:"The second riddle refers to the light that appears at night.",options:["The moon","The sun","The torch"],correct:0},{question:"The final lock asks for the rune that guides travellers.",options:["The star","The stone","The cloud"],correct:0}],
  museum:[{question:"La vitrina vacía conserva polvo con forma de espiral.",options:["Revisas las pistas de la exposición","Cierras el museo","Acusas al primer visitante"],correct:0},{question:"Una etiqueta menciona una fecha y una constelación.",options:["Buscas la sala de astronomía","Vas a la cafetería","Ignoras la etiqueta"],correct:0},{question:"Encuentras la pieza en una sala de restauración.",options:["Avisas al equipo del museo","Te la guardas","La cambias de sitio"],correct:0}]
 };
 const JOB_SHIFT_OPENERS = {
@@ -772,23 +772,23 @@ const ACTIVITY_OPENERS = {
  fish:["El agua está tranquila; algo bajo la superficie acaba de hacer una burbuja con mucha actitud.","La caña vibra y el pez parece estar evaluando tu currículum."],
  gather:["El bosque dejó pequeñas pistas entre las hojas. Una ardilla parece estar supervisando la expedición.","La cesta está vacía, pero el bosque tiene otros planes para ti."],
  archery:["La diana encantada se mueve un poquito, solo para comprobar si estás atento.","El tablero de tiro ha encendido sus runas. No le gusta que le silben."],
- crime:["La misión ficticia viene con acertijos, pistas y un plan que parece dibujado en una servilleta.","El misterio de hoy tiene más giros que un camino de montaña. Sigue las pistas del juego."],
+ crime:["La misión ficticia viene con acertijos, pistas y un plan que parece dibujado en una servilleta.","Today’s mystery has more twists than a mountain road. Follow the game clues."],
  prank:["El festival necesita una sorpresa simpática y un equipo que sepa recoger el confeti después.","La organización del festival te ha dado una caja de serpentinas y demasiada confianza."],
  vault:["La bóveda presenta un acertijo nuevo. La cerradura asegura que esta vez sí es el último.","Tres runas brillan en la puerta. Una parece estar haciéndote ojitos."],
- museum:["El museo recibió una pista extraña y el personal ha empezado a mirar las vitrinas con erespecha.","Una etiqueta cambió de lugar. El museo solicita una investigación con mucha paciencia."]
+ museum:["The museum received a strange clue and the staff have started looking at the display cases suspiciously.","A label has moved. The museum requests a very patient investigation."]
 };
 const actionEvents={
- archery:["🏹 ¡La diana tiene opinión propia!","Las runas cambiaron de sitio y el tablero espera que descifres su patrón. Si aciertas, habrá medalla."],
- work:["🧰 ¡Tu turno acaba de desbloquear una escena extra!","Una tarea inesperada cayó sobre el escritorio. Resuelve tres situaciones rápidas y comprueba si cae una propina."],
- mine:["💎 ¡La montaña escondía un secreto!","Una veta peculiar dejó pistas entre los minerales. Observa los símbolos para reclamar el hallazgo."],
- fish:["🐟 ¡Algo está jugando con el anzuelo!","Una silueta curiosa se acerca a la superficie. Lee las señales y recoge con calma."],
- gather:["🌿 ¡El bosque dejó una nota!","Hay un recurso poco común entre las hojas. Sigue las pistas antes de que la ardilla se lo lleve."],
- crime:["🕵️ ¡Caso ficticio: el misterio de la caja vacía!","La aventura de acertijos cambió de rumbo. Ordena las pistas y resuelve la secuencia del juego."]
+ archery:["🏹 ¡La diana tiene opinión propia!","The runes have moved and the board is waiting for you to decipher their pattern. Get it right and you could earn a medal."],
+ work:["🧰 ¡Tu turno acaba de desbloquear una escena extra!","An unexpected task has landed on the desk. Solve three quick situations and see whether you earn a tip."],
+ mine:["💎 ¡La montaña escondía un secreto!","A curious vein has left clues among the minerals. Study the symbols to claim the find."],
+ fish:["🐟 ¡Algo está jugando con el anzuelo!","A curious silhouette is approaching the surface. Read the signs and reel in calmly."],
+ gather:["🌿 ¡El bosque dejó una nota!","There is an uncommon resource among the leaves. Follow the clues before the squirrel takes it."],
+ crime:["🕵️ Fictional case: the mystery of the empty box!","The puzzle adventure has taken a turn. Sort the clues and solve the game sequence."]
 };
 jobChallenges.observatory=[{question:"El mapa celeste muestra una constelación desplazada.",options:["Actualizas la carta y registras el cambio","Borras la observación","Cambias la fecha sin comprobar"],correct:0},{question:"Dos estrellas parecen tener el mismo brillo.",options:["Comparas las mediciones del registro","Anotas un dato al azar","Ignoras el instrumento"],correct:0},{question:"La última señal coincide con el catálogo antiguo.",options:["Guardas el hallazgo con su referencia","Reemplazas el catálogo entero","Cierras el observatorio"],correct:0}];
-jobChallenges.anomaly_mapper=[{question:"El mapa de la expedición cambia sus símbolos.",options:["Sigues las pistas y reconstruyes el patrón","Eliges una ruta al azar","Ignoras las marcas"],correct:0},{question:"Una puerta astral muestra cuatro luces.",options:["Repites la combinación indicada en el diario","Pulsas todas a la vez","Te inventas una clave"],correct:0},{question:"La ruta segura queda marcada en el mapa.",options:["Registras las coordenadas ficticias y regresas","Borras el mapa","Dejas la misión incompleta"],correct:0}];
-jobChallenges.relic_restorer=[{question:"Una reliquia tiene una etiqueta ilegible.",options:["La comparas con el inventario histórico","La renombras sin revisar","La guardas sin registrar"],correct:0},{question:"Dos piezas parecen pertenecer al mismo conjunto.",options:["Compruebas sus marcas antes de unirlas","Las pegas de inmediato","Las intercambias"],correct:0},{question:"La ficha de conservación está completa.",options:["Archivas el trabajo y actualizas el catálogo","Ocultas la ficha","La entregas vacía"],correct:0}];
-jobChallenges.storm_listener=[{question:"Una aurora ficticia muestra tres puleres de luz.",options:["Anotas el orden y comparas el patrón","Ignoras el fenómeno","Cambias el registro"],correct:0},{question:"El cielo presenta una señal irregular.",options:["Esperas otra lectura y confirmas el dato","Das la alerta sin comprobar","Cierras el panel"],correct:0},{question:"El mapa indica que el fenómeno terminó.",options:["Guardas el informe y cobras la misión","Borras el informe","Dejas el turno abierto"],correct:0}];
+jobChallenges.anomaly_mapper=[{question:"El mapa de la expedición cambia sus símbolos.",options:["Sigues las pistas y reconstruyes el patrón","Eliges una ruta al azar","Ignoras las marcas"],correct:0},{question:"Una puerta astral muestra cuatro luces.",options:["Repites la combinación indicada en el diario","I press them all at once","Te inventas una clave"],correct:0},{question:"La ruta segura queda marcada en el mapa.",options:["Registras las coordenadas ficticias y regresas","Borras el mapa","I leave the mission unfinished"],correct:0}];
+jobChallenges.relic_restorer=[{question:"A relic has an unreadable label.",options:["I compare it with the historical inventory","I rename it without checking","I store it without recording it"],correct:0},{question:"Two pieces appear to belong to the same set.",options:["I check their markings before joining them","I glue them together straight away","I swap them"],correct:0},{question:"The conservation record is complete.",options:["I file the work and update the catalogue","I hide the record","I hand it in blank"],correct:0}];
+jobChallenges.storm_listener=[{question:"A fictional aurora shows three pulses of light.",options:["I note the order and compare the pattern","I ignore the phenomenon","I change the record"],correct:0},{question:"The sky shows an irregular signal.",options:["I wait for another reading and confirm the result","I raise the alarm without checking","I close the panel"],correct:0},{question:"The map indicates that the phenomenon has ended.",options:["I save the report and claim the mission reward","I delete the report","Dejas el turno abierto"],correct:0}];
 function startWorkSession(g,uid,u){
  const jobId=String(u.job?.id||""),job=JOB_CATALOG[jobId];
  if(!job)return null;
