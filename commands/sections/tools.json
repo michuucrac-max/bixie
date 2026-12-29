@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "tools",
-  "title": "Herramientas",
-  "description": "Creador de emojis por servidor, embeds, contadores, autorreacciones, prefijos y herramientas generales.",
+  "title": "Tools",
+  "description": "Per-server emoji management, embeds, counters, auto-reactions, prefixes and general utilities.",
   "controllers": [
     "serverToolsFeatures.js",
     "logic.js",
