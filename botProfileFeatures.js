@@ -89,7 +89,7 @@ function validateImageBuffer(value, label = "imagen", maxBytes = MAX_IMAGE_BYTES
 export function decodeBotProfileImageData(value, label = "imagen") {
   const raw = String(value || "");
   const match = raw.match(/^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
-  if (!match) throw new Error("Selecciona una imagen PNG, JPG, GIF o WebP válida para " + label + ".");
+  if (!match) throw new Error("Select a valid PNG, JPG, GIF or WebP image for " + label + ".");
   return validateImageBuffer(Buffer.from(match[2], "base64"), label, WEB_IMAGE_BYTES);
 }
 
@@ -101,13 +101,13 @@ async function attachmentBuffer(attachment, label) {
     throw new Error("Discord no proporcionó un enlace válido para la imagen de " + label + ".");
   }
   const response = await fetch(url);
-  if (!response.ok) throw new Error("No se pudo descargar la imagen adjunta de " + label + ".");
+  if (!response.ok) throw new Error("The attached image for " + label + " could not be downloaded.");
   const buffer = validateImageBuffer(Buffer.from(await response.arrayBuffer()), label);
   return buffer;
 }
 
 export async function getGuildBotProfile(guild) {
-  if (!guild?.id) throw new Error("Esta función solo está disponible dentro de un servidor.");
+  if (!guild?.id) throw new Error("This feature is only available inside a server.");
   const [member, store] = await Promise.all([guild.members.fetchMe(), getStore()]);
   const record = guildRecord(store, guild.id);
   return {
@@ -125,7 +125,7 @@ export async function getGuildBotProfile(guild) {
 }
 
 export async function updateGuildBotProfile(guild, patch = {}) {
-  if (!guild?.id) throw new Error("Esta función solo está disponible dentro de un servidor.");
+  if (!guild?.id) throw new Error("This feature is only available inside a server.");
   const options = {};
   let nextBio;
   if (Object.hasOwn(patch, "nickname")) {
@@ -174,8 +174,8 @@ function canManageProfile(interaction) {
 }
 
 function requireGuild(interaction) {
-  if (!interaction.guild || !interaction.guildId) throw new Error("Usa este comando dentro de un servidor.");
-  if (!canManageProfile(interaction)) throw new Error("Necesitas el permiso Gestionar servidor para cambiar el perfil de Bixie.");
+  if (!interaction.guild || !interaction.guildId) throw new Error("Use this command inside a server.");
+  if (!canManageProfile(interaction)) throw new Error("You need the Manage Server permission to change Bixie’s profile.");
 }
 
 function errorText(error) {
@@ -190,7 +190,7 @@ async function panelPayload(guild) {
   const profile = await getGuildBotProfile(guild);
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Perfil de Bixie · " + profile.guildName)
+    .setTitle("Bixie profile · " + profile.guildName)
     .setDescription("This identity is only shown in this server. Bixie global profile remains unchanged.")
     .setThumbnail(profile.avatarUrl)
     .addFields(
@@ -202,7 +202,7 @@ async function panelPayload(guild) {
   if (profile.bannerUrl) embed.setImage(profile.bannerUrl);
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Edit name and biography").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Restablecer perfil").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Reset profile").setStyle(ButtonStyle.Danger),
     new ButtonBuilder().setLabel("Abrir dashboard web").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
   );
   return { embeds: [embed], components: [row] };
@@ -293,7 +293,7 @@ export async function handleBotProfileSlash(interaction) {
       if (avatar) patch.avatar = await attachmentBuffer(avatar, "avatar");
       if (banner) patch.banner = await attachmentBuffer(banner, "banner");
       if (!Object.keys(patch).length) {
-        await interaction.reply({ content: "Indica al menos un campo. Para editar visualmente el perfil, usa /botprofile panel.", ephemeral: true });
+        await interaction.reply({ content: "Provide at least one field. To edit the profile visually, use /botprofile panel.", ephemeral: true });
         return true;
       }
       await interaction.deferReply({ ephemeral: true });
@@ -325,7 +325,7 @@ export async function handleBotProfileInteraction(interaction) {
       return true;
     }
     const [namespace, action, guildId] = customId.split(":");
-    if (String(guildId || interaction.guild.id) !== String(interaction.guild.id)) throw new Error("Este panel pertenece a otro servidor.");
+    if (String(guildId || interaction.guild.id) !== String(interaction.guild.id)) throw new Error("This panel belongs to another server.");
     if (interaction.isButton() && action === "edit") {
       await showEditModal(interaction);
       return true;
