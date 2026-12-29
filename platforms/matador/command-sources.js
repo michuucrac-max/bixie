@@ -29,9 +29,18 @@ if (snapshot.routes.some(entry => !Array.isArray(entry) || entry.length !== 2 ||
     throw new Error("[BIXIE][MATADOR][COMMANDS] Native route entries must have unique names and valid definitions.");
 }
 
+const overflowEntry = snapshot.routes.find(entry => String(entry?.[0] || "") === String(snapshot.counts.overflowCommandName || ""));
+const overflowRouteCount = Array.isArray(overflowEntry?.[1]?.overflowRoutes)
+    ? overflowEntry[1].overflowRoutes.length
+    : 0;
+const calculatedAvailableRoutes = snapshot.routes.length - (overflowEntry ? 1 : 0) + overflowRouteCount;
+
 if (Number(snapshot.counts.nativeCommands) !== snapshot.commands.length ||
-    Number(snapshot.counts.availableRoutes) !== snapshot.routes.length) {
-    throw new Error("[BIXIE][MATADOR][COMMANDS] Snapshot counts do not match its command and route data.");
+    snapshot.routes.length !== snapshot.commands.length ||
+    Number(snapshot.counts.availableRoutes) !== calculatedAvailableRoutes ||
+    Number(snapshot.counts.directRoutes) !== snapshot.routes.length - (overflowEntry ? 1 : 0) ||
+    Number(snapshot.counts.overflowRoutes) !== overflowRouteCount) {
+    throw new Error("[BIXIE][MATADOR][COMMANDS] Snapshot counts do not match its native commands and expanded routes.");
 }
 
 function freezeTree(value) {
