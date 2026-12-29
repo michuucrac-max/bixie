@@ -5,6 +5,7 @@ This directory contains the editable organisation of Bixie's commands. Each sect
 ## Files
 
 - `manifest.json`: lists the sections and their files.
+- `../platforms/discord/command-base.json`: core Discord Slash command definitions; feature-specific definitions remain in their owning feature modules.
 - `sections/*.json`: one file per dashboard section and personal command group.
 - `registry.js`: loads and validates the JSON files, checks that each controller exists, and exposes the sets used by the router.
 - `../platforms/discord/command-registration.js`: publishes and reconciles the Discord global and per-server Slash catalogues. `communityFeatures.js` delegates to this module; it no longer owns the remote registration routine.
