@@ -1,155 +1,99 @@
-# Bixie en Matador
+# Bixie on Matador
 
-Bixie puede conectarse a Discord y Matador desde el mismo proceso Node.js. Discord conserva su comportamiento actual; Matador usa una conexión paralela con su propio token.
+Bixie can connect to Discord and Matador from the same Node.js process. Discord keeps its existing client and event flow. Matador uses a separate token, HTTP client, Gateway connection, command dispatcher and per-server cache.
 
-Para desarrollar un bot Matador desde cero o portar uno de Discord, consulta [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md). Incluye los modelos de eventos e interacciones, límites de la API, arquitectura multiservidor y ejemplos en [JavaScript](examples/matador/node-bot.mjs) y [Python](examples/matador/python-bot.py).
+For a developer guide and SDK details, see [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md) and [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md).
 
-## Arquitectura separada de Discord y Matador
+## Separate platform architecture
 
-El proceso combinado de Altare conserva `npm start`, pero las plataformas ya tienen entradas y adaptadores distintos. Consulta [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md) para el mapa de módulos, comandos de arranque y la migración pendiente del catálogo.
+The combined Altare process uses `npm start`. The platform-specific entry points are:
 
-Para probar solo una plataforma:
+```bash
+npm run start:discord
+npm run start:matador
+npm start
+```
 
-- `npm run start:discord`: inicia Discord sin iniciar el Gateway de Matador.
-- `npm run start:matador`: inicia el Gateway y el despachador Matador sin crear un cliente Discord.
-- `npm start`: inicia ambas plataformas en el proceso combinado de Altare y es el modo que conserva el registro del catálogo completo de comandos.
+- `npm run start:discord` starts Discord without the Matador Gateway.
+- `npm run start:matador` starts Matador without creating a Discord client.
+- `npm start` starts both platforms in Altare's combined process.
 
-El modo aislado `start:matador` todavía no sincroniza ni reconstruye el catálogo: las definiciones actuales se importan temporalmente desde Discord durante el arranque combinado. Úsalo para depurar el Gateway y las rutas ya disponibles; no lo uses como reemplazo de producción hasta que el manifiesto nativo de Matador esté completo.
+Discord and Matador keep separate clients, event listeners, command dispatchers, component handlers, permission adapters and command route maps. Shared business logic may be reused through a platform adapter; platform-specific objects and payloads must not cross those boundaries.
 
-Los controladores compartidos no deben importar directamente clientes, adaptadores o despachadores de la otra plataforma. Usa la capa de adaptación correspondiente. Los archivos Matador que siguen en la raíz son reexportaciones de compatibilidad; el código nuevo debe usar `platforms/matador/`.
+### Command catalogue status
 
-**Catálogo de comandos:** las rutas de despacho y las escrituras del catálogo son independientes, pero la fuente de compatibilidad aún importa temporalmente definiciones de Discord para conservar las 100 entradas publicadas. No reemplaces el catálogo completo con una lista parcial; la migración a un manifiesto Matador nativo sigue pendiente.
+Matador currently stores and dispatches its own global command catalogue and its own route map. However, the compatibility loader still imports the active command definitions from Discord during the combined startup. The catalogue source has therefore not yet been fully decoupled.
 
-**Entrada de texto:** los editores compartidos usan formularios nativos Matador. No requieren que Matador imite los recolectores de mensajes de Discord.
+Do not replace the current catalogue with a partial hand-written list. Matador replaces the whole application command list on registration and allows up to 100 commands. The full migration requires a native Matador manifest containing every command, option schema and dispatcher route, followed by parity tests before production registration changes.
 
-**Permisos:** Bixie conserva las comprobaciones de permisos del usuario. Para el propio bot, Matador valida la operación mediante su endpoint nativo cuando su snapshot no es completo; no se usa una lectura parcial como denegación definitiva ni se inventan permisos.
+## Altare environment variables
 
-## Variables de Altare
+Configure these values under Altare → Bixie → Environment:
 
-En Altare → Bixie → Inicio / Variables configura:
-
-- `MATADOR_TOKEN`: token del bot de Matador.
+- `MATADOR_TOKEN`: the Matador bot token.
 - `MATADOR_URL`: `https://matador.chat`.
-- `MATADOR_APP_ID`: ID de la aplicación Matador.
-- `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, servidor principal de Discord que aporta el catálogo de comandos administrativos. Su estructura no se copia a Matador.
-- `MATADOR_SYNC_COMMANDS`: `true` para sincronizar el catálogo de comandos de la aplicación.
-- `MATADOR_TEST_SERVER_ID`: vacío en producción; solo restringe el registro durante pruebas.
-- `MATADOR_SERVER_ID`: ID del servidor oficial que se muestra en el estado de Matador; no activa modificaciones de roles ni canales.
-- `MATADOR_PERMISSION_MAP`: opcional. Permite sobrescribir los bits nativos cuando una instalación necesite una equivalencia específica. Bixie ya incluye los bits conocidos de Matador para las comprobaciones normales.
+- `MATADOR_APP_ID`: the Matador application ID.
+- `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, the official Discord server used as the temporary source for administrative command definitions. Its structure is not copied to Matador.
+- `MATADOR_SYNC_COMMANDS`: set to `true` to register the application command list.
+- `MATADOR_TEST_SERVER_ID`: leave empty in production; use it only to scope a test registration.
+- `MATADOR_SERVER_ID`: the official Matador server shown on the status page. It does not enable role or channel changes.
+- `MATADOR_PERMISSION_MAP`: optional JSON map for overriding native permission values when a specific installation requires it.
 
-No reutilices `TOKEN` de Discord como token Matador. No guardes tokens en Git, archivos del repositorio, capturas ni mensajes.
+Do not reuse Discord's `TOKEN` as `MATADOR_TOKEN`. Never store either token in Git, screenshots or public logs.
 
-`MATADOR_REGISTER_PING` está obsoleto. Ya no debe usarse: antes registraba únicamente `/ping` y reemplazaba cualquier otro comando de Matador. La integración nueva sincroniza el catálogo completo.
+`MATADOR_REGISTER_PING` is obsolete. It previously registered only `/ping` and could replace the rest of the Matador command list. Do not enable it.
 
-## Inicio en la instancia actual
+## Startup
 
-Conserva el proceso principal con:
+Keep Altare's combined process:
 
 ```bash
 git pull --ff-only origin main && npm start
 ```
 
-No dejes verificaciones del juego retirado en el comando de inicio, como `npm run test:adventure-web`, `node --check web/adventureRoutes.js` o `node --check web/public/adventure.js`: esos archivos fueron eliminados.
+When `MATADOR_TOKEN` is configured, Bixie:
 
-Al iniciar `npm start`:
+1. Starts Discord using the existing `TOKEN`.
+2. Authenticates with Matador using `Authorization: Bot <token>`.
+3. Opens the Matador Gateway at `/api/v1/gateway`.
+4. Waits for Matador's `READY` snapshot.
+5. Registers the current global Matador command catalogue.
+6. Keeps Matador's own route map and per-server cache.
+7. Leaves Matador roles, channels, categories and permission overwrites untouched during startup.
 
-1. Bixie inicia Discord con la variable existente `TOKEN`.
-2. Si existe `MATADOR_TOKEN`, consulta `GET /api/v1/bot` con `Authorization: Bot <token>`.
-3. Abre el Gateway `/api/v1/gateway` por WebSocket.
-4. Obtiene el catálogo global de Discord y combina el catálogo administrativo del `BIXIE_HOME_GUILD_ID` configurado.
-5. Lee el catálogo global y los comandos administrativos del servidor oficial de Discord (`BIXIE_HOME_GUILD_ID`) y aplana cada comando/subcomando a una entrada Matador individual, conservando el nombre de la ruta original para despacharla al controlador de Bixie.
-6. Las opciones tipadas se mantienen como selectores nativos: personas, canales, roles, números, booleanos y texto. El comando `/embed` vuelve a publicarse como entrada independiente. Si hay más rutas que plazas, Bixie reserva hasta 99 comandos nativos y usa `/bixie-more` con autocompletado para las rutas restantes.
-7. En producción reemplaza el catálogo global de la aplicación con un único `PUT /api/v1/apps/{app}/commands`. Ese catálogo sirve a todos los servidores donde esté instalada la app. También vacía los catálogos antiguos limitados por servidor que encuentre en el snapshot `READY`, para evitar que se sumen al catálogo global. Solo `MATADOR_TEST_SERVER_ID` añade `?server=` para pruebas aisladas y evita esa limpieza.
-8. No copia ni reconcilia roles, categorías, canales, permisos o duplicados en Matador. La estructura de cada comunidad Matador permanece intacta; el arranque solo actualiza el catálogo de comandos.
+If the Matador token is absent, Bixie runs on Discord only. A Matador connection or registration error is logged without cancelling Discord startup.
 
-Si `MATADOR_TOKEN` no existe, Bixie funciona como antes, solo en Discord. Un error de conexión o sincronización de Matador se registra sin cancelar el inicio de Discord.
+## Commands and selectors
 
-### Selectores y paneles administrativos
+Matador supports up to 100 native commands per application. Bixie publishes high-priority commands individually and uses `/bixie-more` with autocomplete for overflow routes. The translator flattens Discord subcommands because Matador does not expose the same nested command structure.
 
-En los comandos Matador publicados directamente, las opciones de persona, canal y rol se conservan como selectores nativos. En los paneles enviados como mensaje, Bixie convierte los selectores de entidad de Discord (canal, rol, persona y mención) a los menús de opciones que documenta Matador. Las opciones se generan desde los recursos del servidor al que pertenece la interacción, no desde el servidor oficial de Discord; cada menú admite hasta 25 opciones. La selección vuelve al controlador de Bixie como ID del recurso y mantiene el tipo original del selector durante la vida del panel. Si el servidor no entrega canales, roles o miembros en su snapshot, el menú no puede inventar opciones que no conoce.
+People, channels and roles are represented by Matador's native selectors where the source command provides those option types. Selectors are populated from the server that owns the interaction, not from the official Discord server. A selector can show only resources present in the Matador snapshot; it must not invent missing members, channels or roles.
 
-## Importante: el registro reemplaza la lista completa
+The command catalogue uses one application-wide registration in production. `MATADOR_TEST_SERVER_ID` is reserved for isolated tests. Do not register a partial test catalogue against the production application, because registration replaces the entire list.
 
-Matador admite como máximo 100 comandos nativos por aplicación. Bixie publica las rutas más importantes como comandos individuales, con opciones tipadas que generan selectores de personas, canales y roles. Si hay más de 100 rutas, publica 99 entradas individuales y reserva la última para `/bixie-more`, cuyo campo `command` ofrece autocompletado y cuyo campo `arguments` admite un objeto JSON para las opciones del excedente. Los nombres duplicados se consolidan antes del registro; el adaptador rechaza una lista duplicada en lugar de descartar comandos silenciosamente. El catálogo global reemplaza la lista completa de la aplicación con un único `PUT /apps/{app}/commands`; `?server={serverId}` se reserva para `MATADOR_TEST_SERVER_ID` durante pruebas.
+## Member events and community automation
 
-Si necesitas detener temporalmente la sincronización, configura `MATADOR_SYNC_COMMANDS=false`. Bixie seguirá conectándose al Gateway, pero no actualizará las definiciones de comandos.
-
-
-### Instalación y destino del servidor
-
-El registro global publica los comandos para todos los servidores donde la aplicación Matador esté instalada. `MATADOR_SERVER_ID` no instala el bot ni limita el catálogo: identifica el servidor oficial que se muestra en el panel de estado. No se usa para modificar su estructura. La instalación debe completarse desde el flujo de instalación/invitación de Matador y con una cuenta que tenga permiso para añadir la aplicación. Un enlace de invitación no sustituye el ID del servidor.
-
-Después de conectar el Gateway, Bixie compara `MATADOR_SERVER_ID` con los servidores que Matador incluye en `READY`. Si no coincide, la consola muestra el ID configurado y los IDs que sí llegaron en `READY`; revisa que la app esté instalada en el servidor de destino y que hayas copiado el ID del servidor, no el código del enlace. Bixie no inventa rutas HTTP de instalación ni crea invitaciones mediante endpoints no documentados.
-
-## Qué está conectado
-
-- Catálogo global de la aplicación para todos los servidores Matador donde se instale Bixie.
-- Comandos nativos individuales hasta el límite de Matador; las rutas restantes se encuentran con `/bixie-more` y autocompletado. Los catálogos de Discord y Matador permanecen independientes.
-- Fachada por interacción: servidor, canal, miembro y roles se resuelven desde el contexto Matador.
-- Caché dinámica por servidor para roles y canales: las escrituras HTTP exitosas de Bixie actualizan el snapshot y los eventos de recursos reconocidos del Gateway aplican creaciones, ediciones y eliminaciones. Las categorías anidadas también se mantienen al día.
-- Operaciones nativas cuando existe endpoint: mensajes, edición de canales y roles, asignación/quita de roles, expulsión, baneo/desbaneo y overwrites por canal.
-- Componentes `button`, `menu`, `form` y `suggest`: se normalizan eventos Matador con sobre plano o `data` anidado y se adaptan a la fachada de interacciones de Bixie. Las respuestas que tardan reciben un `wait` automático antes de cinco segundos y después se editan.
-- Los mensajes Matador con `buttons`, `menus` y `cards` se reconstruyen como componentes y embeds compatibles para que los controladores existentes puedan identificar sus IDs y valores.
-- La referencia Python compartida por soporte confirma que Matador admite comandos contextuales con `kind="person"` y `kind="message"`, pero no detalla el esquema del objetivo que llega en el evento; Bixie no los registra hasta validar ese payload real y disponer de un controlador compatible.
-- Las tarjetas conservan imágenes y GIF. Bixie renueva URL firmadas de adjuntos de Discord desde el historial del canal cuando el mensaje original sigue disponible; los archivos locales se suben a medios de Matador y las referencias `attachment://` se sustituyen por la URL devuelta.
-- Los eventos `MESSAGE_CREATE` de Matador se adaptan a la fachada de mensajes de Bixie y pasan por los manejadores de prefijo `b;`, `b!`, `bix` y `bixie`.
-- Sincronización automática de estructura desactivada: Bixie no crea, edita, mueve ni elimina roles, categorías, canales u overwrites al iniciar. Cada servidor Matador conserva su propia organización.
-
-La API de bots de Matador no documenta consultas GET de miembros, roles o canales individuales ni un timeout de miembro. La fachada usa el snapshot `READY`, lo mantiene actualizado después de las escrituras exitosas de Bixie y aplica eventos de roles/canales del Gateway cuando incluyen servidor y recurso identificables. La documentación de Matador no enumera exhaustivamente esos eventos; los tipos o payloads desconocidos se registran y no se aplican a una comunidad por conjetura. Si falta información de jerarquía o permisos, no debe fingir que la conoce. Las operaciones no soportadas tienen que fallar explícitamente en lugar de ejecutar llamadas de Discord.
-
-## Diagnósticos del adaptador y estado de las correcciones
-
-Los registros de producción del **28 de diciembre de 2026** confirman que Matador autentica, conecta el Gateway, recibe `READY` y publica los 100 comandos. En esa revisión pasaron 87 tests, pero el registro es anterior a los arreglos de código descritos abajo. No demuestra que las últimas correcciones ya se hayan probado en Altare.
-
-### Cambios de código publicados en `main`
-
-- **`/community test`:** el controlador ya usa el servidor y miembro de la interacción Matador, en vez de llamar a `interaction.client.guilds.fetch()`.
-- **DM de verificación:** la fachada de usuario ahora implementa `createDM()` y `send()` mediante el flujo nativo `POST /dms` y el envío al canal devuelto.
-- **Autocompletado:** Matador rechazó los objetos `{name, value}` en `choices` con `invalid type: map, expected a string`; el runtime y la fachada ahora envían cadenas.
-
-### Member events and community automation
-
-Matador's documented Gateway events `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE` are now connected to Bixie's shared community handlers.
+Matador's documented Gateway events `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE` are connected to Bixie's shared community handlers.
 
 - `MEMBER_JOIN` updates the member snapshot and calls `handleGuildMemberAdd`, which runs the configured welcome flow and entry actions.
 - `MEMBER_LEAVE` retains the previous member snapshot long enough to call `handleGuildMemberRemove` and send the configured farewell.
-- `MEMBER_UPDATE` supplies the previous and current member snapshots to `handleGuildMemberUpdate`, which processes supported member changes.
+- `MEMBER_UPDATE` supplies previous and current member snapshots to `handleGuildMemberUpdate`, which processes supported member changes.
 
 Every event is scoped to its own `server_id`. Events without a known server or member ID are ignored and logged; a member from one server is never inserted into another server's cache.
 
-A separate boost announcement is only reliable when Matador's member update payload contains the before-and-after boost state. The event bridge is connected, but this payload detail still needs a live Matador test before boost-role automation can be described as verified.
+Boost announcements still need a live test confirming that Matador's update payload contains the before-and-after boost state. The event bridge is connected, but that specific payload detail is not yet confirmed.
 
-### Verification DMs and private fallback
+## Verification messages and DMs
 
-Bixie opens a private conversation through Matador's documented `POST /dms` operation with a `users` array, then sends the challenge to the returned channel. The public API audit we inspected marks bot DM creation as not yet validated in its test, so live delivery still needs confirmation in the deployed Matador instance.
+Bixie opens a private conversation through Matador's documented `POST /dms` operation with a `users` array, then sends the challenge to the returned channel.
 
-Verification does not expose the challenge in the public channel when that DM request fails. Bixie instead attempts to show the challenge in the original interaction with Matador's `private: true` response field. If Matador rejects both routes, the user receives a short private error and the challenge is not posted publicly.
+There is an important limitation: the public API audit we reviewed marks bot DM creation as not refused, but not completed in its test. A live DM delivery test with Bixie's actual Matador application is still required.
 
-### Otros fallos que requieren verificación real
+Verification does not expose the challenge in the public channel when that DM request fails. Bixie instead attempts to show the challenge in the original interaction using Matador's `private: true` response field. If Matador rejects both private routes, the user receives an error and the challenge is not posted publicly.
 
-- **Carga infinita:** hay rutas donde un error posterior a `wait()` puede dejar una respuesta diferida sin terminar. El despachador debe finalizarla con `editReply()` y registrar errores de confirmación.
-- **Formularios:** Matador respondió `Forms need an id, a title and 1 to 10 fields`. El cuerpo y el evento real de envío deben contrastarse con el esquema que espera el servidor.
-- **GIF de `/happy`:** la respuesta de `POST /media` no contenía una URL HTTPS reconocida por el adaptador. Hay que confirmar el contrato real de respuesta.
-- **`b;profile`:** el perfil puede pasar `null` a `setThumbnail` cuando Matador no aporta un avatar. Debe omitirse la miniatura o utilizarse una URL válida.
-- **Tickets de Discord:** `DiscordAPIError[10062]` corresponde al callback de Discord en `handleTicketsInteraction`, no a Matador.
+## Native Matador permissions
 
-### Economía compartida entre las plataformas
-
-La economía y el perfil económico son **globales entre Discord y Matador**: ambas capas utilizan `economyFeatures.js` y la misma cartera `state.globalUsers[userId]`. Bolts, banco, inventario, empleo, progreso y enfriamientos personales no deben separarse por plataforma ni por servidor. El adaptador debe conservar el identificador canónico de Bixie de la persona.
-
-El estado de mercados y subastas sí pertenece a `guilds[guildId]`; las sesiones activas se aíslan por servidor y usuario. El log de inicio confirma que se cargaron documentos económicos (`users: 5`, `guilds: 19`, `items: 64`), pero no incluye una operación de saldo o empleo terminada. Todavía hace falta probar comandos reales de economía en ambas plataformas.
-
-El análisis completo, incluidos los puntos de código y el procedimiento de diagnóstico, está en [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md), sección «Auditoría del adaptador de Bixie».
-
-## Estructura del servidor y permisos
-
-Bixie ya no importa ni reconcilia automáticamente la estructura de Discord en Matador. Al iniciar, no crea, edita, reordena ni elimina roles, categorías o canales; tampoco aplica overwrites ni elimina duplicados. Esta separación es intencional: cada comunidad Matador conserva su propia estructura y la administra desde Matador o mediante sus herramientas nativas.
-
-El catálogo global de comandos se sincroniza por separado. Publicar comandos no requiere copiar la estructura del servidor de Discord y no debe provocar cambios en roles o canales.
-
-### Native permissions
-
-Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The public `matador-chat` reference lists these bit positions and decimal masks. That library is explicitly unofficial, so the values are isolated in Bixie's adapter and can be overridden by `READY` metadata or `MATADOR_PERMISSION_MAP`.
+Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The public `matador-chat` reference lists the following bit positions and decimal masks. That library is unofficial, so Bixie's adapter isolates these values and permits overrides through `READY` metadata or `MATADOR_PERMISSION_MAP`.
 
 | Permission | Bit index | Decimal value |
 |---|---:|---:|
@@ -180,57 +124,57 @@ Bixie uses Matador's own permission bitfield. Discord permission values are not 
 | Manage events | 25 | 33,554,432 |
 | Manage nicknames | 26 | 67,108,864 |
 
-Bit 12 remains unmapped because the reference gives it no name in the web client. Bixie does not invent separate thread permissions: `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads` and `SendMessagesInThreads` remain unsupported unless Matador provides a confirmed mapping. Actions that require an unknown capability are not enabled by mapping them to a broader permission.
+Bit 12 remains unmapped because the reference gives it no name in the web client. Thread permissions are not invented or mapped to broader capabilities. Emoji management uses **Manage server** as its local authorisation gate because Matador's published list has no separate emoji permission.
 
-Emoji management currently uses **Manage server** as its local authorisation gate because Matador's published permission list has no separate emoji permission. This does not add a permission to Matador or change the server's settings.
+See [matador-chat/permissions.py](https://github.com/Bjarnos/matador-chat/blob/main/matador/permissions.py). PyPI identifies this library as unofficial and unaffiliated with Matador. Verify any future bitfield change against a current `READY` snapshot or with Matador support.
 
-The reference table is in [matador-chat/permissions.py](https://github.com/Bjarnos/matador-chat/blob/main/matador/permissions.py). PyPI identifies this library as unofficial and unaffiliated with Matador. If Matador changes its bitfield, verify the values against a current `READY` snapshot or with support before changing them.
+## Official server structure
 
+Bixie does not import or reconcile Discord structure into Matador during startup. It does not create, edit, reorder or delete Matador roles, categories, channels or permission overwrites. This is intentional: every Matador community keeps its own structure and manages it through Matador or its native tools.
 
-## Publicaciones y mensajes
+The official Matador server ID is used for the status page and for explicitly requested structural operations only. Other Matador servers receive the global command catalogue but keep their own channels and roles.
 
-El espejo de mensajes continúa limitado a publicaciones creadas por la propia cuenta de Bixie en los canales públicos mapeados. No copia mensajes de miembros, conversaciones de equipo, tickets ni registros privados. La conversión mantiene las tarjetas, botones, menús, formularios e imágenes que Matador admite; los botones llevan un carácter invisible de protección al inicio de la etiqueta para evitar que el renderizador consuma la primera letra.
+## Messages and media
 
-Las pruebas automáticas verifican las conversiones y las fachadas locales, no sustituyen una comprobación real en la interfaz de Matador. Después del reinicio conviene comprobar `/embed`, un botón sencillo y un comando que exija permisos de moderación antes de considerar resueltos los fallos de interfaz.
+The message mirror is limited to public posts created by Bixie itself in mapped channels. It does not copy member messages, staff conversations, tickets or private logs.
 
-## Portal web y acceso
+The adapter converts supported cards, buttons, menus, forms and images. Local files are uploaded through Matador media endpoints and `attachment://` references are replaced with the returned media URL.
 
-- La portada `/` conserva el contador original de Discord con la imagen de Bixie y muestra debajo un segundo contador de Matador.
-- `/matador`: panel público con estado de conexión y contadores del servidor Matador.
-- `/api/matador/status`: estado en vivo, número de miembros, canales, categorías, roles, comandos y mensajes replicados.
-- El panel de métricas privado de desarrollo también incluye el estado de Matador.
-- El botón de sesión utiliza el inicio de sesión de Bixie existente mediante Discord y vuelve a `/matador`.
+## Current limits
 
-El inicio de sesión real de una cuenta Matador todavía no está integrado. Requiere un registro OAuth de Matador y su URL, scopes, intercambio de código y credenciales de cliente confirmadas por Altare. No uses un token de bot como sesión de usuario ni envíes contraseñas de Matador al backend de Bixie.
+- A Gateway snapshot is not a complete list of every member, role or channel.
+- The bot API does not document a general GET endpoint for fetching any member.
+- Boost-state details still need live verification.
+- Bot DM creation is implemented from the documented SDK operation but still needs a live test.
+- Matador voice-room management is not enabled until the required native voice and member-move operations are confirmed.
+- Context-menu targets are not published until their event payload and handler are verified.
+- Private channel overwrites require complete permission mappings.
 
-## Límites
+When a required resource is missing, Bixie must report it rather than fabricate a successful result.
 
-La sincronización no copia listas completas de miembros, asignaciones históricas de roles, contenido histórico de canales, reacciones, hilos ni mensajes de personas. El Gateway puede entregar solo una parte de los miembros y la API de bots no documenta una consulta GET general de miembros. Las acciones que dependan de datos que no vengan en el evento o snapshot deben fallar explícitamente; Matador valida las escrituras. Los canales privados requieren equivalencias completas en `MATADOR_PERMISSION_MAP`.
+## Project files
 
-## Archivos
+- `platforms/matador/adapter.js`: HTTP API, interaction responses and Gateway WebSocket.
+- `platforms/matador/command-bridge.js`: option, payload and member/role/channel adapters.
+- `platforms/matador/command-dispatcher.js`: Matador command, component and member-event dispatch.
+- `platforms/matador/runtime.js`: connection, reconnect, command registration and status.
+- `platforms/matador/index.js`: standalone Matador process entry point.
+- `PLATFORM_ARCHITECTURE.md`: platform boundaries and remaining catalogue migration.
 
-- `matadorAdapter.js`: API HTTP, respuestas de interacción y Gateway WebSocket.
-- `matadorCommandBridge.js`: conversión del catálogo, opciones, payloads y fachada de roles/canales/miembros.
-- `matadorServerSync.js`: lectura del servidor vivo de Discord y sincronización idempotente de roles, categorías, canales y permisos por rol.
-- `matadorCommandDispatcher.js`: despacho a los controladores existentes y compatibilidad limitada.
-- `matadorRuntime.js`: conexión, reconexión, cobertura completa de rutas y sincronización del catálogo.
-- `matador.js`: punto de entrada alternativo para una instancia Matador independiente.
-- `index.js`: proceso principal de Discord y Matador.
+## Tests
 
-## Pruebas
-
-Ejecuta:
+Run the Matador suite with:
 
 ```bash
 npm run test:matador
 ```
 
-Las pruebas cubren autenticación, Gateway, reconexión, comandos de categoría, autocompletado, mensajes con prefijo, carga de adjuntos de medios, estructura viva solo en el servidor oficial, snapshots con categorías separadas, aislamiento de otros servidores, limpieza de duplicados, decoración de roles, idempotencia y permisos por canal.
+The suite covers authentication, Gateway connection and reconnect, command and component adaptation, autocomplete, prefix messages, media uploads, official-server-only structure sync, per-server cache updates, DM route handling, member lifecycle events and permission mappings.
 
-Respeta los límites de Matador: 1000 solicitudes por 20 segundos y 10 mensajes por canal cada 8 segundos. Las interacciones deben recibir una primera respuesta dentro de cinco segundos; para tareas largas se usa `wait` y luego `PATCH`.
+Automated tests do not replace live checks in Matador. After deployment, test `/embed`, a button, a menu, a form, a moderated action, a real verification DM and the private-interaction fallback.
 
-## Permisos del personal en Matador
+## Staff access
 
-Bixie convierte los nombres de permiso de Matador a los equivalentes que esperan sus controladores. Por ejemplo, `manage_server` se interpreta como `ManageGuild`, `manage_messages` como `ManageMessages`, `moderate_members` o `timeout_members` como `ModerateMembers`, y `kick_users` / `ban_users` como sus permisos equivalentes. También acepta bitfields numéricos cuando Matador los devuelve. Esto no convierte al personal en administrador: cada acción conserva su comprobación específica. En el panel de moderación, el equipo puede abrir la vista de acciones con permisos reales de moderación; la configuración de seguridad y los registros continúan reservados a quienes pueden gestionar el servidor.
+Bixie translates Matador permission names to the capabilities expected by its controllers. For example, `manage_server` maps to `ManageGuild`, `manage_messages` to `ManageMessages`, `moderate_members` or `timeout_members` to `ModerateMembers`, and `kick_users` / `ban_users` to the matching moderation permissions.
 
-La sincronización estructural automática replica únicamente el servidor oficial de Bixie. Los demás servidores Matador conservan sus propias categorías, canales, roles y permisos; pueden administrarse mediante los comandos globales de Bixie. No se copian miembros completos, mensajes históricos ni conversaciones privadas.
+This does not turn every staff member into an administrator. Each action retains its own permission check. Moderation tools require the relevant moderation capability; server security and configuration remain restricted to people who can manage the server.
