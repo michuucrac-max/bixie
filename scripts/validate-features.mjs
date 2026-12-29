@@ -376,7 +376,7 @@ const verificationSourceEnd = community.indexOf("export async function handleVer
 const verificationSource = community.slice(verificationSourceStart, verificationSourceEnd);
 assert.ok(verificationSourceStart >= 0 && verificationSourceEnd > verificationSourceStart, "CAPTCHA verification source range must be detectable.");
 assert.ok(!verificationSource.includes("role.name") && !verificationSource.includes("Ya tienes el rol **"), "CAPTCHA success messages must not name or mention the granted role.");
-assert.ok(verificationPage.includes("¡Verificación completada! Ya tienes acceso al servidor.") && !verificationPage.includes("result.roleName"), "Web verification must not reveal the granted role name.");
+assert.ok(verificationPage.includes("¡Verificación completada! Ya tienes acceso al servidor.") && !verificationPage.includes("result.roleName") && !portal.includes("grantedRoles: result.grantedRoles") && !portal.includes("...result,"), "Web verification must not reveal granted role names or role details to the client.");
 assert.ok(community.includes("await message.delete().catch(() => {});") && !community.includes('if (challenge.challengeStyle === "code" && !/^\\\\d{6}$/.test(submitted)) return;'), "All submitted answers must be removed before being evaluated, including malformed input.");
 
 assert.ok(community.includes('const DEFAULT_INVITE_MESSAGE = "{member} entró al servidor gracias a la invitación de {inviter}. {inviter} ha invitado a {inviteCount} personas en total."'), "The legacy invite template must remain recognizable so existing default settings can be upgraded safely.");
