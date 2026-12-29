@@ -75,7 +75,7 @@ function findSlashOptionOrderIssues(commands) {
 
 export async function registerDiscordCommandCatalogue(client, options = {}, sources = {}) {
   const {
-    avatarSlashCommands = [], ticketsSlashCommand = null,
+    avatarSlashCommands = [], botProfileSlashCommands = [], ticketsSlashCommand = null,
     birthdaySlashCommands = [], prefixSlashCommands = [], economySlashCommands = [], raceSlashCommands = [],
     serverToolSlashCommands = [], moderationSlashCommands = [], purgeSlashCommands = [],
     temporaryVoiceSlashCommands = [], babelTowerSlashCommands = [], scheduledRoleSlashCommands = [],
