@@ -230,7 +230,7 @@ html,html[data-background]{
 }
 body{
   min-height:100vh;
-  background:#111522!important;
+  background:#111214!important;
   background-image:none!important;
 }
 body::before{
@@ -1107,8 +1107,8 @@ body:not(.babel-page) a:hover{color:#f0c5e4}
 
 /* Bixie minimal site canvas · all regular pages use the current flat theme. */
 html[data-background="solid"],html[data-background="solid"] body:not(.babel-page){
-  background:#111522!important;
-  background-color:#111522!important;
+  background:#111214!important;
+  background-color:#111214!important;
   background-image:none!important;
   background-attachment:initial!important;
 }
