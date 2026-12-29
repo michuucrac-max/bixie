@@ -280,12 +280,12 @@ async function publishEmojiTemplate(guild,channel,user){
  const availability=getEmojiSlotAvailability(guild,inventory);
  if(!availability.remaining.static&&!availability.remaining.animated)throw new Error("This server has no available emoji slots. "+formatEmojiSlotAvailability(availability)+".");
  const sample=[...inventory.values()][0]||null;
- const sampleUrl=sample?"https://cdn.discordapp.com/emojis/"+sample.id+".webp?size=96"+(sample.animated?"&animated=true":""):"PEGA_UN_ENLACE_CDN_DE_DISCORD";
+ const sampleUrl=sample?"https://cdn.discordapp.com/emojis/"+sample.id+".webp?size=96"+(sample.animated?"&animated=true":""):"PASTE_A_DISCORD_CDN_LINK";
  const existingNames=new Set([...inventory.values()].map(item=>String(item.name||"").toLowerCase()));
- let sampleName="emoji_ejemplo",suffix=2;
- while(existingNames.has(sampleName.toLowerCase()))sampleName="emoji_ejemplo_"+suffix++;
+ let sampleName="emoji_example",suffix=2;
+ while(existingNames.has(sampleName.toLowerCase()))sampleName="emoji_example_"+suffix++;
  const sampleVisual=sample?sample.toString()+" · "+sample.name:getBixieSystemEmoji("tools", "✨")+" · "+sampleName;
- const body=["# Ejemplo visual: "+sampleVisual,"# URL: EMOJI|URL_CDN_DE_DISCORD|nombre","# Archivo adjunto: EMOJI|nombre (adjunta los archivos en el mismo orden)","EMOJI|"+sampleUrl+"|"+sampleName].join("\n");
+ const body=["# Visual example: "+sampleVisual,"# URL: EMOJI|DISCORD_CDN_URL|name","# Attachment: EMOJI|name (attach files in the same order)","EMOJI|"+sampleUrl+"|"+sampleName].join("\n");
  const key=emojiTemplateKey(guild.id,channel.id,user.id);
  const previous=pendingEmojiTemplates.get(key);
  if(previous)await clearEmojiTemplateSession(key,previous,true);
