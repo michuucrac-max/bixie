@@ -615,8 +615,8 @@ export async function updateWebVerificationSettings(guildId,patch={},verifierId=
     next.verificationPanelColor=color.toUpperCase();
   }
   if(!["code","math","buttons","web_wait","web_sequence","web_turnstile"].includes(next.challengeStyle||"code"))throw new Error("Selecciona un método CAPTCHA válido.");
-  if(!Number.isInteger(Number(next.webWaitSeconds??10))||Number(next.webWaitSeconds??10)<5||Number(next.webWaitSeconds??10)>60)throw new Error("La espera web debe estar entre 5 y 60 segundos.");
-  if(!Number.isInteger(Number(next.expiresSeconds??300))||Number(next.expiresSeconds??300)<60||Number(next.expiresSeconds??300)>1800)throw new Error("La vigencia debe estar entre 60 y 1800 segundos.");
+  if(!Number.isInteger(Number(next.webWaitSeconds??10))||Number(next.webWaitSeconds??10)<5||Number(next.webWaitSeconds??10)>60)throw new Error("La espera web debe estar entre 5 y 60 seconds.");
+  if(!Number.isInteger(Number(next.expiresSeconds??300))||Number(next.expiresSeconds??300)<60||Number(next.expiresSeconds??300)>1800)throw new Error("La vigencia debe estar entre 60 y 1800 seconds.");
   if(!Number.isInteger(Number(next.maxAttempts??5))||Number(next.maxAttempts??5)<1||Number(next.maxAttempts??5)>10)throw new Error("Los intentos deben estar entre 1 y 10.");
   if(!Number.isInteger(Number(next.temporaryMinutes??60))||Number(next.temporaryMinutes??60)<1||Number(next.temporaryMinutes??60)>43200)throw new Error("La duración del rol temporal debe estar entre 1 y 43200 minutos.");
   if(Array.isArray(next.rewardRoles)){
@@ -1211,9 +1211,9 @@ const DASHBOARD_LOCALE_TEXT={
     "Elige cómo se enviará la bienvenida": "Choose how the welcome message will be sent",
     "Selecciona el rol que se mencionará": "Choose the role to mention",
     "Selecciona el método CAPTCHA": "Choose the CAPTCHA method",
-    "Código privado": "Private code",
-    "Operación matemática": "Math challenge",
-    "Desafío con botones": "Button challenge",
+    "Private code": "Private code",
+    "Math challenge": "Math challenge",
+    "Button challenge": "Button challenge",
     "Selecciona un canal de texto": "Choose a text channel",
     "Selecciona una regla": "Choose a rule",
     "Escribe el ID del canal donde se publicará el sorteo.": "Enter the ID of the channel where the giveaway will be posted.",
@@ -1261,7 +1261,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Ajustar límites": "Adjust limits",
     "máximo de menciones": "maximum mentions",
     "Escribe el máximo de menciones permitido (1 a 20). Actual: ": "Enter the maximum number of mentions allowed (1–20). Current: ",
-    "Escribe la ventana de detección de spam en segundos (3 a 30). Actual: ": "Enter the spam detection window in seconds (3–30). Current: ",
+    "Escribe la ventana de detección de spam en seconds (3 a 30). Actual: ": "Enter the spam detection window in seconds (3–30). Current: ",
     "Escribe cuántas entradas activan la alerta anti-raid (3 a 30). Actual: ": "Enter the number of joins that trigger the anti-raid alert (3–30). Current: ",
     "Escribe la duración del timeout en minutos (1 a 40320).": "Enter the timeout duration in minutes (1–40,320).",
     "Escribe los días de mensajes que se borrarán (0 a 7).": "Enter the number of days of messages to delete (0–7).",
@@ -1407,9 +1407,9 @@ const DASHBOARD_LOCALE_TEXT={
     "Elige cómo se enviará la bienvenida": "ウェルカムメッセージの送信方法を選択",
     "Selecciona el rol que se mencionará": "メンションするロールを選択",
     "Selecciona el método CAPTCHA": "CAPTCHA方式を選択",
-    "Código privado": "プライベートコード",
-    "Operación matemática": "計算チャレンジ",
-    "Desafío con botones": "ボタンチャレンジ",
+    "Private code": "プライベートコード",
+    "Math challenge": "計算チャレンジ",
+    "Button challenge": "ボタンチャレンジ",
     "Selecciona un canal de texto": "テキストチャンネルを選択",
     "Selecciona una regla": "ルールを選択",
     "Escribe el ID del canal donde se publicará el sorteo.": "抽選を投稿するチャンネルIDを入力",
@@ -1457,7 +1457,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Ajustar límites": "制限を調整",
     "máximo de menciones": "最大メンション数",
     "Escribe el máximo de menciones permitido (1 a 20). Actual: ": "許可する最大メンション数（1～20）を入力。現在：",
-    "Escribe la ventana de detección de spam en segundos (3 a 30). Actual: ": "スパム検出時間（3～30秒）を入力。現在：",
+    "Escribe la ventana de detección de spam en seconds (3 a 30). Actual: ": "スパム検出時間（3～30秒）を入力。現在：",
     "Escribe cuántas entradas activan la alerta anti-raid (3 a 30). Actual: ": "アンチレイド警告を発動する参加人数（3～30）を入力。現在：",
     "Escribe la duración del timeout en minutos (1 a 40320).": "タイムアウトの期間を分で入力（1～40,320）",
     "Escribe los días de mensajes que se borrarán (0 a 7).": "削除するメッセージの日数を入力（0～7）",
@@ -1603,9 +1603,9 @@ const DASHBOARD_LOCALE_TEXT={
     "Elige cómo se enviará la bienvenida": "选择欢迎消息的发送方式",
     "Selecciona el rol que se mencionará": "选择要提及的身份组",
     "Selecciona el método CAPTCHA": "选择 CAPTCHA 方法",
-    "Código privado": "私密代码",
-    "Operación matemática": "数学挑战",
-    "Desafío con botones": "按钮挑战",
+    "Private code": "私密代码",
+    "Math challenge": "数学挑战",
+    "Button challenge": "按钮挑战",
     "Selecciona un canal de texto": "选择文字频道",
     "Selecciona una regla": "选择规则",
     "Escribe el ID del canal donde se publicará el sorteo.": "输入发布抽奖的频道 ID。",
@@ -1653,7 +1653,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Ajustar límites": "调整限制",
     "máximo de menciones": "最大提及数量",
     "Escribe el máximo de menciones permitido (1 a 20). Actual: ": "输入允许的最大提及数量（1–20）。当前：",
-    "Escribe la ventana de detección de spam en segundos (3 a 30). Actual: ": "输入垃圾消息检测时间窗口（3–30 秒）。当前：",
+    "Escribe la ventana de detección de spam en seconds (3 a 30). Actual: ": "输入垃圾消息检测时间窗口（3–30 秒）。当前：",
     "Escribe cuántas entradas activan la alerta anti-raid (3 a 30). Actual: ": "输入触发反突袭警报的加入人数（3–30）。当前：",
     "Escribe la duración del timeout en minutos (1 a 40320).": "输入超时时长（分钟）（1–40,320）。",
     "Escribe los días de mensajes que se borrarán (0 a 7).": "输入要删除消息的天数（0–7）。",
@@ -1799,9 +1799,9 @@ const DASHBOARD_LOCALE_TEXT={
     "Elige cómo se enviará la bienvenida": "Scegli come verrà inviato il messaggio di benvenuto",
     "Selecciona el rol que se mencionará": "Seleziona il ruolo da menzionare",
     "Selecciona el método CAPTCHA": "Seleziona il metodo CAPTCHA",
-    "Código privado": "Codice privato",
-    "Operación matemática": "Sfida matematica",
-    "Desafío con botones": "Sfida con pulsanti",
+    "Private code": "Codice privato",
+    "Math challenge": "Sfida matematica",
+    "Button challenge": "Sfida con pulsanti",
     "Selecciona un canal de texto": "Scegli un canale di testo",
     "Selecciona una regla": "Scegli una regola",
     "Escribe el ID del canal donde se publicará el sorteo.": "Inserisci l'ID del canale in cui verrà pubblicato il giveaway.",
@@ -1849,7 +1849,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Ajustar límites": "Regola i limiti",
     "máximo de menciones": "numero massimo di menzioni",
     "Escribe el máximo de menciones permitido (1 a 20). Actual: ": "Inserisci il numero massimo di menzioni consentite (1–20). Attuale: ",
-    "Escribe la ventana de detección de spam en segundos (3 a 30). Actual: ": "Inserisci la finestra di rilevamento spam in secondi (3–30). Attuale: ",
+    "Escribe la ventana de detección de spam en seconds (3 a 30). Actual: ": "Inserisci la finestra di rilevamento spam in secondi (3–30). Attuale: ",
     "Escribe cuántas entradas activan la alerta anti-raid (3 a 30). Actual: ": "Inserisci il numero di ingressi che attiva l'allerta anti-raid (3–30). Attuale: ",
     "Escribe la duración del timeout en minutos (1 a 40320).": "Inserisci la durata del timeout in minuti (1–40.320).",
     "Escribe los días de mensajes que se borrarán (0 a 7).": "Inserisci i giorni di messaggi da eliminare (0–7).",
@@ -2060,19 +2060,19 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择 CAPTCHA 方法",
     "Seleziona il metodo CAPTCHA"
   ],
-  "Código privado": [
+  "Private code": [
     "Private code",
     "プライベートコード",
     "私密代码",
     "Codice privato"
   ],
-  "Operación matemática": [
+  "Math challenge": [
     "Math challenge",
     "計算チャレンジ",
     "数学挑战",
     "Sfida matematica"
   ],
-  "Desafío con botones": [
+  "Button challenge": [
     "Button challenge",
     "ボタンチャレンジ",
     "按钮挑战",
@@ -2311,7 +2311,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "输入允许的最大提及数量（1–20）。当前：",
     "Inserisci il numero massimo di menzioni consentite (1–20). Attuale: "
   ],
-  "Escribe la ventana de detección de spam en segundos (3 a 30). Actual: ": [
+  "Escribe la ventana de detección de spam en seconds (3 a 30). Actual: ": [
     "Enter the spam detection window in seconds (3–30). Current: ",
     "スパム検出時間（3～30秒）を入力してください。現在：",
     "输入垃圾消息检测时间窗口（3–30 秒）。当前：",
@@ -2925,13 +2925,13 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
 function dashboardEmbed(section = "general", guildId = null) {
   const common = { color: BIXIE_COLORS.brand, footer: { text: "Bixie • Panel de administración" } };
   const pages = {
-    general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Canal: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
-    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Canal: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
+    general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
+    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Channel: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     server: ["Servidor y visibilidad", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
-    security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Canal: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web por espera",web_sequence:"Verificación web por secuencia",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Código privado")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Intentos: **"+(v.maxAttempts||5)+"**\nRol verificado: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
+    security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
     roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     tools: ["Herramientas", "Diseña embeds, crea botones independientes con acciones de roles o enlaces y cuestionarios nativos; también administra contadores, juego de conteo, autorreacciones y utilidades."],
@@ -3928,15 +3928,15 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
           new StringSelectMenuBuilder().setCustomId("molly_dash_captcha_config:"+selectedCaptchaVerifierId)
             .setPlaceholder("Método CAPTCHA o ajuste que quieres cambiar")
             .addOptions([
-              {label:"Método · Código privado",value:"style:code",description:"Código de seis dígitos enviado por mensaje directo",default:current.challengeStyle==="code"},
-              {label:"Método · Operación matemática",value:"style:math",description:"Resolver una operación enviada por mensaje directo",default:current.challengeStyle==="math"},
-              {label:"Método · Desafío con botones",value:"style:buttons",description:"Reconstruir una palabra con botones en Discord",default:current.challengeStyle==="buttons"},
+              {label:"Método · Private code",value:"style:code",description:"Código de seis dígitos enviado por mensaje directo",default:current.challengeStyle==="code"},
+              {label:"Método · Math challenge",value:"style:math",description:"Resolver una operación enviada por mensaje directo",default:current.challengeStyle==="math"},
+              {label:"Método · Button challenge",value:"style:buttons",description:"Reconstruir una palabra con botones en Discord",default:current.challengeStyle==="buttons"},
               {label:"Método · Web de espera",value:"style:web_wait",description:"Método web heredado basado en una espera",default:current.challengeStyle==="web_wait"},
               {label:"Método · Web secuencial",value:"style:web_sequence",description:"Completar una secuencia en la página de Bixie",default:current.challengeStyle==="web_sequence"},
               {label:"Método · Cloudflare Turnstile",value:"style:web_turnstile",description:"Verificación web validada por el servidor",default:current.challengeStyle==="web_turnstile"},
-              {label:"Vigencia del desafío",value:"field:expiresSeconds",description:"Duración entre 60 y 1800 segundos"},
+              {label:"Vigencia del desafío",value:"field:expiresSeconds",description:"Duración entre 60 y 1800 seconds"},
               {label:"Intentos permitidos",value:"field:maxAttempts",description:"Cantidad de intentos entre 1 y 10"},
-              {label:"Espera web",value:"field:webWaitSeconds",description:"Espera entre 5 y 60 segundos"},
+              {label:"Wait web",value:"field:webWaitSeconds",description:"Wait entre 5 y 60 seconds"},
               {label:"Duración del rol temporal",value:"field:temporaryMinutes",description:"Duración entre 1 y 43200 minutos"}
             ])
         );
@@ -5983,7 +5983,7 @@ export async function completeWebVerification(client,guildId,userId,verifierId="
 export async function handleVerificationInteraction(interaction) {
   if (interaction.isChatInputCommand() && interaction.commandName === "verification") {
     if (!interaction.guild || !isAdmin(interaction)) {
-      await interaction.reply({ content: "Necesitas el permiso Gestionar servidor para configurar la verificación.", ephemeral: true });
+      await interaction.reply({ content: "You need the Manage server permission to configure verification.", ephemeral: true });
       return true;
     }
     const action = interaction.options.getSubcommand();
@@ -6000,16 +6000,16 @@ export async function handleVerificationInteraction(interaction) {
         interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
         guild.ownerId === interaction.user.id;
       if (!canManageRoles) {
-        await interaction.reply({ content: "Para configurar los roles de verificación también necesitas Gestionar roles.", ephemeral: true });
+        await interaction.reply({ content: "You also need Manage roles to configure verification roles.", ephemeral: true });
         return true;
       }
 
       await interaction.deferReply({ ephemeral: true });
       const updateSetupProgress = currentStep => interaction.editReply({
         embeds: [buildBixieProgressEmbed({
-          title: "Preparando la verificación",
-          description: "Estoy dejando listo el acceso al servidor. Voy revisando cada parte contigo.",
-          steps: ["Revisar roles y permieres", "Guardar los ajustes", "Publicar el panel", "Confirmar la publicación"],
+          title: "Setting up verification",
+          description: "Preparing server access and checking the settings.",
+          steps: ["Check roles and permissions", "Save settings", "Publish the panel", "Confirm publication"],
           currentStep
         })],
         allowedMentions: { parse: [] }
@@ -6026,7 +6026,7 @@ export async function handleVerificationInteraction(interaction) {
       // validates the role assignment itself and returns the authoritative API
       // error if the bot is not allowed to perform it.
       if (interaction.__matador !== true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-        await interaction.editReply({ content: "Bixie necesita el permiso Gestionar roles para asignar los roles de verificación.", embeds: [] });
+        await interaction.editReply({ content: "Bixie needs the Manage roles permission to assign verification roles.", embeds: [] });
         return true;
       }
 
@@ -6040,7 +6040,7 @@ export async function handleVerificationInteraction(interaction) {
       const configuredRoles = [role, ...optionalRoleIds.map(id => id ? guild.roles.cache.get(id) : null).filter(Boolean)];
       const roleIds = [role.id, ...optionalRoleIds.filter(Boolean)];
       if (new Set(roleIds).size !== roleIds.length) {
-        await interaction.editReply({ content: "Cada función de CAPTCHA necesita un rol distinto. Revisa el rol verificado, temporal, final y el que se retira.", embeds: [] });
+        await interaction.editReply({ content: "Each CAPTCHA flow needs separate roles. Check the verified, temporary and final roles, as well as the role removed after verification.", embeds: [] });
         return true;
       }
       const invalidRole = configuredRoles.find(item =>
@@ -6048,7 +6048,7 @@ export async function handleVerificationInteraction(interaction) {
         (!isOwner && !isAdministrator && (!actorMember || item.position >= actorMember.roles.highest.position))
       );
       if (invalidRole || optionalRoleIds.some(id => !guild.roles.cache.has(id))) {
-        await interaction.editReply({ content: "Uno de los roles no existe o no se puede gestionar por integración o jerarquía. Comprueba los roles de Bixie y los tuyos.", embeds: [] });
+        await interaction.editReply({ content: "One of the roles does not exist or cannot be managed because of integration restrictions or role hierarchy. Check Bixie's roles and your own.", embeds: [] });
         return true;
       }
 
@@ -6057,7 +6057,7 @@ export async function handleVerificationInteraction(interaction) {
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.EmbedLinks
       ])) {
-        await interaction.editReply({ content: "Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de verificación.", embeds: [] });
+        await interaction.editReply({ content: "Bixie needs View channel, Send messages and Embed links in the verification channel.", embeds: [] });
         return true;
       }
 
@@ -6099,8 +6099,8 @@ export async function handleVerificationInteraction(interaction) {
         await updateSetupProgress(3);
         await flushCommunityStorage();
         const done = buildBixieEmbed({
-          title: getBixieSystemEmoji("success", "✅") + " ¡Verificación lista!",
-          description: "Ya publiqué el panel en " + channel + " y el rol de verificado será " + role + ".\n\nCuando alguien entre, podrá completar el desafío desde ese canal.",
+          title: getBixieSystemEmoji("success", "✅") + " Verification ready",
+          description: "The panel has been posted in " + channel + " and the verified role is " + role + ".\n\nNew members can complete the challenge in that channel.",
           color: BIXIE_COLORS.success,
           category: "verification",
           footer: "Bixie · Todo preparado"
@@ -6109,11 +6109,11 @@ export async function handleVerificationInteraction(interaction) {
       } catch (error) {
         console.error("[BIXIE][VERIFICATION] No se pudo publicar el panel:", error);
         const failed = buildBixieEmbed({
-          title: getBixieSystemEmoji("warning", "⚠️") + " Casi está listo",
-          description: "Guardé la configuración, pero no pude publicar el panel. Revisa los permieres del canal y vuelve a intentarlo desde **Dashboard → Seguridad → CAPTCHA y verificación**.",
+          title: getBixieSystemEmoji("warning", "⚠️") + " Panel not published",
+          description: "The settings were saved, but the panel could not be posted. Check the channel permissions and try again from **Dashboard → Security → CAPTCHA and verification**.",
           color: BIXIE_COLORS.warning,
           category: "verification",
-          footer: "Bixie · Revisa los permieres del canal"
+          footer: "Check the channel permissions"
         });
         await interaction.editReply({ content: "", embeds: [failed], components: [], allowedMentions: { parse: [] } });
       }
@@ -6122,14 +6122,14 @@ export async function handleVerificationInteraction(interaction) {
     if (action === "disable") {
       if (config.verification[interaction.guild.id]) config.verification[interaction.guild.id].enabled = false;
       saveConfig();
-      await interaction.reply({ content: "La verificación quedó desactivada.", ephemeral: true });
+      await interaction.reply({ content: "Verification has been disabled.", ephemeral: true });
       return true;
     }
     const settings = config.verification[interaction.guild.id];
     await interaction.reply({
       content: settings?.enabled
-        ? `✅ Activada\nCanal: <#${settings.channelId}>\nRol verificado: <@&${settings.roleId}>\nRol temporal al entrar: ${settings.temporaryRoleId ? "<@&"+settings.temporaryRoleId+">" : "No configurado"}\nRol final al vencer: ${settings.finalRoleId ? "<@&"+settings.finalRoleId+">" : "No configurado"}\nRol que se quita al verificar: ${settings.removeOnVerifyRoleId ? "<@&"+settings.removeOnVerifyRoleId+">" : "No configurado"}\nDuración temporal: ${settings.temporaryMinutes || 60} minutos desde la entrada\nEstilo: ${({code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web por espera",web_sequence:"Verificación web por secuencia",web_turnstile:"Web · Cloudflare Turnstile"}[settings.challengeStyle]||"Código privado")}\nCaducidad CAPTCHA: ${Math.max(60,Number(settings.expiresSeconds)||300)} segundos\nIntentos: ${Math.max(1,Number(settings.maxAttempts)||5)}`
-        : "La verificación no está configurada o está desactivada.",
+        ? `Enabled\nChannel: <#${settings.channelId}>\nVerified role: <@&${settings.roleId}>\nTemporary role on joining: ${settings.temporaryRoleId ? "<@&"+settings.temporaryRoleId+">" : "Not configured"}\nFinal role when the timer expires: ${settings.finalRoleId ? "<@&"+settings.finalRoleId+">" : "Not configured"}\nRole removed after verification: ${settings.removeOnVerifyRoleId ? "<@&"+settings.removeOnVerifyRoleId+">" : "Not configured"}\nTemporary role duration: ${settings.temporaryMinutes || 60} minutes after joining\nEstilo: ${({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Web · Cloudflare Turnstile"}[settings.challengeStyle]||"Private code")}\nCAPTCHA expiry: ${Math.max(60,Number(settings.expiresSeconds)||300)} seconds\nAttempts: ${Math.max(1,Number(settings.maxAttempts)||5)}`
+        : "Verification has not been configured or is disabled.",
       ephemeral: true
     });
     return true;
@@ -6141,7 +6141,7 @@ export async function handleVerificationInteraction(interaction) {
     const challengeEntry=[...verificationChallenges.entries()].find(([,item]) => String(item.guildId)===String(guild?.id) && String(item.userId)===String(interaction.user.id) && item.nonce===nonce);
     const challengeKey=challengeEntry?.[0]||verificationChallengeKey(guild?.id,interaction.user.id,"default");
     if(verificationChallengeInFlight.has(challengeKey)){
-      await interaction.reply({content:"Tu respuesta anterior todavía se está procesando. Espera un instante.",ephemeral:true});
+      await interaction.reply({content:"Your previous response is still being processed. Please wait a moment.",ephemeral:true});
       return true;
     }
     verificationChallengeInFlight.add(challengeKey);
@@ -6152,7 +6152,7 @@ export async function handleVerificationInteraction(interaction) {
     if (!guild || !settings?.enabled || !challenge ||
         challenge.nonce !== nonce || challenge.challengeStyle !== "buttons" ||
         !Number.isInteger(choice) || choice < 0 || choice >= challenge.choices.length) {
-      await interaction.reply({ content: "Este desafío ya no está disponible. Pulsa Verificarme para generar otro.", ephemeral: true });
+      await interaction.reply({ content: "This challenge is no longer available. Select Verify to request another.", ephemeral: true });
       return true;
     }
     if (Date.now() >= challenge.expiresAt) {
@@ -6169,13 +6169,13 @@ export async function handleVerificationInteraction(interaction) {
       return true;
     }
     if (Date.now() < challenge.readyAt) {
-      await interaction.reply({ content: "Espera a que desaparezca la palabra antes de responder.", ephemeral: true });
+      await interaction.reply({ content: "Wait a que desaparezca la palabra antes de responder.", ephemeral: true });
       return true;
     }
 
     const result = applyButtonWordChallengeStep(challenge, choice);
     if (result.status === "invalid") {
-      await interaction.reply({ content: "Ese botón ya no forma parte del desafío activo.", ephemeral: true });
+      await interaction.reply({ content: "That button is no longer part of the active challenge.", ephemeral: true });
       return true;
     }
 
@@ -6221,7 +6221,7 @@ export async function handleVerificationInteraction(interaction) {
     verificationChallenges.delete(challengeKey);
     try {
       const member=await guild.members.fetch(interaction.user.id);
-      await applyVerificationRoleRewards(guild,member,settings,challenge.verifierId||"default","Verificación CAPTCHA completada mediante palabra y botones");
+      await applyVerificationRoleRewards(guild,member,settings,challenge.verifierId||"default","CAPTCHA verification completed using the word and buttons");
       await interaction.update({
         content: formatVerificationMessage(settings, "verificationSuccessMessage", {
           mention: "<@" + interaction.user.id + ">",
@@ -6233,7 +6233,7 @@ export async function handleVerificationInteraction(interaction) {
         components: []
       });
     } catch (error) {
-      console.error("[BIXIE] Error completando CAPTCHA con palabra y botones:", error);
+      console.error("[BIXIE] Could not complete the word-and-button CAPTCHA:", error);
       await interaction.update({
         content: formatVerificationMessage(settings, "verificationSystemErrorMessage", {
           mention: "<@" + interaction.user.id + ">",
@@ -6258,24 +6258,24 @@ export async function handleVerificationInteraction(interaction) {
   const guild=interaction.guild;
   const settings=guild?getWebVerificationSettings(guild.id,verifierId):null;
   if (!guild || !settings?.enabled || interaction.channelId !== settings.channelId) {
-    await interaction.reply({ content: "La verificación no está activa en este canal.", ephemeral: true });
+    await interaction.reply({ content: "Verification is not enabled in this channel.", ephemeral: true });
     return true;
   }
   const member = await guild.members.fetch(interaction.user.id);
   if(isVerifierCompleted(guild.id,member.id,verifierId)||(verifierId==="default"&&settings.roleId&&member.roles.cache.has(settings.roleId))){
     if(verifierId==="default"&&!isVerifierCompleted(guild.id,member.id,verifierId))recordVerifierCompleted(guild.id,member.id,verifierId,{roleIds:[settings.roleId]});
-    await interaction.reply({content:"Ya completaste este verificador.",ephemeral:true});
+    await interaction.reply({content:"You have already completed this verification step.",ephemeral:true});
     return true;
   }
   const challengeKey = verificationChallengeKey(guild.id,interaction.user.id,verifierId);
   const existing = verificationChallenges.get(challengeKey);
   if (existing && Date.now() < existing.expiresAt) {
-    await interaction.reply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal.", ephemeral: true });
+    await interaction.reply({ content: existing.challengeStyle === "buttons" ? "You already have a word CAPTCHA open. Continue using the private interaction already shown." : "You already have a verification pending. Check your direct messages and enter the answer in this channel.", ephemeral: true });
     return true;
   }
   const cooldownRemaining=getVerificationCooldownRemaining(guild.id,member.id,verifierId);
   if(cooldownRemaining>0){
-    await interaction.reply({content:"Espera "+Math.ceil(cooldownRemaining/1000)+" segundos antes de iniciar otro CAPTCHA.",ephemeral:true});
+    await interaction.reply({content:"Wait "+Math.ceil(cooldownRemaining/1000)+" seconds antes de iniciar otro CAPTCHA.",ephemeral:true});
     return true;
   }
   const challengeStyle = ["math", "buttons"].includes(settings.challengeStyle) ? settings.challengeStyle : "code";
@@ -6304,7 +6304,7 @@ export async function handleVerificationInteraction(interaction) {
     verificationChallenges.set(challengeKey, challenge);
     await interaction.reply({
       content: "Memoriza la palabra: **" + challenge.word +
-        "**. Desaparecerá en unos segundos; después tendrás que reconstruirla letra por letra.",
+        "**. Desaparecerá en unos seconds; después tendrás que reconstruirla letra por letra.",
       components: buildVerificationWordRows(nonce, challenge.choices),
       ephemeral: true
     });
@@ -7017,7 +7017,7 @@ export async function handleDashboardInteraction(interaction) {
         ...(message!==null?{message}:{})
       }});
       const settings=getWebCommunitySettings(interaction.guild.id).chatRevival;
-      await interaction.reply({content:"Chat Revival actualizado. Estado: "+(settings.enabled?"activo":"pausado")+". Canal: "+(settings.channelId?"<#"+settings.channelId+">":"no configurado")+". Intervalo: "+settings.inactiveMinutes+" minutos.",ephemeral:true});
+      await interaction.reply({content:"Chat Revival actualizado. Estado: "+(settings.enabled?"activo":"pausado")+". Channel: "+(settings.channelId?"<#"+settings.channelId+">":"no configurado")+". Intervalo: "+settings.inactiveMinutes+" minutos.",ephemeral:true});
       return true;
     }
     if(sub==="bump"){
@@ -7454,7 +7454,7 @@ export async function handleDashboardInteraction(interaction) {
       fields=[{key:"minutes",label:"duración",maxLength:5,prompt:"Escribe la duración del rol temporal en minutos (1 a 43200). Actual: "+current.temporaryMinutes}];
     }else if(target==="captcha_settings"){
       const current=config.verification?.[interaction.guild.id]||{};
-      fields=[{key:"seconds",label:"vigencia",maxLength:4,prompt:"Escribe la vigencia del CAPTCHA en segundos (60 a 1800). Actual: "+(current.expiresSeconds||300)},{key:"attempts",label:"intentos",maxLength:2,prompt:"Escribe los intentos permitidos (1 a 10). Actual: "+(current.maxAttempts||5)},{key:"webWait",label:"espera web",maxLength:2,prompt:"Escribe la espera web en segundos (5 a 60). Actual: "+(current.webWaitSeconds||10)}];
+      fields=[{key:"seconds",label:"vigencia",maxLength:4,prompt:"Escribe la vigencia del CAPTCHA en seconds (60 a 1800). Actual: "+(current.expiresSeconds||300)},{key:"attempts",label:"intentos",maxLength:2,prompt:"Escribe los intentos permitidos (1 a 10). Actual: "+(current.maxAttempts||5)},{key:"webWait",label:"espera web",maxLength:2,prompt:"Escribe la espera web en seconds (5 a 60). Actual: "+(current.webWaitSeconds||10)}];
     }else if(target==="captcha_messages"){
       const current=config.verification?.[interaction.guild.id]||{};
       fields=[
@@ -7485,7 +7485,7 @@ export async function handleDashboardInteraction(interaction) {
     else if(target==="thoughts"){const interval=Number(values.interval),enabled=values.enabled.trim().toLowerCase();if(!Number.isInteger(interval)||interval<30||interval>10080||!["true","false"].includes(enabled)){await interaction.followUp({content:"El intervalo debe ser 30–10080 y el estado true o false.",ephemeral:true}).catch(()=>{});return true;}config.thoughts||={};config.thoughts[guildId]||={channelId:null,lastSentAt:0};Object.assign(config.thoughts[guildId],{intervalMinutes:interval,enabled:enabled==="true"});}
     else if(target==="trap_days"){const days=Number(values.days);if(!Number.isInteger(days)||days<0||days>7){await interaction.followUp({content:"Los días deben estar entre 0 y 7.",ephemeral:true}).catch(()=>{});return true;}guildSettings("security",guildId).banDeleteDays=days;}
     else if(target==="verification_duration"){const minutes=Number(values.minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>43200){await interaction.followUp({content:"La duración debe estar entre 1 y 43200 minutos.",ephemeral:true}).catch(()=>{});return true;}await updateWebVerificationSettings(guildId,{temporaryMinutes:minutes},verifierId);}
-    else if(target==="captcha_settings"){const seconds=Number(values.seconds),attempts=Number(values.attempts),webWait=Number(values.webWait);if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10||!Number.isInteger(webWait)||webWait<5||webWait>60){await interaction.followUp({content:"La vigencia debe ser de 60 a 1800 segundos, los intentos de 1 a 10 y la espera web de 5 a 60 segundos.",ephemeral:true}).catch(()=>{});return true;}config.verification||={};config.verification[guildId]||={enabled:false};Object.assign(config.verification[guildId],{expiresSeconds:seconds,maxAttempts:attempts,webWaitSeconds:webWait});}
+    else if(target==="captcha_settings"){const seconds=Number(values.seconds),attempts=Number(values.attempts),webWait=Number(values.webWait);if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10||!Number.isInteger(webWait)||webWait<5||webWait>60){await interaction.followUp({content:"La vigencia debe ser de 60 a 1800 seconds, los intentos de 1 a 10 y la espera web de 5 a 60 seconds.",ephemeral:true}).catch(()=>{});return true;}config.verification||={};config.verification[guildId]||={enabled:false};Object.assign(config.verification[guildId],{expiresSeconds:seconds,maxAttempts:attempts,webWaitSeconds:webWait});}
     else if(target==="captcha_messages"){
       const color=String(values.panelColor||"").trim().replace(/^#/,"");
       if(color&&!/^[0-9a-f]{6}$/i.test(color)){await interaction.followUp({content:"El color del embed debe tener seis caracteres hexadecimales, por ejemplo E8A8D8.",ephemeral:true}).catch(()=>{});return true;}
@@ -7717,7 +7717,7 @@ export async function handleDashboardInteraction(interaction) {
         return true;
       }
       await updateWebVerificationSettings(interaction.guild.id,{challengeStyle:key},verifierId);
-      const labels={code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
+      const labels={code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
       await interaction.update({
         embeds:[dashboardEmbed("security",interaction.guild.id)],
         components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")
@@ -7730,7 +7730,7 @@ export async function handleDashboardInteraction(interaction) {
       const fields={
         expiresSeconds:{label:"Vigencia",min:60,max:1800,current:current.expiresSeconds,unit:"segundos"},
         maxAttempts:{label:"Intentos permitidos",min:1,max:10,current:current.maxAttempts,unit:"intentos"},
-        webWaitSeconds:{label:"Espera web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
+        webWaitSeconds:{label:"Wait web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
         temporaryMinutes:{label:"Duración del rol temporal",min:1,max:43200,current:current.temporaryMinutes,unit:"minutos"}
       };
       const field=fields[key];
@@ -7771,7 +7771,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     await updateWebVerificationSettings(interaction.guild.id,{challengeStyle:style},verifierId);
-    const labels={code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
+    const labels={code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Verificación web · espera antigua",web_sequence:"Verificación web · secuencia",web_turnstile:"Web · Cloudflare Turnstile"};
     await interaction.update({
       embeds:[dashboardEmbed("security",interaction.guild.id)],
       components:dashboardRows(interaction.guild.id,"security","captcha:"+verifierId+":captcha_settings")
@@ -7791,7 +7791,7 @@ export async function handleDashboardInteraction(interaction) {
     const fields={
       expiresSeconds:{label:"Vigencia",min:60,max:1800,current:current.expiresSeconds,unit:"segundos"},
       maxAttempts:{label:"Intentos permitidos",min:1,max:10,current:current.maxAttempts,unit:"intentos"},
-      webWaitSeconds:{label:"Espera web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
+      webWaitSeconds:{label:"Wait web",min:5,max:60,current:current.webWaitSeconds,unit:"segundos"},
       temporaryMinutes:{label:"Duración del rol temporal",min:1,max:43200,current:current.temporaryMinutes,unit:"minutos"}
     };
     const field=fields[key];
@@ -8872,7 +8872,7 @@ const reminderImageUrl=await resolveBixieImageAsset(client,"bumpReminder");
       [403, 404].includes(Number(error?.status));
 
     if (permanentChannelError) {
-      // No repetir el mismo error cada 30 segundos. El siguiente bump genera
+      // No repetir el mismo error cada 30 seconds. El siguiente bump genera
       // una marca nueva y permite volver a intentar con el canal actualizado.
       markAsHandled();
 
