@@ -574,7 +574,7 @@ async function fetchRoleTargets(guild, targetUserId = null) {
     const member = await guild.members.fetch(targetUserId).catch(() => null);
     return member
       ? { members: [member], error: null }
-      : { members: null, error: "No encontré a esa persona en este servidor." };
+      : { members: null, error: "I could not find that member in this server." };
   }
 
   const fetched = await guild.members.fetch().catch(() => null);
@@ -677,7 +677,7 @@ async function handleRoleManagementCommand(interaction) {
       continue;
     }
     try {
-      await member.roles.add(role, "Gestión de roles mediante Bixie");
+      await member.roles.add(role, "Role management through Bixie");
       changed++;
     } catch (error) {
       failed++;
