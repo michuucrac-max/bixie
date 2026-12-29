@@ -9,6 +9,8 @@ import {
 import { localizeSlashCommand } from "../spanishCommands.js";
 
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const discordManifest = JSON.parse(fs.readFileSync("commands/manifest.json", "utf8"));
+assert.equal(discordManifest.platform, "discord", "The root command catalogue must remain Discord-owned.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
