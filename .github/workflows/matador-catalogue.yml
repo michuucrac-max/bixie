@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/build-matador-command-catalogue.mjs"
+      - "package.json"
       - "platforms/matador/command-authoring-sources.js"
       - "platforms/matador/command-base.json"
       - "platforms/matador/command-manifest.json"
@@ -53,5 +54,6 @@ jobs:
             echo "Matador command catalogue is already up to date."
           else
             git commit -m "Build Matador native command catalogue"
+            git pull --rebase origin main
             git push origin main
           fi
