@@ -2334,6 +2334,23 @@ const FINAL_AUDIT_PREFIX_COPY = [
   ["**. El equipo podrá actualizar su estado.", "**. The team will be able to update its status."]
 ];
 
+// The public interface is Spanish. Reverse the source catalogue at the output boundary
+// so platform handlers keep their existing keys and user-authored content stays untouched.
+const spanishCopy = new Map();
+for (const [spanish, english] of COPY.entries()) {
+  if (!spanishCopy.has(english)) spanishCopy.set(english, spanish);
+}
+COPY.clear();
+for (const [english, spanish] of spanishCopy.entries()) COPY.set(english, spanish);
+for (let index = 0; index < DYNAMIC_PREFIX_COPY.length; index++) {
+  const [spanish, english] = DYNAMIC_PREFIX_COPY[index];
+  DYNAMIC_PREFIX_COPY[index] = [english, spanish];
+}
+for (let index = 0; index < FINAL_AUDIT_PREFIX_COPY.length; index++) {
+  const [spanish, english] = FINAL_AUDIT_PREFIX_COPY[index];
+  FINAL_AUDIT_PREFIX_COPY[index] = [english, spanish];
+}
+
 const COMPOSITE_COPY = [...COPY.entries()]
   .filter(([source]) => source.length >= 28 && /[.!?…:]$/.test(source))
   .sort((left, right) => right[0].length - left[0].length);
