@@ -385,8 +385,8 @@ export async function handleBabelTowerSlash(interaction) {
       await interaction.editReply("The block could not be added. Make sure the message is not empty and is no longer than 180 characters.");
       return true;
     }
-    await interaction.editReply("✨ Tu bloque **#" + result.block.number +
-      "** ya está en la Torre de Babel. La torre global se actualizó: " + pageUrl);
+    await interaction.editReply("✨ Your block **#" + result.block.number +
+      "** is now on the Tower of Babel. The global tower has been updated: " + pageUrl);
     console.info("[BIXIE][BABEL] Bloque global añadido desde Discord:", result.block.number);
   } catch (error) {
     console.error("[BIXIE][BABEL] No se pudo añadir el bloque desde Discord:", error);
