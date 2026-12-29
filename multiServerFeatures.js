@@ -598,7 +598,7 @@ async function fetchRoleTargets(guild, targetUserId = null) {
 
 async function handleRoleManagementCommand(interaction) {
   if (!interaction.guild) {
-    await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
+    await interaction.reply({ content: "This command only works inside a server.", ephemeral: true });
     return;
   }
 
@@ -607,28 +607,28 @@ async function handleRoleManagementCommand(interaction) {
     interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
     guild.ownerId === interaction.user.id;
   if (!canManage) {
-    await interaction.reply({ content: "Necesitas el permiso Gestionar roles para usar este comando.", ephemeral: true });
+    await interaction.reply({ content: "You need the Manage Roles permission to use this command.", ephemeral: true });
     return;
   }
 
   const action = interaction.options.getSubcommand();
   const targetUser = interaction.options.getUser("user");
   if (targetUser?.bot) {
-    await interaction.reply({ content: "Selecciona a una persona, no a una aplicación o bot.", ephemeral: true });
+    await interaction.reply({ content: "Select a person, not an application or bot.", ephemeral: true });
     return;
   }
 
   const targetId = targetUser?.id || "all";
-  const targetLabel = targetUser ? "<@" + targetUser.id + ">" : "los miembros que puedes administrar";
+  const targetLabel = targetUser ? "<@" + targetUser.id + ">" : "members you can manage";
 
   if (action === "remove") {
     const selector = new RoleSelectMenuBuilder()
       .setCustomId("molly_roles_remove:" + targetId)
-      .setPlaceholder("Selecciona uno o varios roles para quitar")
+      .setPlaceholder("Select one or more roles to remove")
       .setMinValues(1)
       .setMaxValues(25);
     await interaction.reply({
-      content: "Selecciona los roles que quieres quitar. Puedes elegir hasta 25 en una sola operación.\nDestino: " + targetLabel + ".",
+      content: "Select the roles you want to remove. You can choose up to 25 in one operation.\nTarget: " + targetLabel + ".",
       components: [new ActionRowBuilder().addComponents(selector)],
       ephemeral: true
     });
@@ -644,7 +644,7 @@ async function handleRoleManagementCommand(interaction) {
   if ((interaction.__matador!==true&&!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) ||
       role.managed || role.id === guild.id || role.position >= botMember.roles.highest.position) {
     await interaction.reply({
-      content: "No puedo gestionar ese rol. Comprueba que Bixie tenga Gestionar roles y que el rol esté por debajo de su rol más alto.",
+      content: "I cannot manage that role. Check that Bixie has Manage Roles and that the role is below its highest role.",
       ephemeral: true
     });
     return;
@@ -652,7 +652,7 @@ async function handleRoleManagementCommand(interaction) {
   if (!isOwner && !isAdminUser &&
       (!actorMember || role.position >= actorMember.roles.highest.position)) {
     await interaction.reply({
-      content: "No puedes gestionar un rol que esté al mismo nivel o por encima de tu rol más alto.",
+      content: "You cannot manage a role at or above your highest role.",
       ephemeral: true
     });
     return;
@@ -705,7 +705,7 @@ async function publishAnonymous(interaction) {
     return;
   }
   if (!data.anonymous.enabled || !data.anonymous.channelId) {
-    await interaction.reply({ content: "Los mensajes anónimos todavía no están configurados en este servidor.", ephemeral: true });
+    await interaction.reply({ content: "Anonymous messages have not been configured in this server yet.", ephemeral: true });
     return;
   }
   const channel = await interaction.guild.channels.fetch(data.anonymous.channelId).catch(() => null);
@@ -715,7 +715,7 @@ async function publishAnonymous(interaction) {
   }
   const body = clip(interaction.options.getString("message", true).trim(), 1800);
   if (!body) {
-    await interaction.reply({ content: "Escribe un mensaje antes de enviarlo.", ephemeral: true });
+    await interaction.reply({ content: "Write a message before sending it.", ephemeral: true });
     return;
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
@@ -750,7 +750,7 @@ async function publishConfession(interaction) {
   }
   const body = clip(interaction.options.getString("message", true).trim(), 1800);
   if (!body) {
-    await interaction.reply({ content: "Escribe el texto de tu confesión antes de enviarla.", ephemeral: true });
+    await interaction.reply({ content: "Write your confession before submitting it.", ephemeral: true });
     return;
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
@@ -789,13 +789,13 @@ function suggestionEmbed(record) {
     .setTimestamp(new Date(record.createdAt));
   if (record.statusUpdatedAt) embed.addFields({
     name: "Last updated",
-    value: (SUGGESTION_STATUS_LABELS[record.status] || record.status) + " · " + (record.statusUpdatedByTag || "Equipo Bixie"),
+    value: (SUGGESTION_STATUS_LABELS[record.status] || record.status) + " · " + (record.statusUpdatedByTag || "Bixie team"),
     inline: false
   });
   return embed;
 }
 function suggestionStatusRows(record) {
-  const values = [["reviewing", "En revisión"], ["planned", "Planificada"], ["implemented", "Implementada"], ["declined", "No prevista"]];
+  const values = [["reviewing", "Under review"], ["planned", "Planned"], ["implemented", "Implemented"], ["declined", "Declined"]];
   return [new ActionRowBuilder().addComponents(values.map(([value, label]) =>
     new ButtonBuilder().setCustomId("bixie_suggestion_status:" + record.id + ":" + value)
       .setLabel((record.status === value ? "✓ " : "") + label)
@@ -830,11 +830,11 @@ async function sendSuggestion(interaction) {
   }
   const title = clip((interaction.options.getString("title") || "").trim() || description.split(/[.!?\n]/)[0] || "Improvement suggestion", 100);
   const category = interaction.options.getString("category") || "other";
-  const categoryLabels = { feature: "Nueva función", improvement: "Mejora", bug: "Error", documentation: "Documentación", other: "Otro" };
+  const categoryLabels = { feature: "New feature", improvement: "Improvement", bug: "Error", documentation: "Documentation", other: "Other" };
   const record = {
     id: randomUUID(), guildId: guild.id, guildName: guild.name,
     authorId: interaction.user.id, authorTag: interaction.user.tag || interaction.user.username,
-    title, description, category, categoryLabel: categoryLabels[category] || "Otro",
+    title, description, category, categoryLabel: categoryLabels[category] || "Other",
     status: "received", createdAt: Date.now()
   };
   const payload = { embeds: [suggestionEmbed(record)], components: suggestionStatusRows(record), allowedMentions: { parse: [] } };
@@ -1094,13 +1094,13 @@ async function handleRoleRemovalSelection(interaction) {
     interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
     interaction.guild.ownerId === interaction.user.id;
   if (!canManage) {
-    await interaction.reply({ content: "Necesitas el permiso Gestionar roles para quitar roles.", ephemeral: true });
+    await interaction.reply({ content: "You need the Manage Roles permission to remove roles.", ephemeral: true });
     return true;
   }
 
   const targetId = interaction.customId.slice("molly_roles_remove:".length);
   if (targetId !== "all" && !/^\d{17,20}$/.test(targetId)) {
-    await interaction.reply({ content: "Esta selección no tiene un destino válido. Vuelve a ejecutar /roles remove.", ephemeral: true });
+    await interaction.reply({ content: "This selection does not have a valid target. Run /roles remove again.", ephemeral: true });
     return true;
   }
 
@@ -1110,7 +1110,7 @@ async function handleRoleRemovalSelection(interaction) {
   const isAdminUser = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
   if (interaction.__matador!==true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    await interaction.reply({ content: "Bixie necesita el permiso Gestionar roles.", ephemeral: true });
+    await interaction.reply({ content: "Bixie needs the Manage Roles permission.", ephemeral: true });
     return true;
   }
 
@@ -1124,7 +1124,7 @@ async function handleRoleRemovalSelection(interaction) {
 
   if (!roles.length) {
     await interaction.update({
-      content: "No hay roles seleccionados que Bixie y tú puedan gestionar según la jerarquía del servidor.",
+      content: "None of the selected roles can be managed by both you and Bixie under the server’s role hierarchy.",
       components: []
     });
     return true;
@@ -1161,7 +1161,7 @@ async function handleRoleRemovalSelection(interaction) {
 
   await interaction.editReply({
     content: "**Retirada de roles completada**\nRoles seleccionados: **" + roles.length +
-      "**\nDestino: " + (targetId === "all" ? "los miembros que puedes administrar" : "<@" + targetId + ">") +
+      "**\nDestino: " + (targetId === "all" ? "members you can manage" : "<@" + targetId + ">") +
       "\nRetirados: **" + changed + "** · Sin cambios: **" + unchanged +
       "** · Omitidos por jerarquía: **" + skipped + "** · Errores: **" + failed + "**",
     components: []
@@ -1171,7 +1171,7 @@ async function handleRoleRemovalSelection(interaction) {
 
 export async function handleRolePrefix(message, args = []) {
   if (!message.guild) {
-    await message.reply("Este comando solo funciona dentro de un servidor.");
+    await message.reply("This command only works inside a server.");
     return true;
   }
 
@@ -1180,7 +1180,7 @@ export async function handleRolePrefix(message, args = []) {
     actorPermissions?.has(PermissionFlagsBits.Administrator) ||
     message.guild.ownerId === message.author.id;
   if (!canManage) {
-    await message.reply("Necesitas el permiso **Gestionar roles** para usar este comando.");
+    await message.reply("You need the **Manage Roles** permission to use this command.");
     return true;
   }
 
@@ -1188,23 +1188,23 @@ export async function handleRolePrefix(message, args = []) {
   const action = ["add","añadir","agregar","give","dar"].includes(actionRaw) ? "add" :
     ["remove","quitar","retirar","take"].includes(actionRaw) ? "remove" : null;
   if (!action) {
-    await message.reply("Uso: **b;roles add @rol [@usuario]** o **b;roles remove @rol1 @rol2 [@usuario]**. Si omites la persona, se aplica a los miembros que puedes administrar.");
+    await message.reply("Usage: **b;roles add @role [@member]** or **b;roles remove @role1 @role2 [@member]**. If you omit the member, the change applies to members you can manage.");
     return true;
   }
 
   const targetUser = message.mentions.users.first() || null;
   if (targetUser?.bot) {
-    await message.reply("Selecciona a una persona, no a una aplicación o bot.");
+    await message.reply("Select a person, not an application or bot.");
     return true;
   }
 
   const roles = [...message.mentions.roles.values()];
   if (!roles.length) {
-    await message.reply("Menciona al menos un rol. Ejemplo: **b;roles add @Miembro**.");
+    await message.reply("Mention at least one role. Example: **b;roles add @Member**.");
     return true;
   }
   if (action === "add" && roles.length > 1) {
-    await message.reply("Para asignar un rol por comando, menciona solo uno. Para retirar puedes mencionar varios.");
+    await message.reply("To assign a role with a command, mention only one. You can mention several to remove them.");
     return true;
   }
 
@@ -1215,7 +1215,7 @@ export async function handleRolePrefix(message, args = []) {
   const isAdminUser = actorMember?.permissions?.has(PermissionFlagsBits.Administrator);
 
   if (guild.client?.matadorNative!==true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    await message.reply("Bixie necesita el permiso **Gestionar roles**.");
+    await message.reply("Bixie needs the **Manage Roles** permission.");
     return true;
   }
 
@@ -1225,7 +1225,7 @@ export async function handleRolePrefix(message, args = []) {
     (isOwner || isAdminUser || role.position < (actorMember?.roles.highest.position || 0))
   );
   if (manageableRoles.length !== roles.length) {
-    await message.reply("Hay roles que Bixie no puede gestionar por permieres, integración o jerarquía. No se realizó ningún cambio.");
+    await message.reply("Some roles cannot be managed by Bixie because of permissions, integration or role hierarchy. No changes were made.");
     return true;
   }
 
@@ -1259,7 +1259,7 @@ export async function handleRolePrefix(message, args = []) {
     }
   }
 
-  const targetLabel = targetUser ? "<@" + targetUser.id + ">" : "los miembros que puedes administrar";
+  const targetLabel = targetUser ? "<@" + targetUser.id + ">" : "members you can manage";
   await message.reply(
     "**Gestión de roles completada**\nAcción: " + (action === "add" ? "asignar" : "quitar") +
     "\nRoles: " + manageableRoles.map(role => "<@&" + role.id + ">").join(", ") +
@@ -1291,7 +1291,7 @@ export async function handleMultiServerInteraction(interaction) {
     const section = interaction.options.getSubcommand();
     if (section === "entertainment") {
       if (!interaction.guild || !isAdmin(interaction)) {
-        await interaction.reply({ content: "Necesitas el permiso Administrar servidor para editar estos módulos.", ephemeral: true });
+        await interaction.reply({ content: "You need the Manage Server permission to edit these modules.", ephemeral: true });
         return true;
       }
       await interaction.reply({ ...panelPayload(interaction.guild.id, "anonymous"), ephemeral: true });
@@ -1301,7 +1301,7 @@ export async function handleMultiServerInteraction(interaction) {
   if (interaction.isChatInputCommand()) {
     if (["social-config","community-setup"].includes(interaction.commandName)) {
       if (!interaction.guild || !isAdmin(interaction)) {
-        await interaction.reply({ content: "Necesitas el permiso Gestionar servidor para configurar estos módulos.", ephemeral: true });
+        await interaction.reply({ content: "You need the Manage Server permission to configure these modules.", ephemeral: true });
         return true;
       }
       await interaction.reply({ ...panelPayload(interaction.guild.id), ephemeral: true });
@@ -1309,7 +1309,7 @@ export async function handleMultiServerInteraction(interaction) {
     }
     if (interaction.commandName === "anonymous") {
       if (!interaction.guild) {
-        await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
+        await interaction.reply({ content: "This command only works inside a server.", ephemeral: true });
         return true;
       }
       await publishAnonymous(interaction);
@@ -1317,7 +1317,7 @@ export async function handleMultiServerInteraction(interaction) {
     }
     if (interaction.commandName === "suggestion") {
       if (!interaction.guild) {
-        await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
+        await interaction.reply({ content: "This command only works inside a server.", ephemeral: true });
         return true;
       }
       await sendSuggestion(interaction);
@@ -1325,7 +1325,7 @@ export async function handleMultiServerInteraction(interaction) {
     }
     if (interaction.commandName === "confess") {
       if (!interaction.guild) {
-        await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
+        await interaction.reply({ content: "This command only works inside a server.", ephemeral: true });
         return true;
       }
       await publishConfession(interaction);
@@ -1341,8 +1341,8 @@ export async function handleMultiServerInteraction(interaction) {
       interaction.guild?.ownerId===interaction.user.id;
     if (!interaction.guild || (rolePanel ? !canManageRoles : !isAdmin(interaction))) {
       await interaction.reply({ content: rolePanel
-        ? "Necesitas Gestionar roles para abrir esta configuración."
-        : "Necesitas Gestionar servidor para abrir esta configuración.", ephemeral: true });
+        ? "You need Manage Roles to open these settings."
+        : "You need Manage Server to open these settings.", ephemeral: true });
       return true;
     }
     const page = rolePanel ? "roles" : "anonymous";
@@ -1366,8 +1366,8 @@ export async function handleMultiServerInteraction(interaction) {
   );
   if (!interaction.guild || (!isAdmin(interaction) && !canManageRolePanel)) {
     await interaction.reply({ content: rolePanelControl
-      ? "Necesitas Gestionar roles para modificar esta configuración."
-      : "Necesitas Gestionar servidor para modificar esta configuración.", ephemeral: true });
+      ? "You need Manage Roles to change these settings."
+      : "You need Manage Server to change these settings.", ephemeral: true });
     return true;
   }
   const data = guildConfig(interaction.guild.id);
@@ -1409,7 +1409,7 @@ export async function handleMultiServerInteraction(interaction) {
     else if (feature === "persistent") data.roles.persistentEnabled = !data.roles.persistentEnabled;
     else if (feature === "museum") {
       if (!data.museum.sourceChannelId || !data.museum.outputChannelId) {
-        await interaction.reply({ content: "Configura primero el canal observado y el canal del museo.", ephemeral: true });
+        await interaction.reply({ content: "Configure the watched channel and the museum channel first.", ephemeral: true });
         return true;
       }
       data.museum.enabled = !data.museum.enabled;
@@ -1421,29 +1421,29 @@ export async function handleMultiServerInteraction(interaction) {
 
   if (interaction.isButton() && interaction.customId === "molly_tools_anonymous_design") {
     const values = await collectDashboardFields(interaction, [
-      { key: "title", label: "título del embed", maxLength: 100, prompt: "Escribe el título que aparecerá en los mensajes anónimos. Usa «limpiar» para restaurar el título predeterminado." },
-      { key: "footer", label: "pie del embed", maxLength: 150, prompt: "Escribe el texto del pie del embed anónimo. Usa «limpiar» para restaurar el texto predeterminado." }
+      { key: "title", label: "embed title", maxLength: 100, prompt: "Enter the title to display on anonymous messages. Type “clear” to restore the default title." },
+      { key: "footer", label: "embed footer", maxLength: 150, prompt: "Enter the anonymous embed footer. Type “clear” to restore the default text." }
     ]);
     if (!values) return true;
     data.anonymous.title = values.title.trim() || "{emoji:community} Anonymous message";
     data.anonymous.footer = values.footer.trim() || "Bixie · Anonymous messages";
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "anonymous")).catch(() => {});
-    await interaction.followUp({ content: "Presentación de los mensajes anónimos actualizada.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Anonymous message presentation updated.", ephemeral: true }).catch(() => {});
     return true;
   }
 
   if (interaction.isButton() && interaction.customId === "molly_tools_confessions_design") {
     const values = await collectDashboardFields(interaction, [
-      { key: "title", label: "título del embed", maxLength: 100, prompt: "Escribe el título de las confesiones. Usa «limpiar» para restaurar el título predeterminado." },
-      { key: "footer", label: "pie del embed", maxLength: 150, prompt: "Escribe el pie de las confesiones. Usa «limpiar» para restaurarlo." }
+      { key: "title", label: "embed title", maxLength: 100, prompt: "Enter the confession title. Type “clear” to restore the default title." },
+      { key: "footer", label: "embed footer", maxLength: 150, prompt: "Enter the confession footer. Type “clear” to restore it." }
     ]);
     if (!values) return true;
     data.confessions.title = values.title.trim() || "{emoji:community} Anonymous confession";
     data.confessions.footer = values.footer.trim() || "Bixie · Anonymous confessions";
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "confessions")).catch(() => {});
-    await interaction.followUp({ content: "Presentación de las confesiones actualizada.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Confession presentation updated.", ephemeral: true }).catch(() => {});
     return true;
   }
 
