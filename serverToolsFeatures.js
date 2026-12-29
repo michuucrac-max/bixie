@@ -1318,7 +1318,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
  for(const item of [...renameOnly,...ordered]){
   const {emoji,entry,file}=item;
   if(!file){
-   if(emoji.name===entry.name){results.push({ok:true,detail:emoji.name+" (sin cambios)",visual:emoji.toString()});continue;}
+   if(emoji.name===entry.name){results.push({ok:true,detail:emoji.name+" (unchanged)",visual:emoji.toString()});continue;}
    try{
     const oldName=emoji.name;
     const renamed=await renameGuildEmoji(emoji,entry.name);

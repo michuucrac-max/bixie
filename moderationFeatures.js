@@ -107,7 +107,7 @@ const hasStaffModerationAccess = interaction => has(interaction, PermissionFlags
  PermissionFlagsBits.KickMembers, PermissionFlagsBits.BanMembers, PermissionFlagsBits.ManageRoles
 ].some(permission => has(interaction, permission));
 function createCase(d,action,targetId,moderatorId,reason,extra={}){const entry={id:d.nextCase++,action,targetId:String(targetId),moderatorId:String(moderatorId),reason:String(reason||"No reason supplied").slice(0,500),createdAt:new Date().toISOString(),...extra};d.cases.push(entry);if(d.cases.length>1000)d.cases.splice(0,d.cases.length-1000);return entry;}
-async function log(guild,d,entry){if(!d.logChannelId)return;const ch=await guild.channels.fetch(d.logChannelId).catch(()=>null);if(!ch?.isTextBased?.()||!ch.send)return;const e=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("moderation","📋")+" Registro de moderación · Caso #"+entry.id).setThumbnail("https://bixie.go.altare.global/assets/molly-companion.webp").addFields({name:"Action",value:entry.action,inline:true},{name:"User / resource",value:String(entry.targetId),inline:true},{name:"Moderator",value:"<@"+entry.moderatorId+">",inline:true},{name:"Reason",value:entry.reason}).setTimestamp(new Date(entry.createdAt)).setFooter(buildBixieFooterPayload("Bixie · Moderation log", "moderation"));await ch.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});}
+async function log(guild,d,entry){if(!d.logChannelId)return;const ch=await guild.channels.fetch(d.logChannelId).catch(()=>null);if(!ch?.isTextBased?.()||!ch.send)return;const e=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("moderation","📋")+" Moderation log · Case #"+entry.id).setThumbnail("https://bixie.go.altare.global/assets/molly-companion.webp").addFields({name:"Action",value:entry.action,inline:true},{name:"User / resource",value:String(entry.targetId),inline:true},{name:"Moderator",value:"<@"+entry.moderatorId+">",inline:true},{name:"Reason",value:entry.reason}).setTimestamp(new Date(entry.createdAt)).setFooter(buildBixieFooterPayload("Bixie · Moderation log", "moderation"));await ch.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});}
 async function record(guild,d,action,targetId,moderatorId,reason,extra={}){const entry=createCase(d,action,targetId,moderatorId,reason,extra);await save();await log(guild,d,entry);return entry;}
 export async function getModerationDashboardSettings(guildId){
  await ensureModerationStore();const d=dataFor(String(guildId));
@@ -423,7 +423,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
    await channel.setRateLimitPerUser(seconds,reason);
   }else await channel.permissionOverwrites.edit(guild.roles.everyone,{SendMessages:action==="unlock"?null:false},{reason});
   const entry=await record(guild,d,action==="slowmode"?"Modo lento · "+input.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,actorId,reason);
-  return reply("Action applied in <#"+channel.id+"> · Caso #"+entry.id+".");
+  return reply("Action applied in <#"+channel.id+"> · Case #"+entry.id+".");
  }
  if(!validId(id))throw Object.assign(new Error("Enter a valid user ID."),{status:400});
  const target=await guild.members.fetch(id).catch(()=>null);

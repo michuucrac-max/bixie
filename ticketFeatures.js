@@ -533,17 +533,17 @@ async function openTicket(interaction, key, description) {
         embeds: [ticketEmbed(guild.id, cfg, key, interaction.user, description, number, openedAt, guild)],
         components: [closeRow], allowedMentions: { users: [interaction.user.id], roles: validRoles }
       });
-    } catch (e) { await channel.delete("No se pudo inicializar el ticket").catch(() => {}); throw e; }
+    } catch (e) { await channel.delete("Could not initialise the ticket").catch(() => {}); throw e; }
 
     cfg.open[interaction.user.id] = channel.id;
     cfg.records[channel.id] = { userId: interaction.user.id, category: key, categoryLabel: type.label, description, number, openedAt, status: "open", roleIds: validRoles, participantIds: [] };
     await save();
     await interaction.editReply("✅ Your ticket is ready: " + channel);
     await log(guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🎟️ Ticket opened")
-      .setDescription("Channel: " + channel + "\nUsuario: <@" + interaction.user.id + ">\nTipo: " + type.label)
+      .setDescription("Channel: " + channel + "\nMember: <@" + interaction.user.id + ">\nType: " + type.label)
       .addFields({ name: "Information", value: String(description).slice(0, 1024) }).setTimestamp(new Date(openedAt)));
   } catch (e) {
-    console.error("[BIXIE] Error creando ticket:", e);
+    console.error("[BIXIE] Error creating ticket:", e);
     await interaction.editReply("Your ticket could not be created. Check Bixie’s permissions.").catch(() => {});
   } finally { opening.delete(lock); }
 }
