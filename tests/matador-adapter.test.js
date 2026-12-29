@@ -447,7 +447,7 @@ test("preserves existing Matador members when READY stores them in a Map or keye
     }
 });
 
-test("connects to the Gateway with authorization and emits READY and MESSAGE_CREATE", async t => {
+test("connects to the Gateway with authorization and emits READY and MESSAGE_CREATE", { timeout: 10000 }, async t => {
     const server = createServer((req, res) => {
         if (req.url !== "/api/v1/bot") {
             res.writeHead(404).end();
