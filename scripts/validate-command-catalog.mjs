@@ -40,8 +40,17 @@ const discordManifest = JSON.parse(fs.readFileSync("commands/manifest.json", "ut
 assert.equal(discordManifest.platform, "discord", "The root command catalogue must remain Discord-owned.");
 const discordBaseCatalogue = JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8"));
 assert.equal(discordBaseCatalogue.platform, "discord", "The core command definitions must remain Discord-owned.");
-assert.ok(Array.isArray(discordBaseCatalogue.commands) && discordBaseCatalogue.commands.length > 0, "The Discord core command catalogue must contain definitions.");
-const discordBaseNames = discordBaseCatalogue.commands.map(command => String(command.name || "").toLowerCase());
+assert.equal(discordBaseCatalogue.counts.sections, COMMAND_SECTIONS.length, "The core catalogue must have one group per manifest section.");
+assert.equal(discordBaseCatalogue.counts.commands, 24, "The sectioned Discord core catalogue must contain 24 definitions.");
+assert.deepEqual(Object.keys(discordBaseCatalogue.sections).sort(), COMMAND_SECTIONS.map(section => section.id).sort(), "The core JSON must use exactly the ten canonical section keys.");
+const discordBaseNames = COMMAND_SECTIONS.flatMap(section => {
+  const definitions = discordBaseCatalogue.sections[section.id];
+  assert.ok(Array.isArray(definitions), "Core definitions for " + section.id + " must be an array.");
+  const allowed = new Set(section.commands.standalone.map(name => String(name).toLowerCase()));
+  const names = definitions.map(command => String(command.name || "").toLowerCase());
+  assert.deepEqual(names.filter(name => !allowed.has(name)), [], "Core commands in " + section.id + " must belong to that manifest section.");
+  return names;
+});
 assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Discord core catalogue must not contain duplicate root commands.");
 assert.deepEqual(discordBaseNames.filter(name => !CORE_STANDALONE_COMMAND_NAMES.has(name)), [], "The Discord core JSON must not retain commands outside the canonical active standalone manifest.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
