@@ -615,7 +615,7 @@ async function requestTicketClose(interaction, channelId) {
   const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
     interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!allowed) {
-    await interaction.reply({ content: "Only the ticket owner or an authorised team member can close it.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "Only the ticket owner or an authorised support member can close it.", flags: MessageFlags.Ephemeral });
     return;
   }
   const modal = new ModalBuilder().setCustomId("molly_ticket_close_reason:" + channelId)
@@ -636,7 +636,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
   if (!record || record.status !== "open") { await interaction.reply({ content: "This ticket is closed or does not have a valid record.", flags: MessageFlags.Ephemeral }); return; }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) || interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-  if (!allowed) { await interaction.reply({ content: "Only the ticket owner or an authorised team member can close it.", flags: MessageFlags.Ephemeral }); return; }
+  if (!allowed) { await interaction.reply({ content: "Only the ticket owner or an authorised support member can close it.", flags: MessageFlags.Ephemeral }); return; }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     let transcript = null;
@@ -1085,11 +1085,11 @@ export async function handleTicketsInteraction(interaction) {
     if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"This ticket is already assigned to <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado").setStyle(ButtonStyle.Success).setDisabled(true),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Claimed").setStyle(ButtonStyle.Success).setDisabled(true),
       new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Add").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Close").setStyle(ButtonStyle.Danger)
     );
-    await interaction.update({content:"🙋 Ticket atendido por <@" + interaction.user.id + ">.",components:[row]});
+    await interaction.update({content:"🙋 Ticket claimed by <@" + interaction.user.id + ">.",components:[row]});
     await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket assigned").setDescription("Channel: <#"+channelId+">\nAssigned to: <@"+interaction.user.id+">"));
     return true;
   }
