@@ -68,6 +68,28 @@
       ".molly-profile-menu{border-radius:10px!important;background:#11152b!important;border-color:#a6afff35!important;box-shadow:0 12px 32px #0005!important}",
       "@media(prefers-reduced-motion:reduce){body:not(.babel-page) *{animation:none!important;transition:none!important}}"
     ].join("");
+
+    style.textContent += `
+      body:not(.babel-page):not(.builder-page){background:#111214!important;color:#e8e9ec!important}
+      body:not(.babel-page):not(.builder-page)>header.molly-site-header{background:#111214!important;border-bottom:1px solid #ffffff17!important}
+      body:not(.babel-page):not(.builder-page) .molly-global-nav{width:min(1180px,calc(100% - 32px));min-height:66px;padding:8px 0;gap:24px}
+      body:not(.babel-page):not(.builder-page) .molly-global-brand{color:#e8e9ec!important;font-size:1rem!important;font-weight:750!important;letter-spacing:-.03em}
+      body:not(.babel-page):not(.builder-page) .molly-global-links>a,
+      body:not(.babel-page):not(.builder-page) .molly-nav-trigger{color:#b6b7bd!important;font-size:.82rem!important;font-weight:550!important;text-decoration:none!important}
+      body:not(.babel-page):not(.builder-page) .molly-global-links>a:hover,
+      body:not(.babel-page):not(.builder-page) .molly-nav-trigger:hover{color:#fff!important;opacity:1!important}
+      body:not(.babel-page):not(.builder-page) .molly-global-links>a[aria-current=page]{color:#fff!important;text-decoration:none!important}
+      body:not(.babel-page):not(.builder-page) .molly-profile-trigger{color:#dedfe3!important}
+      body:not(.babel-page):not(.builder-page) .molly-profile-menu,
+      body:not(.babel-page):not(.builder-page) .molly-nav-menu,
+      body:not(.babel-page):not(.builder-page) .molly-profile>.account .profile-menu{background:#191b1f!important;border:1px solid #34363d!important;border-radius:9px!important;box-shadow:0 12px 32px #0008!important}
+      body:not(.babel-page):not(.builder-page) .molly-profile-menu a,
+      body:not(.babel-page):not(.builder-page) .molly-profile-menu button,
+      body:not(.babel-page):not(.builder-page) .molly-nav-menu a{color:#dedfe3!important}
+      body:not(.babel-page):not(.builder-page) .molly-profile-menu .menu-caption{color:#a6a8af!important}
+      body:not(.babel-page):not(.builder-page) .molly-profile-menu .menu-divider{background:#ffffff15!important}
+      @media(max-width:760px){body:not(.babel-page):not(.builder-page) .molly-global-nav{width:calc(100% - 28px);gap:8px}}
+    `;
     document.head.append(style);
   }
 
@@ -81,7 +103,7 @@
   header.classList.add("molly-site-header");
   header.innerHTML = [
     '<nav class="molly-global-nav" aria-label="Navegación principal">',
-      '<a class="molly-global-brand" href="/" aria-label="Bixie, página principal">♡ Bixie</a>',
+      '<a class="molly-global-brand" href="/" aria-label="Bixie, página principal">Bixie</a>',
       '<div class="molly-global-links">',
         '<a href="/" data-section="home" title="Inicio">Inicio</a>',
         '<a href="/servers" data-section="servers" title="Directorio de servidores">Servidores</a>',
@@ -99,8 +121,8 @@
         '</button>',
         '<div class="molly-profile-menu" id="molly-profile-menu" hidden>',
           '<div class="menu-caption">Mi espacio</div>',
-          '<a href="/my-profile">♡ Mi perfil</a>',
-          '<a href="/dashboard">⚙️ Mi dashboard</a>',
+          '<a href="/my-profile">Mi perfil</a>',
+          '<a href="/dashboard">Mi dashboard</a>',
           '<a href="/privacy">Política de privacidad</a>',
           '<div class="menu-divider"></div>',
           '<a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a>',
