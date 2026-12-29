@@ -351,9 +351,7 @@ html body main :is(
   [class*="-card"], [class*="_card"], [class*="-panel"], [class*="_panel"],
   [class*="-tile"], [class*="_tile"], [class*="-widget"], [class*="_widget"],
   [class*="-surface"], [class*="_surface"], [class*="-box"], [class*="_box"]
-):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card)
- :not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back)
- :not(.babel-envelope-front):not(.babel-envelope-flap):is(:hover,:focus,:active){
+):not(.tower-block):not(.tower-foundation):not(.babel-world):not(.height-card):not(.babel-letter-paper):not(.babel-envelope):not(.babel-envelope-back):not(.babel-envelope-front):not(.babel-envelope-flap):is(:hover,:focus,:active){
   background:transparent!important;
   border-color:transparent!important;
   box-shadow:none!important;
@@ -362,8 +360,7 @@ html body main :is(
 }
 
 /* Remove the leftover boxed wrappers on pages whose main content is a direct child. */
-html body main> :is(section,article,aside,div):not(.tower-block):not(.babel-world)
-:not(.babel-letter-paper):not(.babel-envelope):not([class*="code"]){
+html body main> :is(section,article,aside,div):not(.tower-block):not(.babel-world):not(.babel-letter-paper):not(.babel-envelope):not([class*="code"]){
   background:transparent!important;
   border:0!important;
   border-radius:0!important;
