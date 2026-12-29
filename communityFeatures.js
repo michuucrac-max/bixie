@@ -524,7 +524,7 @@ export async function duplicateWebVerificationProfile(guildId,sourceVerifierId="
   const copy={...source};
   delete copy.verifierId;
   copy.id=verifierId;
-  copy.name=(String(source.name||"Verificador")+" (copia)").slice(0,64);
+  copy.name=(String(source.name||"Verification flow")+" (copy)").slice(0,64);
   copy.enabled=false;
   copy.panelMessageId="";
   copy.panelChannelId="";
@@ -2795,7 +2795,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS_4={
     "频道和私信",
     "Nel canale e tramite messaggio diretto"
   ],
-  "Configurar premio, canal, duración y ganadores": [
+  "Configure prize, channel, duration and winners": [
     "Configure prize, channel, duration and winners",
     "賞品、チャンネル、期間、当選者を設定",
     "配置奖品、频道、时长和获奖人数",
@@ -3279,8 +3279,8 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
     if (!isAvatarPlaceholder && !validHttps) {
       await interaction.followUp({
         content: ["authorIcon", "thumbnail"].includes(fieldKey)
-          ? "Usa una URL HTTPS válida o escribe {user} para mostrar el avatar del usuario. No se modificó ningún campo."
-          : "La imagen principal debe usar una URL HTTPS válida. No se modificó ningún campo.",
+          ? "Use a valid HTTPS URL or enter {user} to display the member’s avatar. No fields were changed."
+          : "The main image must use a valid HTTPS URL. No fields were changed.",
         ephemeral: true
       }).catch(() => {});
       await interaction.editReply({ embeds: eventEditorEmbed(guildId, prefix), components: eventEditorRows(guildId, prefix) }).catch(() => {});
@@ -3315,7 +3315,7 @@ function eventFieldDefinitions(prefix) {
   const base = prefix === "welcomeDm" ? "welcomeDm" : prefix;
   const hint = prefix === "invites"
     ? "mensaje normal con placeholders de invitación; no se envía como embed"
-    : "Mensaje normal con placeholders y menciones.";
+    : "Plain message with placeholders and mentions.";
   return [{ value: "message", label: "Message", key: base + "Message", max: 12000, hint: hint + " You can send it across several messages and finish by typing “finish”." }];
 }
 function eventEditorEmbed(guildId, prefix) {
@@ -3405,20 +3405,20 @@ function eventEditorRows(guildId, prefix) {
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_event_edit:invites:message").setLabel("Edit message").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_toggle:invites").setLabel(enabled ? "Desactivar seguimiento" : "Activar seguimiento").setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("molly_dash_event_back:invites").setLabel("Volver a Comunidad").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_event_back:invites").setLabel("Back to Community").setStyle(ButtonStyle.Secondary)
     ));
     return rows;
   }
   if (isRankupPrefix) {
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Edit this embed").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Volver a Experiencia").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Back to Experience").setStyle(ButtonStyle.Secondary)
     ));
   } else {
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_event_edit:" + prefix + ":message").setLabel("Edit message").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Edit embed").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Volver a Comunidad").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Back to Community").setStyle(ButtonStyle.Secondary)
     ));
   }
   return rows;
@@ -3476,7 +3476,7 @@ function captchaManagementActionRow(verifierId,current){
     .setPlaceholder("Actions for the selected verifier")
     .addOptions([
       {label:current.enabled?"Disable verification flow":"Enable verification flow",value:"toggle",description:current.enabled?"Pause this verification flow without deleting its settings":"Enable this flow when the channel and roles are ready"},
-      {label:"Publicar / actualizar este panel",value:"publish",description:"Update the main panel in the configured channel"},
+      {label:"Publish / update this panel",value:"publish",description:"Update the main panel in the configured channel"},
       {label:"Publish / update all",value:"publish_all",description:"Update the panels for all active verification flows"}
     ]));
 }
