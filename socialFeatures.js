@@ -106,7 +106,7 @@ export function updateSocialProfile(userId, fields = {}) {
   const theme = ["rose","lavender","midnight","mint"].includes(String(fields.theme ?? p.theme ?? "rose")) ? String(fields.theme ?? p.theme ?? "rose") : "rose";
   const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
   if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
-  for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Los archivos multimedia deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
+  for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Los archivos multimedia deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Images must use valid HTTPS links."); } }
   Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundTransparent: fields.backgroundTransparent === undefined ? Boolean(p.backgroundTransparent) : Boolean(fields.backgroundTransparent), backgroundUrl, avatarUrl, bannerUrl, theme, layout });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
@@ -181,8 +181,8 @@ export function getSocialFollowActivity(userId, limit = 30) {
 }
 
 export const socialSlashCommands = [
-  new SlashCommandBuilder().setName("profile-customize").setDescription("Personaliza la biografía, el estado, el color y las imágenes de tu perfil."),
-  new SlashCommandBuilder().setName("bixie-customize").setDescription("Cambia el nombre, la descripción y la imagen con los que aparece el bot en este servidor.")
+  new SlashCommandBuilder().setName("profile-customize").setDescription("Customise your profile biography, status, colour and images."),
+  new SlashCommandBuilder().setName("bixie-customize").setDescription("Change the name, description and image the bot uses in this server.")
 ];
 
 function socialEditModal(userId) {
@@ -239,7 +239,7 @@ export async function handleSocialInteraction(interaction) {
         new ButtonBuilder().setCustomId("molly_guild_profile:avatar").setLabel("Cambiar avatar").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("molly_guild_profile:banner").setLabel("Cambiar banner").setStyle(ButtonStyle.Secondary)
       );
-      await interaction.reply({ content: "🐾 **Personalización de Bixie en este servidor**\nLos cambios solo afectan a este servidor. Se aplican mediante las opciones de perfil de miembro que ofrece Discord.", components: [row], ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "**Bixie customisation for this server**\nChanges only affect this server. They use the member profile options provided by Discord.", components: [row], ephemeral: interaction.context !== 1 });
       return true;
     }
   }
@@ -247,7 +247,7 @@ export async function handleSocialInteraction(interaction) {
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_list_close:")) {
     const ownerId = interaction.customId.split(":")[1];
     if (interaction.user.id !== ownerId) {
-      await interaction.reply({ content: "Solo quien abrió esta lista puede cerrarla.", ephemeral: true });
+      await interaction.reply({ content: "Only the person who opened this list can close it.", ephemeral: true });
       return true;
     }
     await interaction.deferUpdate();
@@ -315,7 +315,7 @@ export async function handleSocialInteraction(interaction) {
       return true;
     }
     for (const url of [avatar, banner]) {
-      if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Las imágenes deben usar enlaces HTTPS válidos.", ephemeral: interaction.context !== 1 }); return true; } }
+      if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Images must use valid HTTPS links.", ephemeral: interaction.context !== 1 }); return true; } }
     }
     try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); await flushSocialStorage(); }
     catch (error) { await interaction.reply({ content: error.message, ephemeral: interaction.context !== 1 }); return true; }
@@ -338,12 +338,12 @@ export async function handleSocialInteraction(interaction) {
         const bytes = value ? await downloadGuildImage(value) : null;
         await interaction.guild.members.editMe({ [field]: bytes, reason: "Personalización del perfil de Bixie por servidor" });
       } else {
-        await interaction.reply({ content: "Opción de personalización desconocida.", ephemeral: interaction.context !== 1 });
+        await interaction.reply({ content: "Unknown customisation option.", ephemeral: interaction.context !== 1 });
         return true;
       }
       await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Perfil de Bixie actualizado solo en **" + interaction.guild.name + "**.", ephemeral: interaction.context !== 1 });
     } catch (error) {
-      await interaction.reply({ content: "No pude aplicar el cambio: " + String(error.message || "Discord rechazó la solicitud").slice(0, 250), ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "Could not apply the change: " + String(error.message || "Discord rejected the request").slice(0, 250), ephemeral: interaction.context !== 1 });
     }
     return true;
   }
