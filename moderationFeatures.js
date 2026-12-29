@@ -399,7 +399,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  }
  if(action==="warnings"||action==="clear-warnings"){
   if(!validId(id))throw Object.assign(new Error("Enter a valid user ID."),{status:400});
-  if(action==="warnings"){const rows=d.warnings.filter(x=>x.userId===id).slice(-15);return reply(rows.length?rows.map(x=>"Caso #"+x.caseId+": "+x.reason).join(" | "):"This member has no recorded warnings.");}
+  if(action==="warnings"){const rows=d.warnings.filter(x=>x.userId===id).slice(-15);return reply(rows.length?rows.map(x=>"Case #"+x.caseId+": "+x.reason).join(" | "):"This member has no recorded warnings.");}
   const before=d.warnings.length;d.warnings=d.warnings.filter(x=>x.userId!==id);const entry=createCase(d,"Clear warnings",id,actorId,reason,{removed:before-d.warnings.length});await save();await log(guild,d,entry);return reply("Cleared "+entry.removed+" warnings · Case #"+entry.id+".");
  }
  if(action==="unban"){
