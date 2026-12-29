@@ -236,18 +236,18 @@ async function ingestInteractionLibraryMessage(message,{confirm=false,persist=tr
  if(!candidates.length){
   if(labelledAction&&!message.author?.bot){
    if(changed&&persist)await saveCatalog();
-   if(confirm)await message.reply(getBixieSystemEmoji("media", "🎞️") + " Categoría seleccionada: **"+(catalog.actions[labelledAction]?.label||labelledAction)+"**. Envíame los GIF en los siguientes mensajes y los guardaré automáticamente.").catch(()=>{});
+   if(confirm)await message.reply(getBixieSystemEmoji("media", "🎞️") + " Category selected: **"+(catalog.actions[labelledAction]?.label||labelledAction)+"**. Send the GIFs in your next messages and I will save them automatically.").catch(()=>{});
    return {handled:true,added:0,changed};
   }
   if(confirm&&[...(message.attachments?.values?.()||[])].length){
-   await message.reply("Solo puedo registrar GIF y animaciones MP4/WebM o enlaces directos a esos archivos.").catch(()=>{});
+   await message.reply("I can only register GIFs, MP4/WebM animations or direct links to those files.").catch(()=>{});
    return {handled:true,added:0,changed:false};
   }
   return {handled:false,added:0,changed:false};
  }
  const action=labelledAction||catalog.activeActionByChannel[channelId];
  if(!action){
-  if(confirm&&!message.author?.bot)await message.reply("Primero escribe el nombre de una categoría, por ejemplo **hug**, **kiss** o **pat**. Después envía sus GIF.").catch(()=>{});
+  if(confirm&&!message.author?.bot)await message.reply("First enter a category name, such as **hug**, **kiss** or **pat**. Then send its GIFs.").catch(()=>{});
   return {handled:true,added:0,changed};
  }
  const entry=catalog.actions[action]||{label:GIF_LIBRARY_DEFINITIONS[action]?.[0]||action,links:[]};
@@ -333,7 +333,7 @@ export async function handleInteractionLibraryMessage(message){
  return false;
 }
 export async function backfillInteractionLibrary(channel){
- if(!INTERACTION_LIBRARY_CHANNEL_ID||!channel||channel.id!==INTERACTION_LIBRARY_CHANNEL_ID||!channel.messages?.fetch)throw new Error("Configura BIXIE_IMAGE_CHANNEL_ID y comprueba que Bixie pueda leer el historial del canal de biblioteca.");
+ if(!INTERACTION_LIBRARY_CHANNEL_ID||!channel||channel.id!==INTERACTION_LIBRARY_CHANNEL_ID||!channel.messages?.fetch)throw new Error("Set BIXIE_IMAGE_CHANNEL_ID and check that Bixie can read the library channel history.");
 
  const channelId=INTERACTION_LIBRARY_CHANNEL_ID;
  const previous=catalog.historyBackfill?.[channelId]||{};
@@ -439,7 +439,7 @@ const ACTION_COMMAND_DESCRIPTIONS = Object.fromEntries(Object.entries(ACTION_DEF
 const actionSlashCommands = Object.entries(ACTION_DEFINITIONS).map(([action]) => {
  const builder = new SlashCommandBuilder()
   .setName(action)
-  .setDescription(ACTION_COMMAND_DESCRIPTIONS[action] || "Envía una interacción a otra persona.")
+  .setDescription(ACTION_COMMAND_DESCRIPTIONS[action] || "Send an interaction to another person.")
   .setIntegrationTypes(0, 1).setContexts(0, 1, 2);
  if (!SELF_ACTIONS.has(action)) {
   builder.addUserOption(option => option.setName("usuario").setDescription("👤 Persona destinataria.").setRequired(true));
@@ -685,7 +685,7 @@ export async function handleInteractionViewPrefix(message,args=[]){
  const mentioned=message.mentions?.users?.first?.();
  const id=mentioned?.id||String(args[1]||"").replace(/[<@!>]/g,"");
  let target=message.author;
- if(id){try{target=await message.client.users.fetch(id);}catch{await message.reply("No encontré a esa persona. Usa una mención o un ID válido.");return true;}}
+ if(id){try{target=await message.client.users.fetch(id);}catch{await message.reply("That person could not be found. Use a mention or a valid ID.");return true;}}
  await message.reply({embeds:[buildInteractionStatsEmbed(target)],components:[interactionCloseRow(message.author.id)]});
  return true;
 }
@@ -711,14 +711,14 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
    if(message.reference?.messageId){
     targetMessage = await message.channel.messages.fetch(message.reference.messageId).catch(()=>null);
     if(!targetMessage || targetMessage.author?.bot || targetMessage.author?.id === message.author.id){
-     await message.reply("Responde al mensaje de otra persona para enviarle esta interacción.").catch(()=>{});
+     await message.reply("Reply to another person’s message to send them this interaction.").catch(()=>{});
      return true;
     }
     target=targetMessage.author;
    }else if(mentioned&&!mentioned.bot&&mentioned.id!==message.author.id){
     target=mentioned;
    }else{
-    await message.reply("Responde al mensaje de la persona con quien quieres interactuar o menciónala antes de usar el comando.").catch(()=>{});
+    await message.reply("Reply to the person’s message or mention them before using this command.").catch(()=>{});
     return true;
    }
   } else {
@@ -726,7 +726,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
   }
   const urls = await getActionGifUrls(message.client,action);
   if (!urls.length) {
-   await message.reply("Esta acción todavía no tiene una animación disponible en la biblioteca de GIF. Bixie revisó el historial; puedes añadir un GIF a esta categoría del canal de la biblioteca.").catch(()=>{});
+   await message.reply("This action does not have an animation in the GIF library yet. Bixie has checked the channel history; you can add a GIF to this category in the library channel.").catch(()=>{});
    return true;
   }
   const selectedUrl = pickNonRepeatingGif(action, urls);
@@ -748,7 +748,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
   const payload={...(mediaForPost.image?{}:{content:selectedUrl}),embeds:[embed],files:mediaForPost.files,allowedMentions:{parse:[]},...(selfAction?{}:{components:[buttons(action,message.author.id,target.id)]})};
   await (targetMessage || message).reply(payload).catch(async error=>{
    console.error("[BIXIE][PREFIX] No se pudo publicar la interacción:",error.message);
-   await message.reply("No pude publicar la interacción en ese mensaje.").catch(()=>{});
+   await message.reply("I could not post the interaction in that message.").catch(()=>{});
   });
   return true;
  }
@@ -760,7 +760,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
      const replied=await message.channel.messages.fetch(message.reference.messageId).catch(()=>null);
      target=replied?.author||null;
     }
-    if(!target||target.bot||target.id===me){await message.reply("Responde al mensaje de otra persona o menciónala para enviarle una propuesta.").catch(()=>{});return true;}
+    if(!target||target.bot||target.id===me){await message.reply("Reply to another person’s message or mention them to send a proposal.").catch(()=>{});return true;}
     const existing=Object.values(data.marriages).find(x=>x.status==="married"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
     if(existing){await message.reply("Una de las dos personas ya tiene una boda registrada.");return true;}
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
@@ -775,7 +775,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
    }
    if(["accept","decline","aceptar","rechazar"].includes(sub)){
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&x.b===me);
-    if(!pending){await message.reply("No tienes propuestas pendientes.");return true;}
+    if(!pending){await message.reply("You do not have any pending proposals.");return true;}
     const status=["accept","aceptar"].includes(sub)?"married":"declined";
     const updated=await respondToWeddingProposal(message.client,pending,status);
     if(!updated){
@@ -784,7 +784,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
      });
      await message.reply(payload);
     }else{
-     await message.reply(status==="married"?"Tu aceptación quedó registrada en el anuncio de la propuesta.":"Tu respuesta quedó registrada en el anuncio de la propuesta.");
+     await message.reply(status==="married"?"Your acceptance has been recorded in the proposal announcement.":"Your response has been recorded in the proposal announcement.");
     }
     return true;
    }
@@ -806,7 +806,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
   const mentioned=message.mentions?.users?.first?.();
   const id=mentioned?.id||String(args[0]||"").replace(/[<@!>]/g,"");
   let target=message.author;
-  if(id){try{target=await message.client.users.fetch(id);}catch{await message.reply("No encontré a esa persona. Usa una mención o un ID válido.");return true;}}
+  if(id){try{target=await message.client.users.fetch(id);}catch{await message.reply("That person could not be found. Use a mention or a valid ID.");return true;}}
   await message.reply({embeds:[buildInteractionStatsEmbed(target)]});
   return true;
  }
@@ -873,7 +873,7 @@ export async function handleInteractionFeatures(i){
    }
    if(sub==="accept"||sub==="decline"){
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&x.b===me);
-    if(!pending){await i.reply({content:"No tienes propuestas pendientes.",ephemeral:i.context!==1});return true;}
+    if(!pending){await i.reply({content:"You do not have any pending proposals.",ephemeral:i.context!==1});return true;}
     await i.deferReply({ephemeral:true});
     const status=sub==="accept"?"married":"declined";
     const updated=await respondToWeddingProposal(i.client,pending,status);
