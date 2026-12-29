@@ -6,7 +6,7 @@ const snapshot = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, "utf8"));
 
 if (snapshot?.schemaVersion !== 1 ||
     snapshot?.platform !== "matador" ||
-    snapshot?.language !== "en-GB" ||
+    snapshot?.language !== "es-CO" ||
     !Array.isArray(snapshot.commands) ||
     !Array.isArray(snapshot.routes) ||
     !snapshot.counts || typeof snapshot.counts !== "object") {
@@ -55,5 +55,6 @@ function freezeTree(value) {
 export const MATADOR_COMMAND_SOURCES = freezeTree({
     commands: snapshot.commands,
     routes: snapshot.routes,
-    counts: snapshot.counts
+    counts: snapshot.counts,
+    language: snapshot.language
 });
