@@ -1000,7 +1000,7 @@ const COMPOSITE_COPY = [...COPY.entries()]
   .sort((left, right) => right[0].length - left[0].length);
 
 function isSentenceBoundary(value) {
-  return value === "" || /[\\s.!?…;:,\\n\\r]/u.test(value);
+  return value === "" || /[\s.!?…;:,\n\r]/u.test(value);
 }
 
 export function translateBixieCopy(value) {
@@ -1017,7 +1017,7 @@ export function translateBixieCopy(value) {
       const before = index === 0 ? "" : translated[index - 1];
       const after = translated[index + source.length] || "";
       const prefix = translated.slice(0, index);
-      const beginsSentence = index === 0 || /[.!?…;:,\\n\\r]\\s*$/u.test(prefix);
+      const beginsSentence = index === 0 || /[.!?…;:,\n\r]\s*$/u.test(prefix);
       if (beginsSentence && isSentenceBoundary(before) && isSentenceBoundary(after)) {
         translated = translated.slice(0, index) + target + translated.slice(index + source.length);
         offset = index + target.length;
