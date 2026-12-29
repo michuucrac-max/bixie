@@ -11,6 +11,7 @@ const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
+const languagePreferences = fs.readFileSync("web/public/language-preferences.js", "utf8");
 const matadorDocs = fs.readFileSync("web/public/matador-docs.html", "utf8");
 const matadorDocsScript = fs.readFileSync("web/public/matador-docs.js", "utf8");
 const matadorDocsStyle = fs.readFileSync("web/public/matador-docs.css", "utf8");
@@ -81,7 +82,7 @@ assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir p
 assert.ok(portal.includes("canManage,") && portal.includes("canInvite,"), "La API debe exponer ambos estados de permiso.");
 assert.ok(portal.includes('["servers","bots","dashboard","matador"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate","/matador"].includes(savedNext)'), "OAuth debe permitir solo páginas existentes y conservar el retorno del portal Matador.");
 for (const id of ["guilds-installed","guilds-missing","guild-search","guild-filter","guild-sort"]) assert.ok(dashboard.includes(id), "Falta control del selector: "+id);
-assert.ok(dashboard.includes("Actualizar lista desde Discord"), "El usuario debe poder renovar los permisos de Discord.");
+assert.ok(dashboard.includes("Refresh list from Discord") && languagePreferences.includes("Actualizar lista desde Discord"), "The user must be able to refresh Discord permissions through the translated OAuth link.");
 assert.ok(dashboard.includes("dashboard-tool-search") && dashboard.includes("recent-dashboard-tools"), "Falta el buscador global o accesos recientes.");
 assert.ok(dashboard.includes('id="bot-profile"') && dashboard.includes('id="bot-profile-avatar"') && dashboard.includes('id="bot-profile-banner"') && dashboard.includes('id="bot-profile-save"'), "El dashboard web debe exponer el editor de identidad de Bixie por servidor.");
 assert.ok(dashboard.includes('data-view="bot-profile"') && dashboard.includes('get("view")==="bot-profile"'), "La categoría Servidor y el enlace directo deben abrir el editor de perfil local.");
@@ -96,7 +97,7 @@ assert.ok(portal.includes('app.put("/api/dashboard/:guildId/bot-profile"') && po
 assert.ok(dashboard.includes("molly_recent_guilds_v1"), "El selector debe recordar los servidores recientes.");
 assert.ok(!dashboard.includes("guilds-restricted") && !dashboard.includes("guild-group-restricted"), "El selector no debe mostrar servidores sin permisos de administración.");
 assert.ok(dashboard.includes('visibleGuilds=(d.guilds||[]).filter(g=>g?.canManage===true)'), "El cliente debe filtrar cualquier servidor no administrable recibido por API.");
-assert.ok(dashboard.includes('Todos los que administras') && dashboard.includes('Puedes administrar este servidor'), "El selector debe describir solo servidores que el usuario puede administrar.");
+assert.ok(dashboard.includes("All servers you manage") && dashboard.includes("Only servers you own or manage are shown") && languagePreferences.includes("Todos los que administras") && languagePreferences.includes("Solo aparecen los servidores que administras"), "The selector must describe only servers the user can manage in both source and translated copy.");
 const styleOpenCount = dashboard.split("<style").length - 1;
 const styleCloseCount = dashboard.split("</style>").length - 1;
 assert.equal(styleOpenCount, styleCloseCount, "Los bloques CSS del dashboard deben estar correctamente cerrados.");
