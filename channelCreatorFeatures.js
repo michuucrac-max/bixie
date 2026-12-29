@@ -76,7 +76,7 @@ function isManager(interaction) {
 
 function makeEmbed(title, description, color = BIXIE_COLORS.brand) {
   return new EmbedBuilder().setColor(color).setTitle(title).setDescription(description)
-    .setFooter(buildBixieFooterPayload("Bixie · Gestor de canales", "tools"));
+    .setFooter(buildBixieFooterPayload("Bixie · Channel manager", "tools"));
 }
 
 function typeMenu() {
@@ -147,7 +147,7 @@ function sessionComponents(token, session) {
     ),
     new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("bixie_channel_creator:roles:" + token)
-        .setPlaceholder("4 · Roles autorizados (hasta 5)").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("4 · Authorised roles (up to 5)").setMinValues(0).setMaxValues(5)
     ),
     new ActionRowBuilder().addComponents(
       new UserSelectMenuBuilder().setCustomId("bixie_channel_creator:users:" + token)
