@@ -142,12 +142,12 @@ assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.cont
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
 assert.ok(!seasonalJs.includes("scheduleOceanEvent") && !seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "Las páginas generales no deben activar ni programar eventos estacionales.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('rel="stylesheet" href="/seasonal.css'), "La portada debe conservar la hoja global de fondo.");
+assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && !home.includes('href="/seasonal.css'), "The homepage must use the minimal site stylesheet without seasonal backgrounds.");
 assert.ok(home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4"') &&
   home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
   home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"') &&
   home.includes('id="contributors"'), "The homepage must use the redesigned service, feature, resource and contributor sections.");
-assert.ok(home.includes('src="/seasonal.js?v=0.60.4"') && home.includes('rel="stylesheet" href="/seasonal.css?v=0.60.4"') && home.includes('href="/homepage-structure.css?v=0.60.4"'), "The homepage must load the current theme and page layout assets.");
+assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && home.includes('href="/homepage-structure.css?v=0.60.4"') && !home.includes('src="/seasonal.js') && !home.includes('href="/seasonal.css'), "The homepage must load the minimal layout and omit seasonal effects.");
 assert.ok(home.includes('id="matador-latency-value"') && home.includes('id="matador-server-count"') && home.includes('id="matador-member-count"') && home.includes('id="matador-uptime-value"') && home.includes('id="matador-refresh"') && !home.includes('id="matador-server-list"') && !home.includes("Ver todos los servidores") && !home.includes("status.servers"), "El contador de Matador debe compartir las cuatro métricas de Discord sin listar servidores.");
 assert.ok(home.includes('id="bot-avatar"') && (home.match(/id="bot-avatar"/g) || []).length === 1, "El panel clásico de Discord debe tener un único avatar de Bixie.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
