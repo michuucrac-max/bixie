@@ -52,7 +52,7 @@ test("unwraps Matador READY data/result envelopes and guild collections", () => 
 
 test("requires a Matador bot token before making requests", async () => {
     const client = new MatadorClient({ token: "" });
-    await assert.rejects(client.getBot(), /Falta MATADOR_TOKEN/);
+    await assert.rejects(client.getBot(), /MATADOR_TOKEN is missing/);
 });
 
 test("GET /api/v1/bot uses the Bot authorization header", async t => {
