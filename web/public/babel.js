@@ -173,7 +173,7 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
   letterColorInput?.addEventListener("input", updateLetterPreview);
   updateLetterPreview();
 
-  function formatNumber(value) { return Math.max(0, Number(value) || 0).toLocaleString("es-CO"); }
+  function formatNumber(value) { return Math.max(0, Number(value) || 0).toLocaleString("en-GB"); }
   function formatAgo(timestamp) {
     return new Intl.DateTimeFormat("es-CO", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" })
       .format(new Date(Number(timestamp) || Date.now()));
