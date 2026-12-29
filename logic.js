@@ -279,7 +279,7 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":preview")
                 .setLabel("Preview").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":publish")
-                .setLabel("Publicar embed")
+                .setLabel("Publish embed")
                 .setStyle(ButtonStyle.Success),
             new ButtonBuilder().setCustomId("molly_embed_page:" + userId + ":next:" + Math.min(pageCount - 1, page + 1))
                 .setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page >= pageCount - 1)
@@ -305,7 +305,7 @@ function embedDeleteConfirmationRows(userId) {
 
 const DEFAULT_AFK_EMBED = Object.freeze({
     title: "[AFK] {username}",
-    description: "**Motivo**\n{reason}",
+    description: "**Reason**\n{reason}",
     color: "B99AE8",
     author: "",
     authorIcon: "",
@@ -1240,7 +1240,7 @@ function profileRows(ownerId, targetId, page = 0) {
 function profilePagePayload(user, data, guildId, page, ownerId) {
     const bannerUrl = getSocialProfile(user.id).bannerUrl;
     return {
-        content: isVideoMediaUrl(bannerUrl) ? "🎬 Banner del perfil:\n" + bannerUrl : "",
+        content: isVideoMediaUrl(bannerUrl) ? "🎬 Profile banner:\n" + bannerUrl : "",
         embeds: [profilePageEmbed(user, data, guildId, page)],
         components: profileRows(ownerId, user.id, page)
     };
@@ -1614,7 +1614,7 @@ export async function handleCommand(
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const permanentUrl = await uploadFileToDiscord(message.client, buffer, attachment.name || "archivo.bin", contentType);
-            await message.reply({ content: "🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
+            await message.reply({ content: "🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._" });
         } catch (error) {
             await message.reply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
         }
@@ -1772,7 +1772,7 @@ export async function handleSlashCommand(interaction) {
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const permanentUrl = await uploadFileToDiscord(interaction.client, buffer, attachment.name || "archivo.bin", contentType);
-            await interaction.editReply("🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
+            await interaction.editReply("🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._");
         } catch (error) {
             await interaction.editReply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
         }
@@ -1816,7 +1816,7 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
         return true;
     }
     if (command === "rank") {
-        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "This command only works inside a server.", ephemeral: true }); return true; }
         const target = interaction.options.getUser("user") || user;
         const stats = ensureProfile(target.id).guildStats?.[interaction.guild.id] || { level: 0, xp: 0 };
         const enabled = isXpSystemEnabled(interaction.guild.id);
@@ -1832,7 +1832,7 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
         if (!interaction.guild) { await interaction.reply({ content: "This command only works in servers.", ephemeral: true }); return true; }
         const rows = getGuildLeaderboard(interaction.guild.id, 10);
         const description = rows.length ? rows.map((item, index) => "**" + (index + 1) + ".** <@" + item.userId + "> — Nivel **" + item.level + "** · " + item.xp + " XP").join("\n") : "Todavía no hay experiencia registrada en este servidor.";
-        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Bixie • Clasificación XP").setDescription(description).setColor(BIXIE_COLORS.brand)], ephemeral: true });
+        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Bixie · XP leaderboard").setDescription(description).setColor(BIXIE_COLORS.brand)], ephemeral: true });
         return true;
     }
     if (command === "ping") {
@@ -2180,7 +2180,7 @@ export async function handleButton(
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "La sesión del editor venció. Ejecuta /embed para abrirlo de nuevo.", ephemeral: true });
+            await interaction.reply({ content: "The editor session has expired. Run /embed to open it again.", ephemeral: true });
             return true;
         }
         const template = getSavedEmbeds(draft.guildId || interaction.guildId)
@@ -2206,7 +2206,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, loadedDraft);
         await interaction.update({
-            content: "Plantilla **" + String(template.name || "sin nombre").slice(0, 80) + "** cargada. Puedes modificarla antes de publicar.",
+            content: "Template **" + String(template.name || "unnamed").slice(0, 80) + "** loaded. You can edit it before publishing.",
             embeds: [buildDraftEmbed(loadedDraft)],
             components: embedBuilderRows(ownerId, loadedDraft.selectedField, loadedDraft)
         });
@@ -2221,7 +2221,7 @@ export async function handleButton(
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "La sesión venció. Abre /embed otra vez.", ephemeral: true });
+            await interaction.reply({ content: "The session has expired. Open /embed again.", ephemeral: true });
             return true;
         }
 
@@ -2235,8 +2235,8 @@ export async function handleButton(
             const deleteDraft = { ...draft, mode: "delete_template" };
             embedDrafts.set(ownerId, deleteDraft);
             await interaction.update({
-                content: "Vas a eliminar la plantilla **" + String(draft.templateName || "seleccionada").slice(0, 80) +
-                    "**. Esto no elimina ningún mensaje que ya se haya publicado en Discord.",
+                content: "You are about to delete the template **" + String(draft.templateName || "selected").slice(0, 80) +
+                    "**. This will not delete any messages already published on Discord.",
                 embeds: [buildDraftEmbed(deleteDraft)],
                 components: embedDeleteConfirmationRows(ownerId)
             });
@@ -2292,7 +2292,7 @@ export async function handleButton(
                     })))
             );
             await interaction.update({
-                content: "Selecciona una plantilla guardada para cargar una copia en el editor. Los mensajes publicados no se guardan ni se pueden editar desde Bixie.",
+                content: "Select a saved template to load a copy into the editor. Published messages are not saved and cannot be edited from Bixie.",
                 embeds: [],
                 components: [selector]
             });
@@ -2308,7 +2308,7 @@ export async function handleButton(
         draft.selectedField = selected;
         const labels = {
             title: "title", description: "description", url: "title HTTPS URL", color: "hexadecimal colour",
-            author: "autor", authorIcon: "URL HTTPS del icono del autor",
+            author: "author", authorIcon: "URL HTTPS del icono del autor",
             authorUrl: "URL HTTPS del enlace del autor", thumbnail: "URL HTTPS de la miniatura",
             image: "image HTTPS URL", footer: "footer",
             footerIcon: "URL HTTPS del icono del pie"
@@ -2413,7 +2413,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, freshDraft);
         await interaction.editReply({
-            content: "Plantilla eliminada. Los mensajes publicados en Discord no se modificaron.",
+            content: "Template deleted. Messages already published on Discord were not changed.",
             embeds: [buildDraftEmbed(freshDraft)],
             components: embedBuilderRows(ownerId, freshDraft.selectedField, freshDraft)
         });
@@ -2429,7 +2429,7 @@ export async function handleButton(
             const field = draft.selectedField || "title";
             const labels = {
                 title:"title", description:"description", color:"hexadecimal colour",
-                author:"autor", authorIcon:"URL HTTPS del icono del autor",
+                author:"author", authorIcon:"URL HTTPS del icono del autor",
                 authorUrl:"URL HTTPS del enlace del autor", thumbnail:"URL HTTPS de la miniatura",
                 image:"image HTTPS URL", footer:"footer",
                 footerIcon:"URL HTTPS del icono del pie"
@@ -2497,7 +2497,7 @@ export async function handleButton(
             }
             await flushEmbedStorage();
             await interaction.editReply({
-                content: "Plantilla **" + saved.name + "** guardada correctamente en la biblioteca de este servidor.",
+                content: "Template **" + saved.name + "** saved successfully to this server’s library.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             }).catch(() => {});
@@ -2600,14 +2600,14 @@ export async function handleButton(
             } catch (error) {
                 console.error("[BIXIE][EMBED] No se pudo publicar el embed:", error.message);
                 await interaction.reply({
-                    content: "No pude publicar el embed: " + String(error.message || "error desconocido").slice(0, 250),
+                    content: "I could not publish the embed: " + String(error.message || "unknown error").slice(0, 250),
                     ephemeral: true
                 }).catch(() => {});
                 return true;
             }
             embedDrafts.delete(ownerId);
             await interaction.update({
-                content: "Embed publicado en <#" + String(draft.targetChannelId || interaction.channelId) + ">. **No se guardó en la biblioteca y no podrás editar este mensaje desde Bixie.** Usa «Guardar plantilla» antes de publicar para conservar una copia reutilizable.",
+                content: "Embed published in <#" + String(draft.targetChannelId || interaction.channelId) + ">. **It was not saved to the library, so you will not be able to edit this message from Bixie.** Select “Save template” before publishing to keep a reusable copy.",
                 embeds: [],
                 components: []
             });
