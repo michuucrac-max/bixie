@@ -296,7 +296,6 @@
     ["Página siguiente", "Next page"],
     ["Página anterior", "Previous page"],
     ["Página ", "Page "],
-    [" de ", " of "],
     ["GUÍA DE USUARIO Y ADMINISTRACIÓN", "USER AND ADMINISTRATION GUIDE"],
     ["La lista de comandos Slash se sincroniza con Discord al iniciar Bixie. Los registros de versiones anteriores se eliminan tanto del catálogo global como del servidor y se verifican después de publicar.", "Bixie's Slash command list is synchronised with Discord at startup. Previous command entries are removed from the global catalogue and the server, then checked after publication."],
     ["Todo lo que necesitas, en un mismo lugar.", "Bixie commands, settings and guides."],
@@ -411,7 +410,6 @@
     ["No hay fanarts pendientes.", "There is no artwork awaiting review."],
     ["Todavía no hay fanarts aprobados. ¡Puedes ser la primera persona en compartir uno!", "There is no approved artwork yet. Be the first to submit something."],
     ["✦ FANART DESTACADO", "FEATURED ARTWORK"],
-    ["Por ", "By "],
     ["♡ Me gusta", "Like"],
     ["Dislike", "Dislike"],
     ["Elige una imagen primero.", "Choose an image first."],
@@ -469,6 +467,7 @@
     for (const [source, target] of translations) {
       if (translated.includes(source)) translated = translated.split(source).join(target);
     }
+    translated = translated.replace(/^Página\\s+(\\d+)\\s+de\\s+(\\d+)$/i, "Page $1 of $2");
     return translated;
   }
 
