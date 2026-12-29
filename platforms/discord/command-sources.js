@@ -1,8 +1,9 @@
 /**
- * Discord-owned command definition sources.
+ * Discord-owned command sources, grouped by the canonical section manifest.
  *
- * This module assembles the feature-specific Slash definitions that belong
- * to Discord. Matador has its own native catalogue and never imports this file.
+ * Each feature module retains ownership of its definitions. This file only
+ * gathers them into the ten sections used by the Discord command catalogue.
+ * Matador has its own native catalogue and never imports this aggregator.
  */
 import { economySlashCommands } from "../../economyFeatures.js";
 import { birthdaySlashCommands } from "../../birthdayFeatures.js";
@@ -24,23 +25,42 @@ import { communityAutomationSlashCommands } from "../../communityAutomationFeatu
 import { ticketsSlashCommand } from "../../ticketFeatures.js";
 
 export const DISCORD_COMMAND_SOURCES = Object.freeze({
-    economySlashCommands,
-    birthdaySlashCommands,
-    raceSlashCommands,
-    socialSlashCommands,
-    avatarSlashCommands,
-    serverToolSlashCommands,
-    moderationSlashCommands,
-    purgeSlashCommands,
-    interactionSlashCommands,
-    ttsSlashCommands,
-    temporaryVoiceSlashCommands,
-    babelTowerSlashCommands,
-    scheduledRoleSlashCommands,
-    prefixSlashCommands,
-    engagementSlashCommands,
-    multiServerSlashCommands,
-    botProfileSlashCommands,
-    communityAutomationSlashCommands,
-    ticketsSlashCommand
+    community: Object.freeze([
+        birthdaySlashCommands,
+        babelTowerSlashCommands,
+        communityAutomationSlashCommands,
+        engagementSlashCommands
+    ]),
+    security: Object.freeze([
+        moderationSlashCommands,
+        purgeSlashCommands
+    ]),
+    roles: Object.freeze([
+        scheduledRoleSlashCommands
+    ]),
+    xp: Object.freeze([]),
+    tickets: Object.freeze([
+        ticketsSlashCommand
+    ]),
+    server: Object.freeze([
+        multiServerSlashCommands,
+        temporaryVoiceSlashCommands,
+        botProfileSlashCommands
+    ]),
+    tools: Object.freeze([
+        serverToolSlashCommands,
+        prefixSlashCommands
+    ]),
+    economy: Object.freeze([
+        economySlashCommands
+    ]),
+    social: Object.freeze([
+        avatarSlashCommands,
+        raceSlashCommands,
+        socialSlashCommands
+    ]),
+    personal: Object.freeze({
+        interactions: interactionSlashCommands,
+        tts: ttsSlashCommands
+    })
 });
