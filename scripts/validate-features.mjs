@@ -390,7 +390,7 @@ assert.ok(community.includes('"invites":["') || community.includes('"invites",')
 assert.ok(community.includes('setCustomId("molly_dash_toggle:invites")') && community.includes("settings.invitesEnabled"), "Invite tracking must be explicitly enabled from its dashboard panel.");
 assert.ok(community.includes("syncGuildInviteSnapshot(interaction.guild, { forJoin: false })"), "Enabling invite notifications must initialize historical counters before the first attributed join.");
 assert.ok(logic.includes("{inviter}") && logic.includes("{inviteUrl}") && logic.includes("{inviteCount}") && logic.includes("Invitaciones"), "Both prefix and Slash placeholder help must document invite variables.");
-assert.ok(helpPage.includes("Seguimiento de invitaciones") && helpPage.includes("{inviterInviteCount}"), "Public documentation must explain invite tracking and its placeholders.");
+assert.ok(helpPage.toLowerCase().includes("invite tracking") && helpPage.includes("{inviterInviteCount}") && languagePreferences.includes("Seguimiento de invitaciones"), "Public documentation must explain invite tracking, its supported placeholders and Spanish display translation.");
 
 assert.ok(!seasonal.includes("scheduleOceanEvent") && !seasonal.includes("addRandomOceanEvent") && !seasonal.includes("molly-underwater-fish"), "Regular Bixie pages must not schedule ocean scenes or creatures.");
 assert.ok(seasonal.includes('root.dataset.animation = "none"') && seasonal.includes('root.dataset.particles = "none"') && seasonal.includes('root.dataset.oceanEvents = "false"') && seasonal.includes('root.dataset.background = "solid"'), "Regular Bixie pages must explicitly disable seasonal animation and effects.");
