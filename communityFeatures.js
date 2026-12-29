@@ -6258,7 +6258,7 @@ export async function handleVerificationInteraction(interaction) {
   const guild=interaction.guild;
   const settings=guild?getWebVerificationSettings(guild.id,verifierId):null;
   if (!guild || !settings?.enabled || interaction.channelId !== settings.channelId) {
-    await interaction.reply({ content: "La verificación no está activa en este canal." });
+    await interaction.reply({ content: "La verificación no está activa en este canal.", ephemeral: true });
     return true;
   }
 
