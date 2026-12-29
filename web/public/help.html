@@ -194,6 +194,7 @@ b;work apply baker</pre><p>Administration shortcuts use category names: <code>/c
 <h3>Assigning and removing roles for one member or several</h3>
 <p>Usa <code>/roles add</code> o <code>b;roles add @rol [@usuario]</code> para asignar un rol; usa <code>/roles remove</code> o <code>b;roles remove @rol1 @rol2 [@usuario]</code> para retirar hasta 25 roles por operación. The member is optional: if you leave it out, Bixie applies the change to members you are allowed to manage, up to 1,000 members per run.</p>
 <p>These actions require the <strong>Manage Roles</strong> permission. Bixie comprueba la jerarquía tanto de quien ejecuta la acción como de su propio rol; omite los roles administrados, el rol @everyone y a los miembros que estén fuera de la jerarquía que puede gestionar. Discord no permite que un bot modifique roles superiores o iguales a su rol más alto.</p>
+<h3>Torre de Babel</h3><p>La <a href="/babel">Torre de Babel</a> es una construcción comunitaria global: cada persona puede aportar un bloque con un mensaje de hasta 180 caracteres, una vez cada 60 minutos. La página muestra los 80 aportes más recientes; selecciona un bloque para leer el mensaje completo. También puedes contribuir desde Discord con <code>/babel message</code>.</p>
 <h3>Scheduled role assignments</h3>
 <p>Usa <code>/role-schedule add</code> para entregar un rol en una fecha del calendario. Select the role and date; leave the <strong>Member</strong> field empty to grant it to all members in the server, or select a specific member.</p>
 <ul>
