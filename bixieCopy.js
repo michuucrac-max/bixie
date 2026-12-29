@@ -2034,6 +2034,119 @@ const LAST_VISIBLE_COPY = [
 ];
 for (const [source, target] of LAST_VISIBLE_COPY) COPY.set(source, target);
 
+
+const REMAINING_VISIBLE_COPY = [
+  ["Volver a Honeypot", "Back to Honeypot"],
+  ["Volver a Experiencia", "Back to Experience"],
+  ["Publicar / actualizar todos", "Publish / update all"],
+  ["Actualiza los paneles de todos los verificadores activos", "Update the panels for all active verification flows"],
+  ["Embeds, botones independientes, cuestionarios, contadores y utilidades", "Embeds, standalone buttons, questionnaires, counters and utilities"],
+  ["Contadores", "Counters"],
+  ["Desactivar rol por etiqueta", "Disable tag role"],
+  ["Formato de apodo por rol", "Nickname format by role"],
+  ["Agrega palabras o emojis al apodo cuando una persona obtiene un rol", "Add words or emojis to a nickname when a member receives a role"],
+  ["CAPTCHA y verificación", "CAPTCHA and verification"],
+  ["Método, canal y roles de verificación", "Verification method, channel and roles"],
+  ["Canal trampa y acciones automáticas", "Honeypot channel and automatic actions"],
+  ["Registros de protección automática", "Automatic protection logs"],
+  ["Método, vigencia e intentos", "Method, expiry and attempts"],
+  ["Elige el desafío, cuánto dura y cuántos intentos permite", "Choose the challenge, how long it lasts and how many attempts are allowed"],
+  ["Canal de verificación", "Verification channel"],
+  ["Selecciona el canal donde se publicará el panel CAPTCHA", "Select the channel where the CAPTCHA panel will be posted"],
+  ["Roles de verificación", "Verification roles"],
+  ["Selecciona uno o varios roles del servidor para cada función", "Select one or more server roles for each function"],
+  ["Duración del rol temporal", "Temporary role duration"],
+  ["Define cuánto tiempo se conserva el rol temporal tras verificar", "Set how long the temporary role is kept after verification"],
+  ["Personaliza cada campo del embed y las respuestas del CAPTCHA", "Customise each embed field and the CAPTCHA responses"],
+  ["Canal trampa", "Honeypot channel"],
+  ["Canal de registros de AutoMod", "AutoMod log channel"],
+  ["Elige dónde se registran las acciones automáticas", "Choose where automatic actions are recorded"],
+  ["Abre el panel de protección y moderación", "Open the protection and moderation panel"],
+  ["Rol de verificado", "Verified role"],
+  ["Uno o varios roles provisionales mientras espera", "One or more temporary roles while the member waits"],
+  ["Rol final", "Final role"],
+  ["Se entrega al completar la transición", "Granted when the transition is complete"],
+  ["Roles automáticos al entrar", "Automatic roles on join"],
+  ["Roles de recompensa", "Reward roles"],
+  ["Selecciona uno o varios roles que se entregan al verificar", "Select one or more roles to grant after verification"],
+  ["Selecciona roles", "Select roles"],
+  ["Modo lento actualizado", "Slowmode updated"],
+  ["Apodo actualizado · Caso #", "Nickname updated · Case #"],
+  ["Este panel pertenece a otra persona o servidor.", "This panel belongs to another person or server."],
+  ["El rol de Bixie debe estar por encima del rol del miembro.", "Bixie’s role must be higher than the member’s role."],
+  ["Miembro expulsado · Caso #", "Member kicked · Case #"],
+  ["El ID de Discord no parece válido.", "The Discord ID does not appear to be valid."],
+  ["No puedo limpiar este canal. Comprueba que Bixie tenga Ver canal, Leer el historial y Gestionar mensajes.", "I cannot clear this channel. Check that Bixie has View Channel, Read Message History and Manage Messages."],
+  ["Bloquear canal", "Lock channel"],
+  ["Desbloquear canal", "Unlock channel"],
+  ["Canal de registros configurado: ", "Log channel configured: "],
+  ["Volver a Herramientas", "Back to Tools"],
+  ["🎬 Banner del perfil:", "🎬 Profile banner:"],
+  ["Todavía no hay datos de XP.", "There is no XP data yet."],
+  ["🔗 **Enlace público del archivo:**", "🔗 **Public file link:**"],
+  ["El archivo queda visible públicamente.", "The file will be publicly accessible."],
+  ["Editor del embed AFK. El diseño se aplica cuando alguien usa ", "AFK embed editor. The design is applied when someone uses "],
+  [". Puedes personalizar sus campos y ver una vista previa antes de guardar.", ". You can customise its fields and preview it before saving."],
+  ["Discord ya no permite descargar ese adjunto. Adjuntá el archivo nuevamente.", "Discord no longer allows that attachment to be downloaded. Please attach the file again."],
+  ["🏆 Bixie • Clasificación XP", "🏆 Bixie · XP leaderboard"],
+  ["Este creador no es tuyo.", "This builder does not belong to you."],
+  ["Esta biblioteca pertenece a otra persona.", "This library belongs to someone else."],
+  ["La sesión del editor venció. Ejecuta /embed para abrirlo de nuevo.", "The editor session has expired. Run /embed to open it again."],
+  ["La sesión venció. Abre /embed otra vez.", "The session has expired. Open /embed again."],
+  ["Primero carga una plantilla guardada desde el selector superior para poder eliminarla.", "Load a saved template from the selector above before deleting it."],
+  ["Selecciona una plantilla guardada", "Select a saved template"],
+  ["Selecciona una plantilla guardada para cargar una copia en el editor. Los mensajes publicados no se guardan ni se pueden editar desde Bixie.", "Select a saved template to load a copy into the editor. Published messages are not saved and cannot be edited from Bixie."],
+  ["URL HTTPS del título", "Title HTTPS URL"],
+  ["Campo actualizado. Elige otro campo, guarda la plantilla si quieres conservarla o publica sin guardar.", "Field updated. Choose another field, save the template to keep it or publish without saving."],
+  ["Campo actualizado. Puedes elegir otro campo, guardar la plantilla o publicar sin guardar.", "Field updated. You can choose another field, save the template or publish without saving."],
+  ["Todavía no hay plantillas guardadas en este servidor. Completa un embed y pulsa **Guardar plantilla** para crear la primera.", "There are no saved templates in this server yet. Complete an embed and select **Save template** to create the first one."],
+  ["Agrega al menos un título, descripción, autor o imagen antes de publicar.", "Add at least a title, description, author or image before publishing."],
+  ["No encuentro un canal de texto válido para publicar el embed.", "I cannot find a valid text channel in which to publish the embed."],
+  ["Solo puedes publicar embeds en canales del servidor actual.", "You can only publish embeds in channels belonging to the current server."],
+  ["Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en ", "Bixie needs View Channel, Send Messages and Embed Links in "],
+  ["Necesitas Administrar mensajes en ", "You need Manage Messages in "],
+  ["No pude publicar el embed:", "I could not publish the embed:"],
+  ["No pude publicar el embed: ", "I could not publish the embed: "],
+  ["No se guardó en la biblioteca y no podrás editar este mensaje desde Bixie.", "It was not saved to the library, and you will not be able to edit this message from Bixie."],
+  ["Tu mensaje anónimo fue publicado.", "Your anonymous message has been published."],
+  ["Tu confesión se publicó sin mostrar tu identidad.", "Your confession was published without revealing your identity."],
+  ["El equipo podrá actualizar su estado.", "The team will be able to update its status."],
+  ["Hay roles que Bixie no puede gestionar por permisos, integración o jerarquía. No se realizó ningún cambio.", "Some roles cannot be managed by Bixie because of permissions, integration or role hierarchy. No changes were made."],
+  ["título del embed", "embed title"],
+  ["respuesta", "reply"],
+  ["Todavía no hay reglas configuradas.", "No rules have been configured yet."],
+  ["Emoji del museo actualizado a ", "Museum emoji updated to "],
+  ["Página web", "Website"],
+  ["Volver al gestor", "Back to manager"],
+  ["Editar", "Edit"],
+  ["Selecciona el campo del embed que quieres editar", "Select the embed field you want to edit"],
+  ["Guardar plantilla", "Save template"],
+  ["Crear / actualizar embed", "Create / update embed"],
+  ["Publicar embed", "Publish embed"],
+  ["Vista previa", "Preview"],
+  ["Bixie · Seguridad del servidor", "Bixie · Server security"],
+  ["Protección automática", "Automatic protection"],
+  ["Alternar protección al staff", "Toggle staff protection"],
+  ["Ajustar límites avanzados", "Adjust advanced limits"],
+  ["Registro de moderación · Caso #", "Moderation log · Case #"],
+  ["Moderación por ", "Moderated by "],
+  ["Acción aplicada en <", "Action applied in <"],
+  ["Canal de registros configurado: <", "Log channel configured: <"]
+];
+for (const [source, target] of REMAINING_VISIBLE_COPY) COPY.set(source, target);
+
+const DYNAMIC_PREFIX_COPY = [
+  ["Configuración de ", "Settings for "],
+  ["No pude publicar el embed: ", "I could not publish the embed: "],
+  ["Necesitas Administrar mensajes en <", "You need Manage Messages in <"],
+  ["Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <", "Bixie needs View Channel, Send Messages and Embed Links in <"],
+  ["Canal de registros configurado: <", "Log channel configured: <"],
+  ["Acción aplicada en <", "Action applied in <"],
+  ["📨 Postulación de ", "📨 Application from "],
+  ["✅ Postulación de ", "✅ Application from "],
+  ["Nueva respuesta recibida para **", "New response received for **"]
+];
+
 const COMPOSITE_COPY = [...COPY.entries()]
   .filter(([source]) => source.length >= 28 && /[.!?…:]$/.test(source))
   .sort((left, right) => right[0].length - left[0].length);
@@ -2046,6 +2159,10 @@ export function translateBixieCopy(value) {
   const text = String(value ?? "");
   const exact = COPY.get(text.trim());
   if (exact !== undefined) return exact;
+
+  for (const [source, target] of DYNAMIC_PREFIX_COPY) {
+    if (text.startsWith(source)) return target + text.slice(source.length);
+  }
 
   let translated = text;
   for (const [source, target] of COMPOSITE_COPY) {
