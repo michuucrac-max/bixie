@@ -3242,14 +3242,14 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
   const isRankupPrefix = prefix === "rankup" || new RegExp("^rankupLevel_[0-9]{1,5}$").test(String(prefix || ""));
   const validPrefixes = ["welcome", "welcomeDm", "goodbye", "goodbyeDm", "boost"];
   const fields = {
-    title: { label: "Título", prompt: "Escribe el nuevo título del embed. Escribe limpiar para quitarlo.", max: 256 },
-    description: { label: "Descripción", prompt: "Escribe la nueva descripción del embed. Escribe limpiar para quitarla.", max: 4096 },
-    color: { label: "Color", prompt: "Escribe un hexadecimal de seis caracteres (por ejemplo #E8A8D8) o limpiar para volver al color predeterminado.", max: 7 },
-    author: { label: "Autor", prompt: "Escribe el nombre del autor o limpiar para quitarlo.", max: 256 },
-    authorIcon: { label: "Icono del autor", prompt: "Pega una URL HTTPS, escribe {user} para usar el avatar del usuario o limpiar para quitarlo.", max: 500 },
-    footer: { label: "Pie", prompt: "Escribe el texto del pie o limpiar para quitarlo.", max: 2048 },
-    thumbnail: { label: "Miniatura", prompt: "Pega una URL HTTPS, escribe {user} para usar el avatar del usuario o limpiar para quitarla.", max: 500 },
-    image: { label: "Imagen principal", prompt: "Pega una URL HTTPS para la imagen principal o escribe limpiar para quitarla.", max: 500 }
+    title: { label: "Title", prompt: "Enter the new embed title. Type clear to remove it.", max: 256 },
+    description: { label: "Description", prompt: "Enter the new embed description. Type clear to remove it.", max: 4096 },
+    color: { label: "Colour", prompt: "Enter a six-character hexadecimal colour (for example #E8A8D8), or type clear to restore the default colour.", max: 7 },
+    author: { label: "Author", prompt: "Enter the author name or type clear to remove it.", max: 256 },
+    authorIcon: { label: "Author icon", prompt: "Paste an HTTPS URL, enter {user} to use the member’s avatar, or type clear to remove it.", max: 500 },
+    footer: { label: "Footer", prompt: "Enter the footer text or type clear to remove it.", max: 2048 },
+    thumbnail: { label: "Thumbnail", prompt: "Paste an HTTPS URL, enter {user} to use the member’s avatar, or type clear to remove it.", max: 500 },
+    image: { label: "Main image", prompt: "Paste an HTTPS URL for the main image or type clear to remove it.", max: 500 }
   };
   if (!guildId || (!validPrefixes.includes(prefix) && !isRankupPrefix) || !fields[fieldKey]) {
     await interaction.reply({ content: "The selected event or field is not valid.", ephemeral: true }).catch(() => {});
@@ -3316,7 +3316,7 @@ function eventFieldDefinitions(prefix) {
   const hint = prefix === "invites"
     ? "mensaje normal con placeholders de invitación; no se envía como embed"
     : "Mensaje normal con placeholders y menciones.";
-  return [{ value: "message", label: "Mensaje", key: base + "Message", max: 12000, hint: hint + " Puedes enviarlo en varios mensajes y terminar con «finalizar»." }];
+  return [{ value: "message", label: "Message", key: base + "Message", max: 12000, hint: hint + " You can send it across several messages and finish by typing “finish”." }];
 }
 function eventEditorEmbed(guildId, prefix) {
   const settings = guildSettings("guildEvents", String(guildId));
@@ -3359,7 +3359,7 @@ function eventEditorEmbed(guildId, prefix) {
     );
   }
   const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand)
-    .setTitle("Configuración de " + (names[prefix] || prefix))
+    .setTitle("Settings · " + (names[prefix] || prefix))
     .setDescription(details.join("\n"))
     .setFooter(buildBixieFooterPayload(prefix === "invites" ? "Bixie · Seguimiento de invitaciones" : "Este embed se guarda únicamente en la configuración de este evento.", "community"));
   if (!["welcomeDm", "goodbyeDm"].includes(prefix)) {
@@ -3389,12 +3389,12 @@ function eventEditorRows(guildId, prefix) {
         .setCustomId("molly_dash_event_embed_field:" + prefix)
         .setPlaceholder("Select which part of the embed to edit")
         .addOptions([
-          { label: "Título", value: "title", description: "Editar únicamente el título" },
-          { label: "Descripción", value: "description", description: "Editar únicamente la descripción" },
+          { label: "Title", value: "title", description: "Edit the title only" },
+          { label: "Description", value: "description", description: "Edit the description only" },
           { label: "Color", value: "color", description: "Cambiar el color del embed" },
-          { label: "Autor", value: "author", description: "Editar el nombre del autor" },
+          { label: "Author", value: "author", description: "Edit the author name" },
           { label: "Icono del autor", value: "authorIcon", description: "Cambiar o quitar el icono" },
-          { label: "Pie", value: "footer", description: "Editar el texto del pie" },
+          { label: "Footer", value: "footer", description: "Edit the footer text" },
           { label: "Miniatura", value: "thumbnail", description: "Cambiar o quitar la miniatura" },
           { label: "Imagen principal", value: "image", description: "Cambiar o quitar la imagen principal" }
         ])
@@ -3403,7 +3403,7 @@ function eventEditorRows(guildId, prefix) {
   if (prefix === "invites") {
     const enabled = guildSettings("guildEvents", String(guildId)).invitesEnabled === true;
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_event_edit:invites:message").setLabel("Editar mensaje").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_dash_event_edit:invites:message").setLabel("Edit message").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_toggle:invites").setLabel(enabled ? "Desactivar seguimiento" : "Activar seguimiento").setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_dash_event_back:invites").setLabel("Volver a Comunidad").setStyle(ButtonStyle.Secondary)
     ));
@@ -3411,13 +3411,13 @@ function eventEditorRows(guildId, prefix) {
   }
   if (isRankupPrefix) {
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Editar este embed").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Edit this embed").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Volver a Experiencia").setStyle(ButtonStyle.Secondary)
     ));
   } else {
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_event_edit:" + prefix + ":message").setLabel("Editar mensaje").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Editar embed").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_dash_event_edit:" + prefix + ":message").setLabel("Edit message").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + prefix).setLabel("Edit embed").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_dash_event_back:" + prefix).setLabel("Volver a Comunidad").setStyle(ButtonStyle.Secondary)
     ));
   }
@@ -3440,7 +3440,7 @@ function allianceDashboardRows(guildId){
   const a=config.alliances?.[guildId]||{};
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_alliance_toggle").setLabel(a.enabled?"Desactivar recepción":"Activar recepción").setStyle(a.enabled?ButtonStyle.Danger:ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("molly_dash_alliance_toggle").setLabel(a.enabled?"Disable submissions":"Enable submissions").setStyle(a.enabled?ButtonStyle.Danger:ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_dash_alliance_edit").setLabel("Edit message and embed").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_list").setLabel("Ver alianzas").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Volver").setStyle(ButtonStyle.Secondary)
@@ -3454,14 +3454,14 @@ function captchaVerifierSelectRow(guildId, verifierId, target) {
   const profiles = getWebVerificationProfiles(guildId);
   const options = profiles.map(profile => ({
     label: String(profile.name || "Verificador").slice(0, 100),
-    description: ((profile.enabled ? "Activo" : "Desactivado") + " · " + (profile.channelId ? "Canal configurado" : "Sin canal")).slice(0, 100),
+    description: ((profile.enabled ? "Active" : "Disabled") + " · " + (profile.channelId ? "Channel configured" : "No channel")).slice(0, 100),
     value: profile.verifierId,
     default: profile.verifierId === verifierId
   }));
   options.push(
     {label:"＋ Crear nuevo verificador",value:"__create__",description:"Add another independent CAPTCHA verifier for this server"},
     {label:"Duplicar verificador seleccionado",value:"__duplicate__",description:"Copy its settings, roles and panels without reusing published messages"},
-    {label:"Eliminar verificador seleccionado",value:"__delete__",description:"Elimina este perfil y sus paneles publicados"}
+    {label:"Delete selected verification flow",value:"__delete__",description:"Delete this profile and its published panels"}
   );
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
     .setCustomId("molly_dash_captcha_verifier:" + verifierId + ":" + target)
@@ -3475,9 +3475,9 @@ function captchaManagementActionRow(verifierId,current){
     .setCustomId("molly_dash_captcha_actions:"+verifierId)
     .setPlaceholder("Actions for the selected verifier")
     .addOptions([
-      {label:current.enabled?"Desactivar verificador":"Activar verificador",value:"toggle",description:current.enabled?"Pausa este flujo de verificación sin borrar su configuración":"Activa este flujo cuando el canal y los roles estén listos"},
+      {label:current.enabled?"Disable verification flow":"Enable verification flow",value:"toggle",description:current.enabled?"Pause this verification flow without deleting its settings":"Enable this flow when the channel and roles are ready"},
       {label:"Publicar / actualizar este panel",value:"publish",description:"Update the main panel in the configured channel"},
-      {label:"Publicar / actualizar todos",value:"publish_all",description:"Actualiza los paneles de todos los verificadores activos"}
+      {label:"Publish / update all",value:"publish_all",description:"Update the panels for all active verification flows"}
     ]));
 }
 
@@ -3488,8 +3488,8 @@ function allianceEmbedEditorRows() {
       .setPlaceholder("Select the single field you want to change")
       .addOptions([
         {label:"Mensaje",value:"messageTemplate",description:"Message posted when a partnership request is received"},
-        {label:"Título del embed",value:"embedTitle"},
-        {label:"Descripción del embed",value:"embedDescription"},
+        {label:"Embed title",value:"embedTitle"},
+        {label:"Embed description",value:"embedDescription"},
         {label:"Pie del embed",value:"embedFooter"},
         {label:"Color del embed",value:"embedColor"}
       ])
@@ -3572,9 +3572,9 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Tickets y soporte",value:"tickets",description:"Panels, categories, logs and requests"},
         {label:"Server and visibility",value:"server",description:"Bixie Servers, registro y bumps"},
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
-        {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
-        {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
-        {label:"Más comandos",value:"commands2",description:"Utilidades y acceeres independientes"},
+        {label:"Economy",value:"economy",description:"Market, Bolts and activities"},
+        {label:"Frequent commands",value:"commands",description:"Enable or disable the most-used commands"},
+        {label:"More commands",value:"commands2",description:"Utilities and standalone features"},
         {label:"Economy · commands",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
       ])
   )];
@@ -3615,7 +3615,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(target==="revival"){
       const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Fixed channel for Chat Revival").setChannelTypes(ChannelType.GuildText));
       const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Role to receive the notice"));
-      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Edit interval and message").setStyle(ButtonStyle.Primary));
       return [...categorySelect,targetRow,channelRow,roleRow,editRow];
     }
     if(target==="prefix"){
@@ -3637,9 +3637,9 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       .setCustomId("molly_dash_server_action")
       .setPlaceholder("Manage server tools")
       .addOptions([
-        {label:"Bump y recordatorios",value:"bump",description:"Configura el servicio de directorio y sus avieres"},
+        {label:"Bump and reminders",value:"bump",description:"Configure the directory service and its reminders"},
         {label:"Bixie profile in this server",value:"bot_profile",description:"Change the name, description and image Bixie uses here"},
-        {label:"Create channel",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
+        {label:"Create channel",value:"create_channel",description:"Create public or private channels with custom permissions"},
         {label:"Salas de voz temporales",value:"temporary_voice",description:"Post the panel in a voice channel chat"}
       ]));
     return [...categorySelect, directoryRow, serverActions];
@@ -3677,14 +3677,14 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         ? [{label:"Levelling channel",value:"rankup"},{label:"Tips channel",value:"thoughts"},{label:"Multiplicador de XP",value:"multiplier"}]
         : category === "roles"
            ? [{label:"Autorroles y roles permanentes",value:"self_roles",description:"Configure roles assigned automatically when members join and roles restored when they return"},{label:"Server-tag role",value:"tagrole_role",description:"Assign a role to members who have this server tag enabled"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable",description:"Stop assigning roles by server tag"},{label:"Activity roles",value:"activity_roles",description:"Reward members based on their activity"},{label:"Reaction roles",value:"interaction_roles",description:"Allow members to receive roles by reacting to a message"},{label:"Assign or remove roles",value:"bulk_roles",description:"Manage roles for one member or for members Bixie is allowed to manage"},{label:"Formato de apodo por rol",value:"role_nickname",description:"Agrega palabras o emojis al apodo cuando una persona obtiene un rol"},{label:"Entregas programadas por fecha",value:"scheduled_roles",description:"Use /role-schedule add to assign a role to the whole server or a member on a specific date"}]
-          : [{label:"CAPTCHA y verificación",value:"captcha_dashboard",description:"Método, canal y roles de verificación"},{label:"Honeypot",value:"honeypot_dashboard",description:"Canal trampa y acciones automáticas"},{label:"AutoMod y registros",value:"automod_dashboard",description:"Registros de protección automática"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Acciones manuales, AutoMod, anti-raid y expedientes"}];
+          : [{label:"CAPTCHA and verification",value:"captcha_dashboard",description:"Verification method, channel and roles"},{label:"Honeypot",value:"honeypot_dashboard",description:"Decoy channel and automatic actions"},{label:"AutoMod y registros",value:"automod_dashboard",description:"Registros de protección automática"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Acciones manuales, AutoMod, anti-raid y expedientes"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("What would you like to configure?").addOptions(targets)
     );
     const securitySubtargets = {
-      captcha: [{label:"Método, vigencia e intentos",value:"captcha_settings",description:"Elige el desafío, cuánto dura y cuántos intentos permite"},{label:"Canal de verificación",value:"verification_channel",description:"Selecciona el canal donde se publicará el panel CAPTCHA"},{label:"Roles de verificación",value:"verification_roles",description:"Selecciona uno o varios roles del servidor para cada función"},{label:"Duración del rol temporal",value:"verification_duration",description:"Define cuánto tiempo se conserva el rol temporal tras verificar"},{label:"Embed y mensajes",value:"captcha_messages",description:"Personaliza cada campo del embed y las respuestas del CAPTCHA"}],
-      honeypot: [{label:"Canal trampa",value:"trap",description:"Selecciona el canal que Bixie vigilará"},{label:"Canal donde publicar el aviso",value:"trap_notice",description:"Elige dónde mostrar las reglas del canal trampa"},{label:"Acción del Honeypot",value:"trap_action",description:"Decide si elimina el mensaje o aplica el baneo configurado"},{label:"Historial eliminado al banear",value:"trap_days",description:"Ajusta cuánto historial se elimina con el baneo"}],
-      automod: [{label:"Canal de registros de AutoMod",value:"automod_logs",description:"Elige dónde se registran las acciones automáticas"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Abre el panel de protección y moderación"}]
+      captcha: [{label:"Method, expiry and attempts",value:"captcha_settings",description:"Choose the challenge, its duration and the number of allowed attempts"},{label:"Verification channel",value:"verification_channel",description:"Select the channel where the CAPTCHA panel will be posted"},{label:"Roles de verificación",value:"verification_roles",description:"Selecciona uno o varios roles del servidor para cada función"},{label:"Duración del rol temporal",value:"verification_duration",description:"Define cuánto tiempo se conserva el rol temporal tras verificar"},{label:"Embed y mensajes",value:"captcha_messages",description:"Personaliza cada campo del embed y las respuestas del CAPTCHA"}],
+      honeypot: [{label:"Honeypot channel",value:"trap",description:"Select the channel Bixie will monitor"},{label:"Notice channel",value:"trap_notice",description:"Choose where to display the Honeypot channel rules"},{label:"Acción del Honeypot",value:"trap_action",description:"Decide si elimina el mensaje o aplica el baneo configurado"},{label:"Historial eliminado al banear",value:"trap_days",description:"Ajusta cuánto historial se elimina con el baneo"}],
+      automod: [{label:"AutoMod log channel",value:"automod_logs",description:"Choose where automatic actions are logged"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Abre el panel de protección y moderación"}]
     };
     const isSecurityLanding = ["captcha_dashboard","honeypot_dashboard","automod_dashboard"].includes(target);
     const securitySubtargetRow = category === "security" && securityGroup && !isSecurityLanding
@@ -3700,13 +3700,13 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(category==="security"&&securityGroup==="captcha"&&(target==="verification_roles"||String(target).startsWith("verification_roles:"))){
       const selectedRoleType=String(target).split(":")[1]||"";
       const roleTypes=[
-        {label:"Rol de verificado",value:"verification",description:"Se entrega al completar el CAPTCHA"},
+        {label:"Verified role",value:"verification",description:"Granted after CAPTCHA is completed"},
         {label:"Roles temporales al entrar",value:"verification_temp",description:"Uno o varios roles provisionales mientras espera"},
-        {label:"Rol final",value:"verification_final",description:"Se entrega al completar la transición"},
+        {label:"Final role",value:"verification_final",description:"Granted when the transition is completed"},
         {label:"Roles que se retiran",value:"verification_remove",description:"Uno o varios roles se retiran al verificar"},
-        {label:"Roles automáticos al entrar",value:"verification_join",description:"Roles asignados al ingresar, independientes del CAPTCHA"},
+        {label:"Automatic roles on join",value:"verification_join",description:"Roles assigned on joining, independently of CAPTCHA"},
         {label:"Roles necesarios para acceder",value:"verification_required",description:"Se requieren todos los roles seleccionados"},
-        {label:"Roles de recompensa",value:"verification_rewards",description:"Selecciona uno o varios roles que se entregan al verificar"}
+        {label:"Reward roles",value:"verification_rewards",description:"Select one or more roles to grant after verification"}
       ];
       const roleTypeRow=new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_dash_verification_role_kind:" + selectedCaptchaVerifierId)
@@ -3728,7 +3728,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         const maxValues=selectedRoleType==="verification_join"?5:10;
         const roleRow=new ActionRowBuilder().addComponents(
           new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+selectedRoleType+":"+selectedCaptchaVerifierId)
-            .setPlaceholder(placeholders[selectedRoleType]||"Selecciona roles")
+            .setPlaceholder(placeholders[selectedRoleType]||"Select roles")
             .setMinValues(0).setMaxValues(multi?maxValues:1)
         );
         rows.push(roleRow);
@@ -3747,11 +3747,11 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         ["removeRoleId","Rol que se retirará (opcional)"]
       ].map(([key,placeholder])=>new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder().setCustomId("molly_dash_activity_role:"+key)
-          .setPlaceholder(placeholder+" · selecciona desde los roles del servidor")
+          .setPlaceholder(placeholder+" · select from the server roles")
           .setMinValues(0).setMaxValues(1)
       ));
       const thresholdRow=new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_dash_activity_threshold").setLabel("Editar mensajes necesarios ("+(Number(rule.messageThreshold)||25)+")").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("molly_dash_activity_threshold").setLabel("Edit required messages ("+(Number(rule.messageThreshold)||25)+")").setStyle(ButtonStyle.Secondary)
       );
       return [...categorySelect,...roleRows,thresholdRow];
     }
@@ -3778,16 +3778,16 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         ["Fraktur negrita","bold_fraktur"],["Circundada","circled"]
       ];
       const fontRow=new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder().setCustomId("molly_dash_nickname_font").setPlaceholder("Estilo Unicode para los apodos de este rol").setDisabled(!roleId)
+        new StringSelectMenuBuilder().setCustomId("molly_dash_nickname_font").setPlaceholder("Unicode styling for this role’s nicknames").setDisabled(!roleId)
           .addOptions(fontOptions.map(([label,value])=>({label,value,default:selectedFont===value})))
       );
       const actionRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_dash_nickname_action")
-        .setPlaceholder(rule?"Editar o quitar el formato guardado":"Editar formato del rol")
+        .setPlaceholder(rule?"Edit or remove saved format":"Edit role format")
         .setDisabled(!roleId)
         .addOptions([
-          {label:"Editar formato",value:"edit",description:"Cambia el texto que acompaña al apodo"},
-          {label:"Quitar formato",value:"remove",description:"Elimina la regla de este rol",default:false}
+          {label:"Edit format",value:"edit",description:"Change the text added to the nickname"},
+          {label:"Remove format",value:"remove",description:"Delete this role’s rule",default:false}
         ]));
       return [...categorySelect,targetRow,roleRow,fontRow,actionRow];
     }
@@ -3817,7 +3817,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(category==="community"&&target==="alliances")return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),...allianceDashboardRows(guildId)];
     if(category==="community"&&target==="giveaway"){
       const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Manage giveaways")
-        .addOptions([{label:"Crear sorteo",value:"start",description:"Configurar premio, canal, duración y ganadores"},{label:"Finalizar sorteo",value:"end",description:"Cerrar un sorteo activo por ID de mensaje"}]);
+        .addOptions([{label:"Create giveaway",value:"start",description:"Configure the prize, channel, duration and winners"},{label:"End giveaway",value:"end",description:"Close an active giveaway using its message ID"}]);
       return [...categorySelect,targetRow,new ActionRowBuilder().addComponents(menu)];
     }
     if (category === "security" && target === "security_center") {
@@ -3829,7 +3829,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(target==="apply")return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),...engagementDashboardRows(guildId,target)];
     if (category === "roles" && target === "interaction_roles") {
       const menu = new StringSelectMenuBuilder().setCustomId("molly_dash_interactionrole_action").setPlaceholder("Select an action")
-        .addOptions([{label:"Crear regla",value:"add",description:"Vincular canal, mensaje, emoji y rol"},{label:"Eliminar regla",value:"remove",description:"Quitar una regla existente"},{label:"Ver reglas",value:"list",description:"Consultar las reglas configuradas"}]);
+        .addOptions([{label:"Create rule",value:"add",description:"Link a channel, message, emoji and role"},{label:"Delete rule",value:"remove",description:"Remove an existing rule"},{label:"View rules",value:"list",description:"View configured rules"}]);
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),new ActionRowBuilder().addComponents(menu)];
     }
     if(target==="trap_action"){
@@ -3854,7 +3854,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       );
       const privateRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_dash_event_private:" + target)
-          .setLabel(target === "welcome" ? "Editar mensaje privado" : "Editar despedida privada")
+          .setLabel(target === "welcome" ? "Edit private welcome" : "Edit private farewell")
           .setStyle(ButtonStyle.Secondary)
       );
       return [...categorySelect, targetRow, modeRow, ...eventEditorRows(guildId, target), privateRow];
@@ -3899,11 +3899,11 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       );
       const editRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_dash_rankup_action")
-        .setPlaceholder("Editar mensajes y embeds de niveles")
+        .setPlaceholder("Edit level-up messages and embeds")
         .addOptions([
-          {label:"Editar texto de respaldo",value:"fallback_text",description:"Cambia el mensaje si no hay un embed personalizado"},
-          {label:"Editar embed general",value:"general_embed",description:"Abre el editor del anuncio general de subida de nivel"},
-          {label:"Crear embed para un nivel",value:"level_embed",description:"Diseña un anuncio especial para un nivel concreto"}
+          {label:"Edit fallback text",value:"fallback_text",description:"Change the message used when there is no custom embed"},
+          {label:"Edit general embed",value:"general_embed",description:"Open the editor for the general level-up announcement"},
+          {label:"Create level embed",value:"level_embed",description:"Design a special announcement for a specific level"}
         ]));
       return [...categorySelect,targetRow,channelRow,toggleRow,editRow];
     }
@@ -3934,10 +3934,10 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
               {label:"Método · Web de espera",value:"style:web_wait",description:"Método web heredado basado en una espera",default:current.challengeStyle==="web_wait"},
               {label:"Método · Web secuencial",value:"style:web_sequence",description:"Completar una secuencia en la página de Bixie",default:current.challengeStyle==="web_sequence"},
               {label:"Método · Cloudflare Turnstile",value:"style:web_turnstile",description:"Verificación web validada por el servidor",default:current.challengeStyle==="web_turnstile"},
-              {label:"Vigencia del desafío",value:"field:expiresSeconds",description:"Duración entre 60 y 1800 seconds"},
-              {label:"Intentos permitidos",value:"field:maxAttempts",description:"Cantidad de intentos entre 1 y 10"},
+              {label:"Challenge expiry",value:"field:expiresSeconds",description:"Duration between 60 and 1,800 seconds"},
+              {label:"Allowed attempts",value:"field:maxAttempts",description:"Number of attempts between 1 and 10"},
               {label:"Wait web",value:"field:webWaitSeconds",description:"Wait entre 5 y 60 seconds"},
-              {label:"Duración del rol temporal",value:"field:temporaryMinutes",description:"Duración entre 1 y 43200 minutos"}
+              {label:"Temporary role duration",value:"field:temporaryMinutes",description:"Duration between 1 and 43,200 minutes"}
             ])
         );
         const publishRow=captchaManagementActionRow(selectedCaptchaVerifierId,current);
@@ -3957,13 +3957,13 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         const messages = new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder().setCustomId("molly_dash_captcha_message_field:"+selectedCaptchaVerifierId).setPlaceholder("Editar un campo del embed o una respuesta")
             .addOptions([
-              {label:"Título del panel",value:"verificationPanelTitle"},
-              {label:"Descripción del panel",value:"verificationPanelDescription"},
-              {label:"Color del panel",value:"verificationPanelColor"},
-              {label:"Respuesta incorrecta",value:"verificationWrongMessage"},
-              {label:"Intentos agotados",value:"verificationAttemptsExhaustedMessage"},
-              {label:"Desafío vencido",value:"verificationExpiredMessage"},
-              {label:"Verificación correcta",value:"verificationSuccessMessage"},
+              {label:"Panel title",value:"verificationPanelTitle"},
+              {label:"Panel description",value:"verificationPanelDescription"},
+              {label:"Panel colour",value:"verificationPanelColor"},
+              {label:"Incorrect answer response",value:"verificationWrongMessage"},
+              {label:"Attempts exhausted response",value:"verificationAttemptsExhaustedMessage"},
+              {label:"Challenge expired response",value:"verificationExpiredMessage"},
+              {label:"Successful verification response",value:"verificationSuccessMessage"},
               {label:"Error al asignar roles",value:"verificationSystemErrorMessage"}
             ])
         );
@@ -3971,10 +3971,10 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
           .setCustomId("molly_dash_captcha_panel_action:"+selectedCaptchaVerifierId)
           .setPlaceholder("Actions for the selected embed")
           .addOptions([
-            {label:"Crear otro embed CAPTCHA",value:"create",description:"Añade un diseño independiente a este verificador"},
-            {label:"Eliminar embed seleccionado",value:"delete",description:"Retira el embed y su publicación; el principal está protegido"},
-            {label:"Publicar / actualizar este embed",value:"publish",description:"Edita la publicación existente en vez de crear otra"},
-            {label:"Publicar / actualizar todos los verificadores",value:"publish_all",description:"Actualiza las publicaciones de los perfiles activos"}
+            {label:"Create another CAPTCHA embed",value:"create",description:"Add a separate design to this verification flow"},
+            {label:"Delete selected embed",value:"delete",description:"Remove the embed and its publication; the main embed is protected"},
+            {label:"Publish / update this embed",value:"publish",description:"Edit the existing post rather than creating another one"},
+            {label:"Publish / update all verification flows",value:"publish_all",description:"Update the posts for all active profiles"}
           ]));
         return [...categorySelect,...captchaTopRows,panelSelect,messages,actions];
       }
@@ -6862,8 +6862,8 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({
         embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sorteos").setDescription("Manage giveaways from this panel. You can create a new one or end an active giveaway.")],
         components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Select an action").addOptions([
-          {label:"Crear sorteo",value:"start",description:"Configurar premio, canal, duración y ganadores"},
-          {label:"Finalizar sorteo",value:"end",description:"Cerrar un sorteo activo por ID de mensaje"}
+          {label:"Create giveaway",value:"start",description:"Configure the prize, channel, duration and winners"},
+          {label:"End giveaway",value:"end",description:"Close an active giveaway using its message ID"}
         ]))],
         ephemeral:true
       });
