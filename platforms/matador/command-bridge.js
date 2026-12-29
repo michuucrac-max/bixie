@@ -75,6 +75,94 @@ export function stripMatadorEmojis(value) {
         .trim();
 }
 
+const MATADOR_COPY_TRANSLATIONS = new Map([
+    ["Opción", "Option"],
+    ["Selecciona una opción", "Select an option"],
+    ["Selecciona un canal", "Select a channel"],
+    ["Selecciona una persona", "Select a member"],
+    ["Selecciona una persona o rol", "Select a member or role"],
+    ["Selecciona un rol", "Select a role"],
+    ["Campo", "Field"],
+    ["Abrir", "Open"],
+    ["Rol", "Role"],
+    ["canal", "channel"],
+    ["nuevo-rol", "new-role"],
+    ["nuevo-canal", "new-channel"],
+    ["Servidor Matador", "Matador server"],
+    ["Comando de Bixie.", "Bixie command."],
+    ["Comprueba si Bixie está conectada a Matador.", "Check whether Bixie is connected to Matador."],
+    ["Busca y ejecuta otras acciones de Bixie.", "Find and run other Bixie commands."],
+    ["Comando que quieres ejecutar", "Command to run"],
+    ["Opciones adicionales en formato JSON", "Additional options in JSON format"],
+    ["Selecciona una acción", "Choose an action"],
+    ["Tu respuesta está vacía.", "Your answer is empty."],
+    ["No se encontró ese miembro.", "That member could not be found."],
+    ["No tienes permiso para hacer eso.", "You do not have permission to do that."],
+    ["Necesitas el permiso Administrar servidor para usar este comando.", "You need the Manage server permission to use this command."],
+    ["Necesitas el permiso Administrar canales para usar este comando.", "You need the Manage channels permission to use this command."],
+    ["No se pudo completar la acción.", "The action could not be completed."],
+    ["No se pudo completar esta acción. Inténtalo de nuevo.", "The action could not be completed. Please try again."],
+    ["No se pudo completar el comando.", "The command could not be completed."],
+    ["El comando no está disponible.", "This command is unavailable."],
+    ["Este comando no está disponible en Matador.", "This command is not available on Matador."],
+    ["No hay resultados.", "No results found."],
+    ["No hay elementos configurados.", "No items have been configured."],
+    ["No hay roles configurados.", "No roles have been configured."],
+    ["No hay canales configurados.", "No channels have been configured."],
+    ["No hay servidores disponibles.", "No servers are available."],
+    ["Configuración guardada.", "Settings saved."],
+    ["Cambios guardados.", "Changes saved."],
+    ["Configuración actualizada.", "Settings updated."],
+    ["La configuración se ha guardado.", "Settings have been saved."],
+    ["La configuración no se pudo guardar.", "Settings could not be saved."],
+    ["El nombre no puede estar vacío.", "The name cannot be empty."],
+    ["La descripción no puede estar vacía.", "The description cannot be empty."],
+    ["Selecciona un canal de texto válido.", "Select a valid text channel."],
+    ["No se encontró ese canal.", "That channel could not be found."],
+    ["No se encontró ese rol.", "That role could not be found."],
+    ["El rol no está disponible.", "That role is unavailable."],
+    ["El canal no está disponible.", "That channel is unavailable."],
+    ["Bixie no está disponible en ese servidor.", "Bixie is not available in that server."],
+    ["El servidor no está disponible.", "The server is unavailable."],
+    ["El usuario no está disponible.", "The user is unavailable."],
+    ["Verificación completada.", "Verification complete."],
+    ["La verificación ha caducado.", "Verification has expired."],
+    ["El código de verificación no es válido.", "The verification code is not valid."],
+    ["Tu respuesta es correcta.", "Your answer is correct."],
+    ["Tu respuesta no es correcta.", "Your answer is not correct."],
+    ["Vuelve a intentarlo.", "Please try again."],
+    ["Inténtalo de nuevo más tarde.", "Please try again later."],
+    ["Volver", "Back"],
+    ["Continuar", "Continue"],
+    ["Cancelar", "Cancel"],
+    ["Guardar", "Save"],
+    ["Guardar cambios", "Save changes"],
+    ["Eliminar", "Delete"],
+    ["Editar", "Edit"],
+    ["Añadir", "Add"],
+    ["Crear", "Create"],
+    ["Actualizar", "Refresh"],
+    ["Desactivar", "Disable"],
+    ["Activar", "Enable"],
+    ["Enviar", "Send"],
+    ["Cerrar", "Close"],
+    ["Confirmar", "Confirm"],
+    ["Seleccionar", "Select"],
+    ["Buscar", "Search"],
+    ["Siguiente", "Next"],
+    ["Anterior", "Previous"]
+]);
+
+/** Translate exact Bixie-owned interface strings without changing member or administrator copy. */
+export function translateMatadorCopy(value) {
+    const text = String(value ?? "");
+    return MATADOR_COPY_TRANSLATIONS.get(text.trim()) ?? text;
+}
+
+function matadorDisplayCopy(value) {
+    return stripMatadorEmojis(translateMatadorCopy(value));
+}
+
 // Matador has been consuming the first visible character in button labels.
 // U+2060 is invisible but is not ordinary whitespace, so it is less likely to be trimmed.
 function matadorButtonLabel(value, fallback = "Abrir") {
@@ -132,7 +220,7 @@ function mapOption(option) {
     const kind = OPTION_KIND.get(Number(option?.type)) || "text";
     const mapped = {
         name: cleanName(matadorName(option?.name)).slice(0, 32),
-        about: stripMatadorEmojis(option?.description || option?.name || "Opción").slice(0, 100),
+        about: matadorDisplayCopy(option?.description || option?.name || "Option").slice(0, 100),
         kind
     };
     if (option?.required === true) mapped.required = true;
@@ -148,7 +236,7 @@ function mapOption(option) {
                     ? (choice.value ?? choice.name)
                     : choice;
                 if (value === undefined || value === null || value === "") return null;
-                return typeof value === "string" ? stripMatadorEmojis(value) : value;
+                return typeof value === "string" ? matadorDisplayCopy(value) : value;
             })
             .filter(value => value !== null && value !== "");
         if (choices.length) mapped.choices = choices;
@@ -239,7 +327,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
             if (!nested) {
                 add(source, {
                     name: commandName,
-                    about: stripMatadorEmojis(source.description || "Comando de Bixie.").slice(0, 100),
+                    about: matadorDisplayCopy(source.description || "Bixie command.").slice(0, 100),
                     options: commandOptions.map(mapOption)
                 }, { commandName: source.name }, sourceIndex);
                 continue;
@@ -249,7 +337,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                 if (isSubcommand(option)) {
                     add(source, {
                         name: commandName + "-" + option.name,
-                        about: stripMatadorEmojis(option.description || source.description || "Comando de Bixie.").slice(0, 100),
+                        about: matadorDisplayCopy(option.description || source.description || "Bixie command.").slice(0, 100),
                         options: (option.options || []).map(mapOption)
                     }, {
                         commandName: source.name,
@@ -262,7 +350,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                         if (!isSubcommand(child)) continue;
                         add(source, {
                             name: commandName + "-" + option.name + "-" + child.name,
-                            about: stripMatadorEmojis(child.description || source.description || "Comando de Bixie.").slice(0, 100),
+                            about: matadorDisplayCopy(child.description || source.description || "Bixie command.").slice(0, 100),
                             options: (child.options || []).map(mapOption)
                         }, {
                             commandName: source.name,
@@ -279,7 +367,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         candidates.push({
             descriptor: {
                 name: "ping",
-                about: "Comprueba si Bixie está conectada a Matador.",
+                about: "Check whether Bixie is connected to Matador.",
                 options: []
             },
             route: { commandName: "ping", synthetic: true },
@@ -319,7 +407,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         const descriptor = {
             ...candidate.descriptor,
             name,
-            about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.").slice(0, 100),
+            about: matadorDisplayCopy(candidate.descriptor.about || "Bixie command.").slice(0, 100),
             options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : []
         };
         commands.push(descriptor);
@@ -350,18 +438,18 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
         }
         commands.push({
             name: overflowCommandName,
-            about: "Busca y ejecuta otras acciones de Bixie.",
+            about: "Find and run other Bixie commands.",
             options: [
                 {
                     name: "command",
-                    about: "Comando que quieres ejecutar",
+                    about: "Command to run",
                     kind: "text",
                     required: true,
                     suggest: true
                 },
                 {
                     name: "arguments",
-                    about: "Opciones adicionales en formato JSON",
+                    about: "Additional options in JSON format",
                     kind: "text",
                     required: false
                 }
@@ -721,17 +809,17 @@ function userFrom(value, client = null) {
 function embedToCard(embed) {
     const data = typeof embed?.toJSON === "function" ? embed.toJSON() : (embed || {});
     const card = {};
-    if (data.title) card.title = stripMatadorEmojis(data.title).slice(0, 256);
-    if (data.description) card.text = stripMatadorEmojis(data.description).slice(0, 4000);
+    if (data.title) card.title = matadorDisplayCopy(data.title).slice(0, 256);
+    if (data.description) card.text = matadorDisplayCopy(data.description).slice(0, 4000);
     if (Number.isFinite(data.color)) card.color = "#" + data.color.toString(16).padStart(6, "0").slice(-6);
     if (Array.isArray(data.fields)) {
         card.fields = data.fields.slice(0, 25).map(field => ({
-            name: stripMatadorEmojis(field.name || " ") || " ",
-            value: stripMatadorEmojis(field.value || " ").slice(0, 1024)
+            name: matadorDisplayCopy(field.name || " ") || " ",
+            value: matadorDisplayCopy(field.value || " ").slice(0, 1024)
         }));
     }
-    if (data.author?.name) card.author = stripMatadorEmojis(data.author.name).slice(0, 256);
-    if (data.footer?.text) card.footer = stripMatadorEmojis(data.footer.text).slice(0, 2048);
+    if (data.author?.name) card.author = matadorDisplayCopy(data.author.name).slice(0, 256);
+    if (data.footer?.text) card.footer = matadorDisplayCopy(data.footer.text).slice(0, 2048);
     if (data.url) card.url = String(data.url);
     // Keep original HTTPS media URLs, including .gif: Matador cards must not
     // downgrade animated Bixie banners to a static thumbnail.
@@ -774,7 +862,7 @@ function collectionItems(value) {
 function selectorChoiceLabel(value, fallback) {
     const label = String(value?.displayName || value?.display_name || value?.nickname ||
         value?.name || value?.user?.globalName || value?.user?.username || fallback || "Opción");
-    return stripMatadorEmojis(label).slice(0, 100);
+    return matadorDisplayCopy(label).slice(0, 100);
 }
 
 function choicesForDiscordSelector(component, options = {}) {
@@ -893,11 +981,11 @@ function embedToMatadorCard(embed, attachments = []) {
 }
 
 export function toMatadorPayload(payload = {}, options = {}) {
-    if (typeof payload === "string") return { content: stripMatadorEmojis(payload) };
-    if (Array.isArray(payload)) return { content: payload.map(String).join("\n") };
+    if (typeof payload === "string") return { content: matadorDisplayCopy(payload) };
+    if (Array.isArray(payload)) return { content: payload.map(matadorDisplayCopy).join("\n") };
     const source = payload && typeof payload === "object" ? payload : { content: String(payload ?? "") };
     const result = {};
-    if (source.content !== undefined && source.content !== null) result.content = stripMatadorEmojis(source.content).slice(0, 1900);
+    if (source.content !== undefined && source.content !== null) result.content = matadorDisplayCopy(source.content).slice(0, 1900);
     const embeds = Array.isArray(source.embeds) ? source.embeds : source.embed ? [source.embed] : [];
     const attachments = Array.isArray(options.attachments) ? options.attachments : [];
     if (embeds.length) result.cards = embeds.slice(0, 10).map(embed => embedToMatadorCard(embed, attachments));
@@ -910,13 +998,13 @@ export function toMatadorPayload(payload = {}, options = {}) {
         const form = source.form;
         result.form = {
             id: String(form.id || "bixie-form").slice(0, 100),
-            title: stripMatadorEmojis(form.title || "Bixie").slice(0, 45),
+            title: matadorDisplayCopy(form.title || "Bixie").slice(0, 45),
             fields: (Array.isArray(form.fields) ? form.fields : []).slice(0, 25).map(field => ({
                 id: String(field.id || field.name || "field").slice(0, 100),
-                label: stripMatadorEmojis(field.label || field.id || field.name || "Campo").slice(0, 100),
+                label: matadorDisplayCopy(field.label || field.id || field.name || "Field").slice(0, 100),
                 long: Boolean(field.long),
                 required: field.required !== false,
-                placeholder: stripMatadorEmojis(field.placeholder || "").slice(0, 100)
+                placeholder: matadorDisplayCopy(field.placeholder || "").slice(0, 100)
             }))
         };
     }
@@ -934,12 +1022,12 @@ export function toMatadorPayload(payload = {}, options = {}) {
     }).filter(button => button.url || button.id) : [];
     const nativeMenus = Array.isArray(source.menus) ? source.menus.map(menu => ({
         id: String(firstValue(menu?.id, menu?.custom_id, menu?.customId, "bixie:menu")).slice(0, 100),
-        hint: stripMatadorEmojis(menu?.hint || menu?.placeholder || "Selecciona una opción").slice(0, 100),
+        hint: matadorDisplayCopy(menu?.hint || menu?.placeholder || "Select an option").slice(0, 100),
         choices: (Array.isArray(menu?.choices) ? menu.choices : Array.isArray(menu?.options) ? menu.options : [])
             .slice(0, 25)
             .map(choice => ({
                 value: String(firstValue(choice?.value, choice?.id, "")),
-                label: stripMatadorEmojis(firstValue(choice?.label, choice?.name, choice?.value, "Opción")).slice(0, 100)
+                label: matadorDisplayCopy(firstValue(choice?.label, choice?.name, choice?.value, "Option")).slice(0, 100)
             }))
             .filter(choice => choice.value)
     })) : [];
