@@ -331,9 +331,9 @@ test("large Discord catalogs keep native commands and use /bixie-more autocomple
 
     assert.equal(client.replies.length, 1);
     const choices = client.replies[0].payload.choices;
-    const suggested = choices.find(choice => choice.value === "extra-109");
-    assert.ok(suggested, "expected extra-109 in overflow suggestions; got: " + JSON.stringify(choices));
-    assert.ok(suggested.name.includes("reason*"), "suggestions should show required argument names");
+    assert.deepEqual(choices, ["extra-109"]);
+    assert.ok(choices.every(choice => typeof choice === "string"),
+        "Matador autocomplete choices must be strings, not Discord-style choice objects");
 });
 test("routes Matador MESSAGE_CREATE and INTERACTION_CREATE gateway events", async () => {
     const client = new FakeMatadorClient();
