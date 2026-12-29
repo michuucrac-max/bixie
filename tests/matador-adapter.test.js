@@ -405,6 +405,21 @@ test("applies role and channel Gateway resource events to only their Matador ser
     }), false, "an event without a server ID must not pollute another server");
 });
 
+test("preserves existing Matador members when READY stores them in a Map or keyed object", () => {
+    for (const initialMembers of [
+        new Map([["member-old", { id: "member-old", user: { id: "member-old", username: "Existing" } }]]),
+        { "member-old": { id: "member-old", user: { id: "member-old", username: "Existing" } } }
+    ]) {
+        const client = new MatadorClient({ token: "unit-test-token" });
+        client.readyData = { servers: [{ id: "server-a", members: initialMembers }] };
+        assert.equal(client.applyGatewayMemberEvent("MEMBER_JOIN", {
+            server_id: "server-a",
+            member: { id: "member-new", user: { id: "member-new", username: "New" } }
+        }), true);
+        assert.deepEqual(client.readyData.servers[0].members.map(member => member.user.id), ["member-old", "member-new"]);
+    }
+});
+
 test("connects to the Gateway with authorization and emits READY and MESSAGE_CREATE", async t => {
     const server = createServer((req, res) => {
         if (req.url !== "/api/v1/bot") {
