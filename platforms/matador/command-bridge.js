@@ -1,5 +1,6 @@
 import { collectMatadorDashboardText } from "./dashboard-input.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
+import { translateBixieCopy } from "../../bixieCopy.js";
 
 /** Matador native permission masks, based on the current public matador-chat enum.
  * That project is unofficial. Bit 12 is deliberately unmapped: its source says
@@ -75,88 +76,9 @@ export function stripMatadorEmojis(value) {
         .trim();
 }
 
-const MATADOR_COPY_TRANSLATIONS = new Map([
-    ["Opción", "Option"],
-    ["Selecciona una opción", "Select an option"],
-    ["Selecciona un canal", "Select a channel"],
-    ["Selecciona una persona", "Select a member"],
-    ["Selecciona una persona o rol", "Select a member or role"],
-    ["Selecciona un rol", "Select a role"],
-    ["Campo", "Field"],
-    ["Abrir", "Open"],
-    ["Rol", "Role"],
-    ["canal", "channel"],
-    ["nuevo-rol", "new-role"],
-    ["nuevo-canal", "new-channel"],
-    ["Servidor Matador", "Matador server"],
-    ["Comando de Bixie.", "Bixie command."],
-    ["Comprueba si Bixie está conectada a Matador.", "Check whether Bixie is connected to Matador."],
-    ["Busca y ejecuta otras acciones de Bixie.", "Find and run other Bixie commands."],
-    ["Comando que quieres ejecutar", "Command to run"],
-    ["Opciones adicionales en formato JSON", "Additional options in JSON format"],
-    ["Selecciona una acción", "Choose an action"],
-    ["Tu respuesta está vacía.", "Your answer is empty."],
-    ["No se encontró ese miembro.", "That member could not be found."],
-    ["No tienes permiso para hacer eso.", "You do not have permission to do that."],
-    ["Necesitas el permiso Administrar servidor para usar este comando.", "You need the Manage server permission to use this command."],
-    ["Necesitas el permiso Administrar canales para usar este comando.", "You need the Manage channels permission to use this command."],
-    ["No se pudo completar la acción.", "The action could not be completed."],
-    ["No se pudo completar esta acción. Inténtalo de nuevo.", "The action could not be completed. Please try again."],
-    ["No se pudo completar el comando.", "The command could not be completed."],
-    ["El comando no está disponible.", "This command is unavailable."],
-    ["Este comando no está disponible en Matador.", "This command is not available on Matador."],
-    ["No hay resultados.", "No results found."],
-    ["No hay elementos configurados.", "No items have been configured."],
-    ["No hay roles configurados.", "No roles have been configured."],
-    ["No hay canales configurados.", "No channels have been configured."],
-    ["No hay servidores disponibles.", "No servers are available."],
-    ["Configuración guardada.", "Settings saved."],
-    ["Cambios guardados.", "Changes saved."],
-    ["Configuración actualizada.", "Settings updated."],
-    ["La configuración se ha guardado.", "Settings have been saved."],
-    ["La configuración no se pudo guardar.", "Settings could not be saved."],
-    ["El nombre no puede estar vacío.", "The name cannot be empty."],
-    ["La descripción no puede estar vacía.", "The description cannot be empty."],
-    ["Selecciona un canal de texto válido.", "Select a valid text channel."],
-    ["No se encontró ese canal.", "That channel could not be found."],
-    ["No se encontró ese rol.", "That role could not be found."],
-    ["El rol no está disponible.", "That role is unavailable."],
-    ["El canal no está disponible.", "That channel is unavailable."],
-    ["Bixie no está disponible en ese servidor.", "Bixie is not available in that server."],
-    ["El servidor no está disponible.", "The server is unavailable."],
-    ["El usuario no está disponible.", "The user is unavailable."],
-    ["Verificación completada.", "Verification complete."],
-    ["La verificación ha caducado.", "Verification has expired."],
-    ["El código de verificación no es válido.", "The verification code is not valid."],
-    ["Tu respuesta es correcta.", "Your answer is correct."],
-    ["Tu respuesta no es correcta.", "Your answer is not correct."],
-    ["Vuelve a intentarlo.", "Please try again."],
-    ["Inténtalo de nuevo más tarde.", "Please try again later."],
-    ["Volver", "Back"],
-    ["Continuar", "Continue"],
-    ["Cancelar", "Cancel"],
-    ["Guardar", "Save"],
-    ["Guardar cambios", "Save changes"],
-    ["Eliminar", "Delete"],
-    ["Editar", "Edit"],
-    ["Añadir", "Add"],
-    ["Crear", "Create"],
-    ["Actualizar", "Refresh"],
-    ["Desactivar", "Disable"],
-    ["Activar", "Enable"],
-    ["Enviar", "Send"],
-    ["Cerrar", "Close"],
-    ["Confirmar", "Confirm"],
-    ["Seleccionar", "Select"],
-    ["Buscar", "Search"],
-    ["Siguiente", "Next"],
-    ["Anterior", "Previous"]
-]);
-
-/** Translate exact Bixie-owned interface strings without changing member or administrator copy. */
+/** Translate exact Bixie-owned labels; custom server text is left unchanged. */
 export function translateMatadorCopy(value) {
-    const text = String(value ?? "");
-    return MATADOR_COPY_TRANSLATIONS.get(text.trim()) ?? text;
+    return translateBixieCopy(value);
 }
 
 function matadorDisplayCopy(value) {
