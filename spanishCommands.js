@@ -1,5 +1,5 @@
-// Localización de comandos Slash de Bixie al español.
-// Las claves internas se restauran en cada interacción para no modificar los controladores.
+// Legacy Spanish aliases are retained for older saved interactions.
+// Public command names and descriptions are published in British English.
 const COMMAND_NAMES_ES = {
  help:"ayuda", dashboard:"panel", embed:"crear-embed", autoreact:"autorreaccion", report:"reportar", tts:"tts",
  verification:"verificacion", "bump-reminder":"recordatorio-bump", register:"registrar",
@@ -908,14 +908,45 @@ function localizeOptions(options = [], command = "", parents = []) {
   }
 }
 
+function cleanEnglishCommandText(value) {
+  return String(value ?? "")
+    .replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}]/gu, "")
+    .replace(/[\\uFE0E\\uFE0F\\u200D\\u20E3]/gu, "")
+    .replace(/\\s{2,}/g, " ")
+    .trim();
+}
+
+function cleanEnglishCommandOptions(options) {
+  if (!Array.isArray(options)) return;
+  for (const option of options) {
+    if (!option || typeof option !== "object") continue;
+    if (typeof option.description === "string") {
+      option.description = cleanEnglishCommandText(option.description);
+    }
+    delete option.description_localizations;
+    delete option.name_localizations;
+    if (Array.isArray(option.choices)) {
+      for (const choice of option.choices) {
+        if (choice && typeof choice.name === "string") choice.name = cleanEnglishCommandText(choice.name);
+        if (choice && typeof choice === "object") delete choice.name_localizations;
+      }
+    }
+    cleanEnglishCommandOptions(option.options);
+  }
+}
+
 export function localizeSlashCommand(command) {
-  const localized = structuredClone(command);
-  // Los nombres Slash se conservan en inglés; las descripciones y los campos visibles se localizan al español.
-  const originalName = String(localized.name || "");
-  localized.name = originalName;
-  localized.description = withDescriptionEmoji(ROOT_DESCRIPTIONS_ES[originalName] || localizedDescription(originalName, "command"), ROOT_COMMAND_EMOJIS[originalName] || "✨");
-  if (Array.isArray(localized.options)) localizeOptions(localized.options, originalName);
-  return localized;
+  const source = command && typeof command.toJSON === "function" ? command.toJSON() : command;
+  const published = structuredClone(source || {});
+  if (typeof published.description === "string") {
+    published.description = cleanEnglishCommandText(published.description);
+  }
+  // Keep command and option identifiers stable; remove non-English display
+  // overrides and pictographic decoration from the published descriptions.
+  delete published.description_localizations;
+  delete published.name_localizations;
+  cleanEnglishCommandOptions(published.options);
+  return published;
 }
 
 const PREFIX_COMMAND_NAMES_ES = {
