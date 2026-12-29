@@ -18,7 +18,8 @@
       "server",
       "bump-reminder",
       "botprofile",
-      "voice-rooms"
+      "voice-rooms",
+      "server-info"
     ],
     "personalModules": []
   }
