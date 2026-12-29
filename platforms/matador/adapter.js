@@ -86,7 +86,7 @@ function delay(milliseconds) {
     return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
-function gatewayPacket(packet) {
+export function normalizeMatadorGatewayPacket(packet) {
     if (!packet || typeof packet !== "object") return { type: "", data: null };
     const eventObject = packet.event && typeof packet.event === "object" ? packet.event : null;
     const candidates = [packet.t, packet.event_type, packet.eventType,
@@ -96,7 +96,7 @@ function gatewayPacket(packet) {
     return { type, data };
 }
 
-function normalizeReadySnapshot(value) {
+export function normalizeMatadorReadySnapshot(value) {
     let ready = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     for (let depth = 0; depth < 3 && !ready.servers; depth += 1) {
         const nested = ready.data ?? ready.result ?? ready.ready;
@@ -915,7 +915,7 @@ export class MatadorClient extends EventEmitter {
                 return;
             }
 
-            const event = gatewayPacket(packet);
+            const event = normalizeMatadorGatewayPacket(packet);
             if (!event.type) {
                 this.lastGatewayWarning = "Received a Gateway frame without a recognised event name.";
                 this.emit("gatewayWarning", this.lastGatewayWarning);
@@ -923,7 +923,7 @@ export class MatadorClient extends EventEmitter {
             }
             this.lastGatewayEventType = event.type;
             if (event.type === "READY") {
-                this.readyData = normalizeReadySnapshot(event.data);
+                this.readyData = normalizeMatadorReadySnapshot(event.data);
                 this.gatewayReadyAt = Date.now();
                 this.reconnectAttempt = 0;
                 this.emit("ready", this.readyData);
