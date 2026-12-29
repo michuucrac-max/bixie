@@ -3322,7 +3322,7 @@ function eventEditorEmbed(guildId, prefix) {
   const settings = guildSettings("guildEvents", String(guildId));
   const levelMatch = String(prefix).match(/^rankupLevel_(\d+)$/);
   const isRankupPrefix = prefix === "rankup" || Boolean(levelMatch);
-  const names = { welcome: "Bienvenida", welcomeDm: "Bienvenida privada", goodbye: "Despedida", goodbyeDm: "Despedida privada", boost: "Boost", invites: "Invitaciones", rankup: "Subida de nivel general" };
+  const names = { welcome: "Welcome", welcomeDm: "Private welcome", goodbye: "Farewell", goodbyeDm: "Private farewell", boost: "Boost", invites: "Invites", rankup: "General level-up" };
   if (levelMatch) names[prefix] = "Subida al nivel " + levelMatch[1];
   const message = String(settings[prefix + "Message"] || (prefix === "invites" ? DEFAULT_INVITE_MESSAGE : "")).trim();
   const title = String(settings[prefix + "EmbedTitle"] || "").trim();
@@ -3672,7 +3672,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   }
   if (category === "community" || category === "xp" || category === "security" || category === "roles") {
     const targets = category === "community"
-       ? [{label:"Welcome · public / private",value:"welcome",description:"Configure the channel, message and public or private mode"},{label:"Farewell · public / private",value:"goodbye",description:"Configure the notice posted when someone leaves the server"},{label:"Boosts",value:"boost",description:"Configure the announcement and role assigned to a server booster"},{label:"Registros de eventos",value:"logs",description:"Choose the channel where Bixie posts logs"},{label:"Sistema de alianzas",value:"alliances",description:"Administra solicitudes y publicaciones de alianzas"},{label:"Postulaciones / Apply",value:"apply",description:"Crea, publica y revisa formularios"},{label:"Invitaciones",value:"invites",description:"Configure invite tracking and statistics"},{label:"Sorteos",value:"giveaway",description:"Create and manage server giveaways"}]
+       ? [{label:"Welcome · public / private",value:"welcome",description:"Configure the channel, message and public or private mode"},{label:"Farewell · public / private",value:"goodbye",description:"Configure the notice posted when someone leaves the server"},{label:"Boosts",value:"boost",description:"Configure the announcement and role assigned to a server booster"},{label:"Registros de eventos",value:"logs",description:"Choose the channel where Bixie posts logs"},{label:"Sistema de alianzas",value:"alliances",description:"Administra solicitudes y publicaciones de alianzas"},{label:"Postulaciones / Apply",value:"apply",description:"Crea, publica y revisa formularios"},{label:"Invitaciones",value:"invites",description:"Configure invite tracking and statistics"},{label:"Giveaways",value:"giveaway",description:"Create and manage server giveaways"}]
       : category === "xp"
         ? [{label:"Levelling channel",value:"rankup"},{label:"Tips channel",value:"thoughts"},{label:"Multiplicador de XP",value:"multiplier"}]
         : category === "roles"
@@ -3684,7 +3684,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     const securitySubtargets = {
       captcha: [{label:"Method, expiry and attempts",value:"captcha_settings",description:"Choose the challenge, its duration and the number of allowed attempts"},{label:"Verification channel",value:"verification_channel",description:"Select the channel where the CAPTCHA panel will be posted"},{label:"Roles de verificación",value:"verification_roles",description:"Selecciona uno o varios roles del servidor para cada función"},{label:"Duración del rol temporal",value:"verification_duration",description:"Define cuánto tiempo se conserva el rol temporal tras verificar"},{label:"Embed y mensajes",value:"captcha_messages",description:"Personaliza cada campo del embed y las respuestas del CAPTCHA"}],
       honeypot: [{label:"Honeypot channel",value:"trap",description:"Select the channel Bixie will monitor"},{label:"Notice channel",value:"trap_notice",description:"Choose where to display the Honeypot channel rules"},{label:"Acción del Honeypot",value:"trap_action",description:"Decide si elimina el mensaje o aplica el baneo configurado"},{label:"Historial eliminado al banear",value:"trap_days",description:"Ajusta cuánto historial se elimina con el baneo"}],
-      automod: [{label:"AutoMod log channel",value:"automod_logs",description:"Choose where automatic actions are logged"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Abre el panel de protección y moderación"}]
+      automod: [{label:"AutoMod log channel",value:"automod_logs",description:"Choose where automatic actions are logged"},{label:"Administrative actions and security",value:"security_center",description:"Open the protection and moderation panel"}]
     };
     const isSecurityLanding = ["captcha_dashboard","honeypot_dashboard","automod_dashboard"].includes(target);
     const securitySubtargetRow = category === "security" && securityGroup && !isSecurityLanding
@@ -3822,7 +3822,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if (category === "security" && target === "security_center") {
       const panelRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_dashboard_open_mod").setLabel("Acciones administrativas y seguridad").setEmoji("🛡️").setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId("molly_dashboard_open_mod").setLabel("Administrative actions and security").setEmoji("🛡️").setStyle(ButtonStyle.Primary)
       );
       return [...categorySelect, targetRow, ...(securitySubtargetRow ? [securitySubtargetRow] : []), panelRow];
     }
@@ -3848,8 +3848,8 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
           .setPlaceholder("Sending method")
           .addOptions([
             {label:"Public",value:"public",description:"In the server channel only",default:currentMode==="public"},
-            {label:"Privada",value:"private",description:"Solo por mensaje directo",default:currentMode==="private"},
-            {label:"Both",value:"both",description:"En el canal y por mensaje directo",default:currentMode==="both"}
+            {label:"Private",value:"private",description:"Direct messages only",default:currentMode==="private"},
+            {label:"Both",value:"both",description:"In the channel and by direct message",default:currentMode==="both"}
           ])
       );
       const privateRow = new ActionRowBuilder().addComponents(
@@ -3876,10 +3876,10 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if (target === "apply") {
       const saved = getSavedEmbeds(guildId);
       const selectedId = guildSettings("guildEvents", guildId)[target + "EmbedTemplateId"] || "";
-      const options = [{label:"Quitar embed guardado",value:"none",description:"Enviar el contenido sin plantilla",default:!selectedId}];
-      options.push(...saved.slice(0,24).map(item=>({label:String(item.name||"Embed guardado").slice(0,100),value:String(item.id),description:String(item.title||item.description||"Plantilla guardada").slice(0,100),default:item.id===selectedId})));
+      const options = [{label:"Remove saved embed",value:"none",description:"Send the content without a template",default:!selectedId}];
+      options.push(...saved.slice(0,24).map(item=>({label:String(item.name||"Saved embed").slice(0,100),value:String(item.id),description:String(item.title||item.description||"Saved template").slice(0,100),default:item.id===selectedId})));
       const row = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-        .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(selectedId ? "Embed guardado seleccionado" : (saved.length?"Vincular embed guardado":"No hay embeds guardados"))
+        .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(selectedId ? "Saved embed selected" : (saved.length?"Link saved embed":"No saved embeds"))
         .addOptions(options));
       const createEmbedRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + target).setLabel("Create an embed for this action").setStyle(ButtonStyle.Primary)
@@ -3909,7 +3909,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     const canEditMessage = ["welcome","goodbye","boost","rankup","thoughts","multiplier","trap_days","captcha_settings","activity_roles"].includes(target);
     const editRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","trap_days","captcha_settings","activity_roles"].includes(target)?"Editar ajustes":"Edit message and embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
+      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","trap_days","captcha_settings","activity_roles"].includes(target)?"Edit settings":"Edit message and embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security" && target === "welcome") {
       const panelRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_mod").setLabel("Open the security and moderation centre").setEmoji("🛡️").setStyle(ButtonStyle.Primary));
@@ -3952,7 +3952,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         const panelSelect=new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder().setCustomId("molly_dash_captcha_panel:"+selectedCaptchaVerifierId)
             .setPlaceholder("Select the CAPTCHA embed you want to edit")
-            .addOptions(current.panels.slice(0,25).map(panel=>({label:String(panel.name||"Panel").slice(0,100),value:panel.id,description:panel.id==="main"?"Panel principal · no se puede eliminar":"Embed adicional de este verificador",default:panel.id===selectedPanel.id})))
+            .addOptions(current.panels.slice(0,25).map(panel=>({label:String(panel.name||"Panel").slice(0,100),value:panel.id,description:panel.id==="main"?"Main panel · cannot be deleted":"Additional embed for this verification flow",default:panel.id===selectedPanel.id})))
         );
         const messages = new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder().setCustomId("molly_dash_captcha_message_field:"+selectedCaptchaVerifierId).setPlaceholder("Editar un campo del embed o una respuesta")
@@ -3964,7 +3964,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
               {label:"Attempts exhausted response",value:"verificationAttemptsExhaustedMessage"},
               {label:"Challenge expired response",value:"verificationExpiredMessage"},
               {label:"Successful verification response",value:"verificationSuccessMessage"},
-              {label:"Error al asignar roles",value:"verificationSystemErrorMessage"}
+              {label:"Role assignment error",value:"verificationSystemErrorMessage"}
             ])
         );
         const actions=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -4170,7 +4170,7 @@ export async function registerDashboard(client, options = {}) {
     const commands = [{"name":"help","description":"Open the interactive help guide with commands, examples and setup steps."},{"name":"dashboard","description":"Open the private panel to manage Bixie in this server.","default_member_permissions":"32"},{"name":"embed","description":"Abre el creador interactivo de embeds en este canal.","default_member_permissions":"8192"},{"name":"autoreact","description":"Manage emojis Bixie applies when it detects words or phrases.","default_member_permissions":"32","options":[{"type":1,"name":"add","description":"Save a word or phrase and the emoji Bixie will add when it is detected.","options":[{"type":3,"name":"word","description":"Text to look for in the message.","required":true},{"type":3,"name":"emoji","description":"Emoji Bixie should react with.","required":true}]},{"type":1,"name":"remove","description":"Delete the auto-reaction rule for a word or phrase.","options":[{"type":3,"name":"word","description":"Text to remove.","required":true}]},{"type":1,"name":"list","description":"View the active auto-reaction rules in this server."}]},{"name":"verification","description":"Configure CAPTCHA and the roles members receive when they verify.","default_member_permissions":"268435488","options":[{"type":1,"name":"setup","description":"Choose the channel, role and CAPTCHA options for new members.","options":[{"type":7,"name":"channel","description":"Public channel where members will complete verification.","required":true,"channel_types":[0]},{"type":8,"name":"role","description":"Role given to members who complete verification.","required":true},{"type":8,"name":"temporary_role","description":"Temporary role assigned when a member joins the server.","required":false},{"type":8,"name":"final_role","description":"Role given when the temporary period ends.","required":false},{"type":8,"name":"remove_role","description":"Role removed after CAPTCHA is completed.","required":false},{"type":4,"name":"duration_minutes","description":"Temporary role duration after joining, in minutes.","required":false,"min_value":1,"max_value":43200},{"type":3,"name":"style","description":"CAPTCHA challenge type.","required":false,"choices":[{"name":"Private code","value":"code"},{"name":"Math challenge","value":"math"},{"name":"Button challenge","value":"buttons"},{"name":"Web · Button sequence","value":"web_sequence"},{"name":"Web · Cloudflare Turnstile","value":"web_turnstile"}]}]},{"type":1,"name":"disable","description":"Disable CAPTCHA without deleting its saved settings."},{"type":1,"name":"status","description":"View the verification channel, roles and current status."},{"type":1,"name":"panel","description":"Open the interactive dashboard for this feature."}]},{"name":"bump-reminder","description":"View when the next bump reminder is due."},{"name":"register","description":"List this server in the public Bixie Servers directory.","default_member_permissions":"32"},{"name":"bump","description":"Feature this server on Bixie Servers; this is not the DISBOARD reminder."},{"name":"profile","description":"View your public profile or another person's profile and statistics.","options":[{"type":6,"name":"user","description":"User to view.","required":false}]},{"name":"voice","description":"Connect Bixie to or disconnect it from your voice channel.","options":[{"type":1,"name":"join","description":"Connect Bixie to your current voice channel."},{"type":1,"name":"leave","description":"Disconnect Bixie from the server's voice channel."}]},{"name":"invite","description":"Generate an invite link with recommended or administrator permissions.","options":[{"type":3,"name":"permissions","description":"Choose the permissions included in the invite link.","required":false,"choices":[{"name":"Recommended","value":"basic"},{"name":"Administrator","value":"admin"}]}]},{"name":"leaderboard","description":"View the member leaderboard by experience and level."},{"name":"rank","description":"Consulta tu rango o el de otro miembro.","options":[{"type":6,"name":"user","description":"Miembro cuyo rango quieres consultar.","required":false}]},{"name":"ping","description":"Check Bixie's latency."},{"name":"placeholders","description":"View placeholders for custom messages and supported embeds."},{"name":"upload-file","description":"Save an attachment and get a public Discord link.","options":[{"type":11,"name":"file","description":"Image, GIF, video or document. Do not attach private files.","required":true}]},{"name":"security-config","description":"Configure Honeypot and custom anti-spab; view the overall status with /security.","default_member_permissions":"32","options":[{"type":1,"name":"configure","description":"Set the honeypot channel, action and anti-spam filter limits.","options":[{"type":7,"name":"honeypot_channel","description":"Honeypot channel that should not be used normally.","required":false,"channel_types":[0]},{"type":3,"name":"honeypot_action","description":"Action Bixie will take when activity is detected in that channel.","required":false,"choices":[{"name":"Ban immediately","value":"ban"},{"name":"Delete the message only","value":"delete"}]},{"type":4,"name":"history_days","description":"Days of messages to delete when banning (0–7).","required":false,"min_value":0,"max_value":7},{"type":5,"name":"anti_spam","description":"Enable or disable repeated-message detection.","required":false},{"type":4,"name":"max_messages","description":"Maximum messages allowed in a six-second window.","required":false,"min_value":3,"max_value":20},{"type":4,"name":"timeout_minutes","description":"Timeout duration applied by the anti-spam filter.","required":false,"min_value":1,"max_value":1440}]}]},{"name":"tag-role","description":"Configure the automatic role for members with a server tag.","default_member_permissions":"32","options":[{"type":1,"name":"set","description":"Set the role Bixie assigns when a server tag is detected.","options":[{"type":8,"name":"role","description":"Role to assign.","required":true}]},{"type":1,"name":"disable","description":"Disable automatic role assignment."}]},{"name":"rankup","description":"Activa, desactiva o consulta el sistema de niveles de este servidor.","default_member_permissions":"32","options":[{"type":1,"name":"enable","description":"Activa la obtención de XP, niveles y recompensas."},{"type":1,"name":"disable","description":"Pausa el sistema sin borrar niveles ni recompensas."},{"type":1,"name":"status","description":"Consulta el estado del sistema de niveles."}]},{"name":"interactionrole","description":"Link message reactions to roles members can obtain.","default_member_permissions":"268435456"},{"name":"giveaway","description":"Create a community giveaway with buttons and manage its end.","default_member_permissions":"32","options":[{"type":1,"name":"start","description":"Start a giveaway.","options":[{"type":7,"name":"channel","description":"Channel where the giveaway will be posted.","required":true,"channel_types":[0]},{"type":3,"name":"prize","description":"A clear description of the giveaway prize.","required":true},{"type":4,"name":"duration_minutes","description":"Giveaway duration in minutes (1–10,080).","required":true,"min_value":1,"max_value":10080},{"type":4,"name":"winners","description":"Number of winners, if specified (1–10).","required":false,"min_value":1,"max_value":10}]},{"type":1,"name":"end","description":"End an active giveaway using the published message ID.","options":[{"type":3,"name":"message_id","description":"Giveaway message ID.","required":true}]}]},{"name":"alliances","description":"Abre la configuración del sistema de alianzas.","default_member_permissions":"32"},{"name":"community","description":"Open community controls and test community events.","default_member_permissions":"32","options":[{"type":1,"name":"test","description":"Send a test of a community event.","options":[{"type":3,"name":"event","description":"Event to test.","required":true,"choices":[{"name":"Welcome","value":"welcome"},{"name":"Goodbye","value":"goodbye"},{"name":"Boost","value":"boost"},{"name":"Private welcome","value":"welcomeDm"},{"name":"Logs","value":"logs"}]}]}]},{"name":"security","description":"Open the security centre, CAPTCHA, AutoMod, Honeypot and moderation.","default_member_permissions":"32"},{"name":"experience","description":"Configure XP, levels, announcements, rewards and activity.","default_member_permissions":"32"},{"name":"server","description":"Manage server listing, visibility, bumps and server details.","default_member_permissions":"32"},{"name":"tools","description":"Open embeds, counters, auto-reactions and tools.","default_member_permissions":"32"},{"name":"economy","description":"Abre el panel de Economía para configurar el mercado del servidor.","default_member_permissions":"32"},{"name":"social","description":"Open your Social hub for profiles, connections and interactions."}];
     // Solo los comandos de acciones sociales se publican globalmente.
     // Todos los comandos administrativos, de comunidad y configuración quedan por servidor.
-    const allCommands = [...commands, ...standaloneSettingSlashCommands, ...avatarSlashCommands, { name: "community-test", description: "Envía una vista previa de un evento de comunidad.", default_member_permissions: "32", options: [{ type: 3, name: "event", description: "Evento que quieres probar.", required: true, choices: [{name:"Bienvenida",value:"welcome"},{name:"Despedida",value:"goodbye"},{name:"Boost",value:"boost"},{name:"Bienvenida privada",value:"welcomeDm"},{name:"Registros",value:"logs"}] }] }, ticketsSlashCommand, ...birthdaySlashCommands, ...prefixSlashCommands, ...economySlashCommands, ...raceSlashCommands, ...serverToolSlashCommands, ...moderationSlashCommands, ...purgeSlashCommands, ...temporaryVoiceSlashCommands, ...babelTowerSlashCommands, ...scheduledRoleSlashCommands, ...interactionSlashCommands, ...engagementSlashCommands, ...automationSlashCommands, ...multiServerSlashCommands, ...communityAutomationSlashCommands, ...socialSlashCommands, ...botProfileSlashCommands];
+    const allCommands = [...commands, ...standaloneSettingSlashCommands, ...avatarSlashCommands, { name: "community-test", description: "Send a preview of a community event.", default_member_permissions: "32", options: [{ type: 3, name: "event", description: "Evento que quieres probar.", required: true, choices: [{name:"Bienvenida",value:"welcome"},{name:"Despedida",value:"goodbye"},{name:"Boost",value:"boost"},{name:"Bienvenida privada",value:"welcomeDm"},{name:"Registros",value:"logs"}] }] }, ticketsSlashCommand, ...birthdaySlashCommands, ...prefixSlashCommands, ...economySlashCommands, ...raceSlashCommands, ...serverToolSlashCommands, ...moderationSlashCommands, ...purgeSlashCommands, ...temporaryVoiceSlashCommands, ...babelTowerSlashCommands, ...scheduledRoleSlashCommands, ...interactionSlashCommands, ...engagementSlashCommands, ...automationSlashCommands, ...multiServerSlashCommands, ...communityAutomationSlashCommands, ...socialSlashCommands, ...botProfileSlashCommands];
     // Acceeres directos de uso frecuente: no deben convertirse en subcomandos de /configure ni retirarse del catálogo.
     // TTS se publica por separado como comando global desde ttsSlashCommands.
     const coreStandaloneCommandNames = new Set(CORE_STANDALONE_COMMAND_NAMES);
@@ -4213,7 +4213,7 @@ export async function registerDashboard(client, options = {}) {
         options: [
           ...(Array.isArray(communityCommand.options) ? communityCommand.options.filter(option => option.name !== "test" && option.name !== "apply") : []),
           {
-            type: 1, name: "test", description: "Envía una vista previa del evento que elijas.",
+            type: 1, name: "test", description: "Send a preview of the selected event.",
             options: [{
               type: 3, name: "event", description: "Evento que quieres probar.", required: true,
               choices: [
@@ -4225,7 +4225,7 @@ export async function registerDashboard(client, options = {}) {
               ]
             }]
           },
-          { type: 1, name: "panel", description: "Abre los ajustes de comunidad de este servidor." }
+          { type: 1, name: "panel", description: "Open this server’s community settings." }
         ]
       });
     }
@@ -7147,7 +7147,7 @@ export async function handleDashboardInteraction(interaction) {
     const choices = saved
       .filter(item => !query || String(item.name || "").toLocaleLowerCase("es").includes(query))
       .slice(0, 24)
-      .map(item => ({ name: String(item.name || "Embed guardado").slice(0, 100), value: String(item.id).slice(0, 100) }));
+      .map(item => ({ name: String(item.name || "Saved embed").slice(0, 100), value: String(item.id).slice(0, 100) }));
     if (!query || "quitar".includes(query) || "ninguno".includes(query)) choices.unshift({ name: "Quitar plantilla guardada", value: "none" });
     await interaction.respond(choices.slice(0, 25)).catch(() => {});
     return true;
@@ -7940,7 +7940,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       verificationAttemptsExhaustedMessage:{label:"Intentos agotados",max:1900,prompt:"Escribe el mensaje cuando se agoten los attempts. Variables: {mention}, {username}, {server}."},
       verificationExpiredMessage:{label:"Desafío vencido",max:1900,prompt:"Escribe el mensaje cuando venza el desafío. Variables: {mention}, {username}, {server}."},
       verificationSuccessMessage:{label:"Verificación correcta",max:1900,prompt:"Escribe el mensaje al completar la verificación. Variables: {mention}, {username}, {server}."},
-      verificationSystemErrorMessage:{label:"Error al asignar roles",max:1900,prompt:"Escribe el mensaje cuando Bixie no pueda asignar los roles. Variables: {mention}, {username}, {server}."}
+      verificationSystemErrorMessage:{label:"Role assignment error",max:1900,prompt:"Escribe el mensaje cuando Bixie no pueda asignar los roles. Variables: {mention}, {username}, {server}."}
     };
     const field=fields[key];
     if(!field){await interaction.reply({content:"Select a valid embed or response field.",ephemeral:true});return true;}
