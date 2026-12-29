@@ -412,18 +412,27 @@ test("connects to the Gateway with authorization and emits READY and MESSAGE_CRE
 
     const readyPromise = once(client, "ready");
     const messagePromise = once(client, "MESSAGE_CREATE");
-    const firstResourceUpdate = once(client, "resourceCacheUpdate");
-    const secondResourceUpdate = once(client, "resourceCacheUpdate");
+    const resourceUpdatesPromise = new Promise(resolve => {
+        const updates = [];
+        const onUpdate = update => {
+            updates.push(update);
+            if (updates.length === 2) {
+                client.off("resourceCacheUpdate", onUpdate);
+                resolve(updates);
+            }
+        };
+        client.on("resourceCacheUpdate", onUpdate);
+    });
 
     await client.start();
     const [ready] = await readyPromise;
     const [message] = await messagePromise;
-    const resourceUpdates = await Promise.all([firstResourceUpdate, secondResourceUpdate]);
+    const resourceUpdates = await resourceUpdatesPromise;
 
     assert.equal(ready.bot.id, "bixie-local");
     assert.equal(message.channel_id, "channel-1");
     assert.equal(message.content, "hola Bixie");
-    assert.deepEqual(resourceUpdates.map(([update]) => update.kind), ["role", "channel"]);
+    assert.deepEqual(resourceUpdates.map(update => update.kind), ["role", "channel"]);
     assert.equal(client.readyData.servers[0].roles[0].name, "Live role");
     assert.equal(client.readyData.servers[0].channels[0].name, "live-room");
 });
