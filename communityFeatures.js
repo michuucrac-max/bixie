@@ -1174,7 +1174,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona un módulo": "Choose a module",
     "Select the channel": "Select the channel",
     "Select the channel": "Select the channel",
-    "Selecciona un canal de texto": "Select a text channel",
+    "Select a text channel": "Select a text channel",
     "Elige un canal": "Choose a channel",
     "Selecciona qué quieres hacer": "Choose what you want to do",
     "Editar mensaje": "Edit message",
@@ -1214,8 +1214,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Private code": "Private code",
     "Math challenge": "Math challenge",
     "Button challenge": "Button challenge",
-    "Selecciona un canal de texto": "Choose a text channel",
-    "Selecciona una regla": "Choose a rule",
+    "Select a text channel": "Choose a text channel",
+    "Select a rule": "Choose a rule",
     "Escribe el ID del canal donde se publicará el sorteo.": "Enter the ID of the channel where the giveaway will be posted.",
     "duración en minutos": "duration in minutes",
     "Escribe la duración (1 a 10080 minutos).": "Enter the duration (1–10,080 minutes).",
@@ -1370,7 +1370,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona un módulo": "モジュールを選択",
     "Select the channel": "チャンネルを選択",
     "Select the channel": "チャンネルを選択",
-    "Selecciona un canal de texto": "テキストチャンネルを選択",
+    "Select a text channel": "テキストチャンネルを選択",
     "Elige un canal": "チャンネルを選択",
     "Selecciona qué quieres hacer": "実行する操作を選択",
     "Editar mensaje": "メッセージを編集",
@@ -1410,8 +1410,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Private code": "プライベートコード",
     "Math challenge": "計算チャレンジ",
     "Button challenge": "ボタンチャレンジ",
-    "Selecciona un canal de texto": "テキストチャンネルを選択",
-    "Selecciona una regla": "ルールを選択",
+    "Select a text channel": "テキストチャンネルを選択",
+    "Select a rule": "ルールを選択",
     "Escribe el ID del canal donde se publicará el sorteo.": "抽選を投稿するチャンネルIDを入力",
     "duración en minutos": "分単位の期間",
     "Escribe la duración (1 a 10080 minutos).": "期間を入力（1～10,080分）",
@@ -1566,7 +1566,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona un módulo": "选择模块",
     "Select the channel": "选择频道",
     "Select the channel": "选择频道",
-    "Selecciona un canal de texto": "选择文字频道",
+    "Select a text channel": "选择文字频道",
     "Elige un canal": "选择频道",
     "Selecciona qué quieres hacer": "选择要执行的操作",
     "Editar mensaje": "编辑消息",
@@ -1606,8 +1606,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Private code": "私密代码",
     "Math challenge": "数学挑战",
     "Button challenge": "按钮挑战",
-    "Selecciona un canal de texto": "选择文字频道",
-    "Selecciona una regla": "选择规则",
+    "Select a text channel": "选择文字频道",
+    "Select a rule": "选择规则",
     "Escribe el ID del canal donde se publicará el sorteo.": "输入发布抽奖的频道 ID。",
     "duración en minutos": "持续时间（分钟）",
     "Escribe la duración (1 a 10080 minutos).": "输入时长（1–10,080 分钟）。",
@@ -1762,7 +1762,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Selecciona un módulo": "Scegli un modulo",
     "Select the channel": "Seleziona il canale",
     "Select the channel": "Seleziona il canale",
-    "Selecciona un canal de texto": "Seleziona un canale di testo",
+    "Select a text channel": "Seleziona un canale di testo",
     "Elige un canal": "Scegli un canale",
     "Selecciona qué quieres hacer": "Scegli cosa vuoi fare",
     "Editar mensaje": "Modifica messaggio",
@@ -1802,8 +1802,8 @@ const DASHBOARD_LOCALE_TEXT={
     "Private code": "Codice privato",
     "Math challenge": "Sfida matematica",
     "Button challenge": "Sfida con pulsanti",
-    "Selecciona un canal de texto": "Scegli un canale di testo",
-    "Selecciona una regla": "Scegli una regola",
+    "Select a text channel": "Scegli un canale di testo",
+    "Select a rule": "Scegli una regola",
     "Escribe el ID del canal donde se publicará el sorteo.": "Inserisci l'ID del canale in cui verrà pubblicato il giveaway.",
     "duración en minutos": "durata in minuti",
     "Escribe la duración (1 a 10080 minutos).": "Inserisci la durata (1–10.080 minuti).",
@@ -2126,13 +2126,13 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择操作",
     "Scegli un'azione"
   ],
-  "Selecciona un canal de texto": [
+  "Select a text channel": [
     "Choose a text channel",
     "テキストチャンネルを選択",
     "选择文字频道",
     "Scegli un canale di testo"
   ],
-  "Selecciona una regla": [
+  "Select a rule": [
     "Choose a rule",
     "ルールを選択",
     "选择规则",
@@ -6453,7 +6453,7 @@ async function finishGiveaway(guild,messageId){
   if(!message)return "The giveaway was closed in the database, but its message could not be found.";
   const entrants=[...new Set(giveaway.entrants||[])], winners=[];
   while(entrants.length&&winners.length<Math.min(giveaway.winners||1,entrants.length))winners.push(entrants.splice(randomInt(entrants.length),1)[0]);
-  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🎉 Sorteo finalizado: "+giveaway.prize)
+  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🎉 Giveaway ended: "+giveaway.prize)
     .setDescription(winners.length?"Winner(s): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipants: **"+giveaway.entrants.length+"**":"There were no entrants.\nParticipants: **0**");
   await message.edit({embeds:[embed],components:[]});
   if(winners.length)await channel.send({content:"🎊 Felicidades "+winners.map(id=>"<@"+id+">").join(", ")+" — ganaste **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
@@ -6828,7 +6828,7 @@ export async function handleDashboardInteraction(interaction) {
         await interaction.deferReply({ephemeral:true});
         const endsAt = Date.now() + minutes * 60000;
         const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand)
-          .setTitle("Sorteo: " + prize)
+          .setTitle("Giveaway: " + prize)
           .setDescription("Select the button to enter.\nWinners: **" + winners +
             "**\nFinaliza: <t:" + Math.floor(endsAt / 1000) + ":R>\nParticipantes: **0**");
         const row = new ActionRowBuilder().addComponents(
@@ -6935,7 +6935,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const rules=config.interactionRoles?.[guildId]||[];
     if (action === "list") {
-      await interaction.reply({content:rules.length?rules.slice(0,20).map(rule=>"• <#"+rule.channelId+"> · mensaje "+rule.messageId+" · "+rule.emoji+" → <@&"+rule.roleId+">").join("\n"):"There are no reaction-role rules yet.",components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Back to Roles").setStyle(ButtonStyle.Secondary))],ephemeral:true});
+      await interaction.reply({content:rules.length?rules.slice(0,20).map(rule=>"• <#"+rule.channelId+"> · message "+rule.messageId+" · "+rule.emoji+" → <@&"+rule.roleId+">").join("\n"):"There are no reaction-role rules yet.",components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:roles:interaction_roles").setLabel("Back to Roles").setStyle(ButtonStyle.Secondary))],ephemeral:true});
       return true;
     }
     if (action === "remove") {
@@ -7129,7 +7129,7 @@ export async function handleDashboardInteraction(interaction) {
         const rendered = selected.map(item => buildSavedCommunityEmbed(item, interaction.guild, interaction.channel, interaction.member)).filter(Boolean);
         const combinedLength = rendered.reduce((total, embed) => total + getDiscordEmbedTextLength(embed.toJSON()), 0);
         if (!rendered.length) await interaction.reply({ content: "The placeholders caused the embeds to exceed Discord's text limits.", ephemeral: true });
-        else if (combinedLength > 6000) await interaction.reply({ content: "Estos embeds superan los 6000 caracteres combinados que Discord permite por mensaje. Reduce el contenido de las plantillas.", ephemeral: true });
+        else if (combinedLength > 6000) await interaction.reply({ content: "These embeds exceed Discord’s combined 6,000-character limit per message. Shorten the template content.", ephemeral: true });
         else await interaction.reply({ embeds: rendered, ephemeral: true, allowedMentions: { parse: [] } });
       }
       return true;
@@ -7180,7 +7180,7 @@ export async function handleDashboardInteraction(interaction) {
     if(!interaction.guild||!isAdmin(interaction)){await interaction.reply({content:"You need the Manage Server permission.",ephemeral:true});return true;}
     const key=interaction.values?.[0];
     const fields={
-      messageTemplate:{label:"Message",max:1800,prompt:"Escribe el mensaje de alianza. Placeholders: {alliance}, {allianceName}, {allianceLink}, {allianceInvite}, {allianceDescription}, {allianceWebsite}, {allianceCategory}, {allianceLanguage}, {allianceTags}, {allianceOwner}, {allianceOwnerName}, {allianceOwnerId}, {allianceMembers}, {allianceMemberCount}, {allianceRole}, {allianceSubmittedBy}, {allianceServerId}, {allianceServerName}, {allianceChannel}, {allianceStatus}, {allianceCreatedAt}, {allianceDate}."},
+      messageTemplate:{label:"Message",max:1800,prompt:"Enter the alliance message. Placeholders: {alliance}, {allianceName}, {allianceLink}, {allianceInvite}, {allianceDescription}, {allianceWebsite}, {allianceCategory}, {allianceLanguage}, {allianceTags}, {allianceOwner}, {allianceOwnerName}, {allianceOwnerId}, {allianceMembers}, {allianceMemberCount}, {allianceRole}, {allianceSubmittedBy}, {allianceServerId}, {allianceServerName}, {allianceChannel}, {allianceStatus}, {allianceCreatedAt}, {allianceDate}."},
       embedTitle:{label:"Embed title",max:256,prompt:"Enter the embed title. Alliance placeholders are supported."},
       embedDescription:{label:"Embed description",max:4096,prompt:"Enter the embed description. Alliance placeholders are supported."},
       embedFooter:{label:"Embed footer",max:2048,prompt:"Enter the embed footer. Alliance placeholders are supported."},
@@ -7604,7 +7604,7 @@ export async function handleDashboardInteraction(interaction) {
       const rules=config.interactionRoles?.[guildId]||[],index=Number(value);
       if(!Number.isInteger(index)||!rules[index]){await interaction.reply({content:"That rule is no longer available.",ephemeral:true});return true;}
       rules.splice(index,1);saveConfig();
-      await interaction.update({content:"🗑️ Interaction role eliminado.",embeds:[],components:[]});return true;
+      await interaction.update({content:"🗑️ Reaction role removed.",embeds:[],components:[]});return true;
     }
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_trap_action") {
@@ -7870,7 +7870,7 @@ export async function handleDashboardInteraction(interaction) {
       try{
         if(action==="publish"){
           const result=await publishWebVerificationPanel(interaction.guild,verifierId,panelId);
-          await interaction.editReply({content:(result.updated?"Panel actualizado":"Panel publicado")+" en <#"+result.channelId+">. Las siguientes actualizaciones editarán esta misma publicación."});
+          await interaction.editReply({content:(result.updated?"Panel updated":"Panel published")+" in <#"+result.channelId+">. Las siguientes actualizaciones editarán esta misma publicación."});
         }else{
           const result=await publishAllWebVerificationPanels(interaction.guild);
           const lines=result.published.map(item=>"• **"+item.name+"** → <#"+item.channelId+">");
@@ -8532,9 +8532,9 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     await interaction.deferReply({ephemeral:true});
     try{
       const result=await publishWebVerificationPanel(interaction.guild,verifierId,panelId);
-      await interaction.editReply({content:"Embed **"+result.panelName+"** del CAPTCHA **"+getWebVerificationSettings(interaction.guild.id,verifierId).name+"** "+(result.updated?"actualizado":"creado")+" en <#"+result.channelId+">."});
+      await interaction.editReply({content:"CAPTCHA embed **"+result.panelName+"** for **"+getWebVerificationSettings(interaction.guild.id,verifierId).name+"** was "+(result.updated?"updated":"created")+" in <#"+result.channelId+">."});
     }catch(error){
-      await interaction.editReply({content:error.message||"No se pudo crear o actualizar el panel CAPTCHA."});
+      await interaction.editReply({content:error.message||"The CAPTCHA panel could not be created or updated."});
     }
     return true;
   }
@@ -8615,14 +8615,14 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       await interaction.update({embeds:[allianceDashboardEmbed(interaction.guild.id)],components:allianceDashboardRows(interaction.guild.id)});return true;
     }
     if (command === "interactionadd") {
-      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie • Crear interaction role").setDescription("First, select the channel containing the message.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Select a text channel").setChannelTypes(ChannelType.GuildText))]});
+      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie · Create reaction role").setDescription("First, select the channel containing the message.")],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_interaction_channel").setPlaceholder("Select a text channel").setChannelTypes(ChannelType.GuildText))]});
       return true;
     }
     if (command === "interactionremove") {
       const guildId=interaction.guild.id, options=(config.interactionRoles?.[guildId]||[]).slice(0,25).map((item,index)=>({label:(item.emoji+" · "+item.roleId).slice(0,100),value:String(index),description:"Channel "+item.channelId+" · message "+item.messageId}));
       if(!options.length){await interaction.reply({content:"There are no saved items to select yet.",ephemeral:true});return true;}
       const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_pick:interactionremove").setPlaceholder("Choose a rule").addOptions(options);
-      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie • Eliminar interaction role").setDescription("Select a rule.")],components:[new ActionRowBuilder().addComponents(menu)]});return true;
+      await interaction.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🌷 Bixie · Remove reaction role").setDescription("Select a rule.")],components:[new ActionRowBuilder().addComponents(menu)]});return true;
     }
     const actionForms={
       rewards:[{key:"level",label:"required level",maxLength:5,prompt:"Enter the required level (1 to 10,000)."},{key:"role",label:"role ID",maxLength:20,prompt:"Enter the ID of the role to award."}],
