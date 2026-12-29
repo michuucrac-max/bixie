@@ -266,7 +266,7 @@ export async function handleSocialInteraction(interaction) {
       return user ? "• " + user.username + " (<@" + id + ">)" : null;
     }));
     const list = names.filter(Boolean);
-    await interaction.reply({ content: (kind === "followers" ? "👥 **Seguidores**" : "➡️ **Siguiendo**") + "\n" + (list.join("\n") || "Todavía no hay perfiles en esta lista.") + (ids.length > 30 ? "\n…y " + (ids.length - 30) + " más." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Cerrar").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
+    await interaction.reply({ content: (kind === "followers" ? "👥 **Followers**" : "➡️ **Following**") + "\n" + (list.join("\n") || "There are no profiles in this list yet.") + (ids.length > 30 ? "\n…y " + (ids.length - 30) + " más." : ""), components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_social_list_close:" + interaction.user.id).setLabel("Cerrar").setStyle(ButtonStyle.Secondary))], ephemeral: interaction.context !== 1 });
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_follow:")) {
@@ -327,7 +327,7 @@ export async function handleSocialInteraction(interaction) {
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (!interaction.guild || (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild)) {
-      await interaction.reply({ content: "No tienes permieres para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "You do not have permission to edit this part of Bixie's profile.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const value = interaction.fields.getTextInputValue("value").trim();
