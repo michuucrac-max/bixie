@@ -66,13 +66,13 @@ import { birthdaySlashCommands, handleBirthdaySlash, handleBirthdayInteraction, 
 import { handleTtsMessage, handleTtsPrefix, handleTtsSlash, handleTtsInteraction, ttsSlashCommands, initializeTts, stopTts } from "../../ttsFeatures.js";
 import { handleTemporaryVoiceSlash, handleTemporaryVoiceInteraction, handleTemporaryVoiceStateUpdate, initializeTemporaryVoiceStorage } from "../../temporaryVoiceFeatures.js";
 import { handleChannelCreatorInteraction } from "../../channelCreatorFeatures.js";
+import { registerDiscordCommandCatalogue } from "./command-registration.js";
 import { handleBabelTowerSlash, handleBabelTowerInteraction, initializeBabelTowerStorage } from "../../babelTowerFeatures.js";
 import { handleScheduledRoleSlash, initializeScheduledRoleStorage, stopScheduledRoleEvents } from "../../scheduledRoleFeatures.js";
 import { handleRaceSlash, handleRacePrefix, handleRaceInteraction, initializeRaceStorage } from "../../raceFeatures.js";
 import { communityAutomationSlashCommands, handleCommunityAutomationSlash, handleCommunityAutomationMessage, initializeCommunityAutomationStorage } from "../../communityAutomationFeatures.js";
 
 import {
-    registerDashboard,
     isSlashCommandEnabled,
     getBumpReminderStatus,
     startCommunityFeatures,
@@ -542,7 +542,7 @@ async function getPublicCommands() {
     };
     const globalCommands = await client.application.commands.fetch();
     addCommands(globalCommands);
-    // registerDashboard publica el mismo catálogo administrativo en cada servidor.
+    // registerDiscordCommandCatalogue publica el catálogo administrativo en el servidor nuevo.
     // Basta consultar uno para incluir todos los comandos de servidor sin hacer una petición por guild.
     const sampleGuild = client.guilds.cache.first();
     if (sampleGuild) {
@@ -766,7 +766,7 @@ client.on(Events.GuildCreate, async guild => {
         console.error("[BIXIE][GUILD-ROLE] Error preparando el rol de Bixie:", error);
     }
     try {
-        await registerDashboard(client, { guildIds: [guild.id], syncGlobal: false });
+        await registerDiscordCommandCatalogue(client, { guildIds: [guild.id], syncGlobal: false });
     } catch (error) {
         console.error("[BIXIE][SLASH] Error publicando comandos administrativos en el servidor nuevo " + guild.id + ":", error);
     }
@@ -839,7 +839,7 @@ client.once(
         statusConfig = await loadStatus();
         await initializeRaceStorage().catch(error => console.error("[BIXIE][RACES] No se pudo inicializar el almacenamiento:", error.message));
         await initializeCommunityAutomationStorage().catch(error => console.error("[BIXIE][COMMUNITY] No se pudo inicializar la automatización:", error.message));
-        // Los comandos Slash se sincronizan una sola vez desde registerDashboard como comandos globales.
+        // Los comandos Slash se sincronizan una sola vez desde registerDiscordCommandCatalogue como comandos globales.
         await initializeInteractionLibrary().catch(error => console.warn("[BIXIE][GIF] No se pudo cargar la biblioteca desde la base de datos:", error.message));
         try {
             const gifLibraryChannel = await readyClient.channels.fetch(BIXIE_IMAGE_CHANNEL_ID);
@@ -917,7 +917,7 @@ client.once(
         );
         console.info("[BIXIE][GUILD-ROLE] Revisión completada en " + guildRoleResults.length + " servidores.");
         await initializeEconomyVisualAssets(readyClient).catch(error => console.warn("[BIXIE][ECONOMY] No se pudieron preparar los banners:", error.message));
-        await registerDashboard(readyClient);
+        await registerDiscordCommandCatalogue(readyClient);
         const matadorRuntime = getMatadorRuntime();
         if (matadorRuntime) {
             try {
