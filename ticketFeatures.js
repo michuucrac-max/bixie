@@ -448,7 +448,7 @@ function rolesOf(cfg) { return [...new Set(cfg.supportRoleIds || [])].slice(0, 5
 async function log(guild, cfg, embed, files = []) {
   if (!cfg.logsChannelId) return;
   if (!embed?.data?.footer && typeof embed?.setFooter === "function") {
-    embed.setFooter(buildBixieFooterPayload("Bixie · Registro de tickets", "tickets"));
+    embed.setFooter(buildBixieFooterPayload("Bixie · Ticket log", "tickets"));
   }
   const ch = await guild.channels.fetch(cfg.logsChannelId).catch(() => null);
   if (!ch?.isTextBased()) return;
@@ -465,15 +465,15 @@ async function log(guild, cfg, embed, files = []) {
 }
 function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
   const saved = cfg.ticketCustomEmbed || template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
-  const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.");
+  const embed = makeEmbed(saved, "🎟️ " + type.label, "Your request has been received. The relevant team will assist you here.");
   const context = { ticketNumber: String(number).padStart(3, "0"), ticketType: type.label, ticketDescription: String(description || "") };
   if (saved?.title) embed.setTitle(resolveBixieEmojiText(applyTicketPlaceholders(saved.title, guild, null, user, context)).slice(0,256));
   if (saved?.description) embed.setDescription(resolveBixieEmojiText(applyTicketPlaceholders(saved.description, guild, null, user, context)).slice(0,4096));
   embed.addFields(
     { name: "Number", value: String(number).padStart(3, "0"), inline: true },
-    { name: "Abierto por", value: "<@" + user.id + ">", inline: true },
+    { name: "Opened by", value: "<@" + user.id + ">", inline: true },
     { name: "Type", value: String(type.label).slice(0, 256), inline: true },
-    { name: "Submitted information", value: String(description || "Sin descripción").slice(0, 1024) }
+    { name: "Submitted information", value: String(description || "No description supplied").slice(0, 1024) }
   ).setTimestamp(new Date(date));
   if (saved) embed.setFooter(buildBixieFooterPayload("Bixie • " + saved.name, "tickets"));
   return embed;
@@ -1028,7 +1028,7 @@ export async function handleTicketsInteraction(interaction) {
         else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
         await save();
         await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-        await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
+        await interaction.followUp({content:"The default template has been restored for this embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
         return true;
       }
       await interaction.reply({content:"Select a valid action for the embed.",flags: MessageFlags.Ephemeral});
@@ -1041,7 +1041,7 @@ export async function handleTicketsInteraction(interaction) {
       else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
       await save();
       await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-      await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
+      await interaction.followUp({content:"The default template has been restored for this embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
       return true;
     }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_embed_back") {
