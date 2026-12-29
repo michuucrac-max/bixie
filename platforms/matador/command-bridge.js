@@ -626,7 +626,7 @@ export async function loadMatadorCommandCatalog(options = {}) {
     const maxCommands = Math.max(1, Math.min(MATADOR_COMMAND_LIMIT, Number(options.maxCommands) || MATADOR_COMMAND_LIMIT));
 
     if (!Array.isArray(commands) || !Array.isArray(routeEntries) || !counts) {
-        throw new Error("[BIXIE][MATADOR] The generated native command snapshot is invalid.");
+        throw new Error("[BIXIE][MATADOR] The Matador-native command catalogue is invalid.");
     }
     if (commands.length > maxCommands) {
         throw new Error("[BIXIE][MATADOR] The native command snapshot exceeds the configured limit: " +
