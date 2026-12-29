@@ -35,7 +35,7 @@ import { getGuildPrefix } from "../../prefixConfig.js";
 import { handleSocialInteraction } from "../../socialFeatures.js";
 import { handleAvatarCommand } from "../../avatarFeatures.js";
 import { handlePrefixSlash } from "../../prefixConfig.js";
-import { DASHBOARD_ROUTED_COMMANDS } from "../../commands/registry.js";
+import { MATADOR_DASHBOARD_ROUTED_COMMANDS as DASHBOARD_ROUTED_COMMANDS } from "./command-registry.js";
 
 /**
  * Converts a Matador MESSAGE_CREATE payload into the message surface expected
