@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PermissionFlagsBits } from "discord.js";
-import { CORE_STANDALONE_COMMAND_NAMES } from "../../commands/registry.js";
+import { COMMAND_SECTIONS, CORE_STANDALONE_COMMAND_NAMES } from "../../commands/registry.js";
 import { localizeSlashCommand } from "../../spanishCommands.js";
 
 const CORE_CATALOGUE_PATH = fileURLToPath(new URL("./command-base.json", import.meta.url));
@@ -75,49 +75,34 @@ function findSlashOptionOrderIssues(commands) {
     return issues;
 }
 
-function commandListFromSources(sources) {
-    const {
-        avatarSlashCommands = [],
-        botProfileSlashCommands = [],
-        ticketsSlashCommand = null,
-        birthdaySlashCommands = [],
-        prefixSlashCommands = [],
-        economySlashCommands = [],
-        raceSlashCommands = [],
-        serverToolSlashCommands = [],
-        moderationSlashCommands = [],
-        purgeSlashCommands = [],
-        temporaryVoiceSlashCommands = [],
-        babelTowerSlashCommands = [],
-        scheduledRoleSlashCommands = [],
-        interactionSlashCommands = [],
-        engagementSlashCommands = [],
-        multiServerSlashCommands = [],
-        communityAutomationSlashCommands = [],
-        socialSlashCommands = []
-    } = sources;
+function appendCommandDefinitions(target, source) {
+    if (!source) return;
+    if (Array.isArray(source)) {
+        for (const item of source) appendCommandDefinitions(target, item);
+        return;
+    }
+    if (typeof source !== "object") return;
+    if (typeof source.name === "string" && source.name.trim()) {
+        target.push(source);
+        return;
+    }
+    for (const value of Object.values(source)) appendCommandDefinitions(target, value);
+}
 
-    return [
-        ...DISCORD_CORE_COMMANDS,
-        ...avatarSlashCommands,
-        ticketsSlashCommand,
-        ...birthdaySlashCommands,
-        ...prefixSlashCommands,
-        ...economySlashCommands,
-        ...raceSlashCommands,
-        ...serverToolSlashCommands,
-        ...moderationSlashCommands,
-        ...purgeSlashCommands,
-        ...temporaryVoiceSlashCommands,
-        ...babelTowerSlashCommands,
-        ...scheduledRoleSlashCommands,
-        ...interactionSlashCommands,
-        ...engagementSlashCommands,
-        ...multiServerSlashCommands,
-        ...communityAutomationSlashCommands,
-        ...socialSlashCommands,
-        ...botProfileSlashCommands
-    ].filter(Boolean);
+function commandListFromSources(sources) {
+    const requiredSections = COMMAND_SECTIONS.map(section => section.id);
+    const suppliedSections = Object.keys(sources).sort();
+    const expectedSections = [...requiredSections].sort();
+    if (suppliedSections.length !== expectedSections.length ||
+        suppliedSections.some((name, index) => name !== expectedSections[index])) {
+        throw new Error("[BIXIE][DISCORD][COMMANDS] Feature sources must match the ten Discord manifest sections.");
+    }
+
+    const commands = [...DISCORD_CORE_COMMANDS];
+    for (const section of COMMAND_SECTIONS) {
+        appendCommandDefinitions(commands, sources[section.id]);
+    }
+    return commands;
 }
 
 /**
@@ -129,8 +114,9 @@ export function buildDiscordCommandCatalogue(sources = {}) {
     if (!sources || typeof sources !== "object" || Array.isArray(sources)) {
         throw new TypeError("[BIXIE][DISCORD][COMMANDS] Command sources must be supplied as an object.");
     }
-    const interactionSlashCommands = sources.interactionSlashCommands || [];
-    const ttsSlashCommands = sources.ttsSlashCommands || [];
+    const personalSources = sources.personal || {};
+    const interactionSlashCommands = Array.isArray(personalSources.interactions) ? personalSources.interactions : [];
+    const ttsSlashCommands = Array.isArray(personalSources.tts) ? personalSources.tts : [];
     const allCommands = commandListFromSources(sources);
     const commandByName = new Map();
 
