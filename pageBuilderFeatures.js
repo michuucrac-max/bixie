@@ -101,35 +101,35 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "La cuenta de Discord no es válida. Vuelve a iniciar sesión."
+      reason: "The Discord account is not valid. Sign in again."
     };
   }
   if (PAGE_BUILDER_REQUIRED_INVITES <= 0) {
     return {
       enabled: false, unlocked: true, invitedCount: 0,
       requiredInvites: 0, homeGuildId, inviteUrl: "",
-      reason: "Bixie Studio está disponible sin cuotas de invitaciones."
+      reason: "Bixie Studio is available without invite requirements."
     };
   }
   if (isBixieDeveloper(inviterId)) {
     return {
       enabled: true, unlocked: true, developerBypass: true,
       invitedCount: 0, requiredInvites: PAGE_BUILDER_REQUIRED_INVITES,
-      homeGuildId, inviteUrl: "", reason: "Acceso de desarrollador verificado."
+      homeGuildId, inviteUrl: "", reason: "Verified developer access."
     };
   }
   if (!discordClient?.isReady?.()) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "Bixie todavía no puede verificar las invitaciones. Inténtalo de nuevo cuando el bot esté conectado."
+      reason: "Bixie cannot verify invites yet. Try again once the bot is connected."
     };
   }
   if (!validSnowflake(homeGuildId)) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "El servidor oficial no está configurado correctamente. Contacta con el equipo de Bixie."
+      reason: "The official server is not configured correctly. Contact the Bixie team."
     };
   }
   const homeGuild = discordClient.guilds.cache.get(homeGuildId) ||
@@ -139,7 +139,7 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl,
-      reason: "Bixie no puede comprobar el servidor oficial en este momento. Vuelve a intentarlo más tarde."
+      reason: "Bixie cannot check the official server at the moment. Please try again later."
     };
   }
   if (!inviteUrl) inviteUrl = await getPageBuilderHomeInvite(homeGuild);
@@ -148,14 +148,14 @@ async function getPageBuilderInviteStatus(userId) {
   const requiredInvites = PAGE_BUILDER_REQUIRED_INVITES;
   const unlocked = Boolean(member && invitedCount >= requiredInvites);
   let reason = "";
-  if (!member) reason = "Primero debes entrar en el servidor oficial de Bixie.";
-  else if (invitedCount < requiredInvites) reason = "Invita a " + requiredInvites + " personas al servidor oficial desde un enlace de invitación creado por ti. Llevas " + invitedCount + " de " + requiredInvites + ".";
+  if (!member) reason = "Join the official Bixie server first.";
+  else if (invitedCount < requiredInvites) reason = "Invite " + requiredInvites + " people to the official server using an invite link you created. You have invited " + invitedCount + " of " + requiredInvites + ".";
   return { enabled: true, unlocked, invitedCount, requiredInvites, homeGuildId, inviteUrl, reason };
 }
 async function assertPageBuilderInviteAccess(userId) {
   const access = await getPageBuilderInviteStatus(userId);
   if (access.enabled && !access.unlocked) {
-    throw Object.assign(new Error(access.reason || "Completa los requisitos de invitación para usar Bixie Studio."), {
+    throw Object.assign(new Error(access.reason || "Meet the invite requirements to use Bixie Studio."), {
       status: 403, access
     });
   }
@@ -176,7 +176,7 @@ export function configurePageBuilder(discord) {
 function encryptionSecret() {
   const secret = String(process.env.BIXIE_STORAGE_SECRET || "");
   if (secret.length < 32) {
-    throw new Error("Falta BIXIE_STORAGE_SECRET (mínimo 32 caracteres) para proteger los proyectos almacenados en Discord.");
+    throw new Error("BIXIE_STORAGE_SECRET is missing (at least 32 characters are required) to protect projects stored on Discord.");
   }
   return secret;
 }
