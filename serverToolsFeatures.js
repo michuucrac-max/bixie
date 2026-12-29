@@ -327,7 +327,7 @@ export function resolveEmojiRemovalSelection(emojis,names=[],removeAll=false) {
  return {targets,missing,managed,total:inventory.length};
 }
 async function requestEmojiRemoval({guild,user,names,removeAll,reply,ephemeral=true}) {
- if(!guild)throw new Error("Usa este comando dentro de un servidor.");
+ if(!guild)throw new Error("Use this command inside a server.");
  const actor=await guild.members.fetch(user.id).catch(()=>null);
  const bot=guild.members.me||await guild.members.fetchMe().catch(()=>null);
  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))throw new Error("Necesitas el permiso **Gestionar expresiones** para eliminar emojis.");
@@ -879,7 +879,7 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
  if(!raw){await respond({embeds:[EMOJI_HELP_EMBED()]});return true;}
  if(/^https:\/\//i.test(raw)){
   const actor=await guild.members.fetch(user.id).catch(()=>null),bot=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)){await respond({content:"Necesitas el permiso **Gestionar expresiones** para crear emojis."});return true;}
+  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)){await respond({content:"You need the **Manage Expressions** permission to create emojis."});return true;}
   if(guild.client?.matadorNative!==true&&!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)){await respond({content:"Bixie necesita el permiso **Gestionar expresiones** para crear emojis."});return true;}
   const existing=await guild.emojis.fetch().catch(()=>null);
   if(!existing)throw new Error("No pude consultar los emojis de este servidor.");
@@ -917,7 +917,7 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
  const mention=raw.match(/^<a?:([a-z0-9_]{2,32}):(\d{17,20})>$/i),nameValue=raw.replace(/^:|:$/g,"").trim();
  const emoji=emojis.find(item=>(mention&&item.id===mention[2])||item.id===nameValue||item.name.toLocaleLowerCase("es")===(mention?.[1]||nameValue).toLocaleLowerCase("es"));
  if(!emoji)throw new Error("No encontré ese emoji. Usa un enlace CDN de Discord para crearlo o ejecuta /emoji sin parámetros.");
- await channel.send({content:emoji.toString()});await respond({content:"Emoji **"+emoji.name+"** publicado en <#"+channel.id+">."});return true;
+ await channel.send({content:emoji.toString()});await respond({content:"Emoji **"+emoji.name+"** posted in <#"+channel.id+">."});return true;
 }
 
 
@@ -1104,13 +1104,13 @@ export async function handleServerToolsDashboardInteraction(i){
   if(i.isChannelSelectMenu()&&i.customId.startsWith("molly_st_counter:unlink:")){
    const channelId=i.values[0],before=c.counters.length;c.counters=c.counters.filter(x=>x.channelId!==channelId);await save();
    await i.update({embeds:[countersDashboardEmbed(i.guild,c)],components:countersDashboardRows(i.guild.id,i.user.id,c)});
-   if(before===c.counters.length)await i.followUp({content:"Ese canal no estaba registrado como contador.",flags: MessageFlags.Ephemeral});
+   if(before===c.counters.length)await i.followUp({content:"That channel was not registered as a counter.",flags: MessageFlags.Ephemeral});
    else await i.followUp({content:"Counter unlinked. The Discord channel was not deleted.",flags: MessageFlags.Ephemeral});
    return true;
   }
   if(i.isChannelSelectMenu()&&i.customId.startsWith("molly_st_counting:channel:")){
    const channel=await i.guild.channels.fetch(i.values[0]).catch(()=>null);
-   if(!channel||channel.type!==ChannelType.GuildText){await i.reply({content:"Selecciona un canal de texto.",flags: MessageFlags.Ephemeral});return true;}
+   if(!channel||channel.type!==ChannelType.GuildText){await i.reply({content:"Select a text channel.",flags: MessageFlags.Ephemeral});return true;}
    c.counting={...(c.counting||{}),channelId:channel.id,next:Number(c.counting?.next)||1,lastUserId:c.counting?.lastUserId||null};await save();
    await i.update({embeds:[countingDashboardEmbed(i.guild,c)],components:countingDashboardRows(i.guild.id,i.user.id)});return true;
   }
@@ -1121,7 +1121,7 @@ export async function handleServerToolsDashboardInteraction(i){
     if(!values)return true;
     const start=Number(values.start);
     if(!Number.isInteger(start)||start<1||start>1000000){await i.followUp({content:"The starting number must be between 1 and 1,000,000.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
-    if(!c.counting?.channelId){await i.followUp({content:"Primero selecciona el canal del juego de conteo en el panel.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
+    if(!c.counting?.channelId){await i.followUp({content:"First select the counting game channel in the panel.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
     c.counting.next=start;c.counting.lastUserId=null;await save();
     await i.editReply({embeds:[countingDashboardEmbed(i.guild,c)],components:countingDashboardRows(i.guild.id,i.user.id)}).catch(()=>{});
     await i.followUp({content:"The counting game is configured. The next valid number is "+start+".",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
@@ -1129,7 +1129,7 @@ export async function handleServerToolsDashboardInteraction(i){
    c.counting=null;await save();await i.update({embeds:[countingDashboardEmbed(i.guild,c)],components:countingDashboardRows(i.guild.id,i.user.id)});return true;
   }
 
- }catch(error){console.error("[BIXIE][DASHBOARD TOOLS]",error);if(!i.replied&&!i.deferred)await i.reply({content:"No se pudo guardar el cambio. Comprueba los permieres y vuelve a intentarlo.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
+ }catch(error){console.error("[BIXIE][DASHBOARD TOOLS]",error);if(!i.replied&&!i.deferred)await i.reply({content:"The change could not be saved. Check your permissions and try again.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
  return true;
 }
 
@@ -1153,7 +1153,7 @@ export async function handleServerToolsPrefix(message, commandName, args = []) {
  }
  if(!["server-info","info-servidor"].includes(String(commandName||"").toLowerCase()))return false;
  if(!message.guild){
-  await message.reply("Usa este comando dentro de un servidor.");
+  await message.reply("Use this command inside a server.");
   return true;
  }
  const guild=message.guild;
@@ -1191,7 +1191,7 @@ export async function handleServerToolsSlash(i){
   const section=i.options.getSubcommand(false);
   if(section==="counters"||section==="counting")return openServerToolsDashboardPanel(i,section);
  }
- if(!i.isChatInputCommand()||!["counter","counting","server-info","serverstatus","channel-template","role-template","emoji"].includes(i.commandName))return false;if(!i.guild){await i.reply({content:"Usa este comando dentro de un servidor.",flags: MessageFlags.Ephemeral});return true;}const c=cfg(i.guild.id),n=i.commandName;if(!["server-info","serverstatus","channel-template","role-template"].includes(n)&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){await i.reply({content:"Necesitas Administrar servidor.",flags: MessageFlags.Ephemeral});return true;}
+ if(!i.isChatInputCommand()||!["counter","counting","server-info","serverstatus","channel-template","role-template","emoji"].includes(i.commandName))return false;if(!i.guild){await i.reply({content:"Use this command inside a server.",flags: MessageFlags.Ephemeral});return true;}const c=cfg(i.guild.id),n=i.commandName;if(!["server-info","serverstatus","channel-template","role-template"].includes(n)&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){await i.reply({content:"Necesitas Administrar servidor.",flags: MessageFlags.Ephemeral});return true;}
 if(n==="channel-template"){
  const botMember=i.guild.members.me;
  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)||(i.__matador!==true&&!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels))){
@@ -1227,7 +1227,7 @@ if(n==="channel-template"){
   pendingChannelTemplates.set(key,session);
   await i.editReply({content:"Template published in multiple parts if required. Send all blocks as normal messages, then type **finish** when you are done. You do not need to reply to any message."});
  }catch(error){
-  await i.editReply({content:"No pude publicar la plantilla: "+String(error.message||"error desconocido").slice(0,1400)}).catch(()=>{});
+  await i.editReply({content:"The template could not be published: "+String(error.message||"unknown error").slice(0,1400)}).catch(()=>{});
  }
  return true;
 }
@@ -1273,11 +1273,11 @@ if(n==="role-template"){
   pendingRoleTemplates.set(key,session);
   await i.editReply({content:"Role template published in one or more parts. Send all blocks as normal messages, then type **finish** when you are done. You do not need to reply to any message."});
  }catch(error){
-  await i.editReply({content:"No pude publicar la plantilla: "+String(error.message||"error desconocido").slice(0,1400)}).catch(()=>{});
+  await i.editReply({content:"The template could not be published: "+String(error.message||"unknown error").slice(0,1400)}).catch(()=>{});
  }
  return true;
 }
-if(n==="counter"){const sub=i.options.getSubcommand();if(sub==="create"){const channelKind=i.options.getString("channel_type"),type=i.options.getString("type"),label=i.options.getString("label").replace(/:/g,"").trim(),role=i.options.getRole("role"),category=i.options.getChannel("category");if(!label){await i.reply({content:"Escribe una etiqueta válida para el contador.",flags: MessageFlags.Ephemeral});return true;}if(type==="role"&&!role){await i.reply({content:"Elige el rol que quieres contar.",flags: MessageFlags.Ephemeral});return true;}if(channelKind==="forum"&&!i.guild.features.includes("COMMUNITY")){await i.reply({content:"Los canales de foro solo están disponibles en servidores que tienen activada la función Comunidad.",flags: MessageFlags.Ephemeral});return true;}const channelType=channelKind==="text"?ChannelType.GuildText:channelKind==="voice"?ChannelType.GuildVoice:ChannelType.GuildForum;const everyone=i.guild.roles.everyone;const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];let ch;try{ch=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear canal contador de Bixie",permissionOverwrites});}catch(error){await i.reply({content:"No pude crear el canal. Comprueba que Bixie tenga Administrar canales y que su rol esté por encima de los permieres necesarios.",flags: MessageFlags.Ephemeral});return true;}c.counters.push({channelId:ch.id,type,label,roleId:role?.id||null,channelKind});await refresh(i.guild);await i.reply({content:"Canal contador creado: <#"+ch.id+">. Los miembros podrán verlo en la lista de canales, pero no leer su historial, enviar mensajes, conectarse ni crear publicaciones. Bixie actualizará la cifra automáticamente.",flags: MessageFlags.Ephemeral});}else if(sub==="list")await i.reply({embeds:[em("🔢 Contadores",c.counters.map(x=>"<#"+x.channelId+"> · "+x.label+":{count} · "+x.type).join("\n")||"No hay contadores.")],flags: MessageFlags.Ephemeral});else if(sub==="label"){const id=i.options.getString("channel_id"),label=i.options.getString("label").replace(/:/g,"").trim(),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}item.label=label;await refresh(i.guild);await i.reply({content:"Etiqueta actualizada. El formato conserva el número: "+label+":N.",flags: MessageFlags.Ephemeral});}else if(sub==="edit"){const id=i.options.getString("channel_id"),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}const type=i.options.getString("type"),label=i.options.getString("label"),role=i.options.getRole("role");if(type===null&&label===null&&!role){await i.reply({content:"Indica al menos un dato para cambiar: tipo, etiqueta o rol.",flags: MessageFlags.Ephemeral});return true;}const nextLabel=label===null?null:label.replace(/:/g,"").trim();if(nextLabel!==null&&!nextLabel){await i.reply({content:"La etiqueta no puede estar vacía.",flags: MessageFlags.Ephemeral});return true;}const nextType=type??(role?"role":item.type);const nextRoleId=role?.id||(nextType==="role"?item.roleId:null);if(nextType==="role"&&!nextRoleId){await i.reply({content:"Selecciona el rol que quieres contar cuando cambies el contador a ese tipo.",flags: MessageFlags.Ephemeral});return true;}item.type=nextType;if(nextLabel!==null)item.label=nextLabel;item.roleId=nextType==="role"?nextRoleId:null;await refresh(i.guild);await i.reply({content:"Contador actualizado. Bixie aplicó los nuevos criterios y actualizó el canal.",flags: MessageFlags.Ephemeral});}else{const id=i.options.getString("channel_id");c.counters=c.counters.filter(x=>x.channelId!==id);await save();await i.reply({content:"Contador eliminado.",flags: MessageFlags.Ephemeral});}}
+if(n==="counter"){const sub=i.options.getSubcommand();if(sub==="create"){const channelKind=i.options.getString("channel_type"),type=i.options.getString("type"),label=i.options.getString("label").replace(/:/g,"").trim(),role=i.options.getRole("role"),category=i.options.getChannel("category");if(!label){await i.reply({content:"Escribe una etiqueta válida para el contador.",flags: MessageFlags.Ephemeral});return true;}if(type==="role"&&!role){await i.reply({content:"Elige el rol que quieres contar.",flags: MessageFlags.Ephemeral});return true;}if(channelKind==="forum"&&!i.guild.features.includes("COMMUNITY")){await i.reply({content:"Los canales de foro solo están disponibles en servidores que tienen activada la función Comunidad.",flags: MessageFlags.Ephemeral});return true;}const channelType=channelKind==="text"?ChannelType.GuildText:channelKind==="voice"?ChannelType.GuildVoice:ChannelType.GuildForum;const everyone=i.guild.roles.everyone;const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];let ch;try{ch=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear canal contador de Bixie",permissionOverwrites});}catch(error){await i.reply({content:"No pude crear el canal. Comprueba que Bixie tenga Administrar canales y que su rol esté por encima de los permieres necesarios.",flags: MessageFlags.Ephemeral});return true;}c.counters.push({channelId:ch.id,type,label,roleId:role?.id||null,channelKind});await refresh(i.guild);await i.reply({content:"Canal contador creado: <#"+ch.id+">. Los miembros podrán verlo en la lista de canales, pero no leer su historial, enviar mensajes, conectarse ni crear publicaciones. Bixie actualizará la cifra automáticamente.",flags: MessageFlags.Ephemeral});}else if(sub==="list")await i.reply({embeds:[em("🔢 Contadores",c.counters.map(x=>"<#"+x.channelId+"> · "+x.label+":{count} · "+x.type).join("\n")||"No hay contadores.")],flags: MessageFlags.Ephemeral});else if(sub==="label"){const id=i.options.getString("channel_id"),label=i.options.getString("label").replace(/:/g,"").trim(),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}item.label=label;await refresh(i.guild);await i.reply({content:"Etiqueta actualizada. El formato conserva el número: "+label+":N.",flags: MessageFlags.Ephemeral});}else if(sub==="edit"){const id=i.options.getString("channel_id"),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}const type=i.options.getString("type"),label=i.options.getString("label"),role=i.options.getRole("role");if(type===null&&label===null&&!role){await i.reply({content:"Indica al menos un dato para cambiar: tipo, etiqueta o rol.",flags: MessageFlags.Ephemeral});return true;}const nextLabel=label===null?null:label.replace(/:/g,"").trim();if(nextLabel!==null&&!nextLabel){await i.reply({content:"La etiqueta no puede estar vacía.",flags: MessageFlags.Ephemeral});return true;}const nextType=type??(role?"role":item.type);const nextRoleId=role?.id||(nextType==="role"?item.roleId:null);if(nextType==="role"&&!nextRoleId){await i.reply({content:"Selecciona el rol que quieres contar cuando cambies el contador a ese tipo.",flags: MessageFlags.Ephemeral});return true;}item.type=nextType;if(nextLabel!==null)item.label=nextLabel;item.roleId=nextType==="role"?nextRoleId:null;await refresh(i.guild);await i.reply({content:"Contador actualizado. Bixie aplicó los nuevos criterios y actualizó el canal.",flags: MessageFlags.Ephemeral});}else{const id=i.options.getString("channel_id");c.counters=c.counters.filter(x=>x.channelId!==id);await save();await i.reply({content:"Counter deleted.",flags: MessageFlags.Ephemeral});}}
 else if(n==="counting"){if(i.options.getSubcommand()==="configure"){c.counting={channelId:i.options.getChannel("channel").id,next:i.options.getInteger("start_number")||1,lastUserId:null};await save();await i.reply({content:"Conteo configurado. El próximo resultado debe ser "+c.counting.next+". Acepta sumas, restas, multiplicaciones, divisiones, potencias y raíces.",flags: MessageFlags.Ephemeral});}else await i.reply({embeds:[em("🔢 Conteo","Canal: "+(c.counting?"<#"+c.counting.channelId+">":"Sin configurar")+"\nSiguiente: "+(c.counting?.next||1))],flags: MessageFlags.Ephemeral});}
 else if(n==="automessage"){if(i.options.getSubcommand()==="desactivar"){delete c.automessages.welcome;await save();await i.reply({content:"Automatic welcome disabled.",flags: MessageFlags.Ephemeral});}else{const ch=i.options.getChannel("channel"),image=i.options.getString("image");if(image){try{const url=new URL(image);if(url.protocol!=="https:")throw new Error();}catch{await i.reply({content:"La imagen del embed debe tener una URL HTTPS válida.",flags: MessageFlags.Ephemeral});return true;}}c.automessages.welcome={channelId:ch.id,message:i.options.getString("message")||"¡Bienvenido/a, {user}! Ya somos {members}.",title:i.options.getString("title"),description:i.options.getString("description"),color:(i.options.getString("color")||"E8A8D8").replace(/^#/,""),image};await save();await i.reply({content:"Bienvenida guardada. Placeholders: {user}, {username}, {server}, {members}. Puede incluir título, descripción, color e imagen en el embed.",flags: MessageFlags.Ephemeral});}}
 else{await i.guild.members.fetch().catch(()=>{});const g=i.guild,h=g.members.cache.filter(m=>!m.user.bot).size;await i.reply({embeds:[em("📊 Estado del servidor · "+g.name,"Miembros: "+g.memberCount+"\nPersonas: "+h+" · Bots: "+(g.memberCount-h)+"\nCanales: "+g.channels.cache.size+" · Roles: "+g.roles.cache.size+"\nBoosts: "+g.premiumSubscriptionCount+" · Nivel: "+g.premiumTier+"\nCreado: <t:"+Math.floor(g.createdTimestamp/1000)+":D>")],flags: MessageFlags.Ephemeral});}return true;}
