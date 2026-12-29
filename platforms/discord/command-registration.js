@@ -71,7 +71,7 @@ export async function registerDiscordCommandCatalogue(client, options = {}) {
       removedRemoteCommands.push(...globalSync.removed);
       const expectedGlobalNames = new Set(globalCommands.map(command => command.name));
       const publishedGlobalNames = new Set(publishedGlobal.map(command => command.name));
-      const requiredInteractionNames = new Set(interactionSlashCommands.map(command => String(command.name).toLowerCase()));
+      const requiredInteractionNames = interactionCommandNames;
       const missingInteractions = [...requiredInteractionNames].filter(name => !publishedGlobalNames.has(name));
       if (missingInteractions.length) {
         throw new Error("Faltan comandos de interacción en el registro global de Discord: " + missingInteractions.join(", "));
