@@ -1,5 +1,5 @@
 import { EmbedBuilder } from "discord.js";
-import { resolveBixieEmojiText } from "./emojiLibrary.js";
+import { translateBixieCopy } from "./bixieCopy.js";
 
 export const BIXIE_COLORS = Object.freeze({
   brand: 0x8962D4,
@@ -126,17 +126,15 @@ export function buildBixieEmbed({
   image = null
 } = {}) {
   const embed = new EmbedBuilder().setColor(color);
-  const emojiKey = FOOTER_EMOJI_KEYS[String(category || "general").toLowerCase()] || "general";
-  const resolvedTitle = resolveBixieEmojiText(String(title || ""));
-  const resolvedDescription = resolveBixieEmojiText(String(description || ""));
-  const titleStartsWithEmoji = /^(?:\s*<a?:[a-z0-9_]{2,32}:\d{17,20}>|\s*\p{Extended_Pictographic})/u.test(resolvedTitle);
-  if (resolvedTitle) embed.setTitle(titleStartsWithEmoji ? resolvedTitle : getBixieSystemEmoji(emojiKey, "✨") + " " + resolvedTitle);
+  const resolvedTitle = translateBixieCopy(String(title || ""));
+  const resolvedDescription = translateBixieCopy(String(description || ""));
+  if (resolvedTitle) embed.setTitle(resolvedTitle);
   if (resolvedDescription) embed.setDescription(resolvedDescription);
   if (Array.isArray(fields) && fields.length) {
     embed.addFields(fields.map(field => ({
       ...field,
-      name: resolveBixieEmojiText(String(field.name || "")),
-      value: resolveBixieEmojiText(String(field.value || ""))
+      name: translateBixieCopy(String(field.name || "")),
+      value: translateBixieCopy(String(field.value || ""))
     })));
   }
   if (thumbnail) embed.setThumbnail(thumbnail);
