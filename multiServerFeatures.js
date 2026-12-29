@@ -581,7 +581,7 @@ async function fetchRoleTargets(guild, targetUserId = null) {
   if (!fetched) {
     return {
       members: null,
-      error: "No pude obtener la lista de miembros. Bixie necesita acceso a la lista de miembros del servidor."
+      error: "I could not retrieve the member list. Bixie needs access to the server member list."
     };
   }
 
