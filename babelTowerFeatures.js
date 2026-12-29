@@ -187,10 +187,10 @@ function publishUpdate(block) {
 export const babelTowerSlashCommands = [
   new SlashCommandBuilder()
     .setName("babel")
-    .setDescription("Abre la Torre de Babel o añade un bloque con tu mensaje.")
+    .setDescription("Open Babel Tower or add a block with your message.")
     .addStringOption(option => option
       .setName("message")
-      .setDescription("Mensaje personalizado para añadir como bloque (máximo 180 caracteres).")
+      .setDescription("Custom message to add as a block (up to 180 characters).")
       .setMaxLength(180)
       .setRequired(false))
     .addStringOption(option => option
@@ -309,7 +309,7 @@ async function retireLegacyPanels() {
     const message = await channel?.messages?.fetch(panel.messageId).catch(() => null);
     if (!message) continue;
     await message.edit({
-      content: "🗼 La Torre de Babel ahora vive en la web: " + baseUrl + "/babel",
+      content: "🗼 Babel Tower is now on the web: " + baseUrl + "/babel",
       embeds: [],
       components: [],
       allowedMentions: { parse: [] }
@@ -354,9 +354,9 @@ export async function handleBabelTowerSlash(interaction) {
 
   if (!message) {
     await interaction.reply({
-      content: "🗼 **La Torre de Babel** es una construcción global que crece con los mensajes de toda la comunidad. Puedes verla y añadir bloques desde la web, o usar /babel mensaje para aportar directamente desde Discord.",
+      content: "🗼 **Babel Tower** is a global structure built from messages shared by the community. View it and add blocks on the website, or use /babel message to contribute directly from Discord.",
       components: [new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Abrir la Torre de Babel").setEmoji("🗼").setURL(pageUrl)
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Open Babel Tower").setEmoji("🗼").setURL(pageUrl)
       )],
       ephemeral: true
     });
@@ -364,7 +364,7 @@ export async function handleBabelTowerSlash(interaction) {
   }
 
   if (interaction.user?.bot) {
-    await interaction.reply({ content: "Las cuentas de bot no pueden añadir bloques a la torre.", ephemeral: true });
+    await interaction.reply({ content: "Bot accounts cannot add blocks to the tower.", ephemeral: true });
     return true;
   }
   await interaction.deferReply({ ephemeral: true });
