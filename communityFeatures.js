@@ -2984,78 +2984,78 @@ function dashboardEmbed(section = "general", guildId = null) {
 
 
 const DASHBOARD_OPTION_DESCRIPTIONS = {
-  welcome:"Configura canal, modalidad pública o privada, mensaje y embed de bienvenida.",
-  goodbye:"Configura el aviso y el embed que Bixie envía cuando alguien sale del servidor.",
-  boost:"Configura el canal y mensaje de boost, además del rol que Bixie asigna automáticamente a quien impulse el servidor.",
-  logs:"Selecciona el canal donde se publican los registros de eventos.",
-  alliances:"Configura el canal de recepción y el mensaje de publicación de alianzas.",
-  apply:"Administra formularios: crear, editar, publicar, revisar respuestas o eliminar.",
-  invites:"Configura el seguimiento de invitaciones y consulta las estadísticas de entradas y salidas.",
-  giveaway:"Crea un sorteo con premio, duración y ganadores, o finaliza uno activo.",
-  rankup:"Configura el canal, el anuncio general, los embeds exclusivos por nivel, las recompensas y la activación del sistema de niveles.",
-  thoughts:"Configura el canal y los consejos que Bixie comparte con la comunidad.",
-  multiplier:"Configura un multiplicador de experiencia temporal.",
-  verification_roles:"Configura los roles de verificación: rol verificado, temporal, final y el que se retira al completar CAPTCHA.",
-  verification:"Selecciona el rol que recibe una persona al completar CAPTCHA.",
-  verification_temp:"Selecciona el rol temporal que se asigna al entrar antes de verificar.",
-  verification_final:"Selecciona el rol definitivo que se entrega al completar el proceso temporal.",
-  verification_remove:"Selecciona el rol que se retira cuando la persona completa CAPTCHA.",
-  captcha_dashboard:"Abre los ajustes de CAPTCHA: método, canal, intentos y duración.",
-  honeypot_dashboard:"Configura el canal trampa y la respuesta automática.",
-  automod_dashboard:"Consulta los registros de AutoMod y abre las protecciones automáticas.",
-  security_center:"Abre el centro de seguridad, moderación, anti-raid y expedientes.",
-  captcha_settings:"Elige el tipo de desafío, la vigencia y el número máximo de attempts.",
-  verification_channel:"Selecciona el canal donde Bixie publica el panel de verificación.",
-  verification_duration:"Define cuánto dura el rol temporal antes de retirarlo y entregar el rol final, una vez verificado el miembro.",
-  trap:"Selecciona el canal señuelo que Bixie vigilará.",
-  trap_action:"Elige la respuesta del Honeypot cuando alguien escribe en el canal trampa.",
-  trap_days:"Define cuántos días de mensajes se eliminan al aplicar el baneo del Honeypot.",
-  trap_notice:"Selecciona el canal donde se publica el aviso del Honeypot.",
-  automod_logs:"Selecciona dónde se registran las acciones automáticas.",
-  tagrole_role:"Selecciona el rol automático para miembros con la etiqueta de este servidor.",
-  tagrole_disable:"Desactiva la asignación automática por etiqueta sin eliminar otras reglas.",
-  activity_roles:"Crea reglas que entregan o retiran roles al alcanzar un umbral de actividad.",
-  interaction_roles:"Vincula un mensaje y un emoji con un rol que se obtiene o retira al reaccionar.",
-  bulk_roles:"Consulta cómo asignar o retirar roles manualmente respetando las jerarquías.",
-  self_roles:"Configura autorroles y roles permanentes que Bixie restaura al volver un miembro.",
-  role_nickname:"Asocia un formato de apodo a un rol. Bixie sincroniza miembros actuales, nuevas altas y cambios de roles, siempre que Discord permita editar su apodo. El propietario no puede ser renombrado por el bot y los miembros con un rol igual o superior al de Bixie quedan bloqueados por jerarquía. Solo se muestran emojis Unicode: los emojis personalizados del servidor y los enlaces de imágenes no se representan en apodos.",
-  scheduled_roles:"Programa una entrega de rol en una fecha: DD-MM para repetir cada año o YYYY-MM-DD para una sola vez. Puedes entregarlo a todo el servidor o a una persona específica.",
-  market_channel:"Selecciona el canal donde se anuncian los artículos del mercado nocturno.",
-  market_toggle:"Activa o pausa las publicaciones del mercado nocturno.",
-  autoreact:"Configura reglas de autorreacción por canal y tipo de contenido.",
-  placeholders:"Consulta las variables disponibles para mensajes y embeds personalizados.",
-  "upload-file":"Guarda un archivo adjunto y devuelve un enlace de Discord.",
-  voice:"Conecta o desconecta a Bixie de tu canal de voz.",
-  revival:"Configura los avieres que Bixie publica cuando un canal lleva tiempo sin actividad.",
-  prefix:"Cambia el prefijo de texto del servidor o restablece el valor predeterminado.",
-  bump:"Configura el recordatorio automático de bump.",
-  "bump-reminder":"Consulta cuándo corresponde el siguiente recordatorio de bump.",
-  register:"Añade esta comunidad al directorio público Bixie Servers.",
-  leaderboard:"Muestra la clasificación de experiencia de este servidor.",
-  daily:"Consulta y reclama tu recompensa diaria de economía.",
-  rank:"Consulta tu rango y tu experiencia en este servidor.",
-  tip:"Muestra consejos y comandos útiles de Bixie.",
-  balance:"Consulta tu saldo global de Bolts.",
-  inventory:"Revisa los objetos que tienes en tu inventario.",
-  shop:"Explora los objetos disponibles para comprar.",
-  buy:"Compra un objeto de la tienda con tus Bolts.",
-  sell:"Vende objetos de tu inventario.",
-  bank:"Consulta tu banco y deposita o retira Bolts.",
-  work:"Consulta empleos, solicita un puesto o realiza tu turno.",
-  missions:"Consulta tus misiones y reclama las que hayas completado.",
-  collection:"Revisa tus colecciones y objetos reunidos.",
-  use:"Usa un objeto, consumible o caja de tu inventario.",
-  upgrade:"Mejora tus herramientas con los materiales disponibles.",
-  boost:"Activa una mejora temporal para tus actividades.",
-  fish:"Inicia una sesión de pesca y recoge sus resultados.",
-  mine:"Inicia una expedición minera.",
-  gather:"Recoge recureres en el bosque.",
-  wordgame:"Resuelve un desafío de palabras.",
-  archery:"Participa en un desafío de tiro a objetivos dentro del juego.",
-  race:"Participa en las carreras y consulta tu progreso.",
-  "server-info":"Consulta información general y estadísticas del servidor.",
-  "profile-customize":"Personaliza la presentación de tu perfil.",
-  "bixie-customize":"Personaliza el nombre, la descripción y la imagen del bot en este servidor."
+  welcome:"Configure the channel, public or private mode, message and welcome embed.",
+  goodbye:"Configure the notice and embed Bixie sends when someone leaves the server.",
+  boost:"Configure the boost channel and message, along with the role Bixie automatically assigns to supporters.",
+  logs:"Select the channel where event logs are posted.",
+  alliances:"Configure the submission channel and alliance announcement message.",
+  apply:"Manage forms: create, edit, publish, review responses or delete.",
+  invites:"Configure invite tracking and view join and leave statistics.",
+  giveaway:"Create a giveaway with a prize, duration and winners, or end an active giveaway.",
+  rankup:"Configure the channel, general announcement, level-specific embeds, rewards and levelling system.",
+  thoughts:"Configure the channel and tips Bixie shares with the community.",
+  multiplier:"Configure a temporary experience multiplier.",
+  verification_roles:"Configure verification roles: verified, temporary, final and the role removed after CAPTCHA is completed.",
+  verification:"Select the role granted when someone completes CAPTCHA.",
+  verification_temp:"Select the temporary role assigned before verification.",
+  verification_final:"Select the final role granted when the temporary process is completed.",
+  verification_remove:"Select the role removed when someone completes CAPTCHA.",
+  captcha_dashboard:"Open CAPTCHA settings: method, channel, attempts and duration.",
+  honeypot_dashboard:"Configure the Honeypot channel and automatic response.",
+  automod_dashboard:"View AutoMod logs and open automatic protection settings.",
+  security_center:"Open the security, moderation, anti-raid and case-management centre.",
+  captcha_settings:"Choose the challenge type, expiry and maximum number of attempts.",
+  verification_channel:"Select the channel where Bixie publishes the verification panel.",
+  verification_duration:"Set how long the temporary role remains before it is removed and the final role is granted after verification.",
+  trap:"Select the decoy channel Bixie will monitor.",
+  trap_action:"Choose how Honeypot responds when someone posts in the decoy channel.",
+  trap_days:"Set how many days of messages are deleted when a Honeypot ban is applied.",
+  trap_notice:"Select the channel where the Honeypot notice is posted.",
+  automod_logs:"Select where automatic actions are logged.",
+  tagrole_role:"Select the automatic role for members with this server's tag.",
+  tagrole_disable:"Disable automatic tag-based role assignment without removing other rules.",
+  activity_roles:"Create rules that grant or remove roles when an activity threshold is reached.",
+  interaction_roles:"Link a message and emoji to a role that is granted or removed when someone reacts.",
+  bulk_roles:"Learn how to assign or remove roles manually while respecting role hierarchies.",
+  self_roles:"Configure self-assignable and persistent roles that Bixie restores when a member returns.",
+  role_nickname:"Link a nickname format to a role. Bixie synchronises current members, new joins and role changes whenever Discord allows nickname edits. The server owner cannot be renamed by the bot, and members with a role equal to or higher than Bixie's are blocked by the role hierarchy. Only Unicode emoji are displayed; custom server emoji and image links cannot be used in nicknames.",
+  scheduled_roles:"Schedule a role assignment: DD-MM repeats every year, while YYYY-MM-DD is a one-off date. You can assign it to the whole server or to a specific member.",
+  market_channel:"Select the channel where Night Market items are announced.",
+  market_toggle:"Enable or pause Night Market posts.",
+  autoreact:"Configure auto-reaction rules by channel and content type.",
+  placeholders:"View the variables available for custom messages and embeds.",
+  "upload-file":"Save an attachment and return a Discord link.",
+  voice:"Connect or disconnect Bixie from your voice channel.",
+  revival:"Configure the revival prompts Bixie posts when a channel has been inactive for a while.",
+  prefix:"Change the server text prefix or reset it to the default.",
+  bump:"Configure automatic bump reminders.",
+  "bump-reminder":"Check when the next bump reminder is due.",
+  register:"Add this community to the public Bixie Servers directory.",
+  leaderboard:"Show this server's experience leaderboard.",
+  daily:"View and claim your daily economy reward.",
+  rank:"View your rank and experience in this server.",
+  tip:"Show useful Bixie tips and commands.",
+  balance:"View your global Bolts balance.",
+  inventory:"Review the items in your inventory.",
+  shop:"Browse the items available to buy.",
+  buy:"Buy an item from the shop using Bolts.",
+  sell:"Sell items from your inventory.",
+  bank:"View your bank balance and deposit or withdraw Bolts.",
+  work:"Browse jobs, apply for a position or work a shift.",
+  missions:"View your missions and claim completed rewards.",
+  collection:"Review your collections and collected items.",
+  use:"Use an item, consumable or crate from your inventory.",
+  upgrade:"Upgrade your tools using available materials.",
+  boost_activity:"Activate a temporary activity boost.",
+  fish:"Start a fishing session and collect its results.",
+  mine:"Start a mining expedition.",
+  gather:"Gather resources in the forest.",
+  wordgame:"Solve a word challenge.",
+  archery:"Take part in an in-game target-shooting challenge.",
+  race:"Take part in races and view your progress.",
+  "server-info":"View general server information and statistics.",
+  "profile-customize":"Customise how your profile is presented.",
+  "bixie-customize":"Customise the bot's name, description and image in this server."
 };
 function dashboardOptionHelp(value) {
   return DASHBOARD_OPTION_DESCRIPTIONS[String(value||"").split(":").pop()] || "";
@@ -3063,14 +3063,14 @@ function dashboardOptionHelp(value) {
 function dashboardOptionEmbed(section,guildId,target) {
   const embed=dashboardEmbed(section,guildId);
   const description=dashboardOptionHelp(target);
-  if(description) embed.addFields({name:"Qué hace esta opción",value:description.slice(0,1024),inline:false});
+  if(description) embed.addFields({name:"What this option does",value:description.slice(0,1024),inline:false});
   if(section==="roles"&&target==="role_nickname"){
     const roleId=String(config.roleNicknameSelection?.[guildId]||"");
     const rule=(config.roleNicknameFormats?.[guildId]||[]).find(item=>String(item.roleId)===roleId);
     embed.addFields(
-      {name:"Rol seleccionado",value:roleId?"<@&"+roleId+">":"Todavía no has seleccionado un rol.",inline:true},
-      {name:"Formato actual",value:rule?String(rule.template).slice(0,100):"Sin formato guardado.",inline:true},
-      {name:"Fuente",value:({normal:"Normal",bold:"Negrita",italic:"Cursiva",bold_italic:"Negrita cursiva",sans_bold:"Sans serif negrita",monospace:"Monoespaciada"}[rule?.font||"normal"]||"Normal"),inline:true}
+      {name:"Selected role",value:roleId?"<@&"+roleId+">":"You have not selected a role yet.",inline:true},
+      {name:"Current format",value:rule?String(rule.template).slice(0,100):"No saved format.",inline:true},
+      {name:"Font",value:({normal:"Normal",bold:"Bold",italic:"Italic",bold_italic:"Bold italic",sans_bold:"Sans-serif bold",monospace:"Monospaced"}[rule?.font||"normal"]||"Normal"),inline:true}
     );
   }
   return embed;
@@ -3082,29 +3082,29 @@ function honeypotEmbedEditorEmbed(guildId) {
   const parsedColor = /^[0-9a-f]{6}$/i.test(color) ? Number.parseInt(color, 16) : 0xE7A1A1;
   const image = isBixieDefaultHoneypotImage(settings.trapEmbedImage) ? DEFAULT_HONEYPOT_BANNER_URL : settings.trapEmbedImage;
   return new EmbedBuilder().setColor(parsedColor)
-    .setTitle(String(settings.trapEmbedTitle || "Editor del aviso Honeypot").slice(0, 256))
-    .setDescription(String(settings.trapEmbedDescription || "Selecciona una parte del embed para modificarla. Los demás campos se conservarán.\n\n**Banner:** " + image).slice(0, 4096))
+    .setTitle(String(settings.trapEmbedTitle || "Honeypot notice editor").slice(0, 256))
+    .setDescription(String(settings.trapEmbedDescription || "Select an embed section to edit. All other fields will be kept.\n\n**Banner:** " + image).slice(0, 4096))
     .addFields(
-      { name: "Autor", value: String(settings.trapEmbedAuthor || "Predeterminado").slice(0, 256), inline: true },
-      { name: "Color", value: "#" + color, inline: true },
-      { name: "Miniatura", value: settings.trapEmbedThumbnail ? "Personalizada" : "Predeterminada", inline: true },
-      { name: "Banner", value: isBixieDefaultHoneypotImage(settings.trapEmbedImage) ? "Plantilla predeterminada" : "Personalizado", inline: true },
-      { name: "Pie", value: String(settings.trapEmbedFooter || "Bixie • Seguridad del servidor").slice(0, 256), inline: true }
+      { name: "Author", value: String(settings.trapEmbedAuthor || "Default").slice(0, 256), inline: true },
+      { name: "Colour", value: "#" + color, inline: true },
+      { name: "Thumbnail", value: settings.trapEmbedThumbnail ? "Custom" : "Default", inline: true },
+      { name: "Banner", value: isBixieDefaultHoneypotImage(settings.trapEmbedImage) ? "Default template" : "Custom", inline: true },
+      { name: "Footer", value: String(settings.trapEmbedFooter || "Bixie · Server security").slice(0, 256), inline: true }
     )
     .setImage(image)
-    .setFooter(buildBixieFooterPayload("Cada edición modifica solo el campo elegido.", "security"));
+    .setFooter(buildBixieFooterPayload("Each edit changes only the selected field.", "security"));
 }
 
 function honeypotEmbedEditorRows() {
   const fields = [
-    { label: "Título", value: "title" },
-    { label: "Descripción", value: "description" },
-    { label: "Color", value: "color" },
-    { label: "Autor", value: "author" },
-    { label: "Icono del autor", value: "authorIcon" },
-    { label: "Miniatura", value: "thumbnail" },
+    { label: "Title", value: "title" },
+    { label: "Description", value: "description" },
+    { label: "Colour", value: "color" },
+    { label: "Author", value: "author" },
+    { label: "Author icon", value: "authorIcon" },
+    { label: "Thumbnail", value: "thumbnail" },
     { label: "Banner", value: "image" },
-    { label: "Pie", value: "footer" }
+    { label: "Footer", value: "footer" }
   ];
   return [
     new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -3113,9 +3113,9 @@ function honeypotEmbedEditorRows() {
       .addOptions(fields.map(field => ({ label: field.label, value: field.value })))
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_honeypot_default").setLabel("Usar plantilla predeterminada").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_dash_honeypot_publish").setLabel("Crear / actualizar embed").setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("molly_dash_honeypot_return").setLabel("Volver a Honeypot").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_honeypot_default").setLabel("Use default template").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_dash_honeypot_publish").setLabel("Create / update embed").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("molly_dash_honeypot_return").setLabel("Back to Honeypot").setStyle(ButtonStyle.Secondary)
     )
   ];
 }
@@ -3138,14 +3138,14 @@ async function handleHoneypotEmbedField(interaction, fieldKey) {
     return true;
   }
   const fields = {
-    title: { key: "trapEmbedTitle", label: "Título", max: 256, prompt: "Escribe el título del aviso Honeypot." },
-    description: { key: "trapEmbedDescription", label: "Descripción", max: 4096, prompt: "Escribe la descripción del aviso Honeypot." },
-    color: { key: "trapEmbedColor", label: "Color", max: 7, prompt: "Escribe un color hexadecimal de seis caracteres, por ejemplo E7A1A1." },
-    author: { key: "trapEmbedAuthor", label: "Autor", max: 256, prompt: "Escribe el nombre del autor del embed." },
-    authorIcon: { key: "trapEmbedAuthorIcon", label: "Icono del autor", max: 1000, prompt: "Pega una URL HTTPS para el icono del autor." },
-    thumbnail: { key: "trapEmbedThumbnail", label: "Miniatura", max: 1000, prompt: "Pega una URL HTTPS para la miniatura." },
-    image: { key: "trapEmbedImage", label: "Banner", max: 1000, prompt: "Pega una URL HTTPS para el banner del embed." },
-    footer: { key: "trapEmbedFooter", label: "Pie", max: 2048, prompt: "Escribe el texto del pie del embed." }
+    title: { key: "trapEmbedTitle", label: "Title", max: 256, prompt: "Enter the Honeypot notice title." },
+    description: { key: "trapEmbedDescription", label: "Description", max: 4096, prompt: "Enter the Honeypot notice description." },
+    color: { key: "trapEmbedColor", label: "Colour", max: 7, prompt: "Enter a six-character hexadecimal colour, for example E7A1A1." },
+    author: { key: "trapEmbedAuthor", label: "Author", max: 256, prompt: "Enter the embed author name." },
+    authorIcon: { key: "trapEmbedAuthorIcon", label: "Author icon", max: 1000, prompt: "Paste an HTTPS URL for the author icon." },
+    thumbnail: { key: "trapEmbedThumbnail", label: "Thumbnail", max: 1000, prompt: "Paste an HTTPS URL for the thumbnail." },
+    image: { key: "trapEmbedImage", label: "Banner", max: 1000, prompt: "Paste an HTTPS URL for the embed banner." },
+    footer: { key: "trapEmbedFooter", label: "Footer", max: 2048, prompt: "Enter the embed footer text." }
   };
   const field = fields[fieldKey];
   if (!field) {
@@ -3495,7 +3495,7 @@ function allianceEmbedEditorRows() {
       ])
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_alliance_default").setLabel("Usar plantilla predeterminada").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_dash_alliance_default").setLabel("Use default template").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Volver").setStyle(ButtonStyle.Secondary)
     )
   ];
@@ -3804,7 +3804,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         .setPlaceholder("Select which part to configure")
         .addOptions(securitySubtargets[group] || []));
       if (group === "honeypot") {
-        const createRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_honeypot_embed").setLabel("Crear / actualizar embed").setStyle(ButtonStyle.Primary));
+        const createRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_honeypot_embed").setLabel("Create / update embed").setStyle(ButtonStyle.Primary));
         return [...categorySelect, row, createRow];
       }
       if (group === "captcha") {
