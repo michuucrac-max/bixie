@@ -944,7 +944,7 @@ export async function handleTtsPrefix(message, command, args = []) {
 
   try {
     await message.author.send(payload);
-    await message.reply("I have sent your private TTS panel by direct message. You can edit your preferences there.");
+    await message.reply("Te he enviado el panel privado de TTS por mensaje directo. Puedes editar tus preferencias allí.");
   } catch {
     await message.reply("I could not send your panel by direct message. Open **/tts** to configure it privately inside the server.");
   }
@@ -962,7 +962,7 @@ export async function handleTtsInteraction(interaction) {
   const action = parts[4];
   const actionGroup = parts[5] === "other" ? "other" : "es";
   if (interaction.user.id !== ownerId) {
-    await interaction.reply({ content: "Only the person who opened this panel can edit it.", ephemeral: true });
+    await interaction.reply({ content: "Solo la persona que abrió este panel puede editarlo.", ephemeral: true });
     return true;
   }
 
