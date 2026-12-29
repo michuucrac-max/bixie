@@ -16,6 +16,7 @@ import { multiServerSlashCommands } from "../../multiServerFeatures.js";
 import { botProfileSlashCommands } from "../../botProfileFeatures.js";
 import { communityAutomationSlashCommands } from "../../communityAutomationFeatures.js";
 import { ticketsSlashCommand } from "../../ticketFeatures.js";
+import { localizeSlashCommand } from "../../spanishCommands.js";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -44,12 +45,24 @@ function freezeTree(value) {
     return Object.freeze(value);
 }
 
+function rememberLegacyOptionNames(options) {
+    if (!Array.isArray(options)) return;
+    for (const option of options) {
+        if (!option || typeof option !== "object") continue;
+        if (typeof option.name === "string") option.__matadorOriginalName = option.name;
+        rememberLegacyOptionNames(option.options);
+    }
+}
+
 function nativeCommandDefinition(value) {
-    const source = value && typeof value.toJSON === "function" ? value.toJSON() : value;
-    if (!source || typeof source !== "object" || Array.isArray(source)) return null;
-    // Matador receives a plain, platform-owned snapshot. It never shares mutable
-    // SlashCommandBuilder instances with Discord's command registration layer.
-    return freezeTree(structuredClone(source));
+    const raw = value && typeof value.toJSON === "function" ? value.toJSON() : value;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const source = structuredClone(raw);
+    if (typeof source.name === "string") source.__matadorOriginalName = source.name;
+    rememberLegacyOptionNames(source.options);
+    // Matador receives a plain, platform-owned English snapshot. The original
+    // option keys remain private adapter metadata for legacy shared handlers.
+    return freezeTree(localizeSlashCommand(source));
 }
 
 const featureCommands = [
