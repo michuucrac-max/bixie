@@ -410,8 +410,8 @@ async function validateDashboardRoleIds(guild, userId, values) {
   const actorCanManage=guild.ownerId===actor.id||
     actor.permissions.has(PermissionFlagsBits.Administrator)||
     actor.permissions.has(PermissionFlagsBits.ManageRoles);
-  if(!actorCanManage)return {ok:false,status:403,error:"Necesitas Gestionar roles para seleccionar roles que puedas otorgar."};
-  if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return {ok:false,status:400,error:"Bixie necesita el permiso Gestionar roles."};
+  if(!actorCanManage)return {ok:false,status:403,error:"You need Manage Roles to select roles you can grant."};
+  if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return {ok:false,status:400,error:"Bixie needs the Manage Roles permission."};
   for(const id of ids){
     const role=roles.get(id);
     if(!canDashboardAssignRole(guild,actor,bot,role))return {ok:false,status:400,error:"One of the selected roles does not exist or cannot be granted because of permissions or role hierarchy."};
@@ -596,7 +596,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
   });
   app.get("/api/developer/metrics", requireSession, async (req, res) => {
     const developerId = String(req.mollySession.user.id);
-    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Acceso reservado al equipo de desarrollo." });
+    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Access is restricted to the development team." });
     try {
       const metrics = await getDeveloperMetrics(client, matadorRuntime);
       const config = JSON.parse(readFileSync(new URL("../developers.json", import.meta.url), "utf8"));
@@ -2138,7 +2138,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
         actorMember.permissions.has(PermissionFlagsBits.Administrator)||
         actorMember.permissions.has(PermissionFlagsBits.ManageRoles);
       if(!actorCanManageRoles)return res.status(403).json({error:"Necesitas Gestionar roles para configurar los roles del CAPTCHA."});
-      if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie necesita el permiso Gestionar roles."});
+      if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie needs the Manage Roles permission."});
     }
     if(body.enabled!==undefined)patch.enabled=Boolean(body.enabled);
     if(body.challengeStyle!==undefined)patch.challengeStyle=String(body.challengeStyle);
@@ -2639,7 +2639,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
         actor.permissions.has(PermissionFlagsBits.Administrator)||
         actor.permissions.has(PermissionFlagsBits.ManageRoles);
       if(!actorCanManageRoles)return res.status(403).json({error:"Necesitas Gestionar roles para elegir roles que puedas otorgar."});
-      if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie necesita el permiso Gestionar roles."});
+      if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie needs the Manage Roles permission."});
       const available=[...roles.values()]
         .filter(role=>canDashboardAssignRole(guild,actor,bot,role))
         .sort((a,b)=>b.position-a.position)
@@ -2943,7 +2943,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const userId = req.mollySession.user.id;
     const communityState = await loadCommunity();
     const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tienes permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
+    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "You are not allowed to use Social at the moment." : "Your access to Social is suspended until " + new Date(restriction.until).toLocaleString("en-GB") + "." });
     if (!communityLimit(userId, "post", 8, 60 * 60 * 1000)) return res.status(429).json({ error: "Llegaste al límite temporal de publicaciones. Prueba más tarde." });
     try {
       const data = await loadCommunity();
@@ -2967,7 +2967,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const userId = req.mollySession.user.id;
     const communityState = await loadCommunity();
     const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tienes permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
+    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "You are not allowed to use Social at the moment." : "Your access to Social is suspended until " + new Date(restriction.until).toLocaleString("en-GB") + "." });
     if (!communityLimit(userId, "comment", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "Estás comentando muy rápido. Prueba más tarde." });
     try {
       const data = await loadCommunity();
