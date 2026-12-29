@@ -4584,11 +4584,23 @@ function fillEventText(template, guild, channel, member, roleId = null, extra = 
   });
 }
 
-export async function sendCommunityEventTest(client, guildId, event, userId) {
-  const guild = await client.guilds.fetch(String(guildId)).catch(() => null);
+export async function sendCommunityEventTest(clientOrContext, guildId, event, userId) {
+  // Discord resolves the selected server/member through its global client.
+  // Matador must use the native server and member already attached to the
+  // interaction; its client facade intentionally has no client.guilds.fetch().
+  const nativeContext = clientOrContext?.guild && clientOrContext?.member
+    ? clientOrContext
+    : null;
+  const guild = nativeContext
+    ? nativeContext.guild
+    : await clientOrContext?.guilds?.fetch(String(guildId)).catch(() => null);
   if (!guild) throw new Error("No pude acceder al servidor seleccionado.");
-  const member = await guild.members.fetch(String(userId)).catch(() => null);
-  if (!member) throw new Error("No pude cargar tu miembro de prueba.");
+  const member = nativeContext
+    ? nativeContext.member
+    : await guild.members.fetch(String(userId)).catch(() => null);
+  if (!member || String(member.id) !== String(userId)) {
+    throw new Error("No pude cargar tu miembro de prueba en el servidor seleccionado.");
+  }
   const settings = guildSettings("guildEvents", guild.id);
 
   const sendPrivatePreview = async (prefix, fallback, isWelcome) => {
@@ -4614,7 +4626,7 @@ export async function sendCommunityEventTest(client, guildId, event, userId) {
     if (!settings.logChannelId) throw new Error("Primero configura el canal de registros.");
     const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
     if (!channel?.isTextBased()) throw new Error("El canal de registros no está disponible.");
-    await channel.send({ content: "Vista previa de registros de Bixie · " + member.user.tag + " (" + member.id + ")", allowedMentions: { parse: [] } });
+    await channel.send({ content: "Vista previa de registros de Bixie · " + (member.user?.tag || member.user?.username || member.user?.globalName || member.id) + " (" + member.id + ")", allowedMentions: { parse: [] } });
     return "Vista previa de registros enviada.";
   }
 
@@ -6993,7 +7005,15 @@ export async function handleDashboardInteraction(interaction) {
     if (!interaction.guild || !isAdmin(interaction)) { await interaction.reply({content:"Necesitas Gestionar servidor para probar eventos.",ephemeral:true}); return true; }
     await interaction.deferReply({ephemeral:true});
     try {
-      const result = await sendCommunityEventTest(interaction.client, interaction.guild.id, interaction.commandName === "community-test" ? interaction.options.getString("event", true) : interaction.options.getString("event", true), interaction.user.id);
+      const eventContext = interaction.__matador
+        ? { guild: interaction.guild, member: interaction.member }
+        : interaction.client;
+      const result = await sendCommunityEventTest(
+        eventContext,
+        interaction.guild.id,
+        interaction.options.getString("event", true),
+        interaction.user.id
+      );
       await interaction.editReply("🧪 " + result + " Se usó tu cuenta como miembro de prueba; no se modificaron roles ni membresías.");
     } catch (error) {
       await interaction.editReply("No se pudo enviar la prueba: " + String(error.message || "Error desconocido").slice(0,500));
