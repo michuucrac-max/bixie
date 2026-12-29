@@ -74,7 +74,7 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
     try {
         recordCommandExecution(guildId, commandName, "prefix");
     } catch (error) {
-        logger.warn("[BIXIE][MATADOR] No se pudo registrar el comando con prefijo:", error?.message || error);
+        logger.warn("[BIXIE][MATADOR] Could not record the prefix command:", error?.message || error);
     }
 
     const handlers = [
@@ -92,13 +92,13 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
             if (await handler()) return true;
         } catch (error) {
             logger.error("[BIXIE][MATADOR][PREFIX][" + label + "] Error en b;" + commandName + ":", error?.stack || error?.message || error);
-            await message.reply("No pude completar ese comando en Matador. Revisa los permisos del bot y vuelve a intentarlo.").catch(() => {});
+            await message.reply("Bixie could not complete that command on Matador. Check the bot's permissions and try again.").catch(() => {});
             return true;
         }
     }
 
     if (["prefix", "prefijo"].includes(commandName)) {
-        await message.reply("Para cambiar el prefijo del servidor ejecuta /tools.");
+        await message.reply("To change this server's prefix, run /tools.");
         return true;
     }
     if (["tickets", "ticket"].includes(commandName)) {
@@ -111,7 +111,7 @@ export async function dispatchMatadorPrefixMessage(raw, route, matadorClient, lo
         return true;
     } catch (error) {
         logger.error("[BIXIE][MATADOR][PREFIX] Error ejecutando b;" + commandName + ":", error?.stack || error?.message || error);
-        await message.reply("No pude ejecutar ese comando en Matador. Revisa los permisos de la aplicación y vuelve a intentarlo.").catch(() => {});
+        await message.reply("Bixie could not run that command on Matador. Check the application's permissions and try again.").catch(() => {});
         return true;
     }
 }
@@ -128,44 +128,44 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
         if (!selection.targetRoute) {
             const available = [...(route.categoryRoutes?.keys?.() || [])].slice(0, 20).join(", ");
             await selector.reply({
-                content: "Selecciona una acción de " + route.categoryId + " en el campo action." +
-                    (available ? "\nAcciones disponibles: " + available : "")
+                content: "Choose an action in " + route.categoryId + " using the action field." +
+                    (available ? "\nAvailable actions: " + available : "")
             });
             return false;
         }
         if (selection.error === "invalid_json") {
-            await selector.reply({ content: "Las opciones deben ser un objeto JSON válido. Revisa los nombres de los campos requeridos para este comando." });
+            await selector.reply({ content: "Options must be a valid JSON object. Check the required field names for this command." });
             return false;
         }
         if (selection.error === "invalid_shape") {
-            await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
+            await selector.reply({ content: "Options must be a JSON object containing the command's field names." });
             return false;
         }
         if (selection.error === "unknown_options") {
             await selector.reply({
-                content: "Campos no reconocidos: " + selection.validationError.fields.join(", ") +
-                    ". Usa solo: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "."
+                content: "Unrecognised fields: " + selection.validationError.fields.join(", ") +
+                    ". Use only: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "."
             });
             return false;
         }
         if (selection.error === "missing_required") {
             await selector.reply({
-                content: "Falta el campo obligatorio " + selection.validationError.field +
-                    " para esta acción. Añádelo en el objeto JSON de arguments."
+                content: "Missing required field " + selection.validationError.field +
+                    " for this action. Add it to the arguments JSON object."
             });
             return false;
         }
         if (selection.error === "invalid_type") {
             await selector.reply({
-                content: "El campo " + selection.validationError.field +
-                    " debe tener el tipo " + selection.validationError.expected + "."
+                content: "The field " + selection.validationError.field +
+                    " must be of type " + selection.validationError.expected + "."
             });
             return false;
         }
         if (selection.error === "invalid_choice") {
             await selector.reply({
-                content: "El campo " + selection.validationError.field +
-                    " solo admite: " + selection.validationError.choices.join(", ") + "."
+                content: "The field " + selection.validationError.field +
+                    " accepts only: " + selection.validationError.choices.join(", ") + "."
             });
             return false;
         }
@@ -175,7 +175,7 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
         const selector = createMatadorInteractionFacade(raw, route, matadorClient);
         const selection = resolveMatadorOverflowSelection(raw, route.overflowRoutes);
         if (!selection.targetRoute) {
-            await selector.reply({ content: "No encontré ese comando. Escribe parte de su nombre y selecciona uno de los resultados sugeridos." });
+            await selector.reply({ content: "That command was not found. Type part of its name and select one of the suggested results." });
             return false;
         }
         if (selection.error === "invalid_json") {
@@ -183,24 +183,24 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
             return false;
         }
         if (selection.error === "invalid_shape") {
-            await selector.reply({ content: "Las opciones deben ser un objeto JSON con los nombres de los campos del comando." });
+            await selector.reply({ content: "Options must be a JSON object containing the command's field names." });
             return false;
         }
         const validationError = validateMatadorRouteArguments(selection.targetRoute, selection.argumentValues);
         if (validationError?.code === "unknown_options") {
-            await selector.reply({ content: "Campos no reconocidos: " + validationError.fields.join(", ") + ". Usa solo: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "." });
+            await selector.reply({ content: "Unrecognised fields: " + validationError.fields.join(", ") + ". Use only: " + (selection.targetRoute.options || []).map(option => option.name).join(", ") + "." });
             return false;
         }
         if (validationError?.code === "missing_required") {
-            await selector.reply({ content: "Falta el campo obligatorio " + validationError.field + " para esta acción." });
+            await selector.reply({ content: "Missing required field " + validationError.field + " for this action." });
             return false;
         }
         if (validationError?.code === "invalid_type") {
-            await selector.reply({ content: "El campo " + validationError.field + " debe tener el tipo " + validationError.expected + "." });
+            await selector.reply({ content: "The field " + validationError.field + " must be of type " + validationError.expected + "." });
             return false;
         }
         if (validationError?.code === "invalid_choice") {
-            await selector.reply({ content: "El campo " + validationError.field + " solo admite: " + validationError.choices.join(", ") + "." });
+            await selector.reply({ content: "The field " + validationError.field + " accepts only: " + validationError.choices.join(", ") + "." });
             return false;
         }
         return dispatchMatadorSlashInteraction({ ...raw, options: selection.argumentValues }, selection.targetRoute, matadorClient, logger);
@@ -210,12 +210,12 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
     const guildId = interaction.guildId;
 
     if (route?.contextKind) {
-        await interaction.reply({ content: "Las acciones de menú contextual todavía necesitan una adaptación específica para Matador." });
+        await interaction.reply({ content: "Context menu actions are not yet supported on Matador." });
         return false;
     }
 
     if (commandName === "ping") {
-        await interaction.reply({ content: "🌷 ¡Pong! Bixie está conectada correctamente a Matador." });
+        await interaction.reply({ content: "Pong. Bixie is connected to Matador." });
         return true;
     }
 
@@ -225,7 +225,7 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
         } catch (error) {
             logger.error("[BIXIE][MATADOR][embeds] Error abriendo /embed:", error?.stack || error?.message || error);
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({ content: "El editor de embeds todavía necesita adaptar algunas funciones específicas a Matador." }).catch(() => {});
+                await interaction.reply({ content: "The embed editor still needs a few Matador-specific adaptations." }).catch(() => {});
             }
         }
         return true;
@@ -234,7 +234,7 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
     try {
         recordCommandExecution(guildId, commandName, "matador");
     } catch (error) {
-        logger.warn("[BIXIE][MATADOR] No se pudo registrar la estadística del comando:", error?.message || error);
+        logger.warn("[BIXIE][MATADOR] Could not record the command statistic:", error?.message || error);
     }
 
     const handlers = [];
@@ -278,15 +278,15 @@ export async function dispatchMatadorSlashInteraction(raw, route, matadorClient,
     }
 
     const message = failures.length
-        ? "Este comando llegó a Bixie, pero una función interna necesita adaptarse a las capacidades de Matador. El error quedó registrado."
-        : "El comando está registrado, pero todavía no tiene un controlador compatible con Matador.";
+        ? "Bixie received this command, but an internal feature needs adapting to Matador. The error has been logged."
+        : "The command is registered, but it does not yet have a Matador-compatible handler.";
 
     try {
         if (interaction.deferred) await interaction.editReply({ content: message });
         else if (interaction.replied) await interaction.editReply({ content: message });
         else await interaction.reply({ content: message });
     } catch (error) {
-        logger.error("[BIXIE][MATADOR] No se pudo responder a /" + commandName + ":", error?.message || error);
+        logger.error("[BIXIE][MATADOR] Could not reply to /" + commandName + ":", error?.message || error);
     }
     return false;
 }
@@ -340,12 +340,12 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
             const handled = await handler(interaction);
             if (handled || interaction.replied || interaction.deferred) return true;
         } catch (error) {
-            logger.error("[BIXIE][MATADOR][" + label + "] Error procesando el componente " + customId + ":", error?.stack || error?.message || error);
+            logger.error("[BIXIE][MATADOR][" + label + "] Error handling component " + customId + ":", error?.stack || error?.message || error);
             if (interaction.replied || interaction.deferred) return true;
         }
     }
 
-    logger.warn("[BIXIE][MATADOR] Control sin ruta compatible:", {
+    logger.warn("[BIXIE][MATADOR] Component has no compatible route:", {
         kind: type,
         customId,
         serverId: interaction.guildId,
@@ -353,10 +353,10 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
     });
     try {
         await interaction.reply({
-            content: "No pude asociar este botón, menú o formulario con una acción de Bixie. Vuelve a publicar el panel desde su comando para regenerar los controles."
+            content: "Bixie could not match this button, menu or form to an action. Publish the panel again using its command to create new controls."
         });
     } catch (error) {
-        logger.error("[BIXIE][MATADOR] No se pudo responder al componente:", error?.message || error);
+        logger.error("[BIXIE][MATADOR] Could not respond to the component:", error?.message || error);
     }
     return false;
 }
