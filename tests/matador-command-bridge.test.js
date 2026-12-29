@@ -9,6 +9,10 @@ import {
 import {
     buildMatadorCommandCatalog,
     createMatadorInteractionFacade,
+    createMatadorMemberFacade,
+    MATADOR_PERMISSION_BITS,
+    MATADOR_PERMISSION_REFERENCE,
+    resolveMatadorDmChannelId,
     createMatadorPermissionView,
     loadMatadorCommandCatalog,
     getMatadorInteractionKind,
@@ -19,6 +23,50 @@ import {
     toMatadorPayload,
     stripMatadorEmojis
 } from "../matadorCommandBridge.js";
+
+test("includes the exact Matador permission indices and decimal values", () => {
+    const expected = [
+        [0, 1], [1, 2], [2, 4], [3, 8], [4, 16], [5, 32], [6, 64], [7, 128],
+        [8, 256], [9, 512], [10, 1024], [11, 2048], [13, 8192], [14, 16384],
+        [15, 32768], [16, 65536], [17, 131072], [18, 262144], [19, 524288],
+        [20, 1048576], [21, 2097152], [22, 4194304], [23, 8388608],
+        [24, 16777216], [25, 33554432], [26, 67108864]
+    ];
+    assert.deepEqual(MATADOR_PERMISSION_REFERENCE.map(item => [item.index, item.value]), expected);
+    assert.equal([...MATADOR_PERMISSION_BITS.values()].includes(4096n), false, "bit 12 remains intentionally unmapped");
+});
+
+test("recognises the channel ID returned by Matador's DM endpoint", () => {
+    assert.equal(resolveMatadorDmChannelId({ id: "dm-1" }), "dm-1");
+    assert.equal(resolveMatadorDmChannelId({ channel_id: "dm-2" }), "dm-2");
+    assert.equal(resolveMatadorDmChannelId({ channel: { id: "dm-3" } }), "dm-3");
+    assert.equal(resolveMatadorDmChannelId({ dm: { id: "dm-4" } }), "dm-4");
+});
+
+test("creates a native Matador member facade from a server-scoped event snapshot", () => {
+    const client = {
+        bot: { id: "bixie-bot" },
+        readyData: {
+            servers: [{
+                id: "server-1",
+                name: "Test server",
+                channels: [],
+                categories: [],
+                roles: [{ id: "server-1", name: "@everyone", permissions: "1024" }],
+                members: [{ id: "member-1", user: { id: "member-1", username: "Example" }, roles: [] }]
+            }]
+        },
+        request: async () => ({ ok: true })
+    };
+    const member = createMatadorMemberFacade(
+        "server-1",
+        { id: "member-1", user: { id: "member-1", username: "Example" }, roles: [] },
+        client
+    );
+    assert.equal(member.id, "member-1");
+    assert.equal(member.guild.id, "server-1");
+    assert.equal(member.user.id, "member-1");
+});
 
 test("recognizes component custom IDs when Matador omits the interaction kind", () => {
     assert.equal(getMatadorInteractionKind({
