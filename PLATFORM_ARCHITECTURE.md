@@ -32,6 +32,8 @@ Altare debe conservar `npm start` para el funcionamiento completo. `npm run star
 
 Los archivos Matador de la raíz son adaptadores de compatibilidad que reexportan desde `platforms/matador/`. El código nuevo debe importar directamente la ruta de su plataforma.
 
+La caché Matador de roles/canales combina el snapshot `READY`, las escrituras REST exitosas y eventos de recursos del Gateway. Se actualiza solo el servidor identificado por cada respuesta o evento; no sincroniza estructura entre servidores. Las respuestas parciales se fusionan y las eliminaciones limpian tanto canales planos como canales dentro de categorías.
+
 ## Catálogos de comandos
 
 Los despachadores y mapas de rutas de Discord y Matador son independientes. Ninguna actualización del catálogo Discord debe sobrescribir automáticamente el mapa de rutas de Matador ni viceversa.
