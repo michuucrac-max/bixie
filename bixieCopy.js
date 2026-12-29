@@ -2147,6 +2147,69 @@ const DYNAMIC_PREFIX_COPY = [
   ["Nueva respuesta recibida para **", "New response received for **"]
 ];
 
+
+const FINAL_AUDIT_COPY = [
+  ["Elimina este perfil y sus paneles publicados", "Delete this profile and its published panels"],
+  ["Estilo Unicode para los apodos de este rol", "Unicode styling for this role’s nicknames"],
+  ["Editar o quitar el formato guardado", "Edit or remove the saved format"],
+  ["Editar formato del rol", "Edit role format"],
+  ["Editar formato", "Edit format"],
+  ["Elimina la regla de este rol", "Delete this role rule"],
+  ["Configurar premio, canal, duración y ganadores", "Configure the prize, channel, duration and winners"],
+  ["Solo por mensaje directo", "Direct messages only"],
+  ["Editar mensaje privado", "Edit private message"],
+  ["Editar despedida privada", "Edit private farewell"],
+  ["Editar mensajes y embeds de niveles", "Edit level-up messages and embeds"],
+  ["Editar texto de respaldo", "Edit fallback text"],
+  ["Cambia el mensaje si no hay un embed personalizado", "Change the message used when there is no custom embed"],
+  ["Editar embed general", "Edit general embed"],
+  ["Diseña un anuncio especial para un nivel concreto", "Design a special announcement for a specific level"],
+  ["Editar ajustes", "Edit settings"],
+  ["Método · Private code", "Method · Private code"],
+  ["Código de seis dígitos enviado por mensaje directo", "Six-digit code sent by direct message"],
+  ["Método · Math challenge", "Method · Maths challenge"],
+  ["Puedes enviarlo en varios mensajes y terminar con «finalizar».", "You can send it across several messages and finish by typing “finish”."],
+  ["Volver al dashboard", "Back to dashboard"],
+  ["Cada emoji necesita un nombre de entre 2 y 32 caracteres.", "Each emoji needs a name between 2 and 32 characters long."],
+  ["Los archivos adjuntos deben proceder del CDN HTTPS oficial de Discord.", "Attachments must come from Discord’s official HTTPS CDN."],
+  ["Bixie necesita el permiso **Gestionar expresiones** para crear emojis.", "Bixie needs the **Manage Expressions** permission to create emojis."],
+  ["La copia del emoji original no conserva su tipo estático/animado.", "The original emoji backup did not retain its static/animated type."],
+  ["No se encontró la categoría de estadísticas.", "The statistics category could not be found."],
+  ["Bixie necesita Gestionar canales para crear los contadores.", "Bixie needs Manage Channels to create counters."],
+  ["📊 Estado del servidor · ", "📊 Server status · "],
+  ["¡Bienvenido/a, {user}! Ya somos {members}.", "Welcome, {user}! There are now {members} of us."],
+  ["Write a message after b;anonimo before sending it.", "Write a message after b;anonymous before sending it."],
+  ["Uso: **b;roles add @rol [@usuario]** o **b;roles remove @rol1 @rol2 [@usuario]**. Si omites la persona, se aplica a los miembros que puedes administrar.", "Usage: **b;roles add @role [@member]** or **b;roles remove @role1 @role2 [@member]**. If you omit the member, the change applies to members you are allowed to manage."],
+  ["Hay roles que Bixie no puede gestionar por permisos, integración o jerarquía. No se realizó ningún cambio.", "Some roles cannot be managed by Bixie because of permissions, integration or role hierarchy. No changes were made."],
+  ["No se pudo completar la acción. Comprueba permisos, jerarquía de roles y que el miembro siga en el servidor.", "The action could not be completed. Check permissions, role hierarchy and that the member is still in the server."],
+  ["No verification panel could be published: ", "No verification panel could be published: "],
+  ["Save and enable CAPTCHA with a channel and at least one reward role before publishing the panel.", "Save and enable CAPTCHA with a channel and at least one reward role before publishing the panel."],
+  ["No se pudo publicar el embed.", "The embed could not be published."],
+  ["Volver al gestor", "Back to manager"],
+  ["Página web", "Website"],
+  ["Open the interactive panel to manage all forms.", "Open the interactive panel to manage all forms."],
+  ["Escribe el título del formulario. Actual: ", "Enter the form title. Current: "],
+  ["Elimina este perfil y sus paneles publicados", "Delete this profile and its published panels"],
+  ["No se encontró ese formulario.", "That form could not be found."]
+];
+for (const [source, target] of FINAL_AUDIT_COPY) COPY.set(source, target);
+
+const FINAL_AUDIT_PREFIX_COPY = [
+  ["Puedes enviar", "You can send"],
+  ["Configuración de ", "Settings for "],
+  ["No pude publicar el embed: ", "I could not publish the embed: "],
+  ["Necesitas Administrar mensajes en <", "You need Manage Messages in <"],
+  ["Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <", "Bixie needs View Channel, Send Messages and Embed Links in <"],
+  ["Canal de registros configurado: <", "Log channel configured: <"],
+  ["Acción aplicada en <", "Action applied in <"],
+  ["📨 Postulación de ", "📨 Application from "],
+  ["✅ Postulación de ", "✅ Application from "],
+  ["Nueva respuesta recibida para **", "New response received for **"],
+  [" Tu mensaje anónimo fue publicado.", " Your anonymous message has been published."],
+  [" Tu confesión se publicó sin mostrar tu identidad.", " Your confession was published without revealing your identity."],
+  ["**. El equipo podrá actualizar su estado.", "**. The team will be able to update its status."]
+];
+
 const COMPOSITE_COPY = [...COPY.entries()]
   .filter(([source]) => source.length >= 28 && /[.!?…:]$/.test(source))
   .sort((left, right) => right[0].length - left[0].length);
@@ -2160,7 +2223,7 @@ export function translateBixieCopy(value) {
   const exact = COPY.get(text.trim());
   if (exact !== undefined) return exact;
 
-  for (const [source, target] of DYNAMIC_PREFIX_COPY) {
+  for (const [source, target] of [...DYNAMIC_PREFIX_COPY, ...FINAL_AUDIT_PREFIX_COPY]) {
     if (text.startsWith(source)) return target + text.slice(source.length);
   }
 
