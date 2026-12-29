@@ -49,21 +49,21 @@ export function sanitizePageExtensions(input) {
 }
 
 function extensionMarkup(item) {
-  const title = escapeHtml(item.settings.title || "Preguntas frecuentes");
-  const text = escapeHtml(item.settings.text || "Consulta las respuestas a las dudas más habituales.");
+  const title = escapeHtml(item.settings.title || "Frequently asked questions");
+  const text = escapeHtml(item.settings.text || "Find answers to common questions.");
   if (item.id === "faq-section") {
     const entries = item.settings.items.length ? item.settings.items : [
-      { title: "¿Cómo funciona este sitio?", text },
-      { title: "¿Dónde puedo obtener más información?", text: "Actualiza esta respuesta desde la configuración de la extensión." }
+      { title: "How does this site work?", text },
+      { title: "Where can I find more information?", text: "Update this answer in the extension settings." }
     ];
     const questions = entries.map(entry =>
-      '<details><summary>' + escapeHtml(entry.title || "Pregunta") + '</summary><p>' +
+      '<details><summary>' + escapeHtml(entry.title || "Question") + '</summary><p>' +
       escapeHtml(entry.text || "") + '</p></details>'
     ).join("");
     return '<section class="bixie-ext-faq" data-bixie-extension="faq-section"><h2>' + title + '</h2>' + questions + '</section>';
   }
   if (item.id === "emoji-divider") {
-    return '<div class="bixie-ext-emoji-divider" data-bixie-extension="emoji-divider" aria-label="Separador decorativo"><span>' +
+    return '<div class="bixie-ext-emoji-divider" data-bixie-extension="emoji-divider" aria-label="Decorative divider"><span>' +
       escapeHtml(item.settings.emoji || "✨") + '</span></div>';
   }
   if (item.id === "sticker-gallery") {
@@ -76,23 +76,23 @@ function extensionMarkup(item) {
       escapeHtml(item.settings.title || "Stickers") + '</h2><div>' + stickers + '</div></section>';
   }
   if (item.id === "reading-progress") {
-    return '<div class="bixie-ext-reading-progress" data-bixie-extension="reading-progress" role="progressbar" aria-label="Progreso de lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>';
+    return '<div class="bixie-ext-reading-progress" data-bixie-extension="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>';
   }
   if (item.id === "announcement-banner") {
     return '<aside class="bixie-ext-announcement" data-bixie-extension="announcement-banner" role="status"><div><strong>' +
-      escapeHtml(item.settings.title || "Aviso") + '</strong><p>' + text + '</p></div><button type="button" aria-label="Cerrar aviso">×</button></aside>';
+      escapeHtml(item.settings.title || "Notice") + '</strong><p>' + text + '</p></div><button type="button" aria-label="Dismiss notice">×</button></aside>';
   }
   if (item.id === "table-of-contents") {
-    return '<nav class="bixie-ext-toc" data-bixie-extension="table-of-contents" aria-label="Índice de contenidos"><h2>' +
-      escapeHtml(item.settings.title || "En esta página") + '</h2><ol></ol></nav>';
+    return '<nav class="bixie-ext-toc" data-bixie-extension="table-of-contents" aria-label="Table of contents"><h2>' +
+      escapeHtml(item.settings.title || "On this page") + '</h2><ol></ol></nav>';
   }
   if (item.id === "back-to-top") {
-    return '<button type="button" class="bixie-ext-top" data-bixie-extension="back-to-top" aria-label="Volver arriba">↑ <span>' +
-      escapeHtml(item.settings.buttonText || "Volver arriba") + '</span></button>';
+    return '<button type="button" class="bixie-ext-top" data-bixie-extension="back-to-top" aria-label="Back to top">↑ <span>' +
+      escapeHtml(item.settings.buttonText || "Back to top") + '</span></button>';
   }
   if (item.id === "copy-page-link") {
     return '<button type="button" class="bixie-ext-copy-link" data-bixie-extension="copy-page-link">' +
-      escapeHtml(item.settings.buttonText || "Copiar enlace") + '</button>';
+      escapeHtml(item.settings.buttonText || "Copy link") + '</button>';
   }
   return "";
 }
