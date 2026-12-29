@@ -217,12 +217,12 @@ async function refreshBirthdayPanel(interaction, userId, config) {
 }
 async function publishBirthdayPreview(interaction, config) {
   if (!config.channelId) {
-    await replyBirthdayPanelError(interaction, "Primero selecciona el canal donde se publicarán los cumpleaños.");
+    await replyBirthdayPanelError(interaction, "Select the channel where birthdays will be announced first.");
     return;
   }
   const channel = await interaction.guild.channels.fetch(config.channelId).catch(() => null);
   if (!channel?.isTextBased()) {
-    await replyBirthdayPanelError(interaction, "El canal configurado ya no está disponible. Selecciona otro desde el panel.");
+    await replyBirthdayPanelError(interaction, "The configured channel is no longer available. Select another one from the panel.");
     return;
   }
   const now = localParts(new Date(), config.timeZone || "UTC");
@@ -231,10 +231,10 @@ async function publishBirthdayPreview(interaction, config) {
   const embed = buildBirthdayEmbed(interaction.guild, channel, member, sample, now, templateFor(config));
   const sent = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
   if (!sent) {
-    await replyBirthdayPanelError(interaction, "No pude publicar la vista previa. Comprueba que Bixie pueda ver el canal, enviar mensajes e insertar enlaces.");
+    await replyBirthdayPanelError(interaction, "The preview could not be posted. Check that Bixie can view the channel, send messages and embed links.");
     return;
   }
-  await replyBirthdayPanelError(interaction, "La vista previa se publicó en " + channel + ". No modifica ni anuncia tu fecha real.");
+  await replyBirthdayPanelError(interaction, "The preview was posted in " + channel + ". It does not change or announce your actual birthday.");
 }
 
 export async function handleBirthdaySlash(interaction) {
@@ -245,7 +245,7 @@ export async function handleBirthdaySlash(interaction) {
     const rawDate = interaction.options.getString("date", true);
     const parsed = parseBirthdayDate(rawDate);
     if (!parsed) {
-      await replyPrivate(interaction, "No pude reconocer esa fecha. Prueba con **25/12/2008**, **2008/12/25**, **25 de diciembre de 2008** o **veinticinco de diciembre de dos mil ocho**. También puedes escribir el día, mes y año con palabras.");
+      await replyPrivate(interaction, "That date could not be recognised. Try **25/12/2008**, **2008/12/25**, or write the day, month and year in words.");
       return true;
     }
     data.users[userId] = {
@@ -257,16 +257,16 @@ export async function handleBirthdaySlash(interaction) {
     await save();
     const formatted = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)));
-    await replyPrivate(interaction, "Tu fecha **" + formatted + "** quedó guardada de forma privada. Cuando llegue tu cumpleaños, Bixie anunciará públicamente cuántos años cumples en los servidores que tengan las celebraciones activadas. El año de nacimiento no se mostrará.");
+    await replyPrivate(interaction, "Your date **" + formatted + "** has been saved privately. When your birthday arrives, Bixie will announce your age in servers where birthday celebrations are enabled. Your birth year will not be shown.");
     return true;
   }
   if (sub === "show") {
     const record = data.users[userId];
-    if (!record) await replyPrivate(interaction, "Todavía no has registrado tu fecha de nacimiento. Usa /birthday set.");
+    if (!record) await replyPrivate(interaction, "You have not recorded your date of birth yet. Use /birthday set.");
     else {
       const formatted = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
         .format(new Date(Date.UTC(record.year, record.month - 1, record.day)));
-      await replyPrivate(interaction, "Tu fecha guardada es **" + formatted + "**. Tu edad se calculará automáticamente y se mostrará en la felicitación pública.");
+      await replyPrivate(interaction, "Your saved date is **" + formatted + "**. Your age will be calculated automatically and shown in the public birthday message.");
     }
     return true;
   }
