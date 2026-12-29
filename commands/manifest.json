@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "language": "en-GB",
-  "description": "Modular catalogue of Bixie dashboard sections and standalone commands.",
+  "description": "Discord-owned catalogue of Bixie dashboard sections and standalone commands. Matador has an independent native catalogue and dispatcher.",
   "sections": [
     {
       "id": "community",
@@ -53,5 +53,6 @@
       "file": "personal.json",
       "scope": "personal"
     }
-  ]
+  ],
+  "platform": "discord"
 }
