@@ -665,7 +665,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const userId=String(req.params.userId);
     if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only replace races on your own profile."});
     try { return res.json(await replaceWebRaceSlots(userId,req.body?.token,req.body?.slots)); }
-    catch(error) { return res.status(400).json({error:error.message||"No se pudieron reemplazar las razas."}); }
+    catch(error) { return res.status(400).json({error:error.message||"The races could not be replaced."}); }
   });
   app.post("/api/profiles/:userId/race/reject", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
@@ -1626,7 +1626,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const thumbnail = safeText(body.thumbnail, 1000);
     const footer = safeText(body.footer, 2048);
     const rawButtons = Array.isArray(body.buttons) ? body.buttons : [];
-    if (getDiscordEmbedTextLength({ title, description, footer }) > 6000) return res.status(400).json({ error: "Discord permite hasta 6000 caracteres combinados en el texto del embed. Reduce algún campo antes de publicarlo." });
+    if (getDiscordEmbedTextLength({ title, description, footer }) > 6000) return res.status(400).json({ error: "Discord allows up to 6,000 combined characters in embed text. Shorten a field before publishing." });
     if (!/^[0-9a-f]{6}$/i.test(color)) return res.status(400).json({ error: "The colour must contain six hexadecimal characters." });
     if ((image && !validHttps(image)) || (thumbnail && !validHttpsOrUserAvatar(thumbnail))) return res.status(400).json({ error: "The image must use HTTPS. The thumbnail must use HTTPS or {user}." });
     if (rawButtons.length > 5) return res.status(400).json({ error: "Cada embed admite hasta cinco botones." });
@@ -2032,7 +2032,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     if(!guild)return res.status(403).json({error:"You cannot manage this server at the moment."});
     const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     if(!actor?.permissions.has(PermissionFlagsBits.ManageRoles)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&guild.ownerId!==actor?.id){
-      return res.status(403).json({error:"Necesitas Manage Roles para publicar el panel de roles voluntarios."});
+      return res.status(403).json({error:"You need Manage Roles to publish the self-assignable role panel."});
     }
     try{
       const published=await publishWebSelfRolePanel(guild);
@@ -2126,7 +2126,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
     if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
     try { await refreshCommunityConfig(); }
-    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"No se pudo sincronizar la configuración con PostgreSQL. Inténtalo de nuevo."}); }
+    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"Settings could not be synchronised with PostgreSQL. Please try again."}); }
     const body=req.body||{},patch={},verifierId=String(body.verifierId||"default");
     const actorMember=await guild.members.fetch({user:req.mollySession.user.id,force:true}).catch(()=>null);
     const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
@@ -2163,7 +2163,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
       }
       if(body.panelColor!==undefined){
         const color=String(body.panelColor||"").replace(/^#/,"");
-        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"El color del embed debe tener seis caracteres hexadecimales."});
+        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"The embed colour must contain six hexadecimal characters."});
         patch.panelColor=color.toUpperCase();
       }
     }else{
@@ -2176,7 +2176,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
       }
       if(body.verificationPanelColor!==undefined){
         const color=String(body.verificationPanelColor||"").replace(/^#/,"");
-        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"El color del embed debe tener seis caracteres hexadecimales."});
+        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"The embed colour must contain six hexadecimal characters."});
         patch.verificationPanelColor=color.toUpperCase();
       }
     }
@@ -2410,7 +2410,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const verificationMember=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     if(!verificationMember||(verificationSettings.requiredRoleIds?.length&&!verificationSettings.requiredRoleIds.every(roleId=>verificationMember.roles.cache.has(roleId)))){
       webVerificationChallenges.delete(key);
-      return res.status(403).json({error:"Ya no cumples los roles requeridos para este verificador."});
+      return res.status(403).json({error:"You no longer meet the role requirements for this verification flow."});
     }
     if (challenge.style !== verificationSettings.challengeStyle) {
       webVerificationChallenges.delete(key);
@@ -2739,7 +2739,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
       }
       if(Object.keys(guildPatch).length){
         if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie also needs Manage Server to change the name or description."});
-        await guild.edit(guildPatch,{reason:"Bixie Dashboard · actualizar información del servidor"});
+        await guild.edit(guildPatch,{reason:"Bixie Dashboard · update server information"});
         updates.guild=true;
       }
       if(welcomeDescription!==undefined){
@@ -2771,7 +2771,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
         if(topic!==undefined&&topic!==String(channel.topic||""))channelPatch.topic=topic||null;
         if(channelName!==undefined&&channelName!==channel.name)channelPatch.name=channelName;
         if(Object.keys(channelPatch).length){
-          await channel.edit(channelPatch,{reason:"Bixie Dashboard · editar nombre o descripción del canal"});
+          await channel.edit(channelPatch,{reason:"Bixie Dashboard · edit channel name or description"});
           updates.channelId=channel.id;
         }
       }
