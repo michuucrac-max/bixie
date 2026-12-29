@@ -2316,6 +2316,7 @@ const FINAL_AUDIT_COPY = [
   ["El evento terminó y no conseguiste la recompensa. ¡La próxima sale!", "The event ended without a reward. Better luck next time!"],
   ["Actividad terminada", "Activity complete"],
   ["Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.", "You did not find an item this time. You can try again when the cooldown ends."]
+];
 
 for (const [source, target] of FINAL_AUDIT_COPY) COPY.set(source, target);
 
