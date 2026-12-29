@@ -45,23 +45,23 @@ const IMAGE_STORAGE_CHANNEL_ID = process.env.BIXIE_IMAGE_CHANNEL_ID || "";
 
 async function uploadFileToDiscord(client, buffer, originalName = "archivo.bin", contentType = "application/octet-stream") {
     if (!IMAGE_STORAGE_CHANNEL_ID) {
-        throw new Error("Set BIXIE_IMAGE_CHANNEL_ID to the ID of the private storage channel.");
+        throw new Error("Falta configurar BIXIE_IMAGE_CHANNEL_ID con el ID del canal privado de almacenamiento.");
     }
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-        throw new Error("The file is empty or could not be downloaded.");
+        throw new Error("El archivo está vacío o no se pudo descargar.");
     }
     const safeName = String(originalName || "archivo.bin").replaceAll("/", "_").replaceAll(String.fromCharCode(92), "_").replace(/[^a-zA-Z0-9._() -]/g, "_").slice(0, 120) || "archivo.bin";
-    if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
+    if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
     const channel = await client.channels.fetch(IMAGE_STORAGE_CHANNEL_ID);
     if (!channel?.isTextBased?.() || typeof channel.send !== "function") {
-        throw new Error("The configured file-storage channel does not exist or does not allow attachments.");
+        throw new Error("El canal configurado para almacenar archivos no existe o no permite adjuntos.");
     }
     const stored = await channel.send({
         content: "🗂️ Archivo almacenado por /upload-file.",
         files: [{ attachment: buffer, name: "bixie-" + Date.now() + "-" + safeName }]
     });
     const uploaded = stored.attachments.first();
-    if (!uploaded?.url) throw new Error("Discord did not return a link for the stored file.");
+    if (!uploaded?.url) throw new Error("Discord no devolvió el enlace del archivo almacenado.");
     return uploaded.url;
 }
 
@@ -101,8 +101,8 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
         targetName: target?.username || "",
         targetId: target?.id || "",
         targetAvatar: target?.displayAvatarURL?.({size:256}) || "",
-        date: now.toLocaleDateString("en-GB"),
-        time: now.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"}),
+        date: now.toLocaleDateString("es-CO"),
+        time: now.toLocaleTimeString("es-CO", {hour:"2-digit",minute:"2-digit"}),
         year: String(now.getFullYear()),
         month: String(now.getMonth()+1),
         timestamp: String(Math.floor(now.getTime()/1000))
@@ -113,50 +113,50 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
 
 function listCloseRow(ownerId){
  return new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_list_close:"+ownerId).setLabel("Close").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_list_close:"+ownerId).setLabel("Cerrar").setStyle(ButtonStyle.Secondary)
  );
 }
 const HELP_PAGES = [
- {title:"Getting started",description:"**/help** — Open this interactive guide. Use the menu or arrow buttons to switch sections.\n**/dashboard** — Open the private server dashboard.\n**Category commands** — Each administration area has a direct entry point: **/community panel**, **/security**, **/roles panel**, **/experience**, **/tickets**, **/server**, **/tools** and **/economy**. Each opens its matching dashboard section.\n**/invite** — Get Bixie's installation link.\n**/ping** — Check Discord latency.\n\n**Installation and context:** administration tools require Bixie to be installed on the server. Social interactions and TTS support their compatible personal contexts. Discord permissions and role hierarchy still apply, even when a command is visible in the menu."},
- {title:"Server settings",description:"Choose the correct server, then open the category you need:\n\n**Community:** **/community panel** — welcomes, farewells, boosts, birthdays, invites, forms and giveaways.\n**Security:** **/security** — CAPTCHA, Honeypot, AutoMod and protection.\n**Roles:** **/roles panel** — assignments, auto-roles, server tags, activity and reaction roles.\n**Experience:** **/experience** — XP, ranks, announcements, multipliers and rewards.\n**Tickets:** **/tickets** — panels, categories, permissions and support.\n**Server:** **/server** — public listing, bumps and Bixie's server identity.\n**Tools:** **/tools** — embeds, independent buttons, native forms, counters, counting, auto-reactions, prefixes and utilities.\n**Economy:** **/economy** — server marketplace settings.\n\nDirect actions remain available when they serve a distinct purpose. Related display settings are grouped in the categories above."},
- {title:"Community and events",description:"**/community panel** — Configure welcomes, farewells, boosts, registrations, invites, forms and giveaways.\n**/community test** — Send a test welcome, farewell, boost, private welcome or log entry. A test does not replace the live event settings.\n**/birthday set date** — Save your birthday privately. You can enter it as **25/12/2008**, **2008/12/25**, or with written month names. **/birthday show** checks it privately and **/birthday remove** deletes it. Administrators use **/birthday panel** to set the channel, time zone, template and images.\n**/invites status** — Check invite totals and the members who invited the most people. To change the channel or message, open **/community panel** and select Invites. Placeholders: **{inviter}**, **{inviterName}**, **{inviterUsername}**, **{inviterTag}**, **{inviterId}**, **{inviteCode}**, **{inviteUrl}**, **{inviteLink}**, **{invite}** and **{inviteCount}**.\n**/giveaway start** and **/giveaway end** — Start and end giveaways. Their settings are under Community → Giveaways.\n\nWelcome, farewell and boost messages, along with logs, are managed in the Community section."},
- {title:"Roles and assignments",description:"**/roles panel** — Open the Roles section. It includes server-tag roles, activity roles, reaction roles, bulk assignment, auto-roles and persistent roles.\n**/roles add** and **/roles remove** — Add or remove roles for one member or for members you are allowed to manage. The member is optional; when omitted, the action applies to the manageable group, subject to the per-run limit.\n\n**Reaction roles** — Link a channel, message, emoji and role. Members can then obtain the role using the configured reaction.\n**Activity roles** — Set thresholds and roles to grant or remove when activity targets are reached.\n**Auto-roles** — Choose roles Bixie assigns when a member joins.\n**Persistent roles** — Save selected roles when a member leaves and restore them when they return.\n\nBixie respects managed roles, its highest role and your own role hierarchy. CAPTCHA roles are configured separately under **/security**."},
- {title:"Experience and levels",description:"**/experience** — Open the experience and levels section to configure announcement channels, rewards and multipliers.\n**/rank** — Check your level and XP in the current server. Use **user** to check another member.\n**/leaderboard** — View the server experience rankings.\n**/rankup status** — Check whether XP is enabled. **/rankup enable** and **/rankup disable** change its state without deleting levels, XP or rewards.\n\nLevels and XP are tracked separately for each member in each server. Announcements, rewards and multipliers are managed under **/experience**."},
- {title:"Moderation and protection",description:"**/security** — Open the Security section, which brings together CAPTCHA, Honeypot, native AutoMod and server protection.\n**/mod warn**, **/mod warnings**, **/mod clear-warnings**, **/mod timeout**, **/mod untimeout**, **/mod kick**, **/mod ban** and **/mod unban** — Run moderation actions against members.\n**/mod purge** and **/mod purgeall** — Clear messages according to the selected options and available permissions.\n**/mod slowmode**, **/mod lock**, **/mod unlock**, **/mod nick** and **/mod reset-nick** — Manage channels and nicknames.\n**/mod modlog** and **/mod case** — Configure moderation logs and inspect cases.\n\nUnder **/security**, configure the CAPTCHA challenge, its channels and roles, and the embeds and messages for incorrect answers, exhausted attempts, expiry, success and role-assignment errors. Placeholders: **{mention}**, **{username}**, **{attempts}** and **{server}**.\n\nAutomatic protection, Honeypot and anti-raid settings are managed from Security. Actions require the relevant permissions, role hierarchy and channel access."},
- {title:"Embeds and tools",description:"**/tools** — Open Tools. Configure embeds, independent buttons for role assignment or removal, channel and website links, native forms with optional images and an editable results channel, counters, counting, auto-reactions, prefixes and utilities.\n**/embed** — Open the private editor and saved-template library. **Save template** stores the design; **Publish embed** only sends the message and does not save it or make it editable later through Bixie. You can load, edit, save or delete a template. Deleting a template does not remove published messages.\n**/afk-embed** — Open the AFK embed editor. **/emoji** — Publish a server emoji or create one using official Discord image links, including images-ext proxies.\n**b;placeholders** — View supported variables for messages and embeds.\n**/server-info** — View general server information and statistics.\n\nChange the prefix under **/dashboard** → General → Server prefix. Bixie needs permission to view the channel, send messages and embed links. It also needs Manage messages to edit an existing message."},
- {title:"Tickets and forms",description:"**/tickets** — Open the support section. Choose the panel channel, category, logs, support roles, naming format, embeds and ticket types. You can also publish or update the panel.\n**Forms** — Open **/community panel** and select Forms to create a form, edit its questions, set channels and response mode, publish it, review replies or delete it after confirmation.\n\nEach form has its own questions, channels and response mode. A server can keep several active forms. When a form is deleted, Bixie removes its panel and stops accepting replies.\n\nControls require administration permissions or staff permissions supported by the module. If Bixie cannot open a private channel, check View channel, Manage channels and the support role's permissions."},
- {title:"Economy and activities",description:"The economy is global per member: your balance, inventory, job, items and cooldowns follow you between servers. Server marketplace settings are under **/economy**.\n\n**Prefix commands:** **b;balance**, **b;inventory**, **b;daily**, **b;shop**, **b;buy [id]** and **b;sell** — Check your balance, manage items and claim rewards.\n**Activities:** **b;mine**, **b;fish**, **b;gather** and **b;archery** — Gather resources and rewards.\n**Progress:** **b;work**, **b;craft**, **b;missions**, **b;collection**, **b;use**, **b;upgrade** and **b;boost** — Manage jobs, recipes, missions, collections, items and upgrades.\n\n**Jobs:** each **b;work shift** offers three short situations with **A/B/C** choices, narrated from the worker's perspective. Roles have their own scenes, humour and small workplace frustrations; they are not real-world work instructions. In jobs that support tips, choosing the special plan adds **18% of the base pay**. Perfect-shift combos are retained, and you can check your accumulated tips with **b;work status**.\n\nThe default prefix is **b;**. Items use identifiers so you can buy, sell or use the correct one. Catalogue contents and prices may change with the current settings."},
- {title:"Social, profiles and games",description:"**/profile** — View your profile or another member's profile and supported statistics.\n**/social** — Open Bixie Social. Use the website to customise your biography, status, colour and profile appearance.\n**Interactions** — Individual commands such as **/hug**, **/kiss**, **/pat**, **/cuddle**, **/wave**, **/dance** and **/highfive** send an animated action to another member when the context allows it.\n**Personal actions** — **/cry**, **/sleep**, **/happy** and **/confused** express a status without a recipient.\n**/race** — Discover, view, collect and equip races.\n**/interactions** — View statistics for interactions sent and received.\n**/wedding propose @member** — Publish a post in which one member declares their love and proposes marriage. The recipient can accept or decline using the buttons. Bixie updates the post with a different embed and GIF for each outcome. **/wedding status** shows the current relationship status.\n\n**Private GIF library:** in the channel configured by **BIXIE_IMAGE_CHANNEL_ID**, type **interactions** to open a paginated catalogue of saved GIFs and their links. To add wedding animations, type a category and then send the GIFs: **wedding_propose**, **wedding_accept**, **wedding_decline** or **wedding_status**. Each stage keeps its own collection.\n\nPersonal interactions are Bixie's global Slash commands; some actions require a compatible Discord installation or context. Social statistics are reflected in profiles."},
- {title:"Voice, TTS and prefixes",description:"**/voice join** — Connect Bixie to your current voice channel when it has permission to join.\n**/voice leave** — Disconnect Bixie from the voice channel.\n**/tts enable** and **/tts disable** — Enable or pause your personal reader.\n**/tts language** — Choose the reading language.\n**/tts voice** — Select an available voice for your settings.\n**/tts status** — Check your preferences.\n**/tts test** — Send a voice test.\n**/tts info** — View the reader guide.\n\n**Prefix commands:** **b;help**, **b;profile**, **b;placeholders**, **b;afk [reason]**, **b;back**, **b;roles add**, **b;roles remove** and **b;tts**. The server prefix is configured under **/dashboard** → General → Server prefix. Commands with a prefix version also accept **bix <command>** or a Bixie mention followed by the same command and arguments. Social actions can reply to another member's message; command names are in English.\n\nIf a command does not appear, check that Bixie is installed, that you are using a supported context and that the server has not disabled it."}
+ {title:"Primeros pasos",description:"**/help** — Abre esta guía interactiva. Cambia de sección con el menú o con las flechas.\n**/dashboard** — Abre el panel principal privado del servidor.\n**Comandos de categoría** — Cada área administrativa tiene su propio acceso: **/community panel**, **/security**, **/roles panel**, **/experience**, **/tickets**, **/server**, **/tools** y **/economy**. Cada uno abre la sección correspondiente del dashboard.\n**/invite** — Comparte el enlace de instalación de Bixie.\n**/ping** — Consulta la latencia de Discord.\n\n**Instalación y contexto:** las herramientas de administración necesitan que Bixie esté instalada en el servidor. Las interacciones sociales y TTS admiten sus contextos personales compatibles. Los permisos de Discord y la jerarquía de roles siguen aplicándose aunque un comando aparezca en el menú."},
+ {title:"Configuración del servidor",description:"Elige el servidor correcto y abre directamente la categoría que deseas configurar:\n\n**Comunidad:** **/community panel** — bienvenida, despedida, boosts, cumpleaños, invitaciones, formularios y sorteos.\n**Seguridad:** **/security** — CAPTCHA, Honeypot, AutoMod y protección.\n**Roles:** **/roles panel** — asignaciones, autorroles, roles por etiqueta, actividad y reacciones.\n**Experiencia:** **/experience** — XP, rangos, anuncios, multiplicadores y recompensas.\n**Tickets:** **/tickets** — paneles, categorías, permisos y soporte.\n**Servidor:** **/server** — ficha pública, bumps e identidad de Bixie en el servidor.\n**Herramientas:** **/tools** — embeds, botones independientes, cuestionarios nativos, contadores, conteo, autorreacciones, prefijo y utilidades.\n**Economía:** **/economy** — ajustes del mercado del servidor.\n\nLas acciones concretas siguen disponibles cuando cumplen una función distinta; los ajustes visuales se agrupan en las categorías anteriores."},
+ {title:"Comunidad y eventos",description:"**/community panel** — Entrada única para configurar bienvenida, despedida, boosts, registros, invitaciones, formularios y sorteos.\n**/community test** — Envía una prueba de bienvenida, despedida, boost, bienvenida privada o registros. La prueba no sustituye la configuración real.\n**/birthday set date** — Guarda tu fecha de nacimiento en privado. Puedes escribirla como **25/12/2008**, **2008/12/25** o con los números y meses escritos en español. **/birthday show** la consulta por privado y **/birthday remove** la elimina. Los administradores usan **/birthday panel** para configurar canal, zona horaria, plantilla e imágenes.\n**/invites status** — Consulta el total y los invitadores con más entradas. Para cambiar canal y mensaje, abre **/community panel** y selecciona Invitaciones. Placeholders: **{inviter}**, **{inviterName}**, **{inviterUsername}**, **{inviterTag}**, **{inviterId}**, **{inviteCode}**, **{inviteUrl}**, **{inviteLink}**, **{invite}** y **{inviteCount}**.\n**/giveaway start** y **/giveaway end** — Crean y finalizan sorteos; sus ajustes están en Comunidad → Sorteos.\n\nLos anuncios de bienvenida, despedida y boosts, además de los registros, se administran desde la categoría Comunidad."},
+ {title:"Roles y asignaciones",description:"**/roles panel** — Abre la categoría Roles. Incluye rol por etiqueta del servidor, roles por actividad, roles por reacción, asignaciones en lote, autorroles y roles permanentes.\n**/roles add** y **/roles remove** — Asignan o retiran roles de una persona o de los miembros que puedas gestionar. El usuario es opcional; si se omite, la acción se aplica al grupo administrable, con un límite por ejecución.\n\n**Roles por reacción** — Vincula un canal, un mensaje, un emoji y un rol; los miembros podrán obtenerlo mediante la reacción configurada.\n**Roles por actividad** — Define umbrales y roles que se otorgan o retiran al alcanzar la actividad configurada.\n**Autorroles** — Selecciona roles que Bixie asigna automáticamente al entrar un miembro.\n**Roles permanentes** — Guarda roles seleccionados cuando un miembro sale y los restaura cuando vuelve.\n\nBixie respeta los roles administrados, el rol más alto del bot y tu propia jerarquía. Los roles de CAPTCHA se configuran por separado dentro de **/security**."},
+ {title:"Experiencia y niveles",description:"**/experience** — Abre la categoría de experiencia y niveles, canal de anuncios, recompensas y multiplicadores.\n**/rank** — Consulta tu nivel y XP en el servidor actual. Puedes indicar **user** para revisar a otra persona.\n**/leaderboard** — Muestra la clasificación de experiencia del servidor.\n**/rankup status** — Consulta si la obtención de XP está activa. **/rankup enable** y **/rankup disable** cambian su estado sin borrar niveles, XP ni recompensas.\n\nLos niveles y XP son independientes por servidor y usuario. Los anuncios, recompensas y multiplicadores se administran desde **/experience**."},
+ {title:"Moderación y protección",description:"**/security** — Abre la categoría Seguridad, que reúne CAPTCHA, Honeypot, AutoMod nativo y el centro de protección.\n**/mod warn**, **/mod warnings**, **/mod clear-warnings**, **/mod timeout**, **/mod untimeout**, **/mod kick**, **/mod ban** y **/mod unban** — Ejecutan acciones concretas sobre miembros.\n**/mod purge** y **/mod purgeall** — Limpian mensajes según la opción seleccionada y los permisos disponibles.\n**/mod slowmode**, **/mod lock**, **/mod unlock**, **/mod nick** y **/mod reset-nick** — Administran canales y apodos.\n**/mod modlog** y **/mod case** — Configuran registros y consultan expedientes.\n\nDentro de **/security** puedes configurar el desafío CAPTCHA, sus canales y roles, además de personalizar el embed y los mensajes de respuesta incorrecta, intentos agotados, vencimiento, éxito y error de asignación. Placeholders: **{mention}**, **{username}**, **{attempts}** y **{server}**.\n\nLa protección automática, Honeypot y las opciones anti-raid se administran desde Seguridad. Las acciones requieren permisos específicos, jerarquía adecuada y acceso a los canales."},
+ {title:"Embeds y herramientas",description:"**/tools** — Abre Herramientas. Configura embeds, botones independientes para asignar o retirar roles, abrir canales o webs, cuestionarios nativos con imágenes opcionales y un canal de resultados editable, además de contadores, conteo, autorreacciones y utilidades.\n**/embed** — Abre un editor privado y una biblioteca de plantillas guardadas explícitamente. **Guardar plantilla** conserva el diseño; **Publicar embed** solo envía el mensaje y no lo guarda ni permite editarlo después desde Bixie. Puedes cargar, modificar, guardar o eliminar una plantilla; eliminarla no borra mensajes publicados.\n**/afk-embed** — Abre el editor del embed AFK. **/emoji** — Publica un emoji del servidor o crea uno con enlaces oficiales de Discord, incluidos los proxies images-ext.\n**b;placeholders** — Consulta las variables de los mensajes y embeds compatibles.\n**/server-info** — Muestra información general y estadísticas del servidor.\n\nEl prefijo se cambia desde **/dashboard** → General → Prefijo del servidor. Bixie necesita permisos para ver el canal, enviar mensajes e insertar enlaces. Para editar un mensaje, también debe poder gestionarlo."},
+ {title:"Tickets y formularios",description:"**/tickets** — Abre la categoría de soporte. Desde allí eliges canal del panel, categoría, registros, roles de soporte, formato de nombres, embeds y tipos de ticket; también puedes publicar o actualizar el panel.\n**Formularios** — Abre **/community panel** y selecciona Formularios para crear, editar preguntas, configurar canales y modalidad, publicar, revisar respuestas o eliminar un formulario tras confirmar.\n\nCada formulario tiene sus propias preguntas, canales y modalidad. El servidor puede mantener varios formularios; al eliminar uno, Bixie retira su panel y deja de aceptar respuestas.\n\nLos controles requieren permisos de administración o permisos de staff admitidos por el módulo. Si Bixie no puede abrir un canal privado, revisa Ver canal, Administrar canales y los permisos específicos del rol de soporte."},
+ {title:"Economía y actividades",description:"La economía es global por usuario: tu saldo, inventario, empleo, artículos y enfriamientos te acompañan entre servidores. Los ajustes del mercado del servidor se abren con **/economy**.\n\n**Con prefijo:** **b;balance**, **b;inventory**, **b;daily**, **b;shop**, **b;buy [id]** y **b;sell** — Consulta tu cartera, administra artículos y reclama recompensas.\n**Actividades:** **b;mine**, **b;fish**, **b;gather** y **b;archery** — Reúne recursos y recompensas.\n**Progreso:** **b;work**, **b;craft**, **b;missions**, **b;collection**, **b;use**, **b;upgrade** y **b;boost** — Gestiona empleos, recetas, misiones, colecciones, objetos y mejoras.\n\n**Empleos:** cada turno de **b;work shift** ofrece tres situaciones breves con opciones **A/B/C**, narradas desde la perspectiva del trabajador. Los puestos tienen escenas propias, humor y pequeñas molestias del oficio; no son listas de protocolos de trabajo real. En los empleos que admiten propinas, acertar el plan especial añade un **18 % del pago base**. Los combos por turno perfecto se mantienen y puedes consultar las propinas acumuladas con **b;work status**.\n\nEl prefijo por defecto es **b;**. Los objetos usan identificadores para comprar, vender o utilizar el elemento correcto. El catálogo y sus precios pueden cambiar según la configuración vigente."},
+{title:"Social, perfiles y juegos",description:"**/profile** — Consulta tu perfil o el de otra persona, con estadísticas compatibles.\n**/social** — Abre el acceso a Bixie Social. Desde la web puedes personalizar biografía, estado, color y elementos visuales del perfil.\n**Interacciones** — Los comandos individuales como **/hug**, **/kiss**, **/pat**, **/cuddle**, **/wave**, **/dance** y **/highfive** envían una acción animada a otra persona cuando el contexto lo permite.\n**Acciones personales** — **/cry**, **/sleep**, **/happy** y **/confused** expresan un estado sin destinatario.\n**/race** — Permite descubrir, consultar, coleccionar y equipar razas.\n**/interactions** — Consulta las estadísticas de acciones enviadas y recibidas.\n**/wedding proponer @usuario** — Publica un embed en el que una persona declara su amor y propone matrimonio. La persona destinataria puede aceptar o rechazar desde los botones; Bixie actualiza el anuncio con un embed y GIF distintos para cada resultado. **/wedding estado** muestra el estado de pareja con su propio embed.\n\n**Biblioteca GIF privada:** en el canal configurado en **BIXIE_IMAGE_CHANNEL_ID**, escribe **interactions** para abrir un catálogo paginado con todos los GIF guardados y sus enlaces. Para añadir animaciones de bodas, escribe una categoría y después envía los GIF: **wedding_propose**, **wedding_accept**, **wedding_decline** o **wedding_status**. Cada etapa conserva su propia colección.\n\nLas interacciones personales son los comandos Slash globales de Bixie; algunas acciones requieren una instalación o contexto de Discord compatible. Las estadísticas sociales se reflejan en los perfiles."},
+{title:"Voz, TTS y prefijo",description:"**/voice join** — Conecta a Bixie al canal de voz en el que estás, si cuenta con permisos para entrar.\n**/voice leave** — Desconecta a Bixie del canal de voz.\n**/tts enable** y **/tts disable** — Activan o pausan tu lector personal.\n**/tts language** — Elige el idioma de lectura.\n**/tts voice** — Selecciona la voz disponible para tu configuración.\n**/tts status** — Consulta tus preferencias.\n**/tts test** — Envía una prueba de voz.\n**/tts info** — Muestra la guía del lector.\n\n**Comandos con prefijo:** **b;help**, **b;profile**, **b;placeholders**, **b;afk [reason]**, **b;back**, **b;roles add**, **b;roles remove** y **b;tts**. El prefijo del servidor se configura desde **/dashboard** → General → Prefijo del servidor. Todos los comandos que ya tengan versión con prefijo también aceptan **bix <comando>** o una mención a Bixie antes del comando, con los mismos argumentos. Las acciones sociales pueden responder al mensaje de otra persona; los nombres se escriben en inglés.\n\nSi un comando no aparece, comprueba que Bixie esté instalada, que estés en el contexto correcto y que el servidor no lo haya desactivado."}
 ];
 
 function buildHelpEmbed(page = 0) {
  const index=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
  const current=HELP_PAGES[index];
  return buildBixieEmbed({
-  title:"Bixie · "+current.title,
-  description:"Bixie command guide.\\n\\n"+current.description,
+  title:getBixieSystemEmoji("help", "ℹ️")+" Bixie · "+current.title,
+  description:getBixieSystemEmoji("general", "✨")+" "+resolveBixieEmojiText("¡Hola! Aquí tienes una guía sencilla para descubrir lo que puedes hacer con Bixie.\\n\\n"+current.description),
   color:BIXIE_COLORS.brand,
   category:"help",
-  footer:"Bixie · Help · Page "+(index+1)+" of "+HELP_PAGES.length
+  footer:"Bixie · Ayuda • Página "+(index+1)+" de "+HELP_PAGES.length
  });
 }
 function helpRows(userId,page=0) {
  const current=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
- const select=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_help_select:"+userId).setPlaceholder("Choose a help section").addOptions(HELP_PAGES.map((item,index)=>({label:item.title,value:String(index),default:index===current}))));
+ const select=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_help_select:"+userId).setPlaceholder("Elige una sección de la ayuda").addOptions(HELP_PAGES.map((item,index)=>({label:item.title,value:String(index),default:index===current}))));
  const navigation=new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(current===0),
-  new ButtonBuilder().setCustomId("molly_help_exit:"+userId).setLabel("Close").setStyle(ButtonStyle.Secondary),
-  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current+1)).setLabel("Next").setStyle(ButtonStyle.Primary).setDisabled(current===HELP_PAGES.length-1)
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current-1)).setEmoji("⬅️").setStyle(ButtonStyle.Secondary).setDisabled(current===0),
+  new ButtonBuilder().setCustomId("molly_help_exit:"+userId).setLabel("Cerrar").setEmoji("✖️").setStyle(ButtonStyle.Danger),
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current+1)).setEmoji("➡️").setStyle(ButtonStyle.Primary).setDisabled(current===HELP_PAGES.length-1)
  );
  return [select,navigation];
 }
 function buildDraftEmbed(draft) {
-    return buildEmbedFromTemplate(draft);
+    return buildEmbedFromTemplate(draft, resolveBixieEmojiText);
 }
 export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
     if (!interaction.guild) {
-        const payload = { content: "The embed editor is only available inside a server.", ephemeral: true };
+        const payload = { content: "El editor de embeds solo está disponible dentro de un servidor.", ephemeral: true };
         if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
         else await interaction.reply(payload).catch(() => {});
         return true;
@@ -169,7 +169,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
         interaction.guild.ownerId === interaction.user?.id
     );
     if (!canManageEmbeds) {
-        const payload = { content: "You need the Manage Messages permission to create and save embeds.", ephemeral: true };
+        const payload = { content: "Necesitas el permiso Administrar mensajes para crear y guardar embeds.", ephemeral: true };
         if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
         else await interaction.reply(payload).catch(() => {});
         return true;
@@ -194,7 +194,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
         const templateCount = getSavedEmbeds(interaction.guild.id).length;
         embedDrafts.set(interaction.user.id, draft);
         await interaction.editReply({
-            content: "Template library: " + templateCount + " saved designs in this server. You can load one or create a new embed. Publishing does not save it or allow you to edit the message afterwards.",
+            content: "Biblioteca de plantillas: " + templateCount + " diseños guardados en este servidor. Puedes cargar uno o crear un embed nuevo. Publicar no lo guarda ni permite editar el mensaje después.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(interaction.user.id, draft.selectedField, draft)
         });
@@ -202,7 +202,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
     } catch (error) {
         console.error("[BIXIE][EMBEDS] Falló la construcción o respuesta del editor:", error);
         const payload = {
-            content: "The embed library could not be displayed. The error has been logged for diagnostics.",
+            content: "No se pudo mostrar la biblioteca de embeds. El error quedó registrado para diagnóstico.",
             embeds: [],
             components: []
         };
@@ -216,20 +216,20 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
 }
 function embedBuilderRows(userId, selectedField = "title", draft = {}) {
     const fields = [
-        ["title", "Title", "Main heading text"],
-        ["description", "Description", "Embed content"],
-        ["url", "Title link", "Optional HTTPS URL"],
-        ["color", "Colour", "Hexadecimal colour"],
-        ["author", "Author", "Author name"],
-        ["authorIcon", "Author icon", "HTTPS icon URL"],
-        ["authorUrl", "Author link", "Optional HTTPS URL"],
-        ["thumbnail", "Thumbnail", "HTTPS thumbnail URL"],
-        ["image", "Image", "HTTPS URL for the main image"],
-        ["footer", "Footer", "Embed footer text"],
-        ["footerIcon", "Footer icon", "Optional HTTPS URL"],
-        ["action:save_template", "Save template", "Explicitly save this design"],
-        ["action:load_template", "Load template", "Open the list of saved templates"],
-        ["action:delete_selected", "Delete loaded template", "Delete a saved template; published messages are not affected"]
+        ["title", "Título", "Texto principal del encabezado"],
+        ["description", "Descripción", "Contenido del embed"],
+        ["url", "Enlace del título", "URL HTTPS opcional"],
+        ["color", "Color", "Color hexadecimal"],
+        ["author", "Autor", "Nombre del autor"],
+        ["authorIcon", "Icono del autor", "URL HTTPS del icono"],
+        ["authorUrl", "Enlace del autor", "URL HTTPS opcional"],
+        ["thumbnail", "Miniatura", "URL HTTPS de la miniatura"],
+        ["image", "Imagen", "URL HTTPS de la imagen principal"],
+        ["footer", "Pie de página", "Texto inferior del embed"],
+        ["footerIcon", "Icono del pie", "URL HTTPS opcional"],
+        ["action:save_template", "Guardar plantilla", "Guarda este diseño de forma explícita"],
+        ["action:load_template", "Cargar plantilla", "Abre la lista de plantillas guardadas"],
+        ["action:delete_selected", "Eliminar plantilla cargada", "Elimina una plantilla guardada; no afecta a mensajes publicados"]
     ];
 
     const templates = getSavedEmbeds(draft.guildId || "")
@@ -241,17 +241,17 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
     const catalogOptions = [];
     if (page === 0) {
         catalogOptions.push({
-            label: "Create new embed",
+            label: "Crear nuevo embed",
             value: "__new__",
-            description: "Start a design from scratch",
+            description: "Comenzar un diseño desde cero",
             default: !draft.templateId
         });
     }
     for (const template of templates.slice(page * pageSize, (page + 1) * pageSize)) {
         catalogOptions.push({
-            label: String(template.name || "Template").slice(0, 100),
+            label: String(template.name || "Plantilla").slice(0, 100),
             value: String(template.id),
-            description: String(template.title || template.description || "Saved template").slice(0, 100),
+            description: String(template.title || template.description || "Plantilla guardada").slice(0, 100),
             default: String(template.id) === String(draft.templateId || "")
         });
     }
@@ -268,24 +268,24 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
         new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId("molly_embed_field:" + userId)
-                .setPlaceholder("Choose a field or action")
+                .setPlaceholder("Selecciona un campo o una acción")
                 .addOptions(fields.map(([value, label, description]) => ({
                     value, label, description, default: value === selectedField
                 })))
         ),
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("molly_embed_page:" + userId + ":previous:" + Math.max(0, page - 1))
-                .setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
+                .setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":preview")
-                .setLabel("Preview").setStyle(ButtonStyle.Secondary),
+                .setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":publish")
-                .setLabel("Publish embed")
+                .setLabel("Publicar embed")
                 .setStyle(ButtonStyle.Success),
             new ButtonBuilder().setCustomId("molly_embed_page:" + userId + ":next:" + Math.min(pageCount - 1, page + 1))
-                .setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page >= pageCount - 1)
+                .setLabel("Siguiente").setStyle(ButtonStyle.Secondary).setDisabled(page >= pageCount - 1)
         ),
         new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to Tools").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver a Herramientas").setStyle(ButtonStyle.Secondary)
         )
     ];
 }
@@ -294,7 +294,7 @@ function embedDeleteConfirmationRows(userId) {
     return [new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("molly_embed_delete:" + userId + ":confirm")
-            .setLabel("Confirm template deletion")
+            .setLabel("Confirmar eliminación de plantilla")
             .setStyle(ButtonStyle.Danger),
         new ButtonBuilder()
             .setCustomId("molly_embed_delete:" + userId + ":cancel")
@@ -305,7 +305,7 @@ function embedDeleteConfirmationRows(userId) {
 
 const DEFAULT_AFK_EMBED = Object.freeze({
     title: "[AFK] {username}",
-    description: "**Reason**\n{reason}",
+    description: "**Motivo**\n{reason}",
     color: "B99AE8",
     author: "",
     authorIcon: "",
@@ -345,7 +345,7 @@ export function buildAfkEmbed({ guild, user, member, afk, elapsedMinutes = null,
     const values = {
         user: user?.id ? "<@" + user.id + ">" : username,
         username,
-        reason: String(afk?.reason || "No reason supplied"),
+        reason: String(afk?.reason || "No especificó un motivo"),
         server: String(guild?.name || ""),
         avatar,
         duration: Number.isFinite(elapsedMinutes) ? String(elapsedMinutes) + " min." : "Recién activado",
@@ -370,7 +370,7 @@ export function buildAfkEmbed({ guild, user, member, afk, elapsedMinutes = null,
     const footer = resolveBixieEmojiText(fill(config.footer));
     if (footer) embed.setFooter({ text: footer.slice(0, 2048) });
     if (Number.isFinite(elapsedMinutes) && !String(config.description || "").includes("{duration}")) {
-        embed.addFields({ name: "Time away", value: String(elapsedMinutes) + " min.", inline: true });
+        embed.addFields({ name: "Tiempo ausente", value: String(elapsedMinutes) + " min.", inline: true });
     }
     embed.setTimestamp(Number(afk?.since) || Date.now());
     return embed;
@@ -400,13 +400,13 @@ function afkEmbedBuilderRows(userId, selectedField = "title") {
     return [
         new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
             .setCustomId("molly_afk_embed_field:" + userId)
-            .setPlaceholder("Select the field you want to edit")
+            .setPlaceholder("Selecciona el campo que quieres editar")
             .addOptions(fields.map(([value, label, description]) => ({ value, label, description, default: value === selectedField })))),
         new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":edit").setLabel("Edit field").setStyle(ButtonStyle.Primary),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":preview").setLabel("Preview").setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":save").setLabel("Save changes").setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":reset").setLabel("Reset").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":edit").setLabel("Editar campo").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":preview").setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":save").setLabel("Guardar cambios").setStyle(ButtonStyle.Success),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":reset").setLabel("Restablecer").setStyle(ButtonStyle.Secondary)
         )
     ];
 }
@@ -910,7 +910,7 @@ export function setAfkStatus(message, reason = "") {
     if (!message.guild) return false;
     const profile = ensureProfile(message.author.id);
     const stats = profile.guildStats[message.guild.id] ||= { xp: 0, level: 0, messages: 0 };
-    stats.afk = { reason: String(reason || "No reason supplied").slice(0, 180), since: Date.now(), originalNickname: message.member?.nickname ?? null };
+    stats.afk = { reason: String(reason || "No especificó un motivo").slice(0, 180), since: Date.now(), originalNickname: message.member?.nickname ?? null };
     saveProfiles();
     return true;
 }
@@ -1155,92 +1155,92 @@ function profilePageEmbed(user, data, guildId, page = 0) {
     const engagement = guildId ? getEngagementProfile(guildId, user.id) : { messages: 0, commands: 0, achievements: [], pets: [] };
     const guildStats = data.guildStats?.[guildId] || { level: 0, xp: 0 };
     const pages = [
-        { title: "Summary", fields: [
+        { title: "Resumen", fields: [
             { name: "⭐ Stars", value: String(data.stars), inline: true },
-            { name: "💭 Status", value: social.status || "Available", inline: true },
-            { name: "🏆 Level", value: String(guildStats.level || 0), inline: true },
+            { name: "💭 Estado", value: social.status || "Disponible", inline: true },
+            { name: "🏆 Nivel", value: String(guildStats.level || 0), inline: true },
             { name: "✨ XP", value: String(guildStats.xp || 0), inline: true },
-            { name: "👥 Followers", value: String(social.followers), inline: true },
-            { name: "➡️ Following", value: String(social.following), inline: true },
-            { name: "📝 Biography", value: social.bio || "No biography has been written yet.", inline: false }
+            { name: "👥 Seguidores", value: String(social.followers), inline: true },
+            { name: "➡️ Siguiendo", value: String(social.following), inline: true },
+            { name: "📝 Biografía", value: social.bio || "Todavía no escribió una biografía.", inline: false }
         ]},
-        { title: "Interactions", fields: [
-            { name: "📤 Interactions given", value: String(getInteractionTotal(data.interactions.given)), inline: true },
-            { name: "📥 Interactions received", value: String(getInteractionTotal(data.interactions.received)), inline: true },
-            { name: "📤 Detalle", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "There are no interactions yet.", inline: false },
-            { name: "📥 Detalle", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,900) || "There are no interactions yet.", inline: false },
-            { name: "🎞️ GIFs sent", value: String(data.gifs.sent), inline: true },
-            { name: "🎞️ GIFs received", value: String(data.gifs.received), inline: true }
+        { title: "Interacciones", fields: [
+            { name: "📤 Interacciones dadas", value: String(getInteractionTotal(data.interactions.given)), inline: true },
+            { name: "📥 Interacciones recibidas", value: String(getInteractionTotal(data.interactions.received)), inline: true },
+            { name: "📤 Detalle", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "Todavía no hay interacciones.", inline: false },
+            { name: "📥 Detalle", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,900) || "Todavía no hay interacciones.", inline: false },
+            { name: "🎞️ GIF enviados", value: String(data.gifs.sent), inline: true },
+            { name: "🎞️ GIF recibidos", value: String(data.gifs.received), inline: true }
         ]},
-        { title: "Activity", fields: [
-            { name: "💬 Messages", value: String(data.stats.messages), inline: true },
-            { name: "⚙️ Commands", value: String(data.stats.commands), inline: true },
-            { name: "📝 Summaries", value: String(data.stats.summaries), inline: true }
+        { title: "Actividad", fields: [
+            { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
+            { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
+            { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
         ]},
-        { title: "Economy", fields: [
-            { name: "🪙 Balance", value: Number(economy.coins).toLocaleString("en-GB") + " coins", inline: true },
-            { name: "🧬 Active race", value: races.activeRace ? (races.activeRace.emoji + " " + races.activeRace.name + " · " + races.activeRace.rarity) : "No active race", inline: true },
-            { name: "✨ Essence", value: String(races.essence), inline: true },
-            { name: "🧬 Race slots", value: String(races.slots.length) + "/3", inline: true },
-            { name: "🎒 Items", value: String(economy.items), inline: true },
-            { name: "🧰 Jobs completed", value: String(economy.jobs), inline: true },
-            { name: "💼 Current job", value: economy.job ? (economy.job.emoji + " " + economy.job.name + " · " + economy.job.shifts +  " shifts · streak " + Number(economy.job.combo || 0)) : "No active job", inline: false },
-            { name: "⛏️ Mining", value: String(economy.mined), inline: true },
-            { name: "🎣 Fishing", value: String(economy.fished), inline: true },
-            { name: "🏹 Archery", value: String(economy.archery || 0), inline: true },
-            { name: "🌿 Gathering", value: String(economy.gathered), inline: true },
-            { name: "🧭 Adventures", value: String(economy.adventures), inline: true },
-            { name: "🎁 Daily rewards", value: String(economy.dailyClaims), inline: true },
-            { name: "🤝 Sales", value: String(economy.sold), inline: true }
+        { title: "Economía", fields: [
+            { name: "🪙 Saldo", value: Number(economy.coins).toLocaleString("es-CO") + " monedas", inline: true },
+            { name: "🧬 Raza activa", value: races.activeRace ? (races.activeRace.emoji + " " + races.activeRace.name + " · " + races.activeRace.rarity) : "Sin raza activa", inline: true },
+            { name: "✨ Esencia", value: String(races.essence), inline: true },
+            { name: "🧬 Espacios de raza", value: String(races.slots.length) + "/3", inline: true },
+            { name: "🎒 Objetos", value: String(economy.items), inline: true },
+            { name: "🧰 Trabajos completados", value: String(economy.jobs), inline: true },
+            { name: "💼 Empleo actual", value: economy.job ? (economy.job.emoji + " " + economy.job.name + " · " + economy.job.shifts + " turnos · combo " + Number(economy.job.combo || 0)) : "Sin empleo activo", inline: false },
+            { name: "⛏️ Minería", value: String(economy.mined), inline: true },
+            { name: "🎣 Pesca", value: String(economy.fished), inline: true },
+            { name: "🏹 Tiro con arco", value: String(economy.archery || 0), inline: true },
+            { name: "🌿 Recolección", value: String(economy.gathered), inline: true },
+            { name: "🧭 Aventuras", value: String(economy.adventures), inline: true },
+            { name: "🎁 Recompensas diarias", value: String(economy.dailyClaims), inline: true },
+            { name: "🤝 Ventas", value: String(economy.sold), inline: true }
         ]}
     ];
-    pages.push({ title: "Achievements and pets", fields: [
-        { name: "Achievements", value: engagement.achievements.map(a => a.emoji + " " + a.label).join(" · ") || "Take part to unlock achievements.", inline: false },
-        { name: "Pets", value: engagement.pets.join("  ") || "You do not have any pets yet.", inline: false },
-        { name: "Participation", value: "Messages: " + engagement.messages + " · Commands: " + engagement.commands, inline: false }
+    pages.push({ title: "Logros y mascotas", fields: [
+        { name: "Logros", value: engagement.achievements.map(a => a.emoji + " " + a.label).join(" · ") || "Participá para desbloquear logros.", inline: false },
+        { name: "Mascotas", value: engagement.pets.join("  ") || "Todavía no tienes mascotas.", inline: false },
+        { name: "Participación", value: "Mensajes: " + engagement.messages + " · Comandos: " + engagement.commands, inline: false }
     ]});
     const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
-    const embed = new EmbedBuilder().setTitle("🐾 " + user.username + "’s profile • " + pages[index].title)
+    const embed = new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
         .setThumbnail(social.avatarUrl || user.displayAvatarURL({ size: 512 }))
         .addFields(pages[index].fields)
         .setColor(parseInt(social.color || "E8A8D8", 16))
-        .setFooter({ text: "Bixie · Category " + (index + 1) + " of " + pages.length });
+        .setFooter({ text: "Bixie • Categoría " + (index + 1) + " de " + pages.length });
     if (social.bannerUrl && !isVideoMediaUrl(social.bannerUrl)) embed.setImage(social.bannerUrl);
     return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
-    const categories = ["Summary","Interactions","Activity","Economy","Achievements and pets"];
+    const categories = ["Resumen","Interacciones","Actividad","Economía","Logros y mascotas"];
     const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-        .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Choose a profile category").addOptions(options));
+        .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Elegí una categoría del perfil").addOptions(options));
     const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Next").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
     );
     const actions = new ActionRowBuilder();
     if (ownerId !== targetId) actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Unfollow" : "Follow").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
+        new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Dejar de seguir" : "Seguir").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
     );
     if (ownerId === targetId) actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Edit my profile").setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
     );
     const publicBaseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
     if (publicBaseUrl) actions.addComponents(
-        new ButtonBuilder().setLabel("Open web profile").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
+        new ButtonBuilder().setLabel("Abrir perfil web").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
     );
     actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Close").setEmoji("✖️").setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Cerrar").setEmoji("✖️").setStyle(ButtonStyle.Danger)
     );
     const connections = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Followers").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Following").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Seguidores").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Siguiendo").setStyle(ButtonStyle.Secondary)
     );
     return actions.components.length ? [select, nav, actions, connections] : [select, nav, connections];
 }
 function profilePagePayload(user, data, guildId, page, ownerId) {
     const bannerUrl = getSocialProfile(user.id).bannerUrl;
     return {
-        content: isVideoMediaUrl(bannerUrl) ? "🎬 Profile banner:\n" + bannerUrl : "",
+        content: isVideoMediaUrl(bannerUrl) ? "🎬 Banner del perfil:\n" + bannerUrl : "",
         embeds: [profilePageEmbed(user, data, guildId, page)],
         components: profileRows(ownerId, user.id, page)
     };
@@ -1499,7 +1499,7 @@ export async function handleCommand(
         afkEmbedDrafts.set(message.author.id, draft);
         const previewContext = { guild: message.guild || null, user: message.author, member: message.member || null };
         await message.reply({
-            content: "Personal AFK embed editor. This template is used whenever you enable b;afk. Choose a field, edit it, preview the result and save your changes.\n\nVariables: {user}, {username}, {reason}, {server}, {avatar}, {duration}, {date} y {time}.",
+            content: "Editor personal del embed AFK. Esta plantilla se usa cada vez que activas b;afk. Elige un campo, edítalo, revisa la vista previa y guarda los cambios.\n\nVariables: {user}, {username}, {reason}, {server}, {avatar}, {duration}, {date} y {time}.",
             embeds: [afkEmbedPreview(previewContext, draft)],
             components: afkEmbedBuilderRows(message.author.id, draft.selectedField)
         });
@@ -1513,7 +1513,7 @@ export async function handleCommand(
         if (!existing) setAfkStatus(message, reason);
         else {
             const profile = ensureProfile(message.author.id);
-            profile.guildStats[message.guild.id].afk = { ...existing, reason: String(reason || existing.reason || "No reason supplied").slice(0, 180) };
+            profile.guildStats[message.guild.id].afk = { ...existing, reason: String(reason || existing.reason || "No especificó un motivo").slice(0, 180) };
             saveProfiles();
         }
         const member = message.member;
@@ -1527,11 +1527,11 @@ export async function handleCommand(
         return;
     }
     if (normalized === "daily" || normalized === "diario") {
-        if (!message.guild) { await message.reply("This command only works inside a server."); return; }
+        if (!message.guild) { await message.reply("Este comando solo funciona en un servidor."); return; }
         const result = claimDailyReward(message.guild.id, message.author.id);
-        if (result.disabled) { await message.reply("The levelling system is disabled in this server. An administrator can enable it with /rankup enable."); return; }
-        if (!result.claimed) { await message.reply("⏳ You have already claimed your reward. You can claim it again <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
-        await message.reply("🎁 Daily reward: **+" + result.gained + " XP**. Your current level is **" + result.level + "**.");
+        if (result.disabled) { await message.reply("El sistema de niveles está desactivado en este servidor. Un administrador puede activarlo con /rankup enable."); return; }
+        if (!result.claimed) { await message.reply("⏳ Ya reclamaste tu recompensa. Podrás volver a hacerlo <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
+        await message.reply("🎁 Recompensa diaria: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
         if (result.leveledUp && rankupCallback && message.member) await rankupCallback(message.guild, message.member, result);
         return;
     }
@@ -1539,13 +1539,13 @@ export async function handleCommand(
         if (!message.guild) return;
         const target = message.mentions.users.first() || message.author;
         const data = ensureProfile(target.id).guildStats?.[message.guild.id] || { level: 0, xp: 0 };
-        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏅 " + target.username + "’s rank").setDescription("Level **" + (data.level || 0) + "** · **" + (data.xp || 0) + "/100 XP**")] });
+        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏅 Rango de " + target.username).setDescription("Nivel **" + (data.level || 0) + "** · **" + (data.xp || 0) + "/100 XP**")] });
         return;
     }
     if (normalized === "top" || normalized === "leaderboard") {
         if (!message.guild) return;
         const rows = getGuildLeaderboard(message.guild.id, 10);
-        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 XP leaderboard").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Level **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "There is no XP data yet.")], components:[listCloseRow(message.author.id)] });
+        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 Clasificación XP").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Nivel **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "Todavía no hay datos de XP.")], components:[listCloseRow(message.author.id)] });
         return;
     }
 
@@ -1553,12 +1553,12 @@ export async function handleCommand(
         if (!message.guild) return;
         const afk = clearAfkStatus(message.guild.id, message.author.id);
         if (afk && message.member?.manageable) await message.member.setNickname(afk.originalNickname ?? null, "Regresó de su estado AFK").catch(() => {});
-        await message.reply(afk ? "👋 Welcome back! You are no longer marked as AFK." : "You were not marked as AFK.");
+        await message.reply(afk ? "👋 ¡Volviste! Ya no apareces como AFK." : "No estabas marcado como AFK.");
         return;
     }
     if (normalized === "ping" || normalized === "latencia") {
         const latency = Math.max(0, Number(message.client.ws?.ping) || 0);
-        await message.reply("🏓 Bixie is responding normally. Discord latency: **" + Math.round(latency) + " ms**.");
+        await message.reply("🏓 Bixie responde correctamente. Latencia de Discord: **" + Math.round(latency) + " ms**.");
         return;
     }
 
@@ -1567,11 +1567,11 @@ export async function handleCommand(
         const installUrl = "https://discord.com/oauth2/authorize?client_id=" + applicationId + "&permissions=8796361722928&scope=bot%20applications.commands";
         const userInstallUrl = "https://discord.com/oauth2/authorize?client_id=" + applicationId + "&integration_type=1&scope=applications.commands";
         await message.reply(
-            "**Install Bixie**\n" +
-            "**General installation link:** " + installUrl + "\n" +
-            "Choose server installation to add the bot and its administrative features. You need permission to manage that server.\n\n" +
-            "**Add to my account:** " + userInstallUrl + "\n" +
-            "This option enables supported social commands across all your servers, even when Bixie has not been invited there. Only you can use this installation; it does not add the bot to a server or enable administrative features."
+            "**Instalar Bixie**\n" +
+            "**Enlace general de instalación:** " + installUrl + "\n" +
+            "Elige la instalación en un servidor para añadir el bot y sus funciones administrativas. Requiere permiso para administrar ese servidor.\n\n" +
+            "**Añadir a mi cuenta:** " + userInstallUrl + "\n" +
+            "Esta opción habilita tus comandos sociales compatibles en todos tus servidores, incluso cuando Bixie no está invitada allí. Solo tú podrás usar esa instalación; no añade el bot al servidor ni activa funciones administrativas."
         );
         return;
     }
@@ -1596,27 +1596,27 @@ export async function handleCommand(
             } catch {}
         }
         if (!attachment) {
-            await message.reply("📎 Attach any file (image, GIF, video or document), or reply to a message with a file, and use `b;upload-file`.");
+            await message.reply("📎 Adjuntá cualquier archivo (imagen, GIF, vídeo o documento), o responde a un mensaje con un archivo, y usa `b;subir-archivo`.");
             return;
         }
         const cooldown = checkImageUrlCooldown(message.author.id);
-        if (cooldown) { await message.reply("⏳ Wait " + cooldown + " seconds before uploading another file."); return; }
+        if (cooldown) { await message.reply("⏳ Esperá " + cooldown + " segundos antes de guardar otro archivo."); return; }
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
-                throw new Error("The file must be a Discord attachment.");
+                throw new Error("El archivo debe ser un adjunto de Discord.");
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
-            if (!downloaded.ok) throw new Error("Discord no longer allows that attachment to be downloaded. Please attach the image again.");
+            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Volvé a adjuntar la imagen.");
             const contentLength = Number(downloaded.headers.get("content-length") || 0);
-            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType || "application/octet-stream";
             const buffer = Buffer.from(await downloaded.arrayBuffer());
-            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const permanentUrl = await uploadFileToDiscord(message.client, buffer, attachment.name || "archivo.bin", contentType);
-            await message.reply({ content: "🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._" });
+            await message.reply({ content: "🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
         } catch (error) {
-            await message.reply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
+            await message.reply("⚠️ No pude guardar el archivo: " + String(error.message || "error desconocido").slice(0, 350));
         }
         return;
     }
@@ -1624,27 +1624,27 @@ export async function handleCommand(
     if (["placeholders", "placeholder", "variables"].includes(normalized)) {
         const embed = new EmbedBuilder()
             .setTitle("🧩 Bixie • Placeholders")
-            .setDescription("You can use these variables in automatic messages and supported text fields. Bixie replaces them when the message is sent.")
+            .setDescription("Puedes usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza cuando envía el mensaje.")
             .addFields(
-                { name: "{server}", value: "Server name", inline: true },
-                { name: "{memberCount}", value: "Member count", inline: true },
-                { name: "{channel}", value: "Channel where the message is posted", inline: true },
-                { name: "{date}", value: "Current date", inline: true },
-                { name: "{time}", value: "Current time", inline: true },
-                { name: "{role}", value: "Configured role mention", inline: true },
-                { name: "{member}", value: "Member mention", inline: true },
-                { name: "{user}", value: "Alias for {member}", inline: true },
-                { name: "{username}", value: "Username", inline: true },
-                { name: "{userId}", value: "User ID", inline: true },
-                { name: "{author}", value: "Author of a supported interaction", inline: true },
-                { name: "{target}", value: "Target member mention", inline: true },
-                { name: "{targetName}", value: "Target member name", inline: true },
-                { name: "Birthdays", value: "{birthday_date} · Day and month; {day}, {month}, {month_name} · Date components; {age} · Age being celebrated; {age_line} · Phrase with their age. The birth year is not published.", inline: false },
-                { name: "Invites", value: "{inviter} · Mention of the member who created the invite\n{inviterName} · Inviter name\n{inviterUsername} / {inviterTag} · Username and tag\n{inviterId} · Inviter ID\n{inviteCode} · Code used\n{inviteUrl} / {inviteLink} / {invite} · Invite link used\n{inviteCount} · Total attributed joins (also {invitesCount}, {inviterInviteCount} and {inviteUses})", inline: false },
-                { name: "Shared emoji", value: "Use {emoji:name} in supported text and embeds to insert an emoji from Bixie’s global library. Run /emoji-library list to view available names.", inline: false },
+                { name: "{server}", value: "Nombre del servidor", inline: true },
+                { name: "{memberCount}", value: "Cantidad de miembros", inline: true },
+                { name: "{channel}", value: "Canal donde se publica el mensaje", inline: true },
+                { name: "{date}", value: "Fecha actual", inline: true },
+                { name: "{time}", value: "Hora actual", inline: true },
+                { name: "{role}", value: "Mención del rol configurado", inline: true },
+                { name: "{member}", value: "Mención del miembro", inline: true },
+                { name: "{user}", value: "Alias de {member}", inline: true },
+                { name: "{username}", value: "Nombre de usuario", inline: true },
+                { name: "{userId}", value: "ID del usuario", inline: true },
+                { name: "{author}", value: "Autor de una interacción compatible", inline: true },
+                { name: "{target}", value: "Mención del usuario objetivo", inline: true },
+                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true },
+                { name: "Cumpleaños", value: "{birthday_date} · Día y mes; {day}, {month}, {month_name} · Componentes de fecha; {age} · Años que cumple; {age_line} · Frase con su edad. El año de nacimiento no se publica.", inline: false },
+                { name: "Invitaciones", value: "{inviter} · Mención de quien creó el enlace\n{inviterName} · Nombre del invitador\n{inviterUsername} / {inviterTag} · Usuario y etiqueta\n{inviterId} · ID del invitador\n{inviteCode} · Código utilizado\n{inviteUrl} / {inviteLink} / {invite} · Enlace utilizado\n{inviteCount} · Total acumulado (también {invitesCount}, {inviterInviteCount} y {inviteUses})", inline: false },
+                { name: "Emojis compartidos", value: "Usa {emoji:nombre} en textos y embeds compatibles para insertar un emoji de la biblioteca global de Bixie. Consulta /emoji-library list para ver los nombres disponibles.", inline: false },
             )
             .setColor(BIXIE_COLORS.brand)
-            .setFooter(buildBixieFooterPayload("Bixie · Setup guide", "tools"));
+            .setFooter(buildBixieFooterPayload("Bixie • Ayuda de configuración", "tools"));
         await message.reply({ embeds: [embed] });
         return;
     }
@@ -1726,7 +1726,7 @@ export async function handleSlashCommand(interaction) {
         const draft = { ...getAfkEmbedConfig(user.id), selectedField: "title" };
         afkEmbedDrafts.set(user.id, draft);
         await interaction.reply({
-            content: "AFK embed editor. The design is applied when someone uses `b;afk`. You can customise its fields and preview it before saving.\n\n**Variables:** `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}`, `{duration}`, `{date}` and `{time}`. Use `{avatar}` for images.",
+            content: "Editor del embed AFK. El diseño se aplica cuando alguien usa `b;afk`. Puedes personalizar sus campos y ver una vista previa antes de guardar.\n\n**Variables:** `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}`, `{duration}`, `{date}` y `{time}`. Para imágenes puedes usar `{avatar}`.",
             embeds: [afkEmbedPreview(interaction, draft)],
             components: afkEmbedBuilderRows(user.id, draft.selectedField),
             ephemeral: true
@@ -1737,66 +1737,66 @@ export async function handleSlashCommand(interaction) {
     if (command === "placeholders") {
         const embed = new EmbedBuilder()
             .setTitle("🧩 Bixie • Placeholders")
-            .setDescription("Variables available in messages and embeds for supported systems. Not every variable applies to every system.")
+            .setDescription("Variables disponibles en los mensajes y embeds de los sistemas compatibles. No todas las variables se aplican en todos los sistemas.")
             .addFields(
-                { name: "General", value: "`{server}` · Server name\n`{memberCount}` · Member count\n`{channel}` · Publishing channel\n`{date}` · Current date\n`{time}` · Current time", inline: false },
-                { name: "Members · welcome and farewell", value: "`{member}` or `{user}` · Member mention\n`{username}` · Username\n`{userId}` · Member ID\n`{avatar}` or `{user.image}` · Member avatar URL (dynamic thumbnail)\n`{role}` or `@(role)` · Configured role mention", inline: false },
-                { name: "XP and ranks", value: "`{level}` · Current level\n`{oldLevel}` · Previous level\n`{levelsGained}` · Levels gained in this update\n`{xp}` · Current XP\n`{nextLevel}` · XP remaining or next-level reference", inline: false },
-                { name: "Tickets · ticket embeds", value: "`{ticketNumber}` · Ticket number\n`{ticketType}` · Request type\n`{ticketDescription}` · Description submitted by the member", inline: false },
-                { name: "Birthdays", value: "`{birthday_date}` · Day and month\n`{day}`, `{month}`, `{month_name}` · Day and month separately\n`{age}` · Age being celebrated (calculated automatically)\n`{age_line}` · Phrase “Today they turn N”. The birth year is not published.", inline: false },
-                { name: "Invites", value: "`{inviter}` · Mention of the member who created the invite\n`{inviterName}` · Inviter name\n`{inviterUsername}` / `{inviterTag}` · Inviter account\n`{inviterId}` · Inviter ID\n`{inviteCode}` · Code used\n`{inviteUrl}` or `{inviteLink}` · Link used\n`{inviteCount}` · Total attributed joins (also `{invitesCount}`, `{inviterInviteCount}` and `{inviteUses}`)", inline: false },
-                { name: "Shared emoji", value: "Use `{emoji:name}` in supported text and embeds to insert an emoji from Bixie’s global library. Run `/emoji-library list` to view available names.", inline: false },
-            ).setColor(BIXIE_COLORS.brand).setFooter(buildBixieFooterPayload("Bixie · Use variables only in supported systems", "tools"));
+                { name: "Generales", value: "`{server}` · Nombre del servidor\n`{memberCount}` · Cantidad de miembros\n`{channel}` · Canal de publicación\n`{date}` · Fecha actual\n`{time}` · Hora actual", inline: false },
+                { name: "Miembros · bienvenida y despedida", value: "`{member}` o `{user}` · Mención del miembro\n`{username}` · Nombre de usuario\n`{userId}` · ID del miembro\n`{avatar}` o `{user.image}` · URL del avatar del miembro (miniatura dinámica)\n`{role}` o `@(rol)` · Mención del rol configurado", inline: false },
+                { name: "XP y rangos", value: "`{level}` · Nivel alcanzado\n`{oldLevel}` · Nivel anterior\n`{levelsGained}` · Niveles obtenidos en la subida\n`{xp}` · XP actual\n`{nextLevel}` · XP restante o referencia al siguiente nivel", inline: false },
+                { name: "Tickets · embeds del ticket", value: "`{ticketNumber}` · Número del ticket\n`{ticketType}` · Tipo de solicitud\n`{ticketDescription}` · Descripción enviada por el usuario", inline: false },
+                { name: "Cumpleaños", value: "`{birthday_date}` · Día y mes\n`{day}`, `{month}`, `{month_name}` · Día y mes desglosados\n`{age}` · Años que cumple (cálculo automático)\n`{age_line}` · Frase «Hoy cumple N años». El año de nacimiento no se publica.", inline: false },
+                { name: "Invitaciones", value: "`{inviter}` · Mención de quien creó el enlace\n`{inviterName}` · Nombre del invitador\n`{inviterUsername}` / `{inviterTag}` · Cuenta del invitador\n`{inviterId}` · ID del invitador\n`{inviteCode}` · Código utilizado\n`{inviteUrl}` o `{inviteLink}` · Enlace utilizado\n`{inviteCount}` · Total acumulado de entradas atribuidas (también `{invitesCount}`, `{inviterInviteCount}` y `{inviteUses}`)", inline: false },
+                { name: "Emojis compartidos", value: "Usa `{emoji:nombre}` en textos y embeds compatibles para insertar un emoji de la biblioteca global de Bixie. Consulta `/emoji-library list` para ver los nombres disponibles.", inline: false },
+            ).setColor(BIXIE_COLORS.brand).setFooter(buildBixieFooterPayload("Bixie • Usa las variables solo en los sistemas compatibles", "tools"));
         await interaction.reply({ embeds: [embed], ephemeral: interaction.context !== 1 });
         return true;
     }
     if (command === "upload-file" || command === "upload-image" || command === "imageurl") {
         const attachment = interaction.options.getAttachment("file");
         if (!attachment) {
-            await interaction.reply({ content: "Attach any file to receive its public Discord link.", ephemeral: false });
+            await interaction.reply({ content: "Adjuntá cualquier archivo para obtener su enlace público de Discord.", ephemeral: false });
             return true;
         }
         const cooldown = checkImageUrlCooldown(user.id);
-        if (cooldown) { await interaction.reply({ content: "⏳ Wait " + cooldown + " seconds before uploading another file.", ephemeral: false }); return true; }
+        if (cooldown) { await interaction.reply({ content: "⏳ Esperá " + cooldown + " segundos antes de guardar otro archivo.", ephemeral: false }); return true; }
         await interaction.deferReply({ ephemeral: false });
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
-                throw new Error("The file must be a Discord attachment.");
+                throw new Error("El archivo debe ser un adjunto de Discord.");
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
-            if (!downloaded.ok) throw new Error("Discord no longer allows that attachment to be downloaded. Please attach the file again.");
+            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Adjuntá el archivo nuevamente.");
             const contentLength = Number(downloaded.headers.get("content-length") || 0);
-            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType || "application/octet-stream";
             const buffer = Buffer.from(await downloaded.arrayBuffer());
-            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const permanentUrl = await uploadFileToDiscord(interaction.client, buffer, attachment.name || "archivo.bin", contentType);
-            await interaction.editReply("🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._");
+            await interaction.editReply("🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
         } catch (error) {
-            await interaction.editReply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
+            await interaction.editReply("⚠️ No pude guardar el archivo: " + String(error.message || "error desconocido").slice(0, 350));
         }
         return true;
     }
 
     if (command === "voice") {
-        if (!interaction.guild) { await interaction.reply({ content: "This command only works inside a server.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en un servidor.", ephemeral: true }); return true; }
         const action = interaction.options.getSubcommand();
         if (action === "leave") {
             const connection = getVoiceConnection(interaction.guild.id);
-            if (!connection) { await interaction.reply({ content: "I am not connected to a voice channel.", ephemeral: true }); return true; }
+            if (!connection) { await interaction.reply({ content: "No estoy conectada a ningún canal de voz.", ephemeral: true }); return true; }
             connection.destroy();
-            await interaction.reply({ content: "👋 Bixie has left the voice channel.", ephemeral: true });
+            await interaction.reply({ content: "👋 Bixie salió del canal de voz.", ephemeral: true });
             return true;
         }
         const guildMember = await interaction.guild.members.fetch(user.id);
         const memberChannel = guildMember.voice.channel;
-        if (!memberChannel) { await interaction.reply({ content: "Join a voice channel first.", ephemeral: true }); return true; }
+        if (!memberChannel) { await interaction.reply({ content: "Primero entra a un canal de voz.", ephemeral: true }); return true; }
         const botMember = await interaction.guild.members.fetchMe();
         const permissions = memberChannel.permissionsFor(botMember);
-        if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "I do not have permission to join that channel.", ephemeral: true }); return true; }
+        if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "No tengo permiso para entrar a ese canal.", ephemeral: true }); return true; }
         joinVoiceChannel({ channelId: memberChannel.id, guildId: interaction.guild.id, adapterCreator: interaction.guild.voiceAdapterCreator, selfDeaf: true });
-        await interaction.reply({ content: "🔊 Bixie joined **" + memberChannel.name + "**. Bixie can stay connected, but does not play audio here.", ephemeral: true });
+        await interaction.reply({ content: "🔊 Bixie se unió a **" + memberChannel.name + "**. Por ahora puedo permanecer conectada; no reproduce audio.", ephemeral: true });
         return true;
     }
     if (command === "invite") {
@@ -1816,23 +1816,23 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
         return true;
     }
     if (command === "rank") {
-        if (!interaction.guild) { await interaction.reply({ content: "This command only works inside a server.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
         const target = interaction.options.getUser("user") || user;
         const stats = ensureProfile(target.id).guildStats?.[interaction.guild.id] || { level: 0, xp: 0 };
         const enabled = isXpSystemEnabled(interaction.guild.id);
         const embed = new EmbedBuilder()
             .setColor(BIXIE_COLORS.brand)
-            .setTitle("🏅 Rank · " + (target.globalName || target.username))
+            .setTitle("🏅 Rango de " + (target.globalName || target.username))
             .setThumbnail(target.displayAvatarURL({ size: 128 }))
-            .setDescription("**Level:** " + (Number(stats.level) || 0) + "\n**Experience:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "The levelling system is enabled in this server." : "The levelling system is disabled in this server."));
+            .setDescription("**Nivel:** " + (Number(stats.level) || 0) + "\n**Experiencia:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "El sistema de niveles está activo en este servidor." : "El sistema de niveles está desactivado en este servidor."));
         await interaction.reply({ embeds: [embed] });
         return true;
     }
     if (command === "leaderboard") {
-        if (!interaction.guild) { await interaction.reply({ content: "This command only works in servers.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en servidores.", ephemeral: true }); return true; }
         const rows = getGuildLeaderboard(interaction.guild.id, 10);
         const description = rows.length ? rows.map((item, index) => "**" + (index + 1) + ".** <@" + item.userId + "> — Nivel **" + item.level + "** · " + item.xp + " XP").join("\n") : "Todavía no hay experiencia registrada en este servidor.";
-        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Bixie · XP leaderboard").setDescription(description).setColor(BIXIE_COLORS.brand)], ephemeral: true });
+        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Bixie • Clasificación XP").setDescription(description).setColor(BIXIE_COLORS.brand)], ephemeral: true });
         return true;
     }
     if (command === "ping") {
@@ -1882,7 +1882,7 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
 
         if (command === "security") {
         const guild = interaction.guild;
-        const embed = new EmbedBuilder().setTitle("🛡️ Bixie · Security")
+        const embed = new EmbedBuilder().setTitle("🛡️ Bixie • Seguridad")
             .setDescription(guild
                 ? `Nivel de verificación: **${guild.verificationLevel}**\nFiltro de contenido explícito: **${guild.explicitContentFilter}**\nNivel MFA del servidor: **${guild.mfaLevel}**\nPermiso Gestionar servidor: **${interaction.memberPermissions?.has("ManageGuild") ? "Sí" : "No"}**`
                 : "Este comando solo está disponible dentro de un servidor.")
@@ -1927,7 +1927,7 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_profile_exit:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Only the person who opened this profile can close it.", ephemeral: true });
+            await interaction.reply({ content: "Solo quien abrió este perfil puede cerrarlo.", ephemeral: true });
             return;
         }
         await interaction.deferUpdate();
@@ -1935,7 +1935,7 @@ export async function handleButton(
             await interaction.message.delete();
         } catch (error) {
             console.error("[BIXIE] No se pudo eliminar el mensaje del perfil:", error);
-            await interaction.editReply({ content: "🚪 Profile closed.", embeds: [], components: [] }).catch(() => {});
+            await interaction.editReply({ content: "🚪 Perfil cerrado.", embeds: [], components: [] }).catch(() => {});
         }
         return;
     }
@@ -1946,13 +1946,13 @@ export async function handleButton(
         const parts = interaction.customId.split(":");
         const ownerId = parts[1], targetId = parts[2];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Someone else opened this profile. Run /profile to open your own.", ephemeral: true });
+            await interaction.reply({ content: "Este perfil lo abrió otra persona. Ejecutá /profile para abrir el tuyo.", ephemeral: true });
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
         const safePage = Math.max(0, Math.min(5, Number.isFinite(page) ? page : 0));
         const target = await interaction.client.users.fetch(targetId).catch(() => null);
-        if (!target) { await interaction.reply({ content: "I could not retrieve that user.", ephemeral: true }); return; }
+        if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
         await interaction.update(profilePagePayload(target, data, interaction.guildId || "", safePage, ownerId));
         return;
@@ -1961,19 +1961,19 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_list_close:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Only the person who opened this list can close it.", ephemeral: true });
+            await interaction.reply({ content: "Solo quien abrió esta lista puede cerrarla.", ephemeral: true });
             return;
         }
         await interaction.deferUpdate();
-        await interaction.message.delete().catch(() => interaction.editReply({ content: "List closed.", embeds: [], components: [] }).catch(() => {}));
+        await interaction.message.delete().catch(() => interaction.editReply({ content: "Lista cerrada.", embeds: [], components: [] }).catch(() => {}));
         return;
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_help_exit:")) {
         const ownerId = interaction.customId.split(":")[1];
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this guide.", ephemeral: true }); return; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Esta guía la abrió otra persona.", ephemeral: true }); return; }
         await interaction.deferUpdate();
-        await interaction.message.delete().catch(() => interaction.editReply({ content: "Guide closed.", embeds: [], components: [] }).catch(() => {}));
+        await interaction.message.delete().catch(() => interaction.editReply({ content: "Guía cerrada.", embeds: [], components: [] }).catch(() => {}));
         return;
     }
 
@@ -1983,7 +1983,7 @@ export async function handleButton(
         const parts = interaction.customId.split(":");
         const ownerId = parts[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Someone else opened this guide. Run /help to open your own.", ephemeral: true });
+            await interaction.reply({ content: "Esta guía la abrió otra persona. Ejecutá /help para abrir la tuya.", ephemeral: true });
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[2]);
@@ -1995,11 +1995,11 @@ export async function handleButton(
 
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_afk_embed_field:")) {
         const ownerId = interaction.customId.split(":")[1];
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this editor.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este editor lo abrió otra persona.", ephemeral: true }); return true; }
         const draft = afkEmbedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "The editor session has expired. Run b;afk-embed again.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "La sesión del editor venció. Ejecuta b;afk-embed otra vez.", ephemeral: true }); return true; }
         const allowed = ["title", "description", "color", "author", "authorIcon", "thumbnail", "image", "footer"];
-        if (!allowed.includes(interaction.values[0])) { await interaction.reply({ content: "That field is not available.", ephemeral: true }); return true; }
+        if (!allowed.includes(interaction.values[0])) { await interaction.reply({ content: "Ese campo no está disponible.", ephemeral: true }); return true; }
         draft.selectedField = interaction.values[0];
         await interaction.update({ embeds: [afkEmbedPreview(interaction, draft)], components: afkEmbedBuilderRows(ownerId, draft.selectedField) });
         return true;
@@ -2007,19 +2007,19 @@ export async function handleButton(
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_afk_embed:")) {
         const [, ownerId, action] = interaction.customId.split(":");
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this editor.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este editor lo abrió otra persona.", ephemeral: true }); return true; }
         const draft = afkEmbedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "The editor session has expired. Run b;afk-embed again.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "La sesión del editor venció. Ejecuta b;afk-embed otra vez.", ephemeral: true }); return true; }
         if (action === "edit") {
             const field = draft.selectedField || "title";
-            const labels = { title: "title", description: "description", color: "hexadecimal colour", author: "author", authorIcon: "author icon HTTPS URL", thumbnail: "thumbnail HTTPS URL", image: "image HTTPS URL", footer: "footer" };
+            const labels = { title: "título", description: "descripción", color: "color hexadecimal", author: "autor", authorIcon: "URL HTTPS del icono del autor", thumbnail: "URL HTTPS de la miniatura", image: "URL HTTPS de la imagen", footer: "pie de página" };
             const limits = { title: 256, description: 4096, color: 7, author: 256, authorIcon: 1000, thumbnail: 1000, image: 1000, footer: 2048 };
-            const value = await collectDashboardText(interaction, "Enter the value for **" + labels[field] + "**. Type clear to leave it blank.", limits[field] || 1900);
+            const value = await collectDashboardText(interaction, "Escribe el valor de **" + labels[field] + "**. Usa limpiar para dejarlo vacío.", limits[field] || 1900);
             if (value === null) return true;
             if (field === "color") {
                 const normalized = String(value || "").replace(/^#/, "");
                 if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                    await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
+                    await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
                     return true;
                 }
                 draft.color = normalized || DEFAULT_AFK_EMBED.color;
@@ -2032,7 +2032,7 @@ export async function handleButton(
                         if (url.protocol !== "https:") throw new Error("https");
                         draft[field] = url.toString();
                     } catch {
-                        await interaction.followUp({ content: "The URL must use HTTPS. Supported fields also accept {avatar}.", ephemeral: true });
+                        await interaction.followUp({ content: "La URL debe ser HTTPS válida. En los campos compatibles también puedes escribir {avatar}.", ephemeral: true });
                         return true;
                     }
                 }
@@ -2040,7 +2040,7 @@ export async function handleButton(
                 draft[field] = value;
             }
             await interaction.editReply({
-                content: "Field updated. You can keep editing, preview or save your changes.",
+                content: "Campo actualizado. Puedes seguir editando, previsualizar o guardar los cambios.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, field)
             }).catch(() => {});
@@ -2048,7 +2048,7 @@ export async function handleButton(
         }
         if (action === "preview") {
             await interaction.update({
-                content: "AFK embed preview. These changes have not been saved.",
+                content: "Vista previa del embed AFK. Los cambios todavía no se guardaron.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2057,7 +2057,7 @@ export async function handleButton(
         if (action === "reset") {
             Object.assign(draft, DEFAULT_AFK_EMBED, { selectedField: "title" });
             await interaction.update({
-                content: "Default design restored in the draft. Select Save changes to apply it to your account across all servers.",
+                content: "Diseño predeterminado restaurado en el borrador. Pulsa Guardar cambios para aplicarlo a tu cuenta en todos los servidores.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2066,7 +2066,7 @@ export async function handleButton(
         if (action === "save") {
             const hasContent = ["title", "description", "author", "thumbnail", "image"].some(key => String(draft[key] || "").trim());
             if (!hasContent) {
-                await interaction.reply({ content: "Add at least a title, description, author or image before saving.", ephemeral: true });
+                await interaction.reply({ content: "Agrega al menos un título, descripción, autor o imagen antes de guardar.", ephemeral: true });
                 return true;
             }
             await interaction.deferUpdate();
@@ -2076,12 +2076,12 @@ export async function handleButton(
             for (const key of ["title", "description", "color", "author", "authorIcon", "thumbnail", "image", "footer"]) savedConfig[key] = String(draft[key] ?? "");
             utilityConfig.settings.afkEmbed[ownerId] = savedConfig;
             if (!saveJSON(UTILITY_PATH, utilityConfig)) {
-                await interaction.editReply({ content: "The AFK embed could not be saved. Check storage and try again." }).catch(() => {});
+                await interaction.editReply({ content: "No pude guardar el embed AFK. Comprueba el almacenamiento e inténtalo de nuevo." }).catch(() => {});
                 return true;
             }
             await flushLogicStorage();
             await interaction.editReply({
-                content: "Your AFK embed has been saved globally. Bixie will use it whenever you enable AFK in any server.",
+                content: "Tu embed AFK quedó guardado globalmente. Bixie lo usará cuando actives AFK en cualquier servidor.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2093,12 +2093,12 @@ export async function handleButton(
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_embed_catalog:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "This library belongs to another person.", ephemeral: true });
+            await interaction.reply({ content: "Esta biblioteca pertenece a otra persona.", ephemeral: true });
             return true;
         }
         const current = embedDrafts.get(ownerId);
         if (!current || !interaction.guild) {
-            await interaction.reply({ content: "The session has expired. Run /embed to open the library again.", ephemeral: true });
+            await interaction.reply({ content: "La sesión venció. Ejecuta /embed para abrir la biblioteca otra vez.", ephemeral: true });
             return true;
         }
         const selected = String(interaction.values?.[0] || "");
@@ -2116,7 +2116,7 @@ export async function handleButton(
             };
             embedDrafts.set(ownerId, freshDraft);
             await interaction.update({
-                content: "New unsaved embed. Select **Save template** to keep it. Publishing will not save it, and you will not be able to edit that message afterwards.",
+                content: "Nuevo embed sin guardar. Pulsa **Guardar plantilla** para conservarlo; publicarlo no lo guardará y no podrás editar ese mensaje después.",
                 embeds: [buildDraftEmbed(freshDraft)],
                 components: embedBuilderRows(ownerId, freshDraft.selectedField, freshDraft)
             });
@@ -2125,7 +2125,7 @@ export async function handleButton(
 
         const template = getSavedEmbed(interaction.guildId, selected);
         if (!template) {
-            await interaction.reply({ content: "That template no longer exists. Refresh the catalogue and try again.", ephemeral: true });
+            await interaction.reply({ content: "Esa plantilla ya no existe. Actualiza el catálogo e inténtalo de nuevo.", ephemeral: true });
             return true;
         }
         const loadedDraft = {
@@ -2144,7 +2144,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, loadedDraft);
         await interaction.update({
-            content: "Template **" + String(template.name || "unnamed").slice(0, 80) + "** loaded. You can edit it and explicitly save your changes, or publish it without saving.",
+            content: "Plantilla **" + String(template.name || "sin nombre").slice(0, 80) + "** cargada. Puedes modificarla y guardar los cambios explícitamente o publicarla sin guardarlos.",
             embeds: [buildDraftEmbed(loadedDraft)],
             components: embedBuilderRows(ownerId, loadedDraft.selectedField, loadedDraft)
         });
@@ -2155,17 +2155,17 @@ export async function handleButton(
         const [, ownerId, directionOrPage, legacyPage] = interaction.customId.split(":");
         const requestedPage = legacyPage === undefined ? directionOrPage : legacyPage;
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "This library belongs to another person.", ephemeral: true });
+            await interaction.reply({ content: "Esta biblioteca pertenece a otra persona.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "The session has expired. Run /embed to open the library again.", ephemeral: true });
+            await interaction.reply({ content: "La sesión venció. Ejecuta /embed para abrir la biblioteca otra vez.", ephemeral: true });
             return true;
         }
         draft.catalogPage = Math.max(0, Number(requestedPage) || 0);
         await interaction.update({
-            content: "Saved template library. Select a design or create a new one.",
+            content: "Biblioteca de plantillas guardadas. Selecciona un diseño o crea uno nuevo.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(ownerId, draft.selectedField, draft)
         });
@@ -2180,13 +2180,13 @@ export async function handleButton(
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "The editor session has expired. Run /embed to open it again.", ephemeral: true });
+            await interaction.reply({ content: "La sesión del editor venció. Ejecuta /embed para abrirlo de nuevo.", ephemeral: true });
             return true;
         }
         const template = getSavedEmbeds(draft.guildId || interaction.guildId)
             .find(item => String(item.id) === String(interaction.values?.[0] || ""));
         if (!template) {
-            await interaction.reply({ content: "That template could not be found. Open the selector again and try once more.", ephemeral: true });
+            await interaction.reply({ content: "No encontré esa plantilla. Vuelve a abrir el selector e inténtalo otra vez.", ephemeral: true });
             return true;
         }
         const loadedDraft = {
@@ -2206,7 +2206,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, loadedDraft);
         await interaction.update({
-            content: "Template **" + String(template.name || "unnamed").slice(0, 80) + "** loaded. You can edit it before publishing.",
+            content: "Plantilla **" + String(template.name || "sin nombre").slice(0, 80) + "** cargada. Puedes modificarla antes de publicar.",
             embeds: [buildDraftEmbed(loadedDraft)],
             components: embedBuilderRows(ownerId, loadedDraft.selectedField, loadedDraft)
         });
@@ -2216,12 +2216,12 @@ export async function handleButton(
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_embed_field:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "This builder does not belong to you.", ephemeral: true });
+            await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "The session has expired. Open /embed again.", ephemeral: true });
+            await interaction.reply({ content: "La sesión venció. Abre /embed otra vez.", ephemeral: true });
             return true;
         }
 
@@ -2229,14 +2229,14 @@ export async function handleButton(
 
         if (selected === "action:delete_selected") {
             if (!draft.templateId) {
-                await interaction.reply({ content: "Load a saved template from the selector above before deleting it.", ephemeral: true });
+                await interaction.reply({ content: "Primero carga una plantilla guardada desde el selector superior para poder eliminarla.", ephemeral: true });
                 return true;
             }
             const deleteDraft = { ...draft, mode: "delete_template" };
             embedDrafts.set(ownerId, deleteDraft);
             await interaction.update({
-                content: "You are about to delete the template **" + String(draft.templateName || "selected").slice(0, 80) +
-                    "**. This will not delete any messages already published on Discord.",
+                content: "Vas a eliminar la plantilla **" + String(draft.templateName || "seleccionada").slice(0, 80) +
+                    "**. Esto no elimina ningún mensaje que ya se haya publicado en Discord.",
                 embeds: [buildDraftEmbed(deleteDraft)],
                 components: embedDeleteConfirmationRows(ownerId)
             });
@@ -2246,7 +2246,7 @@ export async function handleButton(
         if (selected === "action:save_template") {
             const hasContent = Boolean(draft.title || draft.description || draft.author || draft.image || draft.thumbnail || draft.fields?.length);
             if (!hasContent) {
-                await interaction.reply({ content: "Add at least a title, description, author, image or field before saving.", ephemeral: true });
+                await interaction.reply({ content: "Agrega al menos un título, descripción, autor, imagen o campo antes de guardar.", ephemeral: true });
                 return true;
             }
             const name = await collectDashboardText(interaction, "Escribe el nombre de la plantilla que quieres guardar.", 80);
@@ -2257,7 +2257,7 @@ export async function handleButton(
                 draft
             );
             if (!saved) {
-                await interaction.followUp({ content: "The template could not be saved. Check storage, the 50-template limit and Discord's combined 6,000-character embed text limit.", ephemeral: true });
+                await interaction.followUp({ content: "No pude guardar la plantilla. Comprueba el almacenamiento, el límite de 50 plantillas y que el texto del embed no supere los 6000 caracteres combinados permitidos por Discord.", ephemeral: true });
                 return true;
             }
             draft.templateId = String(saved.id);
@@ -2265,7 +2265,7 @@ export async function handleButton(
             draft.mode = "create";
             await flushEmbedStorage();
             await interaction.editReply({
-                content: "Template **" + saved.name + "** saved to this server's library. It is only saved when you explicitly choose this action.",
+                content: "Plantilla **" + saved.name + "** guardada correctamente en la biblioteca de este servidor. Solo se guarda mediante esta acción explícita.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             }).catch(() => {});
@@ -2278,21 +2278,21 @@ export async function handleButton(
                 .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
                 .slice(0, 25);
             if (!templates.length) {
-                await interaction.reply({ content: "There are no saved templates on this server yet. Complete an embed and select **Save template** to create the first one.", ephemeral: true });
+                await interaction.reply({ content: "Todavía no hay plantillas guardadas en este servidor. Completa un embed y elige **Guardar plantilla** para crear la primera.", ephemeral: true });
                 return true;
             }
             const selector = new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("molly_embed_template:" + ownerId)
-                    .setPlaceholder("Select a saved template")
+                    .setPlaceholder("Selecciona una plantilla guardada")
                     .addOptions(templates.map(template => ({
-                        label: String(template.name || "Template").slice(0, 100),
+                        label: String(template.name || "Plantilla").slice(0, 100),
                         value: String(template.id),
-                        description: String(template.title || template.description || "Embed template").slice(0, 100)
+                        description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
                     })))
             );
             await interaction.update({
-                content: "Select a saved template to load a copy into the editor. Published messages are not saved and cannot be edited from Bixie.",
+                content: "Selecciona una plantilla guardada para cargar una copia en el editor. Los mensajes publicados no se guardan ni se pueden editar desde Bixie.",
                 embeds: [],
                 components: [selector]
             });
@@ -2301,16 +2301,16 @@ export async function handleButton(
 
         const allowed = ["title", "description", "url", "color", "author", "authorIcon", "authorUrl", "thumbnail", "image", "footer", "footerIcon"];
         if (!allowed.includes(selected)) {
-            await interaction.reply({ content: "That field is not available.", ephemeral: true });
+            await interaction.reply({ content: "Ese campo no está disponible.", ephemeral: true });
             return true;
         }
 
         draft.selectedField = selected;
         const labels = {
-            title: "title", description: "description", url: "title HTTPS URL", color: "hexadecimal colour",
-            author: "author", authorIcon: "URL HTTPS del icono del autor",
+            title: "título", description: "descripción", url: "URL HTTPS del título", color: "color hexadecimal",
+            author: "autor", authorIcon: "URL HTTPS del icono del autor",
             authorUrl: "URL HTTPS del enlace del autor", thumbnail: "URL HTTPS de la miniatura",
-            image: "image HTTPS URL", footer: "footer",
+            image: "URL HTTPS de la imagen", footer: "pie de página",
             footerIcon: "URL HTTPS del icono del pie"
         };
         const limits = {
@@ -2320,12 +2320,12 @@ export async function handleButton(
         };
         const value = await collectDashboardText(
             interaction,
-            "Enter the value for **" + (labels[selected] || selected) + "**. You can mention members with @ and channels with #. Type clear to empty the field.",
+            "Escribe el valor de **" + (labels[selected] || selected) + "**. Puedes mencionar usuarios con @ y canales con #. Escribe limpiar para vaciarlo.",
             limits[selected] || 1900
         );
         if (value === null) return true;
         if (getDiscordEmbedTextLength({ ...draft, [selected]: value }) > 6000) {
-            await interaction.followUp({ content: "Discord allows up to 6,000 combined characters in embed text. Reduce another field and try again; this change was not saved.", ephemeral: true }).catch(() => {});
+            await interaction.followUp({ content: "Discord permite hasta 6000 caracteres combinados en el texto de un embed. Reduce otro campo y vuelve a intentarlo; no se guardó este cambio.", ephemeral: true }).catch(() => {});
             return true;
         }
         if (selected === "url") {
@@ -2336,14 +2336,14 @@ export async function handleButton(
                     if (url.protocol !== "https:") throw new Error();
                     draft.url = url.toString();
                 } catch {
-                    await interaction.followUp({ content: "The title link must be a valid HTTPS URL.", ephemeral: true });
+                    await interaction.followUp({ content: "El enlace del título debe ser una URL HTTPS válida.", ephemeral: true });
                     return true;
                 }
             }
         } else if (selected === "color") {
             const normalized = String(value || "").replace(/^#/, "");
             if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
+                await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
                 return true;
             }
             draft.color = normalized || "E8A8D8";
@@ -2355,7 +2355,7 @@ export async function handleButton(
                     if (url.protocol !== "https:") throw new Error();
                     draft[selected] = url.toString();
                 } catch {
-                    await interaction.followUp({ content: "The link must be a valid HTTPS URL.", ephemeral: true });
+                    await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
                     return true;
                 }
             }
@@ -2364,7 +2364,7 @@ export async function handleButton(
         }
 
         await interaction.editReply({
-            content: "Field updated. Choose another field, save the template to keep it or publish without saving.",
+            content: "Campo actualizado. Elige otro campo, guarda la plantilla si quieres conservarla o publica sin guardar.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(ownerId, selected, draft)
         }).catch(() => {});
@@ -2373,32 +2373,32 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_embed_delete:")) {
         const [, ownerId, action] = interaction.customId.split(":");
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "This confirmation belongs to someone else.", ephemeral: true });
+            await interaction.reply({ content: "Esta confirmación pertenece a otra persona.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft || draft.mode !== "delete_template" || !draft.templateId) {
-            await interaction.reply({ content: "The confirmation has expired. Open /embed and try again.", ephemeral: true });
+            await interaction.reply({ content: "La confirmación venció. Abre /embed e inténtalo de nuevo.", ephemeral: true });
             return true;
         }
         if (action === "cancel") {
             draft.mode = "create";
             embedDrafts.set(ownerId, draft);
             await interaction.update({
-                content: "Deletion cancelled. The template is still saved.",
+                content: "Eliminación cancelada. La plantilla sigue guardada.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             });
             return true;
         }
         if (action !== "confirm") {
-            await interaction.reply({ content: "The deletion action is not valid.", ephemeral: true });
+            await interaction.reply({ content: "La acción de eliminación no es válida.", ephemeral: true });
             return true;
         }
         await interaction.deferUpdate();
         const removed = removeSavedEmbed(draft.guildId || interaction.guildId, draft.templateId);
         if (!removed) {
-            await interaction.editReply({ content: "That template could not be found or has already been deleted.", embeds: [], components: [] });
+            await interaction.editReply({ content: "No encontré esa plantilla o ya fue eliminada.", embeds: [], components: [] });
             return true;
         }
         await flushEmbedStorage();
@@ -2413,7 +2413,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, freshDraft);
         await interaction.editReply({
-            content: "Template deleted. Messages already published on Discord were not changed.",
+            content: "Plantilla eliminada. Los mensajes publicados en Discord no se modificaron.",
             embeds: [buildDraftEmbed(freshDraft)],
             components: embedBuilderRows(ownerId, freshDraft.selectedField, freshDraft)
         });
@@ -2422,16 +2422,16 @@ export async function handleButton(
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_embed:")) {
         const [, ownerId, action] = interaction.customId.split(":");
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "This builder does not belong to you.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return true; }
         const draft = embedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "The session has expired. Open /embed again.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed otra vez.", ephemeral: true }); return true; }
         if (action === "edit") {
             const field = draft.selectedField || "title";
             const labels = {
-                title:"title", description:"description", color:"hexadecimal colour",
-                author:"author", authorIcon:"URL HTTPS del icono del autor",
+                title:"título", description:"descripción", color:"color hexadecimal",
+                author:"autor", authorIcon:"URL HTTPS del icono del autor",
                 authorUrl:"URL HTTPS del enlace del autor", thumbnail:"URL HTTPS de la miniatura",
-                image:"image HTTPS URL", footer:"footer",
+                image:"URL HTTPS de la imagen", footer:"pie de página",
                 footerIcon:"URL HTTPS del icono del pie"
             };
             const limits = {
@@ -2441,18 +2441,18 @@ export async function handleButton(
             };
             const value = await collectDashboardText(
                 interaction,
-                "Enter the value for **" + (labels[field] || field) + "**. You can mention members with @ and channels with #. Type clear to empty the field.",
+                "Escribe el valor de **" + (labels[field] || field) + "**. Puedes mencionar usuarios con @ y canales con #. Escribe limpiar para vaciarlo.",
                 limits[field] || 1900
             );
             if (value === null) return true;
             if (getDiscordEmbedTextLength({ ...draft, [field]: value }) > 6000) {
-                await interaction.followUp({ content: "Discord allows up to 6,000 combined characters in embed text. Reduce another field and try again; this change was not saved.", ephemeral: true }).catch(() => {});
+                await interaction.followUp({ content: "Discord permite hasta 6000 caracteres combinados en el texto de un embed. Reduce otro campo y vuelve a intentarlo; no se guardó este cambio.", ephemeral: true }).catch(() => {});
                 return true;
             }
             if (field === "color") {
                 const normalized = String(value || "").replace(/^#/, "");
                 if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                    await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
+                    await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
                     return true;
                 }
                 draft.color = normalized || "E8A8D8";
@@ -2464,7 +2464,7 @@ export async function handleButton(
                         if (url.protocol !== "https:") throw new Error();
                         draft[field] = url.toString();
                     } catch {
-                        await interaction.followUp({ content: "The link must be a valid HTTPS URL.", ephemeral: true });
+                        await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
                         return true;
                     }
                 }
@@ -2472,7 +2472,7 @@ export async function handleButton(
                 draft[field] = value;
             }
             await interaction.editReply({
-                content: "Field updated. You can choose another field, save the template or publish without saving.",
+                content: "Campo actualizado. Puedes elegir otro campo, guardar la plantilla o publicar sin guardar.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, field, draft)
             }).catch(() => {});
@@ -2481,7 +2481,7 @@ export async function handleButton(
         if (action === "save") {
             const hasContent = Boolean(draft.title || draft.description || draft.author || draft.image || draft.thumbnail || draft.fields?.length);
             if (!hasContent) {
-                await interaction.reply({ content: "Add at least a title, description, author, image or field before saving.", ephemeral: true });
+                await interaction.reply({ content: "Agrega al menos un título, descripción, autor, imagen o campo antes de guardar.", ephemeral: true });
                 return true;
             }
             const name = await collectDashboardText(interaction, "Escribe el nombre de la plantilla que quieres guardar.", 80);
@@ -2492,12 +2492,12 @@ export async function handleButton(
                 draft
             );
             if (!saved) {
-                await interaction.followUp({ content: "The template could not be saved. Check storage, the 50-template limit and Discord's combined 6,000-character embed text limit.", ephemeral: true });
+                await interaction.followUp({ content: "No pude guardar la plantilla. Comprueba el almacenamiento, el límite de 50 plantillas y que el texto del embed no supere los 6000 caracteres combinados permitidos por Discord.", ephemeral: true });
                 return true;
             }
             await flushEmbedStorage();
             await interaction.editReply({
-                content: "Template **" + saved.name + "** saved successfully to this server’s library.",
+                content: "Plantilla **" + saved.name + "** guardada correctamente en la biblioteca de este servidor.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             }).catch(() => {});
@@ -2509,21 +2509,21 @@ export async function handleButton(
                 .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
                 .slice(0, 25);
             if (!templates.length) {
-                await interaction.reply({ content: "There are no saved templates in this server yet. Complete an embed and select **Save template** to create the first one.", ephemeral: true });
+                await interaction.reply({ content: "Todavía no hay plantillas guardadas en este servidor. Completa un embed y pulsa **Guardar plantilla** para crear la primera.", ephemeral: true });
                 return true;
             }
             const selector = new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("molly_embed_template:" + ownerId)
-                    .setPlaceholder("Select a saved template")
+                    .setPlaceholder("Selecciona una plantilla guardada")
                     .addOptions(templates.map(template => ({
-                        label: String(template.name || "Template").slice(0, 100),
+                        label: String(template.name || "Plantilla").slice(0, 100),
                         value: String(template.id),
-                        description: String(template.title || template.description || "Embed template").slice(0, 100)
+                        description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
                     })))
             );
             await interaction.update({
-                content: "Select a template to load into the editor. The original message will be kept when you are editing one.",
+                content: "Selecciona una plantilla para cargarla en el editor. Se conservará el mensaje original si estás editando uno.",
                 embeds: [],
                 components: [selector]
             });
@@ -2531,22 +2531,22 @@ export async function handleButton(
         }
         if (action === "preview") {
             if (getDiscordEmbedTextLength(draft) > 6000) {
-                await interaction.reply({ content: "This design exceeds Discord’s combined 6,000-character embed text limit. Shorten a field before previewing it.", ephemeral: true });
+                await interaction.reply({ content: "Este diseño supera los 6000 caracteres combinados permitidos en el texto del embed. Reduce algún campo antes de previsualizarlo.", ephemeral: true });
                 return true;
             }
             await interaction.reply({ embeds: [buildDraftEmbed(draft)], ephemeral: true }); return true;
         }
         if (action === "publish") {
             if (getDiscordEmbedTextLength(draft) > 6000) {
-                await interaction.reply({ content: "This design exceeds Discord’s combined 6,000-character embed text limit. Shorten a field before publishing it.", ephemeral: true });
+                await interaction.reply({ content: "Este diseño supera los 6000 caracteres combinados permitidos en el texto del embed. Reduce algún campo antes de publicarlo.", ephemeral: true });
                 return true;
             }
             if (!draft.title && !draft.description && !draft.author && !draft.image && !draft.thumbnail && !draft.fields?.length) {
-                await interaction.reply({ content: "Add at least a title, description, author or image before publishing.", ephemeral: true });
+                await interaction.reply({ content: "Agrega al menos un título, descripción, autor o imagen antes de publicar.", ephemeral: true });
                 return true;
             }
             if (!interaction.memberPermissions?.has("ManageMessages") && !interaction.memberPermissions?.has("Administrator")) {
-                await interaction.reply({ content: "You need Manage Messages to publish this embed.", ephemeral: true });
+                await interaction.reply({ content: "Necesitas Administrar mensajes para publicar este embed.", ephemeral: true });
                 return true;
             }
             const publishedDraft = {
@@ -2557,27 +2557,27 @@ export async function handleButton(
                 footer: applyInteractionPlaceholders(draft.footer, interaction.guild, interaction.channel, interaction.user, null)
             };
             if (getDiscordEmbedTextLength(publishedDraft) > 6000) {
-                await interaction.reply({ content: "The placeholders increased the embed beyond the 6,000-character limit. Shorten the text before publishing it.", ephemeral: true });
+                await interaction.reply({ content: "Los placeholders aumentaron el tamaño del embed por encima del límite de 6000 caracteres. Reduce el texto para poder publicarlo.", ephemeral: true });
                 return true;
             }
             const payload = { embeds: [buildDraftEmbed(publishedDraft)] };
             try {
                 if (String(draft.guildId) !== String(interaction.guildId) || !interaction.guild) {
-                    throw new Error("The embed belongs to another server.");
+                    throw new Error("El embed pertenece a otro servidor.");
                 }
                 const targetChannelId = String(draft.targetChannelId || interaction.channelId || "");
                 const targetChannel = await interaction.client.channels.fetch(targetChannelId).catch(() => null);
                 if (!targetChannel?.isTextBased?.() || typeof targetChannel.send !== "function") {
-                    throw new Error("I cannot find a valid text channel in which to publish the embed.");
+                    throw new Error("No encuentro un canal de texto válido para publicar el embed.");
                 }
                 if (String(targetChannel.guildId || targetChannel.guild?.id || "") !== String(interaction.guildId)) {
-                    throw new Error("You can only publish embeds in channels belonging to the current server.");
+                    throw new Error("Solo puedes publicar embeds en canales del servidor actual.");
                 }
                 if (interaction.__matador !== true) {
                     const botMember = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
                     const botPermissions = botMember ? targetChannel.permissionsFor(botMember) : null;
                     if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-                        throw new Error("Bixie needs View Channel, Send Messages and Embed Links in <#" + targetChannel.id + ">.");
+                        throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <#" + targetChannel.id + ">.");
                     }
                 }
                 // The invoking member's permissions are included on the native
@@ -2592,7 +2592,7 @@ export async function handleButton(
                     actorPermissions?.has(PermissionFlagsBits.Administrator) ||
                     interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
                 if (!actorCanManage) {
-                    throw new Error("You need Manage Messages in <#" + targetChannel.id + "> to publish embeds there.");
+                    throw new Error("Necesitas Administrar mensajes en <#" + targetChannel.id + "> para publicar embeds allí.");
                 }
                 // Sending is the authoritative bot permission check on Matador.
                 // Its API response is surfaced below if channel access is denied.
@@ -2600,14 +2600,14 @@ export async function handleButton(
             } catch (error) {
                 console.error("[BIXIE][EMBED] No se pudo publicar el embed:", error.message);
                 await interaction.reply({
-                    content: "I could not publish the embed: " + String(error.message || "unknown error").slice(0, 250),
+                    content: "No pude publicar el embed: " + String(error.message || "error desconocido").slice(0, 250),
                     ephemeral: true
                 }).catch(() => {});
                 return true;
             }
             embedDrafts.delete(ownerId);
             await interaction.update({
-                content: "Embed published in <#" + String(draft.targetChannelId || interaction.channelId) + ">. **It was not saved to the library, so you will not be able to edit this message from Bixie.** Select “Save template” before publishing to keep a reusable copy.",
+                content: "Embed publicado en <#" + String(draft.targetChannelId || interaction.channelId) + ">. **No se guardó en la biblioteca y no podrás editar este mensaje desde Bixie.** Usa «Guardar plantilla» antes de publicar para conservar una copia reutilizable.",
                 embeds: [],
                 components: []
             });
