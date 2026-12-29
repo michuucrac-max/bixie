@@ -336,7 +336,7 @@ export async function handleModerationComponent(i){
    }
    if(action==="warnings"||action==="clear-warnings"){
     const id=raw.replace(/[<@!>]/g,"");if(!/^\d{17,20}$/.test(id)){await reply("Enter a valid Discord ID or mention the member.");return true;}
-    if(action==="warnings"){const list=d.warnings.filter(x=>x.userId===id).slice(-15);await reply(list.length?"Warnings for <@"+id+">:\n"+list.map(x=>"• Caso #"+x.caseId+" · "+x.reason).join("\n"):"This member has no recorded warnings.");return true;}
+    if(action==="warnings"){const list=d.warnings.filter(x=>x.userId===id).slice(-15);await reply(list.length?"Warnings for <@"+id+">:\n"+list.map(x=>"• Case #"+x.caseId+" · "+x.reason).join("\n"):"This member has no recorded warnings.");return true;}
     const before=d.warnings.length;d.warnings=d.warnings.filter(x=>x.userId!==id);const entry=createCase(d,"Clear warnings",id,i.user.id,reason,{removed:before-d.warnings.length});await save();await log(i.guild,d,entry);await reply("Cleared "+entry.removed+" warnings · Case #"+entry.id+".");return true;
    }
    if(action==="unban"){
@@ -361,7 +361,7 @@ export async function handleModerationComponent(i){
    if(!target){await reply("The member could not be found in this server.");return true;}
    if(!actor||target.id===actor.id||target.id===i.guild.ownerId||actor.id!==i.guild.ownerId&&actor.roles.highest.comparePositionTo(target.roles.highest)<=0||!bot||bot.roles.highest.comparePositionTo(target.roles.highest)<=0){await reply("This member cannot be acted on because of permissions or role hierarchy.");return true;}
    if(action==="warn"){const entry=createCase(d,"Warning",id,i.user.id,reason);d.warnings.push({caseId:entry.id,userId:id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(i.guild,d,entry);await target.send("You have received a warning in "+i.guild.name+". Reason: "+reason).catch(()=>{});await reply("Warning recorded · Case #"+entry.id+".");}
-   else if(action==="timeout"||action==="untimeout"){const minutes=action==="timeout"?Number(values.minutes):0;if(action==="timeout"&&(!Number.isInteger(minutes)||minutes<1||minutes>40320)){await reply("The duration must be between 1 and 40,320 minutes.");return true;}await target.timeout(action==="timeout"?minutes*60000:null,reason);const entry=await record(i.guild,d,action==="timeout"?"Timeout · "+minutes+" min":"Retirar timeout",id,i.user.id,reason);await reply("Action completed · Case #"+entry.id+".");}
+   else if(action==="timeout"||action==="untimeout"){const minutes=action==="timeout"?Number(values.minutes):0;if(action==="timeout"&&(!Number.isInteger(minutes)||minutes<1||minutes>40320)){await reply("The duration must be between 1 and 40,320 minutes.");return true;}await target.timeout(action==="timeout"?minutes*60000:null,reason);const entry=await record(i.guild,d,action==="timeout"?"Timeout · "+minutes+" min":"Remove timeout",id,i.user.id,reason);await reply("Action completed · Case #"+entry.id+".");}
    else if(action==="kick"){await target.kick(reason);const entry=await record(i.guild,d,"Kick",id,i.user.id,reason);await reply("Member kicked · Case #"+entry.id+".");}
    else if(action==="ban"){const days=Number(values.days||0);if(!Number.isInteger(days)||days<0||days>7){await reply("Days must be between 0 and 7.");return true;}await i.guild.members.ban(id,{reason,deleteMessageSeconds:days*86400});const entry=await record(i.guild,d,"Ban",id,i.user.id,reason,{deleteMessageDays:days});await reply("Account banned · Case #"+entry.id+".");}
    else if(action==="nick"||action==="reset-nick"){const nickname=action==="reset-nick"?null:String(values.nickname||"");await target.setNickname(nickname,reason);const entry=await record(i.guild,d,action==="reset-nick"?"Remove nickname":"Change nickname",id,i.user.id,nickname||"Apodo retirado");await reply("Nickname updated · Case #"+entry.id+".");}
@@ -423,7 +423,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
    await channel.setRateLimitPerUser(seconds,reason);
   }else await channel.permissionOverwrites.edit(guild.roles.everyone,{SendMessages:action==="unlock"?null:false},{reason});
   const entry=await record(guild,d,action==="slowmode"?"Modo lento · "+input.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,actorId,reason);
-  return reply("Acción aplicada en <#"+channel.id+"> · Caso #"+entry.id+".");
+  return reply("Action applied in <#"+channel.id+"> · Caso #"+entry.id+".");
  }
  if(!validId(id))throw Object.assign(new Error("Enter a valid user ID."),{status:400});
  const target=await guild.members.fetch(id).catch(()=>null);
@@ -436,7 +436,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  }
  if(action==="timeout"||action==="untimeout"){
   const minutes=action==="timeout"?Number(input.minutes):0;if(action==="timeout"&&(!Number.isInteger(minutes)||minutes<1||minutes>40320))throw Object.assign(new Error("The duration must be between 1 and 40,320 minutes."),{status:400});
-  await target.timeout(action==="timeout"?minutes*60000:null,reason);const entry=await record(guild,d,action==="timeout"?"Timeout · "+minutes+" min":"Retirar timeout",id,actorId,reason);return reply("Action completed · Case #"+entry.id+".");
+  await target.timeout(action==="timeout"?minutes*60000:null,reason);const entry=await record(guild,d,action==="timeout"?"Timeout · "+minutes+" min":"Remove timeout",id,actorId,reason);return reply("Action completed · Case #"+entry.id+".");
  }
  if(action==="kick"){await target.kick(reason);const entry=await record(guild,d,"Kick",id,actorId,reason);return reply("Member kicked · Case #"+entry.id+".");}
  if(action==="ban"){const days=Number(input.days??0);if(!Number.isInteger(days)||days<0||days>7)throw Object.assign(new Error("Days must be between 0 and 7."),{status:400});await guild.members.ban(id,{reason,deleteMessageSeconds:days*86400});const entry=await record(guild,d,"Ban",id,actorId,reason,{deleteMessageDays:days});return reply("Account banned · Case #"+entry.id+".");}
@@ -508,13 +508,13 @@ export async function handleModerationSlash(i){
    const entry=createCase(d,"Warning",user.id,i.user.id,reason);d.warnings.push({caseId:entry.id,userId:user.id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(i.guild,d,entry);
    await user.send("You have received a warning in "+i.guild.name+". Reason: "+reason).catch(()=>{});await reply("Advertencia registrada para <@"+user.id+"> · Caso #"+entry.id+".");
   }else if(sub==="warnings"){
-   const rows=d.warnings.filter(x=>x.userId===user.id).slice(-15);await reply(rows.length?"Advertencias de <@"+user.id+">:\n"+rows.map(x=>"• Caso #"+x.caseId+" · "+x.reason+" · <t:"+Math.floor(new Date(x.createdAt).getTime()/1000)+":R>").join("\n"):"This member has no recorded warnings.");
+   const rows=d.warnings.filter(x=>x.userId===user.id).slice(-15);await reply(rows.length?"Advertencias de <@"+user.id+">:\n"+rows.map(x=>"• Case #"+x.caseId+" · "+x.reason+" · <t:"+Math.floor(new Date(x.createdAt).getTime()/1000)+":R>").join("\n"):"This member has no recorded warnings.");
   }else if(sub==="clear-warnings"){
    const before=d.warnings.length;d.warnings=d.warnings.filter(x=>x.userId!==user.id);const entry=createCase(d,"Clear warnings",user.id,i.user.id,i.options.getString("reason")||"Limpieza administrativa",{removed:before-d.warnings.length});await save();await log(i.guild,d,entry);await reply("Cleared "+entry.removed+" warnings · Case #"+entry.id+".");
   }else if(sub==="timeout"){
    const mins=i.options.getInteger("minutes",true);await target.timeout(mins*60000,reason);const e=await record(i.guild,d,"Timeout · "+mins+" min",user.id,i.user.id,reason);await reply("Timeout aplicado durante "+mins+" minutos · Caso #"+e.id+".");
   }else if(sub==="untimeout"){
-   await target.timeout(null,reason);const e=await record(i.guild,d,"Retirar timeout",user.id,i.user.id,reason);await reply("Timeout retirado · Caso #"+e.id+".");
+   await target.timeout(null,reason);const e=await record(i.guild,d,"Remove timeout",user.id,i.user.id,reason);await reply("Timeout retirado · Caso #"+e.id+".");
   }else if(sub==="kick"){
    await target.kick(reason);const e=await record(i.guild,d,"Kick",user.id,i.user.id,reason);await reply("Member kicked · Case #"+e.id+".");
   }else if(sub==="ban"){
