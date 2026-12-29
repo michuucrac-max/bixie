@@ -31,7 +31,7 @@ catalog.actions ||= {};
 const ACTION_DEFINITIONS = {
  hug:["Hug",["hug","hugs","abrazo","abrazos"]],
  kiss:["Kiss",["kiss","kisses","beso","besos"]],
- pat:["Head pat",["pat","pat pat","headpat","head pat","caricia","caricias"]],
+ pat:["Pat",["pat","pat pat","headpat","head pat","caricia","caricias"]],
  cuddle:["Cuddle",["cuddle","cuddles","acurrucarse","acurrucar"]],
  slap:["Playful slap",["slap","slaps","bofetada","bofetada de broma"]],
  handhold:["Hold hands",["hand hold","hold hands","handhold","tomar mano","tomarse de la mano"]],
