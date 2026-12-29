@@ -93,13 +93,20 @@ test("Bixie footer fallback is plain and translated", () => {
 });
 
 
-test("saved embed footers remove custom emoji markup and do not add emoji icons", () => {
-  const embed = buildEmbedFromTemplate({
+test("saved embed footer emoji tags become Discord CDN icons", () => {
+  const animated = buildEmbedFromTemplate({
     title: "Aviso",
     footer: "<a:bixie_wave:1590000000000000002> Bixie · Comunidad"
   }).toJSON();
-  assert.equal(embed.footer.text, "Bixie · Comunidad");
-  assert.equal(embed.footer.icon_url, undefined);
+  assert.equal(animated.footer.text, "Bixie · Comunidad");
+  assert.equal(animated.footer.icon_url, "https://cdn.discordapp.com/emojis/1590000000000000002.gif");
+
+  const staticEmbed = buildEmbedFromTemplate({
+    title: "Aviso",
+    footer: "<:bixie_star:1590000000000000001> Bixie · Soporte"
+  }).toJSON();
+  assert.equal(staticEmbed.footer.text, "Bixie · Soporte");
+  assert.equal(staticEmbed.footer.icon_url, "https://cdn.discordapp.com/emojis/1590000000000000001.webp");
 });
 
 test("custom footer icon takes precedence and emoji markup is removed from footer text", () => {
