@@ -169,7 +169,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
         interaction.guild.ownerId === interaction.user?.id
     );
     if (!canManageEmbeds) {
-        const payload = { content: "Necesitas el permiso Administrar mensajes para crear y guardar embeds.", ephemeral: true };
+        const payload = { content: "You need the Manage Messages permission to create and save embeds.", ephemeral: true };
         if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
         else await interaction.reply(payload).catch(() => {});
         return true;
@@ -400,12 +400,12 @@ function afkEmbedBuilderRows(userId, selectedField = "title") {
     return [
         new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
             .setCustomId("molly_afk_embed_field:" + userId)
-            .setPlaceholder("Selecciona el campo que quieres editar")
+            .setPlaceholder("Select the field you want to edit")
             .addOptions(fields.map(([value, label, description]) => ({ value, label, description, default: value === selectedField })))),
         new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":edit").setLabel("Editar campo").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":edit").setLabel("Edit field").setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":preview").setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":save").setLabel("Guardar cambios").setStyle(ButtonStyle.Success),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":save").setLabel("Save changes").setStyle(ButtonStyle.Success),
             new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":reset").setLabel("Restablecer").setStyle(ButtonStyle.Secondary)
         )
     ];
@@ -1200,7 +1200,7 @@ function profilePageEmbed(user, data, guildId, page = 0) {
         { name: "Participación", value: "Mensajes: " + engagement.messages + " · Comandos: " + engagement.commands, inline: false }
     ]});
     const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
-    const embed = new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
+    const embed = new EmbedBuilder().setTitle("🐾 " + user.username + "’s profile • " + pages[index].title)
         .setThumbnail(social.avatarUrl || user.displayAvatarURL({ size: 512 }))
         .addFields(pages[index].fields)
         .setColor(parseInt(social.color || "E8A8D8", 16))
@@ -1222,11 +1222,11 @@ function profileRows(ownerId, targetId, page = 0) {
         new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Dejar de seguir" : "Seguir").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
     );
     if (ownerId === targetId) actions.addComponents(
-        new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Edit my profile").setStyle(ButtonStyle.Primary)
     );
     const publicBaseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
     if (publicBaseUrl) actions.addComponents(
-        new ButtonBuilder().setLabel("Abrir perfil web").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
+        new ButtonBuilder().setLabel("Open web profile").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
     );
     actions.addComponents(
         new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Cerrar").setEmoji("✖️").setStyle(ButtonStyle.Danger)
@@ -1527,11 +1527,11 @@ export async function handleCommand(
         return;
     }
     if (normalized === "daily" || normalized === "diario") {
-        if (!message.guild) { await message.reply("Este comando solo funciona en un servidor."); return; }
+        if (!message.guild) { await message.reply("This command only works inside a server."); return; }
         const result = claimDailyReward(message.guild.id, message.author.id);
-        if (result.disabled) { await message.reply("El sistema de niveles está desactivado en este servidor. Un administrador puede activarlo con /rankup enable."); return; }
-        if (!result.claimed) { await message.reply("⏳ Ya reclamaste tu recompensa. Podrás volver a hacerlo <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
-        await message.reply("🎁 Recompensa diaria: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
+        if (result.disabled) { await message.reply("The levelling system is disabled in this server. An administrator can enable it with /rankup enable."); return; }
+        if (!result.claimed) { await message.reply("⏳ You have already claimed your reward. You can claim it again <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
+        await message.reply("🎁 Daily reward: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
         if (result.leveledUp && rankupCallback && message.member) await rankupCallback(message.guild, message.member, result);
         return;
     }
@@ -1545,7 +1545,7 @@ export async function handleCommand(
     if (normalized === "top" || normalized === "leaderboard") {
         if (!message.guild) return;
         const rows = getGuildLeaderboard(message.guild.id, 10);
-        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 Clasificación XP").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Nivel **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "Todavía no hay datos de XP.")], components:[listCloseRow(message.author.id)] });
+        await message.reply({ embeds: [new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🏆 XP leaderboard").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Nivel **" + x.level + "** (" + x.xp + "/100 XP)").join("\n") : "Todavía no hay datos de XP.")], components:[listCloseRow(message.author.id)] });
         return;
     }
 
@@ -1553,7 +1553,7 @@ export async function handleCommand(
         if (!message.guild) return;
         const afk = clearAfkStatus(message.guild.id, message.author.id);
         if (afk && message.member?.manageable) await message.member.setNickname(afk.originalNickname ?? null, "Regresó de su estado AFK").catch(() => {});
-        await message.reply(afk ? "👋 ¡Volviste! Ya no apareces como AFK." : "No estabas marcado como AFK.");
+        await message.reply(afk ? "👋 Welcome back! You are no longer marked as AFK." : "No estabas marcado como AFK.");
         return;
     }
     if (normalized === "ping" || normalized === "latencia") {
@@ -1596,7 +1596,7 @@ export async function handleCommand(
             } catch {}
         }
         if (!attachment) {
-            await message.reply("📎 Adjuntá cualquier archivo (imagen, GIF, vídeo o documento), o responde a un mensaje con un archivo, y usa `b;subir-archivo`.");
+            await message.reply("📎 Attach any file (image, GIF, video or document), or reply to a message with a file, and use `b;upload-file`.");
             return;
         }
         const cooldown = checkImageUrlCooldown(message.author.id);
@@ -1604,10 +1604,10 @@ export async function handleCommand(
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
-                throw new Error("El archivo debe ser un adjunto de Discord.");
+                throw new Error("The file must be a Discord attachment.");
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
-            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Volvé a adjuntar la imagen.");
+            if (!downloaded.ok) throw new Error("Discord no longer allows that attachment to be downloaded. Please attach the image again.");
             const contentLength = Number(downloaded.headers.get("content-length") || 0);
             if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType || "application/octet-stream";
@@ -1616,7 +1616,7 @@ export async function handleCommand(
             const permanentUrl = await uploadFileToDiscord(message.client, buffer, attachment.name || "archivo.bin", contentType);
             await message.reply({ content: "🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
         } catch (error) {
-            await message.reply("⚠️ No pude guardar el archivo: " + String(error.message || "error desconocido").slice(0, 350));
+            await message.reply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
         }
         return;
     }
@@ -1762,7 +1762,7 @@ export async function handleSlashCommand(interaction) {
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
-                throw new Error("El archivo debe ser un adjunto de Discord.");
+                throw new Error("The file must be a Discord attachment.");
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
             if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Adjuntá el archivo nuevamente.");
@@ -1774,13 +1774,13 @@ export async function handleSlashCommand(interaction) {
             const permanentUrl = await uploadFileToDiscord(interaction.client, buffer, attachment.name || "archivo.bin", contentType);
             await interaction.editReply("🔗 **Enlace público del archivo:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
         } catch (error) {
-            await interaction.editReply("⚠️ No pude guardar el archivo: " + String(error.message || "error desconocido").slice(0, 350));
+            await interaction.editReply("⚠️ The file could not be saved: " + String(error.message || "unknown error").slice(0, 350));
         }
         return true;
     }
 
     if (command === "voice") {
-        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en un servidor.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "This command only works inside a server.", ephemeral: true }); return true; }
         const action = interaction.options.getSubcommand();
         if (action === "leave") {
             const connection = getVoiceConnection(interaction.guild.id);
@@ -1791,10 +1791,10 @@ export async function handleSlashCommand(interaction) {
         }
         const guildMember = await interaction.guild.members.fetch(user.id);
         const memberChannel = guildMember.voice.channel;
-        if (!memberChannel) { await interaction.reply({ content: "Primero entra a un canal de voz.", ephemeral: true }); return true; }
+        if (!memberChannel) { await interaction.reply({ content: "Join a voice channel first.", ephemeral: true }); return true; }
         const botMember = await interaction.guild.members.fetchMe();
         const permissions = memberChannel.permissionsFor(botMember);
-        if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "No tengo permiso para entrar a ese canal.", ephemeral: true }); return true; }
+        if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "I do not have permission to join that channel.", ephemeral: true }); return true; }
         joinVoiceChannel({ channelId: memberChannel.id, guildId: interaction.guild.id, adapterCreator: interaction.guild.voiceAdapterCreator, selfDeaf: true });
         await interaction.reply({ content: "🔊 Bixie joined **" + memberChannel.name + "**. Bixie can stay connected, but does not play audio here.", ephemeral: true });
         return true;
@@ -1824,12 +1824,12 @@ Esta opción habilita tus comandos sociales compatibles en todos tus servidores,
             .setColor(BIXIE_COLORS.brand)
             .setTitle("🏅 Rango de " + (target.globalName || target.username))
             .setThumbnail(target.displayAvatarURL({ size: 128 }))
-            .setDescription("**Nivel:** " + (Number(stats.level) || 0) + "\n**Experiencia:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "El sistema de niveles está activo en este servidor." : "El sistema de niveles está desactivado en este servidor."));
+            .setDescription("**Nivel:** " + (Number(stats.level) || 0) + "\n**Experiencia:** " + (Number(stats.xp) || 0) + "/100 XP\n\n" + (enabled ? "The levelling system is enabled in this server." : "The levelling system is disabled in this server."));
         await interaction.reply({ embeds: [embed] });
         return true;
     }
     if (command === "leaderboard") {
-        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en servidores.", ephemeral: true }); return true; }
+        if (!interaction.guild) { await interaction.reply({ content: "This command only works in servers.", ephemeral: true }); return true; }
         const rows = getGuildLeaderboard(interaction.guild.id, 10);
         const description = rows.length ? rows.map((item, index) => "**" + (index + 1) + ".** <@" + item.userId + "> — Nivel **" + item.level + "** · " + item.xp + " XP").join("\n") : "Todavía no hay experiencia registrada en este servidor.";
         await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Bixie • Clasificación XP").setDescription(description).setColor(BIXIE_COLORS.brand)], ephemeral: true });
@@ -1935,7 +1935,7 @@ export async function handleButton(
             await interaction.message.delete();
         } catch (error) {
             console.error("[BIXIE] No se pudo eliminar el mensaje del perfil:", error);
-            await interaction.editReply({ content: "🚪 Perfil cerrado.", embeds: [], components: [] }).catch(() => {});
+            await interaction.editReply({ content: "🚪 Profile closed.", embeds: [], components: [] }).catch(() => {});
         }
         return;
     }
@@ -1952,7 +1952,7 @@ export async function handleButton(
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
         const safePage = Math.max(0, Math.min(5, Number.isFinite(page) ? page : 0));
         const target = await interaction.client.users.fetch(targetId).catch(() => null);
-        if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
+        if (!target) { await interaction.reply({ content: "I could not retrieve that user.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
         await interaction.update(profilePagePayload(target, data, interaction.guildId || "", safePage, ownerId));
         return;
