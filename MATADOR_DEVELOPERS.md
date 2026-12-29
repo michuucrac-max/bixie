@@ -478,23 +478,27 @@ El envío de DMs también tiene dos superficies distintas:
 
 La prueba manual sigue necesitando que el canal configurado aparezca en el snapshot `READY` del servidor actual y que Matador permita publicar allí. Si se elige una vista previa privada, también depende de que la API acepte la creación del DM y el envío del mensaje. Estos cambios están publicados, pero todavía requieren confirmación con una prueba real en Altare.
 
-#### 1A. Por qué no se envían bienvenidas, despedidas y boosts automáticos
+#### 1A. Member events and automatic community messages
 
-La prueba manual `/community test` y los avisos automáticos son rutas diferentes.
+Manual tests and automatic event handling are separate routes.
 
-En Discord, `platforms/discord/index.js` conecta los eventos del cliente con estos controladores:
+Discord uses `GuildMemberAdd`, `GuildMemberRemove` and `GuildMemberUpdate`. Matador exposes its own Gateway events: `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE`. Bixie's Matador adapter now handles those events natively:
 
-- `GuildMemberAdd` llama a `handleGuildMemberAdd`, que ejecuta la bienvenida pública/privada y otras acciones de entrada.
-- `GuildMemberRemove` llama a `handleGuildMemberRemove`, que publica la despedida.
-- `GuildMemberUpdate` llama a `handleGuildMemberUpdate`, que compara el estado anterior y posterior del miembro para detectar un nuevo boost y procesar su anuncio/rol.
+- `MEMBER_JOIN` includes a `member` object. Bixie updates the matching server snapshot and calls `handleGuildMemberAdd`.
+- `MEMBER_LEAVE` includes `server_id` and `user_id`. Bixie keeps the previous member snapshot for the duration of dispatch, then calls `handleGuildMemberRemove`.
+- `MEMBER_UPDATE` includes the updated `member`. Bixie passes both the previous and current snapshots to `handleGuildMemberUpdate`.
 
-En la implementación Matador inspeccionada, `platforms/matador/runtime.js` solo registra manejadores para `INTERACTION`, `INTERACTION_CREATE` y `MESSAGE_CREATE`. No conecta eventos de alta, baja ni actualización de miembros a esos controladores compartidos. Por eso, aunque los canales y mensajes estén configurados, la bienvenida, la despedida y el anuncio de boost automáticos no se ejecutan en Matador.
+Each operation uses the event's own `server_id`. Events with missing identifiers or an unknown server are ignored rather than being attached to another community.
 
-No es suficiente registrar los mismos nombres de eventos de Discord: la referencia Python compartida por soporte enumera `Bot.on`, pero no desarrolla allí los nombres ni el esquema de los eventos de ciclo de vida de miembros para Matador. Hay que confirmar esos nombres y sus payloads reales antes de conectarlos. El boost además requiere conocer el estado anterior y posterior del miembro, o un evento nativo específico que confirme el impulso.
+This connects the welcome, farewell and supported member-update flows. A separate boost announcement still depends on Matador supplying a reliable before-and-after boost state in `MEMBER_UPDATE`; that detail needs a live gateway test before boost automation can be described as fully verified.
 
-**Diagnóstico añadido al runtime:** el listener genérico ahora registra eventos cuyo nombre contenga `MEMBER`, `BOOST` o `PREMIUM`. Solo imprime el tipo, el ID de servidor y los nombres de las claves del payload; no imprime usuarios ni el contenido del evento. Esta traza sirve para descubrir el contrato real, pero todavía no envía anuncios ni llama a los manejadores de Discord.
+#### 1B. Verification DMs on Matador
 
-Hasta conectar esos eventos nativos, `/community test` solo prueba manualmente el envío de una vista previa. No demuestra que Matador vaya a detectar una futura entrada, salida o activación de boost.
+The native Matador API exposes `dms.open({ users: [userId] })`, which maps to `POST /dms`. Bixie uses the returned conversation ID and then posts the verification challenge to `/channels/{channel}/messages`.
+
+There is one important caveat: the public API audit we reviewed marks bot DM creation as not refused, but not completed in its test. Do not assume a successful HTTP response until the deployed application has been tested.
+
+To keep verification private when the DM route fails, Bixie falls back to the original interaction using Matador's `private: true` response field. It never posts the code or challenge in the public verification channel as a fallback. If both private routes fail, Bixie reports that it could not deliver the challenge and leaves it out of public view.
 
 #### 2. Interacciones que se quedan cargando
 
