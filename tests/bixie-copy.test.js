@@ -9,6 +9,13 @@ test("translates a Bixie-owned sentence when a handler appends a dynamic value",
     );
 });
 
+test("translates dynamic feedback after a leading status emoji and a colon", () => {
+    assert.equal(
+        translateBixieCopy("⚠️ No pude guardar el archivo: Disk full"),
+        "⚠️ I could not save the file: Disk full"
+    );
+});
+
 test("keeps custom content and Matador component identifiers unchanged", () => {
     const customText = "Este es un mensaje escrito por un administrador.";
     const componentId = "molly_dash_security_subtarget:captcha:default";
