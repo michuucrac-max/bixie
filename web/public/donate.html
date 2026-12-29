@@ -82,7 +82,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
   link.removeAttribute("aria-disabled");link.style.opacity="1";
   const formatted=String(selected);
   link.href="https://paypal.me/MICHUCRAC/"+encodeURIComponent(formatted);
-  hint.textContent="Importe seleccionado: "+formatted+" (moneda configurada en PayPal).";
+  hint.textContent="Selected amount: "+formatted+" (currency set in PayPal).";
   buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.amount)===selected)));
  }
  buttons.forEach(b=>b.addEventListener("click",()=>{input.value="";update(b.dataset.amount);}));
