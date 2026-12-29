@@ -1746,7 +1746,8 @@ function cleanEnglishCommandOptions(options, command = "", parents = []) {
 }
 
 export function localizeSlashCommand(command) {
-  const localized = structuredClone(command);
+  const source = command && typeof command.toJSON === "function" ? command.toJSON() : command;
+  const localized = structuredClone(source || {});
   // Los nombres Slash se conservan en inglés; las descripciones y los campos visibles se localizan al español.
   const originalName = String(localized.name || "");
   localized.name = originalName;
@@ -1756,6 +1757,7 @@ export function localizeSlashCommand(command) {
   );
   if (Array.isArray(localized.options)) localizeOptions(localized.options, originalName);
   return localized;
+}
 
 const PREFIX_COMMAND_NAMES_ES = {
   ayuda:"help", perfil:"profile", variables:"placeholders", rango:"rank", niveles:"rank", clasificacion:"top", prefijo:"prefix", "subir-archivo":"uploadfile", archivo:"fileurl", moderacion:"mod",
