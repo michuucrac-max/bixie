@@ -7870,11 +7870,11 @@ export async function handleDashboardInteraction(interaction) {
       try{
         if(action==="publish"){
           const result=await publishWebVerificationPanel(interaction.guild,verifierId,panelId);
-          await interaction.editReply({content:(result.updated?"Panel updated":"Panel published")+" in <#"+result.channelId+">. Las siguientes actualizaciones editarán esta misma publicación."});
+          await interaction.editReply({content:(result.updated?"Panel updated":"Panel published")+" in <#"+result.channelId+">. Future updates will edit this same post."});
         }else{
           const result=await publishAllWebVerificationPanels(interaction.guild);
           const lines=result.published.map(item=>"• **"+item.name+"** → <#"+item.channelId+">");
-          if(result.failed.length)lines.push("","**No se pudieron publicar:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
+          if(result.failed.length)lines.push("","**Could not publish:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
           await interaction.editReply({content:"Panels published or updated: "+result.published.length+".\n"+lines.join("\n")});
         }
       }catch(error){await interaction.editReply({content:error.message||"The CAPTCHA panels could not be published."});}
@@ -8495,7 +8495,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         }else{
           const result=await publishAllWebVerificationPanels(interaction.guild);
           const lines=result.published.map(item=>"• **"+item.name+"** → <#"+item.channelId+">");
-          if(result.failed.length)lines.push("","**No se pudieron publicar:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
+          if(result.failed.length)lines.push("","**Could not publish:**",...result.failed.map(item=>"• "+item.name+": "+item.error));
           await interaction.editReply({content:"Panels published or updated: "+result.published.length+".\n"+lines.join("\n")});
         }
       }catch(error){await interaction.editReply({content:error.message||"The CAPTCHA panels could not be published."});}
@@ -8514,7 +8514,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     try {
       const result = await publishAllWebVerificationPanels(interaction.guild);
       const lines = result.published.map(item => "• **" + item.name + "** → <#" + item.channelId + ">");
-      if (result.failed.length) lines.push("", "**No se pudieron publicar:**", ...result.failed.map(item => "• " + item.name + ": " + item.error));
+      if (result.failed.length) lines.push("", "**Could not publish:**", ...result.failed.map(item => "• " + item.name + ": " + item.error));
       await interaction.editReply({ content: "CAPTCHA panels published: " + result.published.length + ".\n" + lines.join("\n") });
     } catch (error) {
       await interaction.editReply({ content: error.message || "The CAPTCHA panels could not be published." });
