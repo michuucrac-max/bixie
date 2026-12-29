@@ -141,7 +141,7 @@ async function applyStrike(message,reason,s){
    if(timeoutApplied)strikes.set(key,0);
   }
  }
- const notice=await message.channel.send({content:"<@"+message.author.id+"> mensaje retirado por **"+reason+"**."+(timeoutApplied?" Se aplicó una pausa temporal por infracciones repetidas.":" Advertencia "+count+"/3."),allowedMentions:{users:[message.author.id]}}).catch(()=>null);
+ const notice=await message.channel.send({content:"<@"+message.author.id+"> message removed for **"+reason+"**."+(timeoutApplied?" A temporary timeout was applied after repeated violations.":" Warning "+count+"/3."),allowedMentions:{users:[message.author.id]}}).catch(()=>null);
  if(notice)setTimeout(()=>notice.delete().catch(()=>{}),8000).unref?.();
  await recordAutomaticModeration(message.guild,message.author.id,timeoutApplied?"AutoMod · Timeout":"AutoMod · Mensaje retirado",reason+" · Infracción "+count+"/3"+(timeoutApplied?" · Timeout de "+s.timeoutMinutes+" minutos":""),message.client.user.id).catch(error=>console.error("[BIXIE][AUTOMOD] No se pudo registrar el caso:",error));
 
