@@ -2,11 +2,6 @@ import { getEnglishCommandOptionName, getEnglishCommandSubcommandName } from "..
 import { collectMatadorDashboardText } from "./dashboard-input.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { translateBixieCopy } from "../../bixieCopy.js";
-import {
-    MATADOR_DASHBOARD_ROUTED_COMMANDS,
-    MATADOR_PERSONAL_COMMAND_MODULES,
-    MATADOR_STANDALONE_COMMAND_NAMES
-} from "./command-registry.js";
 
 /** Matador native permission masks, based on the current public matador-chat enum.
  * That project is unofficial. Bit 12 is deliberately unmapped: its source says
