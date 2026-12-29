@@ -1,5 +1,5 @@
 import { handleMatadorDashboardTextForm } from "./dashboard-input.js";
-import { createMatadorInteractionFacade, createMatadorMessageFacade, getMatadorInteractionKind, resolveMatadorCategorySelection, resolveMatadorOverflowSelection, validateMatadorRouteArguments } from "./command-bridge.js";
+import { createMatadorInteractionFacade, createMatadorMessageFacade, createMatadorMemberFacade, getMatadorInteractionKind, resolveMatadorCategorySelection, resolveMatadorOverflowSelection, validateMatadorRouteArguments } from "./command-bridge.js";
 import { recordCommandExecution } from "../../commandStats.js";
 
 import { handleCommand, handleSlashCommand, handleButton, handleEmbedModalSubmit, openEmbedBuilderFromDashboard } from "../../logic.js";
@@ -14,7 +14,10 @@ import { handleCommunityAutomationSlash } from "../../communityAutomationFeature
 import {
     handleDashboardInteraction,
     handleVerificationInteraction,
-    handleAutoReactInteraction
+    handleAutoReactInteraction,
+    handleGuildMemberAdd,
+    handleGuildMemberRemove,
+    handleGuildMemberUpdate
 } from "../../communityFeatures.js";
 import { handleTicketsInteraction } from "../../ticketFeatures.js";
 import { handleEngagementInteraction, handleEngagementDashboardInteraction } from "../../engagementFeatures.js";
@@ -356,4 +359,60 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
         logger.error("[BIXIE][MATADOR] No se pudo responder al componente:", error?.message || error);
     }
     return false;
+}
+
+
+/**
+ * Dispatch Matador's native MEMBER_JOIN, MEMBER_LEAVE and MEMBER_UPDATE events
+ * to Bixie's shared community handlers. The adapter supplies previous/current
+ * member snapshots and the exact server ID; the handlers never receive a
+ * Discord guild or a guessed member lookup.
+ */
+export async function dispatchMatadorMemberEvent(update, matadorClient, logger = console) {
+    const action = String(update?.action || "").toLowerCase();
+    const serverId = String(update?.serverId || "").trim();
+    if (!serverId || !["join", "leave", "update"].includes(action)) return false;
+
+    const currentRaw = update?.member || update?.before;
+    const previousRaw = update?.before;
+    const memberFor = source => source
+        ? createMatadorMemberFacade(serverId, source, matadorClient)
+        : null;
+
+    try {
+        if (action === "join") {
+            const member = memberFor(currentRaw);
+            if (!member?.guild) return false;
+            await handleGuildMemberAdd(member);
+            return true;
+        }
+        if (action === "leave") {
+            const member = memberFor(previousRaw);
+            if (!member?.guild) {
+                logger.warn("[BIXIE][MATADOR] MEMBER_LEAVE received without a member snapshot:", {
+                    serverId,
+                    userId: String(update?.userId || "")
+                });
+                return false;
+            }
+            await handleGuildMemberRemove(member);
+            return true;
+        }
+
+        const oldMember = memberFor(previousRaw);
+        const newMember = memberFor(update?.member);
+        if (!oldMember?.guild || !newMember?.guild) return false;
+        // Both facades must use the same current server context.
+        oldMember.guild = newMember.guild;
+        await handleGuildMemberUpdate(oldMember, newMember);
+        return true;
+    } catch (error) {
+        logger.error("[BIXIE][MATADOR][COMMUNITY] Member event failed:", {
+            action,
+            serverId,
+            userId: String(update?.userId || update?.member?.user?.id || update?.before?.user?.id || ""),
+            message: error?.message || String(error)
+        });
+        return false;
+    }
 }
