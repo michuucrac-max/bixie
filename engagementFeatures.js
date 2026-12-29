@@ -66,9 +66,9 @@ export function canManageApplicationForm(guildId,formId,userId,member){return Bo
 function touchApplication(app){const now=Date.now();app.updatedAt=now;app.lastActivityAt=now;}
 export function canManageApplications(member){const p=member?.permissions;return Boolean(p?.has(PermissionFlagsBits.Administrator)||p?.has(PermissionFlagsBits.ManageGuild)||p?.has(PermissionFlagsBits.ManageMessages)||p?.has(PermissionFlagsBits.ManageRoles)||p?.has(PermissionFlagsBits.ModerateMembers));}
 const admin=i=>Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)||i.memberPermissions?.has(PermissionFlagsBits.ManageMessages)||i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)||i.memberPermissions?.has(PermissionFlagsBits.ModerateMembers));
-const em=(title,description)=>buildBixieEmbed({title:"{emoji:community} "+title,description,color:BIXIE_COLORS.brand,category:"community",footer:"Bixie · Comunidad"});
+const em=(title,description)=>buildBixieEmbed({title:"{emoji:community} "+title,description,color:BIXIE_COLORS.brand,category:"community",footer:"Bixie · Community"});
 const safe=(s,n=1000)=>String(s||"").slice(0,n);
-function fill(template,member,inviter,invite,stats){return String(template||"").replace(/\{(member|username|userId|server|inviter|inviterId|inviteCode|inviteUses|inviterInvites|joins|leaves)\}/gi,(m,k)=>({member:"<@"+member.id+">",username:member.user.username,userId:member.id,server:member.guild.name,inviter:inviter?"<@"+inviter.id+">":"Desconocido",inviterId:inviter?.id||"desconocido",inviteCode:invite?.code||"desconocido",inviteUses:String(invite?.uses??"—"),inviterInvites:String(stats?.uses||0),joins:String(stats?.joins||0),leaves:String(stats?.leaves||0)})[k]??m);}
+function fill(template,member,inviter,invite,stats){return String(template||"").replace(/\{(member|username|userId|server|inviter|inviterId|inviteCode|inviteUses|inviterInvites|joins|leaves)\}/gi,(m,k)=>({member:"<@"+member.id+">",username:member.user.username,userId:member.id,server:member.guild.name,inviter:inviter?"<@"+inviter.id+">":"Unknown",inviterId:inviter?.id||"unknown",inviteCode:invite?.code||"unknown",inviteUses:String(invite?.uses??"—"),inviterInvites:String(stats?.uses||0),joins:String(stats?.joins||0),leaves:String(stats?.leaves||0)})[k]??m);}
 const inviteCache=new Map();
 export const engagementSlashCommands=[
  new SlashCommandBuilder()
@@ -460,7 +460,7 @@ export function recordEngagement(guildId,userId,kind){
 export function getEngagementProfile(guildId,userId){
  const u=guildData(guildId).engagement?.[userId]||{messages:0,commands:0,achievements:[],pets:[]};
  const catalog={"🐥":{id:"chick",name:"Chick",emoji:"🐥",probability:"100% after sending your first message",method:"Unlocked by earning the “First conversation” achievement."},"🐱":{id:"cat",name:"Kitty",emoji:"🐱",probability:"100% after reaching 50 messages",method:"Unlocked by earning the “Part of the community” achievement."},"🐰":{id:"bunny",name:"Bunny",emoji:"🐰",probability:"100% after reaching 250 messages",method:"Unlocked by earning the “Heart of the server” achievement."},"🦊":{id:"fox",name:"Fox",emoji:"🦊",probability:"100% after using 25 commands",method:"Unlocked by earning the “Bixie explorer” achievement."}};
- return {messages:u.messages||0,commands:u.commands||0,achievements:(u.achievements||[]).map(id=>ACHIEVEMENTS.find(a=>a.id===id)).filter(Boolean),pets:u.pets||[],petDetails:(u.pets||[]).map(p=>catalog[p]||{id:p,name:p,emoji:p,probability:"No disponible",method:"Mascota registrada en tu historial."})};
+ return {messages:u.messages||0,commands:u.commands||0,achievements:(u.achievements||[]).map(id=>ACHIEVEMENTS.find(a=>a.id===id)).filter(Boolean),pets:u.pets||[],petDetails:(u.pets||[]).map(p=>catalog[p]||{id:p,name:p,emoji:p,probability:"Unavailable",method:"Pet recorded in your history."})};
 }
 
 export function engagementDashboardRows(guildId,target){
