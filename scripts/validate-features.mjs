@@ -37,6 +37,7 @@ const database = fs.readFileSync("database.js", "utf8");
 const socialSection = fs.readFileSync("commands/sections/social.json", "utf8");
 const socialFeatures = fs.readFileSync("socialFeatures.js", "utf8");
 const helpPage = fs.readFileSync("web/public/help.html", "utf8");
+const languagePreferences = fs.readFileSync("web/public/language-preferences.js", "utf8");
 const seasonal = fs.readFileSync("web/public/seasonal.js", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
 const siteEffects = fs.readFileSync("web/public/site-effects.js", "utf8");
@@ -134,8 +135,8 @@ assert.ok(logic.includes('["url", "Enlace del título", "URL HTTPS opcional"]') 
 assert.ok(logic.includes("embedDeleteConfirmationRows(ownerId)") && logic.includes("Confirmar eliminación de plantilla"), "Deleting a saved template must require confirmation.");
 assert.ok(!logic.includes("findManagedEmbedMessage") && !logic.includes("Escribe el ID del mensaje que contiene el embed"), "The editor must not ask users to find managed messages by ID.");
 assert.ok(logic.includes("Biblioteca de plantillas:") && logic.includes("Guardar plantilla") && logic.includes("Publicar embed"), "The Discord editor must distinguish saving a template from publishing a message.");
-assert.ok(helpPage.includes("Guardar plantilla") && helpPage.includes("Publicar no guarda") && helpPage.includes("no podrá editarse desde Bixie"), "Public help must describe explicit template saving and non-editable publications.");
-assert.ok(helpPage.includes("CAPTCHA") && helpPage.includes("{mention}") && helpPage.includes("mensajes de respuesta incorrecta"), "Public help must document configurable CAPTCHA messages and placeholders.");
+assert.ok(helpPage.includes("Save template") && helpPage.includes("Publish embed") && helpPage.includes("Publishing does not save an additional copy") && helpPage.includes("cannot be edited from Bixie") && languagePreferences.includes("Guardar plantilla") && languagePreferences.includes("Publicar sin guardar"), "Public help must explain template saving and non-editable publications in English source and Spanish display copy.");
+assert.ok(helpPage.includes("CAPTCHA") && helpPage.includes("{mention}") && helpPage.includes("responses for incorrect answers, exhausted attempts") && languagePreferences.includes("respuestas incorrectas") && languagePreferences.includes("Los mensajes admiten"), "Public help must document CAPTCHA messages in English source with Spanish display translations and placeholders.");
 assert.ok(index.includes("initializeBirthdayStorage") && index.includes("startBirthdayEvents") && index.includes("stopBirthdayEvents"), "Birthday storage and daily announcements must initialize and stop with the bot lifecycle.");
 assert.ok(discordCommandSources.includes("birthdaySlashCommands"), "Birthday Slash commands must be registered with the community catalog.");
 assert.ok(birthday.includes('.setName("birthday")') && birthday.includes('.setName("set")') && birthday.includes('.setName("panel")') && birthday.includes('.setName("date")') && !birthday.includes('.setName("configure")'), "Birthday must expose personal free-text registration and an interactive admin panel.");
