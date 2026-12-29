@@ -156,7 +156,7 @@ function buildDraftEmbed(draft) {
 }
 export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
     if (!interaction.guild) {
-        const payload = { content: "El editor de embeds solo está disponible dentro de un servidor.", ephemeral: true };
+        const payload = { content: "The embed editor is only available inside a server.", ephemeral: true };
         if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
         else await interaction.reply(payload).catch(() => {});
         return true;
@@ -194,7 +194,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
         const templateCount = getSavedEmbeds(interaction.guild.id).length;
         embedDrafts.set(interaction.user.id, draft);
         await interaction.editReply({
-            content: "Biblioteca de plantillas: " + templateCount + " diseños guardados en este servidor. Puedes cargar uno o crear un embed nuevo. Publicar no lo guarda ni permite editar el mensaje después.",
+            content: "Template library: " + templateCount + " saved designs in this server. You can load one or create a new embed. Publishing does not save it or allow you to edit the message afterwards.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(interaction.user.id, draft.selectedField, draft)
         });
@@ -202,7 +202,7 @@ export async function openEmbedBuilderFromDashboard(interaction, options = {}) {
     } catch (error) {
         console.error("[BIXIE][EMBEDS] Falló la construcción o respuesta del editor:", error);
         const payload = {
-            content: "No se pudo mostrar la biblioteca de embeds. El error quedó registrado para diagnóstico.",
+            content: "The embed library could not be displayed. The error has been logged for diagnostics.",
             embeds: [],
             components: []
         };
@@ -268,7 +268,7 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
         new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId("molly_embed_field:" + userId)
-                .setPlaceholder("Selecciona un campo o una acción")
+                .setPlaceholder("Choose a field or action")
                 .addOptions(fields.map(([value, label, description]) => ({
                     value, label, description, default: value === selectedField
                 })))
@@ -294,7 +294,7 @@ function embedDeleteConfirmationRows(userId) {
     return [new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("molly_embed_delete:" + userId + ":confirm")
-            .setLabel("Confirmar eliminación de plantilla")
+            .setLabel("Confirm template deletion")
             .setStyle(ButtonStyle.Danger),
         new ButtonBuilder()
             .setCustomId("molly_embed_delete:" + userId + ":cancel")
@@ -1212,7 +1212,7 @@ function profileRows(ownerId, targetId, page = 0) {
     const categories = ["Resumen","Interacciones","Actividad","Economía","Logros y mascotas"];
     const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-        .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Elegí una categoría del perfil").addOptions(options));
+        .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Choose a profile category").addOptions(options));
     const nav = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
         new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
@@ -1499,7 +1499,7 @@ export async function handleCommand(
         afkEmbedDrafts.set(message.author.id, draft);
         const previewContext = { guild: message.guild || null, user: message.author, member: message.member || null };
         await message.reply({
-            content: "Editor personal del embed AFK. Esta plantilla se usa cada vez que activas b;afk. Elige un campo, edítalo, revisa la vista previa y guarda los cambios.\n\nVariables: {user}, {username}, {reason}, {server}, {avatar}, {duration}, {date} y {time}.",
+            content: "Personal AFK embed editor. This template is used whenever you enable b;afk. Choose a field, edit it, preview the result and save your changes.\n\nVariables: {user}, {username}, {reason}, {server}, {avatar}, {duration}, {date} y {time}.",
             embeds: [afkEmbedPreview(previewContext, draft)],
             components: afkEmbedBuilderRows(message.author.id, draft.selectedField)
         });
@@ -1600,7 +1600,7 @@ export async function handleCommand(
             return;
         }
         const cooldown = checkImageUrlCooldown(message.author.id);
-        if (cooldown) { await message.reply("⏳ Esperá " + cooldown + " segundos antes de guardar otro archivo."); return; }
+        if (cooldown) { await message.reply("⏳ Wait " + cooldown + " seconds before uploading another file."); return; }
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
@@ -1624,7 +1624,7 @@ export async function handleCommand(
     if (["placeholders", "placeholder", "variables"].includes(normalized)) {
         const embed = new EmbedBuilder()
             .setTitle("🧩 Bixie • Placeholders")
-            .setDescription("Puedes usar estas variables en mensajes automáticos y textos compatibles. Bixie las reemplaza cuando envía el mensaje.")
+            .setDescription("You can use these variables in automatic messages and supported text fields. Bixie replaces them when the message is sent.")
             .addFields(
                 { name: "{server}", value: "Nombre del servidor", inline: true },
                 { name: "{memberCount}", value: "Cantidad de miembros", inline: true },
@@ -1753,11 +1753,11 @@ export async function handleSlashCommand(interaction) {
     if (command === "upload-file" || command === "upload-image" || command === "imageurl") {
         const attachment = interaction.options.getAttachment("file");
         if (!attachment) {
-            await interaction.reply({ content: "Adjuntá cualquier archivo para obtener su enlace público de Discord.", ephemeral: false });
+            await interaction.reply({ content: "Attach any file to receive its public Discord link.", ephemeral: false });
             return true;
         }
         const cooldown = checkImageUrlCooldown(user.id);
-        if (cooldown) { await interaction.reply({ content: "⏳ Esperá " + cooldown + " segundos antes de guardar otro archivo.", ephemeral: false }); return true; }
+        if (cooldown) { await interaction.reply({ content: "⏳ Wait " + cooldown + " seconds before uploading another file.", ephemeral: false }); return true; }
         await interaction.deferReply({ ephemeral: false });
         try {
             const source = new URL(attachment.url);
@@ -1784,9 +1784,9 @@ export async function handleSlashCommand(interaction) {
         const action = interaction.options.getSubcommand();
         if (action === "leave") {
             const connection = getVoiceConnection(interaction.guild.id);
-            if (!connection) { await interaction.reply({ content: "No estoy conectada a ningún canal de voz.", ephemeral: true }); return true; }
+            if (!connection) { await interaction.reply({ content: "I am not connected to a voice channel.", ephemeral: true }); return true; }
             connection.destroy();
-            await interaction.reply({ content: "👋 Bixie salió del canal de voz.", ephemeral: true });
+            await interaction.reply({ content: "👋 Bixie has left the voice channel.", ephemeral: true });
             return true;
         }
         const guildMember = await interaction.guild.members.fetch(user.id);
@@ -1796,7 +1796,7 @@ export async function handleSlashCommand(interaction) {
         const permissions = memberChannel.permissionsFor(botMember);
         if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "No tengo permiso para entrar a ese canal.", ephemeral: true }); return true; }
         joinVoiceChannel({ channelId: memberChannel.id, guildId: interaction.guild.id, adapterCreator: interaction.guild.voiceAdapterCreator, selfDeaf: true });
-        await interaction.reply({ content: "🔊 Bixie se unió a **" + memberChannel.name + "**. Por ahora puedo permanecer conectada; no reproduce audio.", ephemeral: true });
+        await interaction.reply({ content: "🔊 Bixie joined **" + memberChannel.name + "**. Bixie can stay connected, but does not play audio here.", ephemeral: true });
         return true;
     }
     if (command === "invite") {
@@ -1927,7 +1927,7 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_profile_exit:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Solo quien abrió este perfil puede cerrarlo.", ephemeral: true });
+            await interaction.reply({ content: "Only the person who opened this profile can close it.", ephemeral: true });
             return;
         }
         await interaction.deferUpdate();
@@ -1946,7 +1946,7 @@ export async function handleButton(
         const parts = interaction.customId.split(":");
         const ownerId = parts[1], targetId = parts[2];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Este perfil lo abrió otra persona. Ejecutá /profile para abrir el tuyo.", ephemeral: true });
+            await interaction.reply({ content: "Someone else opened this profile. Run /profile to open your own.", ephemeral: true });
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
@@ -1961,7 +1961,7 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_list_close:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Solo quien abrió esta lista puede cerrarla.", ephemeral: true });
+            await interaction.reply({ content: "Only the person who opened this list can close it.", ephemeral: true });
             return;
         }
         await interaction.deferUpdate();
@@ -1971,9 +1971,9 @@ export async function handleButton(
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_help_exit:")) {
         const ownerId = interaction.customId.split(":")[1];
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Esta guía la abrió otra persona.", ephemeral: true }); return; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this guide.", ephemeral: true }); return; }
         await interaction.deferUpdate();
-        await interaction.message.delete().catch(() => interaction.editReply({ content: "Guía cerrada.", embeds: [], components: [] }).catch(() => {}));
+        await interaction.message.delete().catch(() => interaction.editReply({ content: "Guide closed.", embeds: [], components: [] }).catch(() => {}));
         return;
     }
 
@@ -1983,7 +1983,7 @@ export async function handleButton(
         const parts = interaction.customId.split(":");
         const ownerId = parts[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Esta guía la abrió otra persona. Ejecutá /help para abrir la tuya.", ephemeral: true });
+            await interaction.reply({ content: "Someone else opened this guide. Run /help to open your own.", ephemeral: true });
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[2]);
@@ -1995,11 +1995,11 @@ export async function handleButton(
 
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_afk_embed_field:")) {
         const ownerId = interaction.customId.split(":")[1];
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este editor lo abrió otra persona.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this editor.", ephemeral: true }); return true; }
         const draft = afkEmbedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "La sesión del editor venció. Ejecuta b;afk-embed otra vez.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "The editor session has expired. Run b;afk-embed again.", ephemeral: true }); return true; }
         const allowed = ["title", "description", "color", "author", "authorIcon", "thumbnail", "image", "footer"];
-        if (!allowed.includes(interaction.values[0])) { await interaction.reply({ content: "Ese campo no está disponible.", ephemeral: true }); return true; }
+        if (!allowed.includes(interaction.values[0])) { await interaction.reply({ content: "That field is not available.", ephemeral: true }); return true; }
         draft.selectedField = interaction.values[0];
         await interaction.update({ embeds: [afkEmbedPreview(interaction, draft)], components: afkEmbedBuilderRows(ownerId, draft.selectedField) });
         return true;
@@ -2007,9 +2007,9 @@ export async function handleButton(
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_afk_embed:")) {
         const [, ownerId, action] = interaction.customId.split(":");
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este editor lo abrió otra persona.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Someone else opened this editor.", ephemeral: true }); return true; }
         const draft = afkEmbedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "La sesión del editor venció. Ejecuta b;afk-embed otra vez.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "The editor session has expired. Run b;afk-embed again.", ephemeral: true }); return true; }
         if (action === "edit") {
             const field = draft.selectedField || "title";
             const labels = { title: "título", description: "descripción", color: "color hexadecimal", author: "autor", authorIcon: "URL HTTPS del icono del autor", thumbnail: "URL HTTPS de la miniatura", image: "URL HTTPS de la imagen", footer: "pie de página" };
@@ -2032,7 +2032,7 @@ export async function handleButton(
                         if (url.protocol !== "https:") throw new Error("https");
                         draft[field] = url.toString();
                     } catch {
-                        await interaction.followUp({ content: "La URL debe ser HTTPS válida. En los campos compatibles también puedes escribir {avatar}.", ephemeral: true });
+                        await interaction.followUp({ content: "The URL must use HTTPS. Supported fields also accept {avatar}.", ephemeral: true });
                         return true;
                     }
                 }
@@ -2048,7 +2048,7 @@ export async function handleButton(
         }
         if (action === "preview") {
             await interaction.update({
-                content: "Vista previa del embed AFK. Los cambios todavía no se guardaron.",
+                content: "AFK embed preview. These changes have not been saved.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2057,7 +2057,7 @@ export async function handleButton(
         if (action === "reset") {
             Object.assign(draft, DEFAULT_AFK_EMBED, { selectedField: "title" });
             await interaction.update({
-                content: "Diseño predeterminado restaurado en el borrador. Pulsa Guardar cambios para aplicarlo a tu cuenta en todos los servidores.",
+                content: "Default design restored in the draft. Select Save changes to apply it to your account across all servers.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2066,7 +2066,7 @@ export async function handleButton(
         if (action === "save") {
             const hasContent = ["title", "description", "author", "thumbnail", "image"].some(key => String(draft[key] || "").trim());
             if (!hasContent) {
-                await interaction.reply({ content: "Agrega al menos un título, descripción, autor o imagen antes de guardar.", ephemeral: true });
+                await interaction.reply({ content: "Add at least a title, description, author or image before saving.", ephemeral: true });
                 return true;
             }
             await interaction.deferUpdate();
@@ -2076,12 +2076,12 @@ export async function handleButton(
             for (const key of ["title", "description", "color", "author", "authorIcon", "thumbnail", "image", "footer"]) savedConfig[key] = String(draft[key] ?? "");
             utilityConfig.settings.afkEmbed[ownerId] = savedConfig;
             if (!saveJSON(UTILITY_PATH, utilityConfig)) {
-                await interaction.editReply({ content: "No pude guardar el embed AFK. Comprueba el almacenamiento e inténtalo de nuevo." }).catch(() => {});
+                await interaction.editReply({ content: "The AFK embed could not be saved. Check storage and try again." }).catch(() => {});
                 return true;
             }
             await flushLogicStorage();
             await interaction.editReply({
-                content: "Tu embed AFK quedó guardado globalmente. Bixie lo usará cuando actives AFK en cualquier servidor.",
+                content: "Your AFK embed has been saved globally. Bixie will use it whenever you enable AFK in any server.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, draft.selectedField)
             });
@@ -2098,7 +2098,7 @@ export async function handleButton(
         }
         const current = embedDrafts.get(ownerId);
         if (!current || !interaction.guild) {
-            await interaction.reply({ content: "La sesión venció. Ejecuta /embed para abrir la biblioteca otra vez.", ephemeral: true });
+            await interaction.reply({ content: "The session has expired. Run /embed to open the library again.", ephemeral: true });
             return true;
         }
         const selected = String(interaction.values?.[0] || "");
@@ -2116,7 +2116,7 @@ export async function handleButton(
             };
             embedDrafts.set(ownerId, freshDraft);
             await interaction.update({
-                content: "Nuevo embed sin guardar. Pulsa **Guardar plantilla** para conservarlo; publicarlo no lo guardará y no podrás editar ese mensaje después.",
+                content: "New unsaved embed. Select **Save template** to keep it. Publishing will not save it, and you will not be able to edit that message afterwards.",
                 embeds: [buildDraftEmbed(freshDraft)],
                 components: embedBuilderRows(ownerId, freshDraft.selectedField, freshDraft)
             });
@@ -2125,7 +2125,7 @@ export async function handleButton(
 
         const template = getSavedEmbed(interaction.guildId, selected);
         if (!template) {
-            await interaction.reply({ content: "Esa plantilla ya no existe. Actualiza el catálogo e inténtalo de nuevo.", ephemeral: true });
+            await interaction.reply({ content: "That template no longer exists. Refresh the catalogue and try again.", ephemeral: true });
             return true;
         }
         const loadedDraft = {
@@ -2144,7 +2144,7 @@ export async function handleButton(
         };
         embedDrafts.set(ownerId, loadedDraft);
         await interaction.update({
-            content: "Plantilla **" + String(template.name || "sin nombre").slice(0, 80) + "** cargada. Puedes modificarla y guardar los cambios explícitamente o publicarla sin guardarlos.",
+            content: "Template **" + String(template.name || "unnamed").slice(0, 80) + "** loaded. You can edit it and explicitly save your changes, or publish it without saving.",
             embeds: [buildDraftEmbed(loadedDraft)],
             components: embedBuilderRows(ownerId, loadedDraft.selectedField, loadedDraft)
         });
@@ -2160,12 +2160,12 @@ export async function handleButton(
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft) {
-            await interaction.reply({ content: "La sesión venció. Ejecuta /embed para abrir la biblioteca otra vez.", ephemeral: true });
+            await interaction.reply({ content: "The session has expired. Run /embed to open the library again.", ephemeral: true });
             return true;
         }
         draft.catalogPage = Math.max(0, Number(requestedPage) || 0);
         await interaction.update({
-            content: "Biblioteca de plantillas guardadas. Selecciona un diseño o crea uno nuevo.",
+            content: "Saved template library. Select a design or create a new one.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(ownerId, draft.selectedField, draft)
         });
@@ -2186,7 +2186,7 @@ export async function handleButton(
         const template = getSavedEmbeds(draft.guildId || interaction.guildId)
             .find(item => String(item.id) === String(interaction.values?.[0] || ""));
         if (!template) {
-            await interaction.reply({ content: "No encontré esa plantilla. Vuelve a abrir el selector e inténtalo otra vez.", ephemeral: true });
+            await interaction.reply({ content: "That template could not be found. Open the selector again and try once more.", ephemeral: true });
             return true;
         }
         const loadedDraft = {
@@ -2246,7 +2246,7 @@ export async function handleButton(
         if (selected === "action:save_template") {
             const hasContent = Boolean(draft.title || draft.description || draft.author || draft.image || draft.thumbnail || draft.fields?.length);
             if (!hasContent) {
-                await interaction.reply({ content: "Agrega al menos un título, descripción, autor, imagen o campo antes de guardar.", ephemeral: true });
+                await interaction.reply({ content: "Add at least a title, description, author, image or field before saving.", ephemeral: true });
                 return true;
             }
             const name = await collectDashboardText(interaction, "Escribe el nombre de la plantilla que quieres guardar.", 80);
@@ -2257,7 +2257,7 @@ export async function handleButton(
                 draft
             );
             if (!saved) {
-                await interaction.followUp({ content: "No pude guardar la plantilla. Comprueba el almacenamiento, el límite de 50 plantillas y que el texto del embed no supere los 6000 caracteres combinados permitidos por Discord.", ephemeral: true });
+                await interaction.followUp({ content: "The template could not be saved. Check storage, the 50-template limit and Discord's combined 6,000-character embed text limit.", ephemeral: true });
                 return true;
             }
             draft.templateId = String(saved.id);
@@ -2265,7 +2265,7 @@ export async function handleButton(
             draft.mode = "create";
             await flushEmbedStorage();
             await interaction.editReply({
-                content: "Plantilla **" + saved.name + "** guardada correctamente en la biblioteca de este servidor. Solo se guarda mediante esta acción explícita.",
+                content: "Template **" + saved.name + "** saved to this server's library. It is only saved when you explicitly choose this action.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             }).catch(() => {});
@@ -2278,7 +2278,7 @@ export async function handleButton(
                 .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
                 .slice(0, 25);
             if (!templates.length) {
-                await interaction.reply({ content: "Todavía no hay plantillas guardadas en este servidor. Completa un embed y elige **Guardar plantilla** para crear la primera.", ephemeral: true });
+                await interaction.reply({ content: "There are no saved templates on this server yet. Complete an embed and select **Save template** to create the first one.", ephemeral: true });
                 return true;
             }
             const selector = new ActionRowBuilder().addComponents(
@@ -2301,7 +2301,7 @@ export async function handleButton(
 
         const allowed = ["title", "description", "url", "color", "author", "authorIcon", "authorUrl", "thumbnail", "image", "footer", "footerIcon"];
         if (!allowed.includes(selected)) {
-            await interaction.reply({ content: "Ese campo no está disponible.", ephemeral: true });
+            await interaction.reply({ content: "That field is not available.", ephemeral: true });
             return true;
         }
 
@@ -2325,7 +2325,7 @@ export async function handleButton(
         );
         if (value === null) return true;
         if (getDiscordEmbedTextLength({ ...draft, [selected]: value }) > 6000) {
-            await interaction.followUp({ content: "Discord permite hasta 6000 caracteres combinados en el texto de un embed. Reduce otro campo y vuelve a intentarlo; no se guardó este cambio.", ephemeral: true }).catch(() => {});
+            await interaction.followUp({ content: "Discord allows up to 6,000 combined characters in embed text. Reduce another field and try again; this change was not saved.", ephemeral: true }).catch(() => {});
             return true;
         }
         if (selected === "url") {
@@ -2336,7 +2336,7 @@ export async function handleButton(
                     if (url.protocol !== "https:") throw new Error();
                     draft.url = url.toString();
                 } catch {
-                    await interaction.followUp({ content: "El enlace del título debe ser una URL HTTPS válida.", ephemeral: true });
+                    await interaction.followUp({ content: "The title link must be a valid HTTPS URL.", ephemeral: true });
                     return true;
                 }
             }
@@ -2355,7 +2355,7 @@ export async function handleButton(
                     if (url.protocol !== "https:") throw new Error();
                     draft[selected] = url.toString();
                 } catch {
-                    await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
+                    await interaction.followUp({ content: "The link must be a valid HTTPS URL.", ephemeral: true });
                     return true;
                 }
             }
@@ -2373,32 +2373,32 @@ export async function handleButton(
     if (interaction.isButton() && interaction.customId.startsWith("molly_embed_delete:")) {
         const [, ownerId, action] = interaction.customId.split(":");
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Esta confirmación pertenece a otra persona.", ephemeral: true });
+            await interaction.reply({ content: "This confirmation belongs to someone else.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
         if (!draft || draft.mode !== "delete_template" || !draft.templateId) {
-            await interaction.reply({ content: "La confirmación venció. Abre /embed e inténtalo de nuevo.", ephemeral: true });
+            await interaction.reply({ content: "The confirmation has expired. Open /embed and try again.", ephemeral: true });
             return true;
         }
         if (action === "cancel") {
             draft.mode = "create";
             embedDrafts.set(ownerId, draft);
             await interaction.update({
-                content: "Eliminación cancelada. La plantilla sigue guardada.",
+                content: "Deletion cancelled. The template is still saved.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, draft.selectedField, draft)
             });
             return true;
         }
         if (action !== "confirm") {
-            await interaction.reply({ content: "La acción de eliminación no es válida.", ephemeral: true });
+            await interaction.reply({ content: "The deletion action is not valid.", ephemeral: true });
             return true;
         }
         await interaction.deferUpdate();
         const removed = removeSavedEmbed(draft.guildId || interaction.guildId, draft.templateId);
         if (!removed) {
-            await interaction.editReply({ content: "No encontré esa plantilla o ya fue eliminada.", embeds: [], components: [] });
+            await interaction.editReply({ content: "That template could not be found or has already been deleted.", embeds: [], components: [] });
             return true;
         }
         await flushEmbedStorage();
@@ -2424,7 +2424,7 @@ export async function handleButton(
         const [, ownerId, action] = interaction.customId.split(":");
         if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return true; }
         const draft = embedDrafts.get(ownerId);
-        if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed otra vez.", ephemeral: true }); return true; }
+        if (!draft) { await interaction.reply({ content: "The session has expired. Open /embed again.", ephemeral: true }); return true; }
         if (action === "edit") {
             const field = draft.selectedField || "title";
             const labels = {
@@ -2446,7 +2446,7 @@ export async function handleButton(
             );
             if (value === null) return true;
             if (getDiscordEmbedTextLength({ ...draft, [field]: value }) > 6000) {
-                await interaction.followUp({ content: "Discord permite hasta 6000 caracteres combinados en el texto de un embed. Reduce otro campo y vuelve a intentarlo; no se guardó este cambio.", ephemeral: true }).catch(() => {});
+                await interaction.followUp({ content: "Discord allows up to 6,000 combined characters in embed text. Reduce another field and try again; this change was not saved.", ephemeral: true }).catch(() => {});
                 return true;
             }
             if (field === "color") {
@@ -2464,7 +2464,7 @@ export async function handleButton(
                         if (url.protocol !== "https:") throw new Error();
                         draft[field] = url.toString();
                     } catch {
-                        await interaction.followUp({ content: "El enlace debe ser una URL HTTPS válida.", ephemeral: true });
+                        await interaction.followUp({ content: "The link must be a valid HTTPS URL.", ephemeral: true });
                         return true;
                     }
                 }
@@ -2481,7 +2481,7 @@ export async function handleButton(
         if (action === "save") {
             const hasContent = Boolean(draft.title || draft.description || draft.author || draft.image || draft.thumbnail || draft.fields?.length);
             if (!hasContent) {
-                await interaction.reply({ content: "Agrega al menos un título, descripción, autor, imagen o campo antes de guardar.", ephemeral: true });
+                await interaction.reply({ content: "Add at least a title, description, author, image or field before saving.", ephemeral: true });
                 return true;
             }
             const name = await collectDashboardText(interaction, "Escribe el nombre de la plantilla que quieres guardar.", 80);
@@ -2492,7 +2492,7 @@ export async function handleButton(
                 draft
             );
             if (!saved) {
-                await interaction.followUp({ content: "No pude guardar la plantilla. Comprueba el almacenamiento, el límite de 50 plantillas y que el texto del embed no supere los 6000 caracteres combinados permitidos por Discord.", ephemeral: true });
+                await interaction.followUp({ content: "The template could not be saved. Check storage, the 50-template limit and Discord's combined 6,000-character embed text limit.", ephemeral: true });
                 return true;
             }
             await flushEmbedStorage();
