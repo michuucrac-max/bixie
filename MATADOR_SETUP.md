@@ -107,11 +107,23 @@ Los registros de producción del **28 de diciembre de 2026** confirman que Matad
 - **DM de verificación:** la fachada de usuario ahora implementa `createDM()` y `send()` mediante el flujo nativo `POST /dms` y el envío al canal devuelto.
 - **Autocompletado:** Matador rechazó los objetos `{name, value}` en `choices` con `invalid type: map, expected a string`; el runtime y la fachada ahora envían cadenas.
 
-### Funciones de comunidad que todavía no se activan automáticamente en Matador
+### Member events and community automation
 
-La bienvenida, la despedida y el boost están conectados a los eventos `GuildMemberAdd`, `GuildMemberRemove` y `GuildMemberUpdate` del cliente Discord. El runtime Matador actual solo despacha `INTERACTION`, `INTERACTION_CREATE` y `MESSAGE_CREATE`; no hay todavía una conexión de eventos nativos de entrada, salida o actualización de miembros.
+Matador's documented Gateway events `MEMBER_JOIN`, `MEMBER_LEAVE` and `MEMBER_UPDATE` are now connected to Bixie's shared community handlers.
 
-Por eso, configurar los canales en el dashboard no basta para que los avisos automáticos funcionen en Matador. `/community test` es una prueba manual distinta y puede comprobar el envío, pero no activa los eventos automáticos. Se añadió una traza segura para registrar tipos de eventos cuyo nombre contenga `MEMBER`, `BOOST` o `PREMIUM` sin registrar usuarios ni contenido. Hace falta observar el evento real y confirmar su esquema antes de conectar los manejadores; no se deben inventar nombres de eventos de Matador ni reutilizar nombres de Discord por intuición.
+- `MEMBER_JOIN` updates the member snapshot and calls `handleGuildMemberAdd`, which runs the configured welcome flow and entry actions.
+- `MEMBER_LEAVE` retains the previous member snapshot long enough to call `handleGuildMemberRemove` and send the configured farewell.
+- `MEMBER_UPDATE` supplies the previous and current member snapshots to `handleGuildMemberUpdate`, which processes supported member changes.
+
+Every event is scoped to its own `server_id`. Events without a known server or member ID are ignored and logged; a member from one server is never inserted into another server's cache.
+
+A separate boost announcement is only reliable when Matador's member update payload contains the before-and-after boost state. The event bridge is connected, but this payload detail still needs a live Matador test before boost-role automation can be described as verified.
+
+### Verification DMs and private fallback
+
+Bixie opens a private conversation through Matador's documented `POST /dms` operation with a `users` array, then sends the challenge to the returned channel. The public API audit we inspected marks bot DM creation as not yet validated in its test, so live delivery still needs confirmation in the deployed Matador instance.
+
+Verification does not expose the challenge in the public channel when that DM request fails. Bixie instead attempts to show the challenge in the original interaction with Matador's `private: true` response field. If Matador rejects both routes, the user receives a short private error and the challenge is not posted publicly.
 
 ### Otros fallos que requieren verificación real
 
@@ -135,44 +147,45 @@ Bixie ya no importa ni reconcilia automáticamente la estructura de Discord en M
 
 El catálogo global de comandos se sincroniza por separado. Publicar comandos no requiere copiar la estructura del servidor de Discord y no debe provocar cambios en roles o canales.
 
-### Permisos nativos
+### Native permissions
 
-Las comprobaciones de permisos de Bixie utilizan los bits nativos conocidos de Matador, en lugar de asumir que los números de Discord son intercambiables. La tabla de referencia pública de la biblioteca comunitaria `matador-chat` enumera los bits siguientes; ese proyecto se declara explícitamente no oficial, por lo que Bixie conserva los valores en un módulo aislado y permite que los metadatos `READY` o `MATADOR_PERMISSION_MAP` los sobrescriban. Un mapa externo parcial complementa solo los bits de respaldo que no colisionan con otro permiso explícito; si un bit ya está asignado a otro nombre, Bixie nunca lo reutiliza como una segunda capacidad (especialmente `Administrator`):
+Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The public `matador-chat` reference lists these bit positions and decimal masks. That library is explicitly unofficial, so the values are isolated in Bixie's adapter and can be overridden by `READY` metadata or `MATADOR_PERMISSION_MAP`.
 
-| Permiso de Matador | Bit |
-|---|---:|
-| Administrator | 0 |
-| Manage server | 1 |
-| Manage roles | 2 |
-| Manage channels | 3 |
-| Create invites | 4 |
-| Kick members | 5 |
-| Ban members | 6 |
-| Time out members | 7 |
-| View audit log | 8 |
-| Manage webhooks | 9 |
-| View channels | 10 |
-| Send messages | 11 |
-| Manage messages | 13 |
-| Embed links | 14 |
-| Attach files | 15 |
-| Read history | 16 |
-| Mention everyone | 17 |
-| Add reactions | 18 |
-| Use app commands | 19 |
-| Connect | 20 |
-| Speak | 21 |
-| Share screen and camera | 22 |
-| Mute members | 23 |
-| Move members | 24 |
-| Manage events | 25 |
-| Manage nicknames | 26 |
+| Permission | Bit index | Decimal value |
+|---|---:|---:|
+| Administrator | 0 | 1 |
+| Manage server | 1 | 2 |
+| Manage roles | 2 | 4 |
+| Manage channels | 3 | 8 |
+| Create invites | 4 | 16 |
+| Kick members | 5 | 32 |
+| Ban members | 6 | 64 |
+| Time out members | 7 | 128 |
+| View audit log | 8 | 256 |
+| Manage webhooks | 9 | 512 |
+| View channel | 10 | 1,024 |
+| Send messages | 11 | 2,048 |
+| Manage messages | 13 | 8,192 |
+| Embed links | 14 | 16,384 |
+| Attach files | 15 | 32,768 |
+| Read history | 16 | 65,536 |
+| Mention everyone | 17 | 131,072 |
+| Add reactions | 18 | 262,144 |
+| Use app commands | 19 | 524,288 |
+| Connect | 20 | 1,048,576 |
+| Speak | 21 | 2,097,152 |
+| Share screen and camera | 22 | 4,194,304 |
+| Mute members | 23 | 8,388,608 |
+| Move members | 24 | 16,777,216 |
+| Manage events | 25 | 33,554,432 |
+| Manage nicknames | 26 | 67,108,864 |
 
-El bit 12 se deja sin equivalencia porque la referencia comunitaria indica que no tiene nombre en la interfaz web. Bixie tampoco inventa permisos separados para hilos: `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads` y `SendMessagesInThreads` siguen sin equivalencia. Las acciones que necesiten una capacidad inexistente no se habilitan asignándole otro permiso más amplio.
+Bit 12 remains unmapped because the reference gives it no name in the web client. Bixie does not invent separate thread permissions: `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads` and `SendMessagesInThreads` remain unsupported unless Matador provides a confirmed mapping. Actions that require an unknown capability are not enabled by mapping them to a broader permission.
 
-En Matador, las funciones de gestión de emojis usan **Manage server** como control local de acceso porque la lista de permisos no contiene un permiso separado para emojis. Esto no crea una opción nueva en Matador ni cambia los permisos del servidor.
+Emoji management currently uses **Manage server** as its local authorisation gate because Matador's published permission list has no separate emoji permission. This does not add a permission to Matador or change the server's settings.
 
-La tabla de referencia utilizada está en [matador-chat/permissions.py](https://github.com/Bjarnos/matador-chat/blob/main/matador/permissions.py); PyPI identifica esa biblioteca como no oficial y no vinculada a Matador. Si Matador modifica su bitfield, los valores deberán contrastarse con un snapshot `READY` actualizado o con soporte antes de cambiarlos.
+The reference table is in [matador-chat/permissions.py](https://github.com/Bjarnos/matador-chat/blob/main/matador/permissions.py). PyPI identifies this library as unofficial and unaffiliated with Matador. If Matador changes its bitfield, verify the values against a current `READY` snapshot or with support before changing them.
+
 
 ## Publicaciones y mensajes
 
