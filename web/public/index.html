@@ -321,7 +321,7 @@
       const response=await fetch("/api/matador/status",{cache:"no-store"});
       if(!response.ok)throw new Error("Matador unavailable");
       const data=await response.json();
-      if(!data.ok||!data.matador)throw new Error("Status de Matador vacío");
+      if(!data.ok||!data.matador)throw new Error("Matador returned an empty status");
       const status=data.matador;
       const online=Boolean(status.connected);
       dot.classList.toggle("online",online);
@@ -354,7 +354,7 @@
     const root=document.getElementById("developers");
     try{
       const response=await fetch("/api/developers",{cache:"no-store"});
-      if(!response.ok)throw new Error("No disponible");
+      if(!response.ok)throw new Error("Unavailable");
       const data=await response.json();root.replaceChildren();
       for(const dev of (data.developers||[])){
         const card=document.createElement("article");card.className="dev reveal";
