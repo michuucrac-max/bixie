@@ -1965,7 +1965,7 @@ export async function handleButton(
             return;
         }
         await interaction.deferUpdate();
-        await interaction.message.delete().catch(() => interaction.editReply({ content: "Lista cerrada.", embeds: [], components: [] }).catch(() => {}));
+        await interaction.message.delete().catch(() => interaction.editReply({ content: "List closed.", embeds: [], components: [] }).catch(() => {}));
         return;
     }
 
