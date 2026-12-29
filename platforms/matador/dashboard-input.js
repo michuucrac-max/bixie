@@ -30,7 +30,7 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
     const userId = String(interaction.user?.id || "");
     const guildId = String(interaction.guildId || "");
     const limit = Math.max(1, Math.min(6000, Number(maxLength) || 1900));
-    const label = String(prompt || "Escribe tu respuesta").replace(/\s+/g, " ").slice(0, 100) || "Escribe tu respuesta";
+    const label = String(prompt || "Enter your answer").replace(/\s+/g, " ").slice(0, 100) || "Enter your answer";
 
     return new Promise(resolve => {
         const timeout = setTimeout(() => {
@@ -47,7 +47,7 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             timeout
         });
 
-        interaction.show_form(formId, "Bixie · Editar texto", [{
+        interaction.show_form(formId, "Bixie · Edit text", [{
             id: "value",
             label,
             long: limit > 120,
@@ -58,7 +58,7 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             clearTimeout(pending.timeout);
             pendingMatadorInputs.delete(formId);
             pending.resolve(null);
-            console.warn("[BIXIE][MATADOR][FORMS] No se pudo abrir el formulario:", error?.message || error);
+            console.warn("[BIXIE][MATADOR][FORMS] Could not open the form:", error?.message || error);
         });
     });
 }
@@ -81,7 +81,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     const guildId = String(interaction.guildId || "");
     if (!userId || userId !== pending.userId || guildId !== pending.guildId) {
         await interaction.reply({
-            content: "Este formulario pertenece a otra persona o servidor.",
+            content: "This form belongs to another person or server.",
             ephemeral: true
         }).catch(() => {});
         return true;
@@ -116,7 +116,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
     }
 
     await interaction.reply({
-        content: "Respuesta recibida. Puedes continuar editando en el panel de Bixie.",
+        content: "Response received. You can continue editing in the Bixie panel.",
         ephemeral: true
     }).catch(error => {
         logger.warn("[BIXIE][MATADOR][FORMS] Could not confirm form submission:", error?.message || error);
