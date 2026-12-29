@@ -197,6 +197,13 @@ export function translateBixiePayload(value, parentKey = "") {
   if (typeof value === "string") return translateBixieCopy(value);
   if (Array.isArray(value)) return value.map(entry => translateBixiePayload(entry));
   if (value && typeof value === "object") {
+    // Discord.js builders expose JSON payloads through toJSON(). Convert those
+    // before walking them so EmbedBuilder and ActionRowBuilder remain valid API data.
+    if (typeof value.toJSON === "function") {
+      return translateBixiePayload(value.toJSON(), parentKey);
+    }
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return value;
     return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
       key,
       translateBixiePayload(entry, key)
