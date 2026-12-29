@@ -156,7 +156,7 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
   function renderServerDetail(server) {
     if (!server) {
       $("selected-name").textContent = "No servers available";
-      $("selected-id").textContent = "Matador has not supplied any servers in its READY event.";
+      $("selected-id").textContent = "Server details will appear here once Matador supplies its READY snapshot.";
       $("selected-badges").replaceChildren();
       for (const id of ["selected-members","selected-channels","selected-categories","selected-roles","selected-private"]) $(id).textContent = "—";
       return;
@@ -165,8 +165,8 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
     $("selected-id").textContent = "ID: " + (server.id || "Unavailable");
     const badges = $("selected-badges");
     badges.replaceChildren();
-    if (server.isHomeServer) addPill(badges, "Servidor oficial de Bixie");
-    addPill(badges, number(server.commands) + " commands disponibles");
+    if (server.isHomeServer) addPill(badges, "Bixie official server");
+    addPill(badges, number(server.commands) + " commands available");
     addPill(badges, "Conectado");
     $("selected-members").textContent = number(server.members);
     $("selected-channels").textContent = number(server.channels);
@@ -287,10 +287,12 @@ h2{font-size:1.12rem;margin:0;letter-spacing:-.025em}
       if (!payload.ok || !payload.matador) throw new Error(payload.error || "No Matador status was returned.");
       renderStatus(payload.matador);
       $("updated-at").textContent = "Last checked: " + new Date().toLocaleTimeString("en-GB");
-    } catch {
+    } catch (error) {
       $("status-dot").classList.remove("online");
       $("status-label").textContent = "Could not check Matador";
       $("updated-at").textContent = "Could not refresh the status.";
+      const diagnostics = $("gateway-diagnostics");
+      if (diagnostics) diagnostics.textContent = "Status request failed: " + String(error?.message || error || "unknown error");
     } finally {
       loading = false;
       $("refresh-status").disabled = false;
