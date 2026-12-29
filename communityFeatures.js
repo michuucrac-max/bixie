@@ -2974,7 +2974,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     embed.addFields(
       { name: getBixieSystemEmoji("community", "👥") + " " + translateLabel("Community"), value: translateLabel("Welcome · farewell · boosts · invites"), inline: true },
       { name: getBixieSystemEmoji("security", "🛡️") + " " + translateLabel("Security"), value: translateLabel("Moderation · AutoMod · CAPTCHA · Honeypot · logs"), inline: true },
-      { name: getBixieSystemEmoji("experience", "⭐") + " " + translateLabel("Progreso"), value: translateLabel("XP · rangos · recompensas · actividad"), inline: true },
+      { name: getBixieSystemEmoji("experience", "⭐") + " " + translateLabel("Progress"), value: translateLabel("XP · ranks · rewards · activity"), inline: true },
       { name: getBixieSystemEmoji("tools", "🧰") + " " + translateLabel("Administration"), value: translateLabel("Tickets · embeds · counters · economy · tools"), inline: true },
       { name: getBixieSystemEmoji("social", "💬") + " " + translateLabel("Entertainment"), value: translateLabel("Anonymous messages · museum · automatic replies · suggestions"), inline: true }
     );
@@ -5648,7 +5648,7 @@ async function processActivityRoleRules(message) {
       progress.completed = true;
       progress.completedAt = Date.now();
       guildState.activityRoleProgress[progressKey] = progress;
-      const notice = await message.channel.send({ content: "🎉 <@" + member.id + ">, alcanzaste el objetivo de actividad y recibiste " + addRole + ".", allowedMentions: { users: [member.id], roles: [addRole.id] } }).catch(() => null);
+      const notice = await message.channel.send({ content: "🎉 <@" + member.id + ">, you reached the activity target and received " + addRole + ".", allowedMentions: { users: [member.id], roles: [addRole.id] } }).catch(() => null);
       if (notice) setTimeout(() => notice.delete().catch(() => {}), 10000).unref?.();
     } catch (error) {
       console.error("[BIXIE][ACTIVITY-ROLES] No se pudo completar una transición:", error.message);
