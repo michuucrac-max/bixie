@@ -21,74 +21,74 @@ function read(file,fallback){try{return JSON.parse(fs.readFileSync(file,"utf8"))
 let data=isDatabaseReady()?(await getStoredJson("interaction-data.json",null)??read(FILE,DEFAULT)):read(FILE,DEFAULT);
 data.guilds||={};data.users||={};data.marriages||={};
 async function save(){const tmp=FILE+".tmp";fs.writeFileSync(tmp,JSON.stringify(data,null,2));fs.renameSync(tmp,FILE);if(isDatabaseReady())await setStoredJson("interaction-data.json",data);}
-function userDisplayName(user){return String(user?.globalName||user?.username||"Usuario");}
-async function fetchDisplayName(client,id){try{return userDisplayName(await client.users.fetch(String(id)));}catch{return "Usuario";}}
+function userDisplayName(user){return String(user?.globalName||user?.username||"Member");}
+async function fetchDisplayName(client,id){try{return userDisplayName(await client.users.fetch(String(id)));}catch{return "Member";}}
 function profile(id){const p=getProfile(id);return {given:Object.values(p.interactions?.given||{}).reduce((a,b)=>a+Number(b||0),0),received:Object.values(p.interactions?.received||{}).reduce((a,b)=>a+Number(b||0),0),actions:p.interactions?.given||{},receivedActions:p.interactions?.received||{},gifs:p.gifs||{}};}
 let catalog=read(CATALOG,{});
 let lastSavedCatalogSnapshot = JSON.stringify(catalog);
 let catalogSaveQueue = Promise.resolve();
 catalog.actions ||= {};
 const ACTION_DEFINITIONS = {
- hug:["Abrazo",["hug","hugs","abrazo","abrazos"]],
- kiss:["Beso",["kiss","kisses","beso","besos"]],
- pat:["Pat",["pat","pat pat","headpat","head pat","caricia","caricias"]],
- cuddle:["Acurrucarse",["cuddle","cuddles","acurrucarse","acurrucar"]],
- slap:["Bofetada de broma",["slap","slaps","bofetada","bofetada de broma"]],
- handhold:["Tomarse de la mano",["hand hold","hold hands","handhold","tomar mano","tomarse de la mano"]],
- bite:["Mordisquito",["bite","bites","morder","mordisquito"]],
- poke:["Toquecito",["poke","pokes","tocar","toque"]],
- hello:["Saludo",["hello","wave","waves","wabe","wave hand","saludo","saludar","welcome","bienvenida"]],
- dance:["Baile",["dance","dances","bailar"]],
- blush:["Sonrojo",["blush","sonrojarse","sonrojo"]],
- cry:["Llorar",["cry","cries","llorar","llanto"]],
- smile:["Sonrisa",["smile","smiles","sonreir","sonreír","sonrisa"]],
- bonk:["Golpecito de broma",["bonk","bonks","golpecito"]],
- cheer:["Animar",["cheer","cheers","animar","animo","ánimo"]],
- laugh:["Risa",["laugh","laughs","reir","reír","risa"]],
- wink:["Guiño",["wink","winks","guiñar","guiño"]],
- nom:["Compartir comida",["nom","compartir comida","compartir-comida"]],
- love:["Enviar cariño",["love","dar carino","dar cariño","dar-carino"]],
- comfort:["Consuelo",["comfort","comforts","consolar","consuelo"]],
- celebrate:["Celebración",["celebrate","celebrates","celebrar"]],
- thank:["Agradecimiento",["thank","thanks","agradecer","dar las gracias"]],
- highfive:["Chocar los cinco",["high five","high-five","highfive","chocar cinco","chocar-cinco"]],
- spin:["Giro",["spin","girar","dar una vuelta"]],
- carry:["Cargar",["carry","cargar","llevar en brazos"]],
- feed:["Dar comida",["feed","alimentar","dar comida"]],
- shrug:["Encogerse de hombros",["shrug","encogerse de hombros"]],
- facepalm:["Mano en la cara",["facepalm","palma frente","palma-frente"]],
- stare:["Mirada fija",["stare","mirar fijo","mirar-fijo"]],
- handshake:["Apretón de manos",["handshake","shake hands","dar mano","dar-mano"]],
- fistbump:["Choque de puños",["fist bump","fist-bump","fistbump","chocar puños","chocar-punos"]],
- nuzzle:["Rozar la nariz",["nuzzle","nuzzles","rozar nariz","rozar-nariz"]],
- pout:["Puchero",["pout","pouts","hacer puchero","hacer-puchero"]],
- nod:["Asentir",["nod","nods","asentir"]],
- clap:["Aplausos",["clap","claps","aplaudir","aplauso"]],
- happy:["Felicidad",["happy","alegrarse","alegria","alegría"]],
- confused:["Confusión",["confused","confundirse","confusion","confusión"]],
- scared:["Susto",["scared","asustarse","susto"]],
- sleep:["Dormir",["sleep","sleeps","dormir","siesta"]]
+ hug:["Hug",["hug","hugs","abrazo","abrazos"]],
+ kiss:["Kiss",["kiss","kisses","beso","besos"]],
+ pat:["Head pat",["pat","pat pat","headpat","head pat","caricia","caricias"]],
+ cuddle:["Cuddle",["cuddle","cuddles","acurrucarse","acurrucar"]],
+ slap:["Playful slap",["slap","slaps","bofetada","bofetada de broma"]],
+ handhold:["Hold hands",["hand hold","hold hands","handhold","tomar mano","tomarse de la mano"]],
+ bite:["Playful nibble",["bite","bites","morder","mordisquito"]],
+ poke:["Poke",["poke","pokes","tocar","toque"]],
+ hello:["Wave",["hello","wave","waves","wabe","wave hand","saludo","saludar","welcome","bienvenida"]],
+ dance:["Dance",["dance","dances","bailar"]],
+ blush:["Blush",["blush","sonrojarse","sonrojo"]],
+ cry:["Cry",["cry","cries","llorar","llanto"]],
+ smile:["Smile",["smile","smiles","sonreir","sonreír","sonrisa"]],
+ bonk:["Playful bonk",["bonk","bonks","golpecito"]],
+ cheer:["Cheer",["cheer","cheers","animar","animo","ánimo"]],
+ laugh:["Laugh",["laugh","laughs","reir","reír","risa"]],
+ wink:["Wink",["wink","winks","guiñar","guiño"]],
+ nom:["Share food",["nom","compartir comida","compartir-comida"]],
+ love:["Send affection",["love","dar carino","dar cariño","dar-carino"]],
+ comfort:["Comfort",["comfort","comforts","consolar","consuelo"]],
+ celebrate:["Celebrate",["celebrate","celebrates","celebrar"]],
+ thank:["Thank",["thank","thanks","agradecer","dar las gracias"]],
+ highfive:["High five",["high five","high-five","highfive","chocar cinco","chocar-cinco"]],
+ spin:["Spin",["spin","girar","dar una vuelta"]],
+ carry:["Carry",["carry","cargar","llevar en brazos"]],
+ feed:["Feed",["feed","alimentar","dar comida"]],
+ shrug:["Shrug",["shrug","encogerse de hombros"]],
+ facepalm:["Facepalm",["facepalm","palma frente","palma-frente"]],
+ stare:["Stare",["stare","mirar fijo","mirar-fijo"]],
+ handshake:["Handshake",["handshake","shake hands","dar mano","dar-mano"]],
+ fistbump:["Fist bump",["fist bump","fist-bump","fistbump","chocar puños","chocar-punos"]],
+ nuzzle:["Nuzzle",["nuzzle","nuzzles","rozar nariz","rozar-nariz"]],
+ pout:["Pout",["pout","pouts","hacer puchero","hacer-puchero"]],
+ nod:["Nod",["nod","nods","asentir"]],
+ clap:["Clap",["clap","claps","aplaudir","aplauso"]],
+ happy:["Happiness",["happy","alegrarse","alegria","alegría"]],
+ confused:["Confusion",["confused","confundirse","confusion","confusión"]],
+ scared:["Scared",["scared","asustarse","susto"]],
+ sleep:["Sleep",["sleep","sleeps","dormir","siesta"]]
 };
 
 const WEDDING_GIF_CATEGORIES = {
- wedding_propose:["Propuesta de boda",["wedding_propose","wedding propose","propuesta de boda","proponer boda","propose wedding"]],
- wedding_accept:["Boda aceptada",["wedding_accept","wedding accept","boda aceptada","aceptar boda","accept wedding"]],
- wedding_decline:["Propuesta rechazada",["wedding_decline","wedding decline","propuesta rechazada","rechazar boda","decline wedding"]],
- wedding_status:["Estado de pareja",["wedding_status","wedding status","estado de pareja","pareja casada","marriage status"]]
+ wedding_propose:["Wedding proposal",["wedding_propose","wedding propose","propuesta de boda","proponer boda","propose wedding"]],
+ wedding_accept:["Accepted wedding",["wedding_accept","wedding accept","boda aceptada","aceptar boda","accept wedding"]],
+ wedding_decline:["Declined proposal",["wedding_decline","wedding decline","propuesta rechazada","rechazar boda","decline wedding"]],
+ wedding_status:["Relationship status",["wedding_status","wedding status","estado de pareja","pareja casada","marriage status"]]
 };
 const GIF_LIBRARY_DEFINITIONS = { ...ACTION_DEFINITIONS, ...WEDDING_GIF_CATEGORIES };
 
 const ACTION_VERBS = {
- hug:"abraza a", kiss:"le da un beso a", pat:"le da una caricia en la cabeza a", cuddle:"se acurruca con",
- slap:"le da una bofetada de broma a", handhold:"toma de la mano a", bite:"le da un mordisquito a",
- poke:"le da un toquecito a", hello:"saluda a", dance:"baila con", blush:"se sonroja cerca de",
- cry:"está llorando", smile:"le sonríe a", bonk:"le da un golpecito de broma a", cheer:"anima a",
- laugh:"se ríe con", wink:"le guiña un ojo a", nom:"comparte comida con", love:"le demuestra cariño a",
- comfort:"consuela a", celebrate:"celebra con", thank:"le agradece a", highfive:"choca los cinco con", spin:"gira con",
- carry:"lleva en brazos a", feed:"le da comida a", shrug:"se encoge de hombros junto a", facepalm:"hace un gesto de vergüenza ajena por",
- stare:"mira fijamente a", handshake:"le da la mano a", fistbump:"choca los puños con",
- nuzzle:"roza la nariz con", pout:"hace un puchero junto a", nod:"asiente a", clap:"aplaude con",
- happy:"está feliz", confused:"está confundido", scared:"está asustado", sleep:"se va a dormir"
+ hug:"hugs", kiss:"kisses", pat:"gives a head pat to", cuddle:"cuddles with",
+ slap:"playfully slaps", handhold:"holds hands with", bite:"gives a playful nibble to",
+ poke:"pokes", hello:"waves to", dance:"dances with", blush:"blushes near",
+ cry:"cries", smile:"smiles at", bonk:"playfully bonks", cheer:"cheers on",
+ laugh:"laughs with", wink:"winks at", nom:"shares food with", love:"shows affection to",
+ comfort:"comforts", celebrate:"celebrates with", thank:"thanks", highfive:"high-fives", spin:"spins with",
+ carry:"carries", feed:"feeds", shrug:"shrugs beside", facepalm:"facepalms at",
+ stare:"stares at", handshake:"shakes hands with", fistbump:"fist-bumps",
+ nuzzle:"nuzzles", pout:"pouts beside", nod:"nods to", clap:"claps with",
+ happy:"is happy", confused:"is confused", scared:"is scared", sleep:"goes to sleep"
 };
 for (const [key,[label]] of Object.entries(GIF_LIBRARY_DEFINITIONS)) {
  const entry=catalog.actions[key] ||= {label,links:[]};
@@ -96,17 +96,17 @@ for (const [key,[label]] of Object.entries(GIF_LIBRARY_DEFINITIONS)) {
  entry.links=Array.isArray(entry.links)?entry.links:[];
 }
 {
- const hello=catalog.actions.hello ||= {label:"Saludo",links:[]};
+ const hello=catalog.actions.hello ||= {label:"Wave",links:[]};
  for(const legacy of ["wave","wavehand","salute","welcome"]){
   const old=catalog.actions[legacy];
   if(old&&Array.isArray(old.links))hello.links=[...new Set([...hello.links,...old.links])];
   delete catalog.actions[legacy];
  }
- const poke=catalog.actions.poke ||= {label:"Toquecito",links:[]};
+ const poke=catalog.actions.poke ||= {label:"Poke",links:[]};
  const oldBoop=catalog.actions.boop;
  if(oldBoop&&Array.isArray(oldBoop.links))poke.links=[...new Set([...poke.links,...oldBoop.links])];
  delete catalog.actions.boop;
-  const proposal=catalog.actions.wedding_propose ||= {label:"Propuesta de boda",links:[]};
+  const proposal=catalog.actions.wedding_propose ||= {label:"Wedding proposal",links:[]};
   const oldWedding=catalog.actions.wedding;
   if(oldWedding&&Array.isArray(oldWedding.links))proposal.links=[...new Set([...proposal.links,...oldWedding.links])];
   delete catalog.actions.wedding;
@@ -138,17 +138,17 @@ export async function initializeInteractionLibrary(){
  };
  catalog.actions||={};
  {
- const hello=catalog.actions.hello ||= {label:"Saludo",links:[]};
+ const hello=catalog.actions.hello ||= {label:"Wave",links:[]};
  for(const legacy of ["wave","wavehand","salute","welcome"]){
   const old=catalog.actions[legacy];
   if(old&&Array.isArray(old.links))hello.links=[...new Set([...hello.links,...old.links])];
   delete catalog.actions[legacy];
  }
- const poke=catalog.actions.poke ||= {label:"Toquecito",links:[]};
+ const poke=catalog.actions.poke ||= {label:"Poke",links:[]};
  const oldBoop=catalog.actions.boop;
  if(oldBoop&&Array.isArray(oldBoop.links))poke.links=[...new Set([...poke.links,...oldBoop.links])];
  delete catalog.actions.boop;
-  const proposal=catalog.actions.wedding_propose ||= {label:"Propuesta de boda",links:[]};
+  const proposal=catalog.actions.wedding_propose ||= {label:"Wedding proposal",links:[]};
   const oldWedding=catalog.actions.wedding;
   if(oldWedding&&Array.isArray(oldWedding.links))proposal.links=[...new Set([...proposal.links,...oldWedding.links])];
   delete catalog.actions.wedding;
@@ -282,11 +282,11 @@ function buildInteractionCatalogPages(){
    const link="["+(index+1)+"]("+links[index]+")";
    const next=(chunk?chunk+" · ":"")+link;
    if(next.length>850&&chunk){
-    sections.push("**"+label+"** · "+links.length+" GIF"+(part>1?" · continuación "+part:"")+"\n"+chunk);
+    sections.push("**"+label+"** · "+links.length+" GIF"+(part>1?" · continued "+part:"")+"\n"+chunk);
     part++;chunk=link;
    }else chunk=next;
   }
-  if(chunk)sections.push("**"+label+"** · "+links.length+" GIF"+(part>1?" · continuación "+part:"")+"\n"+chunk);
+  if(chunk)sections.push("**"+label+"** · "+links.length+" GIF"+(part>1?" · continued "+part:"")+"\n"+chunk);
  }
  const pages=[];let description="";
  for(const section of sections){
@@ -295,18 +295,18 @@ function buildInteractionCatalogPages(){
   else description=candidate;
  }
  if(description)pages.push(description);
- return pages.length?pages:["No hay categorías de interacción registradas."];
+ return pages.length?pages:["No interaction categories have been recorded."];
 }
 function buildInteractionCatalogEmbed(page,pages){
- return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Biblioteca GIF · Interacciones")
+ return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("GIF library · Interactions")
   .setDescription(pages[page]||pages[0])
-  .setFooter(buildBixieFooterPayload("Catálogo de GIF · Página "+(page+1)+" de "+pages.length+" · Enlaces a las animaciones guardadas", "media"));
+  .setFooter(buildBixieFooterPayload("GIF catalogue · Page "+(page+1)+" of "+pages.length+" · Links to saved animations", "media"));
 }
 function interactionCatalogRows(ownerId,page,total){
  return [new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_interactions_catalog:prev:"+ownerId+":"+page).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page<=0),
+  new ButtonBuilder().setCustomId("molly_interactions_catalog:prev:"+ownerId+":"+page).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page<=0),
   new ButtonBuilder().setCustomId("molly_interactions_catalog:next:"+ownerId+":"+page).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page>=total-1),
-  new ButtonBuilder().setCustomId("molly_interactions_catalog:close:"+ownerId+":"+page).setLabel("Cerrar").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_interactions_catalog:close:"+ownerId+":"+page).setLabel("Close").setStyle(ButtonStyle.Secondary)
  )];
 }
 export async function handleInteractionCatalogText(message){
@@ -325,8 +325,8 @@ export async function handleInteractionLibraryMessage(message){
   const content=String(message.content||"").trim();
   const hasAttachments=Boolean(message.attachments?.size);
   const response=!content&&!hasAttachments
-   ?"No puedo leer el texto de este mensaje. Activa **Message Content Intent** en Discord Developer Portal → Bot → Privileged Gateway Intents y reinicia Bixie."
-   :"No reconozco esa categoría. Escribe una categoría válida, por ejemplo **hug**, **kiss**, **pat** o **wave**. Después envía los GIF o animaciones MP4/WebM.";
+   ?"I cannot read this message’s text. Enable **Message Content Intent** in Discord Developer Portal → Bot → Privileged Gateway Intents, then restart Bixie."
+   :"I do not recognise that category. Enter a valid category, such as **hug**, **kiss**, **pat** or **wave**, then send the GIFs or MP4/WebM animations.";
   await message.reply(response).catch(error=>console.warn("[BIXIE][GIF] No se pudo enviar el diagnóstico:",error.message));
   return true;
  }
@@ -523,7 +523,7 @@ function interactionCountersEmbed(embed,senderName,targetName,action,sender,targ
 }
 function interactionCloseRow(ownerId){
  return new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_interactions_close:"+ownerId).setLabel("Cerrar").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_interactions_close:"+ownerId).setLabel("Close").setStyle(ButtonStyle.Secondary)
  );
 }
 const actionAliases=Object.fromEntries(Object.entries(GIF_LIBRARY_DEFINITIONS).map(([key,[,aliases]])=>[key,[...aliases]]));
@@ -599,15 +599,15 @@ function buildWeddingEventEmbed(event,proposal,names,media={}){
  if(event==="propose"){
   embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Declaración de matrimonio")
    .setDescription("**"+first+"** has declared their love for **"+second+"** and proposed marriage.\n\n**"+second+"**, do you accept?")
-   .addFields({name:"Quien propone",value:"<@"+proposal.a+">",inline:true},{name:"Persona destinataria",value:"<@"+proposal.b+">",inline:true});
+   .addFields({name:"Proposed by",value:"<@"+proposal.a+">",inline:true},{name:"Recipient",value:"<@"+proposal.b+">",inline:true});
  }else if(event==="accept"){
   embed.setTitle(getBixieSystemEmoji("hearts", "💞") + " ¡La propuesta fue aceptada!")
    .setDescription("**"+first+"** and **"+second+"** have accepted the proposal. Bixie has recorded them as a couple.")
-   .addFields({name:"Pareja",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
+   .addFields({name:"Couple",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }else if(event==="decline"){
-  embed.setTitle("Propuesta de matrimonio rechazada")
+  embed.setTitle("Wedding proposal declined")
    .setDescription("**"+second+"** ha decidido rechazar la propuesta de **"+first+"**. No se ha registrado una boda.")
-   .addFields({name:"Propuesta",value:"<@"+proposal.a+"> → <@"+proposal.b+">",inline:false});
+   .addFields({name:"Proposal",value:"<@"+proposal.a+"> → <@"+proposal.b+">",inline:false});
  }else{
   const status=proposal?.status||"single";
   embed.setTitle(getBixieSystemEmoji("hearts", "💍") + " Estado de pareja")
@@ -619,8 +619,8 @@ function buildWeddingEventEmbed(event,proposal,names,media={}){
   if(status==="married")embed.addFields({name:"Pareja registrada",value:"<@"+proposal.a+"> ♡ <@"+proposal.b+">",inline:false});
  }
  if(media.image)embed.setImage(media.image);
- if(media.sourceUrl&&!media.image)embed.addFields({name:"Animación",value:"[Abrir GIF o vídeo]("+media.sourceUrl+")",inline:false});
- embed.setFooter(buildBixieFooterPayload("Bixie · Bodas", "hearts"));
+ if(media.sourceUrl&&!media.image)embed.addFields({name:"Animation",value:"[Abrir GIF o vídeo]("+media.sourceUrl+")",inline:false});
+ embed.setFooter(buildBixieFooterPayload("Bixie · Weddings", "hearts"));
  if(proposal?.createdAt)embed.setTimestamp(new Date(proposal.respondedAt||proposal.createdAt));
  return embed;
 }
@@ -635,8 +635,8 @@ async function weddingEventPayload(client,event,proposal,names){
 }
 function weddingProposalButtons(id){
  return new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_wedding:accept:"+id).setLabel("Aceptar").setEmoji(getBixieSystemEmoji("hearts", "💍")).setStyle(ButtonStyle.Success),
-  new ButtonBuilder().setCustomId("molly_wedding:decline:"+id).setLabel("Rechazar").setEmoji(getBixieSystemEmoji("not_verified", "🚫")).setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_wedding:accept:"+id).setLabel("Accept").setEmoji(getBixieSystemEmoji("hearts", "💍")).setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId("molly_wedding:decline:"+id).setLabel("Decline").setEmoji(getBixieSystemEmoji("not_verified", "🚫")).setStyle(ButtonStyle.Secondary)
  );
 }
 async function updateWeddingAnnouncement(client,proposal,event){
@@ -675,9 +675,9 @@ function buildInteractionStatsEmbed(target){
  const rows=keys.map(key=>({key,label:ACTION_DEFINITIONS[key]?.[0]||key,uses:Number(given[key]||0),receivedUses:Number(received[key]||0),gifCount:(catalog.actions?.[key]?.links||[]).filter(validUrl).length}))
   .filter(row=>row.uses||row.receivedUses||row.gifCount)
   .sort((a,b)=>(b.uses+b.receivedUses)-(a.uses+a.receivedUses)||b.gifCount-a.gifCount);
- const description=rows.length?rows.map(row=>"**"+row.label+"** — "+row.uses+" enviadas · "+row.receivedUses+" recibidas · "+row.gifCount+" GIF disponibles").join("\n").slice(0,3900):"Todavía no se han registrado interacciones ni GIF.";
+ const description=rows.length?rows.map(row=>"**"+row.label+"** — "+row.uses+" enviadas · "+row.receivedUses+" recibidas · "+row.gifCount+" GIF disponibles").join("\n").slice(0,3900):"No interactions or GIFs have been recorded yet.";
  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Interacciones · "+userDisplayName(target))
-  .addFields({name:"Enviadas",value:String(totalGiven),inline:true},{name:"Recibidas",value:String(totalReceived),inline:true},{name:"GIF enviados",value:String(p.gifs?.sent||0),inline:true},{name:"GIF recibidos",value:String(p.gifs?.received||0),inline:true},{name:"Catálogo de acciones",value:description})
+  .addFields({name:"Enviadas",value:String(totalGiven),inline:true},{name:"Recibidas",value:String(totalReceived),inline:true},{name:"GIF enviados",value:String(p.gifs?.sent||0),inline:true},{name:"GIF recibidos",value:String(p.gifs?.received||0),inline:true},{name:"Action catalogue",value:description})
   .setThumbnail("https://bixie.go.altare.global/assets/molly-avatar.webp")
   .setFooter(buildBixieFooterPayload("Bixie · Estadísticas de interacciones", "social"));
 }
@@ -694,7 +694,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
  if (["roll","dado"].includes(String(commandName || "").toLowerCase())) {
   const sides = Number(args[0] || 6);
   if (!Number.isInteger(sides) || sides < 2 || sides > 1000) {
-   await message.reply("Usa **b;dado** o **b;dado 20**. El dado debe tener entre 2 y 1.000 caras.");
+   await message.reply("Use **b;roll** or **b;roll 20**. The die must have between 2 and 1,000 sides.");
    return true;
   }
   const result = Math.floor(Math.random() * sides) + 1;
@@ -762,9 +762,9 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
     }
     if(!target||target.bot||target.id===me){await message.reply("Reply to another person’s message or mention them to send a proposal.").catch(()=>{});return true;}
     const existing=Object.values(data.marriages).find(x=>x.status==="married"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
-    if(existing){await message.reply("Una de las dos personas ya tiene una boda registrada.");return true;}
+    if(existing){await message.reply("One of you is already registered as married.");return true;}
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
-    if(pending){await message.reply("Ya existe una propuesta pendiente que involucra a una de las dos personas.");return true;}
+    if(pending){await message.reply("There is already a pending proposal involving one of you.");return true;}
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     const proposal={id,a:me,b:target.id,status:"pending",createdAt:Date.now(),guildId:message.guildId||null,channelId:message.channelId||null};
     data.marriages[id]=proposal;await save();
@@ -797,7 +797,7 @@ export async function handleInteractionPrefix(message, commandName, args = []) {
    }else if(pending){
     record=pending;names={first:await fetchDisplayName(message.client,pending.a),second:await fetchDisplayName(message.client,pending.b)};
    }else{
-    record={a:me,b:me,status:"single",createdAt:Date.now()};names={first:userDisplayName(message.author),second:"Nadie"};
+    record={a:me,b:me,status:"single",createdAt:Date.now()};names={first:userDisplayName(message.author),second:"Nobody"};
    }
    await message.reply(await weddingEventPayload(message.client,"status",record,names));
    return true;
@@ -859,9 +859,9 @@ export async function handleInteractionFeatures(i){
     const target=i.options.getUser("user",true);
     if(target.bot||target.id===me){await i.reply({content:"Choose another member. You cannot send a wedding proposal to yourself or a bot.",ephemeral:i.context!==1});return true;}
     const existing=Object.values(data.marriages).find(x=>x.status==="married"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
-    if(existing){await i.reply({content:"Una de las dos personas ya tiene una boda registrada.",ephemeral:i.context!==1});return true;}
+    if(existing){await i.reply({content:"One of you is already registered as married.",ephemeral:i.context!==1});return true;}
     const pending=Object.values(data.marriages).find(x=>x.status==="pending"&&(x.a===me||x.b===me||x.a===target.id||x.b===target.id));
-    if(pending){await i.reply({content:"Ya existe una propuesta pendiente que involucra a una de las dos personas.",ephemeral:i.context!==1});return true;}
+    if(pending){await i.reply({content:"There is already a pending proposal involving one of you.",ephemeral:i.context!==1});return true;}
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     const proposal={id,a:me,b:target.id,status:"pending",createdAt:Date.now(),guildId:i.guildId||null,channelId:i.channelId||null};
     data.marriages[id]=proposal;await save();
@@ -896,7 +896,7 @@ export async function handleInteractionFeatures(i){
    }else if(pending){
     record=pending;names={first:await fetchDisplayName(i.client,pending.a),second:await fetchDisplayName(i.client,pending.b)};
    }else{
-    record={a:me,b:me,status:"single",createdAt:Date.now()};names={first:userDisplayName(i.user),second:"Nadie"};
+    record={a:me,b:me,status:"single",createdAt:Date.now()};names={first:userDisplayName(i.user),second:"Nobody"};
    }
    await i.deferReply({ephemeral:i.context!==1});
    await i.editReply(await weddingEventPayload(i.client,"status",record,names));
