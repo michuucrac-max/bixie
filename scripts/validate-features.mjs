@@ -188,7 +188,7 @@ assert.ok(!dashboard.includes("Administración rápida de verificadores"), "CAPT
 
 assert.ok(portal.includes("formatVerificationMessage") && portal.includes('app.put("/api/dashboard/:guildId/verification"'), "The web API must save and use CAPTCHA text templates.");
 assert.ok(portal.includes('app.post("/api/dashboard/:guildId/embeds/publish"') && portal.includes("saved: false") && portal.includes("editable: false"), "The web API must publish current drafts without storing a template or editable message record.");
-assert.ok(dashboard.includes('id="send-embed"') && dashboard.includes("Publicar sin guardar") && dashboard.includes('/embeds/publish'), "The web dashboard must publish the current draft without requiring a saved template.");
+assert.ok(dashboard.includes('id="send-embed"') && dashboard.includes("Publish without saving") && dashboard.includes("/embeds/publish") && languagePreferences.includes("Publicar sin guardar"), "The web dashboard must publish the current draft without requiring a saved template, with English source copy and Spanish display translation.");
 assert.ok(dashboard.includes('id="captcha-panel-title"') && dashboard.includes('id="captcha-panel-description"') && dashboard.includes('id="captcha-panel-color"'), "The web CAPTCHA dashboard must expose panel title, description and color.");
 for (const id of ["captcha-wrong-message","captcha-exhausted-message","captcha-expired-message","captcha-success-message","captcha-system-error-message"]) assert.ok(dashboard.includes('id="' + id + '"'), "The CAPTCHA dashboard must expose " + id);
 assert.ok(dashboard.includes("verificationAttemptsExhaustedMessage") && dashboard.includes("verificationSystemErrorMessage"), "The web CAPTCHA form must save the complete customizable message set.");
