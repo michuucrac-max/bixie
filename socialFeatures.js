@@ -235,9 +235,9 @@ export async function handleSocialInteraction(interaction) {
         return true;
       }
       const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_guild_profile:nick").setLabel("Cambiar nombre").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId("molly_guild_profile:avatar").setLabel("Cambiar avatar").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_guild_profile:banner").setLabel("Cambiar banner").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("molly_guild_profile:nick").setLabel("Change nickname").setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId("molly_guild_profile:avatar").setLabel("Change avatar").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_guild_profile:banner").setLabel("Change banner").setStyle(ButtonStyle.Secondary)
       );
       await interaction.reply({ content: "**Bixie customisation for this server**\nChanges only affect this server. They use the member profile options provided by Discord.", components: [row], ephemeral: interaction.context !== 1 });
       return true;
@@ -251,7 +251,7 @@ export async function handleSocialInteraction(interaction) {
       return true;
     }
     await interaction.deferUpdate();
-    await interaction.message.delete().catch(() => interaction.editReply({ content: "Lista cerrada.", components: [] }).catch(() => {}));
+    await interaction.message.delete().catch(() => interaction.editReply({ content: "List closed.", components: [] }).catch(() => {}));
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_list:")) {
