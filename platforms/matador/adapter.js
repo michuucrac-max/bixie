@@ -323,6 +323,206 @@ export class MatadorClient extends EventEmitter {
         }
     }
 
+    /**
+     * Applies a resource event to the READY snapshot. Matador's public SDK
+     * reference names Gateway dispatch in general but does not enumerate every
+     * role/channel event spelling, so this reducer accepts common singular or
+     * plural resource event names and validates the payload before mutating.
+     * A server ID is mandatory: never infer a target server from another guild.
+     */
+    applyGatewayResourceEvent(type, data) {
+        const event = eventResourceType(type);
+        if (!event || !data || typeof data !== "object") return false;
+
+        const kindKey = event.kind;
+        const resourceKey = kindKey === "role" ? "role" : "channel";
+        const nested = data[resourceKey] || data.resource || data.data?.[resourceKey] || data.data;
+        const resource = nested && typeof nested === "object" && !Array.isArray(nested) ? nested : data;
+        const id = event.action === "delete"
+            ? String(data[resourceKey + "_id"] || data.resource_id || resource?.id || resource?.[kindKey + "_id"] || "").trim()
+            : snapshotId(resource);
+        if (!id) {
+            this.emit("resourceCacheWarning", {
+                type: String(type || ""),
+                reason: "missing_resource_id",
+                kind: kindKey
+            });
+            return false;
+        }
+
+        let serverId = resourceEventServerId(data, resource);
+        if (!serverId) {
+            const found = findSnapshotResource(this.readyData, kindKey, id);
+            if (found) {
+                const matches = snapshotServers(this.readyData).filter(server => {
+                    const key = kindKey === "role" ? "roles" : "channels";
+                    const categoryRows = kindKey === "channel" ? snapshotValues(server?.categories) : [];
+                    return [...snapshotValues(server?.[key]), ...categoryRows].some(item => snapshotId(item) === id);
+                });
+                if (matches.length === 1) {
+                    serverId = String(matches[0]?.id || matches[0]?.server_id || matches[0]?.serverId || "");
+                }
+            }
+        }
+        const server = findSnapshotServer(this.readyData, serverId);
+        if (!server) {
+            this.emit("resourceCacheWarning", {
+                type: String(type || ""),
+                reason: "unknown_server",
+                kind: kindKey,
+                serverId: serverId || null
+            });
+            return false;
+        }
+
+        let created = false;
+        let changed = false;
+        if (kindKey === "role") {
+            if (event.action === "delete") {
+                changed = removeSnapshotCollection(server, "roles", id);
+                if (changed) updateCount(server, ["role_count", "roleCount", "roles_count", "rolesCount"], -1);
+            } else {
+                const role = { ...resource, id };
+                created = upsertSnapshotCollection(server, "roles", role);
+                changed = true;
+                if (created) updateCount(server, ["role_count", "roleCount", "roles_count", "rolesCount"], 1);
+            }
+        } else if (event.action === "delete") {
+            changed = removeChannelSnapshot(server, id);
+        } else {
+            const channel = { ...resource, id };
+            created = upsertChannelSnapshot(server, channel);
+            changed = true;
+        }
+
+        if (changed) {
+            this.emit("resourceCacheUpdate", {
+                source: "gateway",
+                type: String(type || ""),
+                kind: kindKey,
+                action: event.action,
+                serverId,
+                resourceId: id,
+                created
+            });
+        }
+        return changed;
+    }
+
+    /**
+     * Keep READY coherent with successful writes made through the native API.
+     * This is local cache maintenance only; it never copies resources between
+     * Matador servers or makes additional requests.
+     */
+    applySuccessfulResourceRequest(path, method, body, responseData) {
+        const route = String(path || "").split("?")[0].split("/").filter(Boolean).map(part => {
+            try { return decodeURIComponent(part); } catch { return part; }
+        });
+        const verb = String(method || "GET").toUpperCase();
+        let changed = false;
+
+        if (route[0] === "servers" && route[2] === "roles" && route.length >= 3) {
+            const serverId = route[1];
+            const roleId = route[3] || "";
+            const server = findSnapshotServer(this.readyData, serverId);
+            if (!server) return false;
+            if (verb === "POST" && route.length === 3) {
+                const returned = unwrapResource(responseData, "role");
+                const id = snapshotId(returned);
+                if (!id) return false;
+                const created = upsertSnapshotCollection(server, "roles", {
+                    ...(body && typeof body === "object" ? body : {}),
+                    ...returned,
+                    id
+                });
+                if (created) updateCount(server, ["role_count", "roleCount", "roles_count", "rolesCount"], 1);
+                changed = true;
+            } else if ((verb === "PATCH" || verb === "PUT") && roleId) {
+                const returned = unwrapResource(responseData, "role");
+                const prior = snapshotValues(server.roles).find(item => snapshotId(item) === roleId) || {};
+                upsertSnapshotCollection(server, "roles", {
+                    ...prior,
+                    ...(body && typeof body === "object" ? body : {}),
+                    ...(returned && typeof returned === "object" ? returned : {}),
+                    id: roleId
+                });
+                changed = true;
+            } else if (verb === "DELETE" && roleId) {
+                changed = removeSnapshotCollection(server, "roles", roleId);
+                if (changed) updateCount(server, ["role_count", "roleCount", "roles_count", "rolesCount"], -1);
+            }
+            if (changed) this.emit("resourceCacheUpdate", {
+                source: "rest", kind: "role", action: verb.toLowerCase(), serverId, resourceId: roleId || snapshotId(unwrapResource(responseData, "role"))
+            });
+            return changed;
+        }
+
+        if (route[0] === "servers" && route[2] === "channels" && route.length === 3 && verb === "POST") {
+            const serverId = route[1];
+            const server = findSnapshotServer(this.readyData, serverId);
+            const returned = unwrapResource(responseData, "channel");
+            const id = snapshotId(returned);
+            if (!server || !id) return false;
+            upsertChannelSnapshot(server, {
+                ...(body && typeof body === "object" ? body : {}),
+                ...returned,
+                id
+            });
+            changed = true;
+            this.emit("resourceCacheUpdate", { source: "rest", kind: "channel", action: "create", serverId, resourceId: id });
+            return changed;
+        }
+
+        if (route[0] === "channels" && route[1]) {
+            const channelId = route[1];
+            const found = findSnapshotResource(this.readyData, "channel", channelId);
+            if (route[2] === "overwrites" && route[3]) {
+                if (!found) return false;
+                const rules = snapshotValues(found.resource.overwrites || found.resource.permission_overwrites);
+                const targetId = route[3];
+                if (verb === "PUT") {
+                    const next = rules.filter(item => String(item.target || item.id || "") !== targetId);
+                    next.push({ ...(body && typeof body === "object" ? body : {}), target: targetId });
+                    found.resource.overwrites = next;
+                    changed = true;
+                } else if (verb === "DELETE") {
+                    const next = rules.filter(item => String(item.target || item.id || "") !== targetId);
+                    if (next.length !== rules.length) {
+                        found.resource.overwrites = next;
+                        changed = true;
+                    }
+                }
+                if (changed) this.emit("resourceCacheUpdate", {
+                    source: "rest", kind: "channel", action: "overwrite", serverId: String(found.server.id || found.server.server_id || ""),
+                    resourceId: channelId
+                });
+                return changed;
+            }
+
+            if ((verb === "PATCH" || verb === "PUT") && found) {
+                const returned = unwrapResource(responseData, "channel");
+                Object.assign(found.resource, body && typeof body === "object" ? body : {},
+                    returned && typeof returned === "object" ? returned : {}, { id: channelId });
+                changed = true;
+                this.emit("resourceCacheUpdate", {
+                    source: "rest", kind: "channel", action: "update",
+                    serverId: String(found.server.id || found.server.server_id || ""),
+                    resourceId: channelId
+                });
+                return true;
+            }
+            if (verb === "DELETE" && found) {
+                const serverId = String(found.server.id || found.server.server_id || found.server.serverId || "");
+                changed = removeChannelSnapshot(found.server, channelId);
+                if (changed) this.emit("resourceCacheUpdate", {
+                    source: "rest", kind: "channel", action: "delete", serverId, resourceId: channelId
+                });
+                return changed;
+            }
+        }
+        return false;
+    }
+
     async request(path, options = {}) {
         this.assertToken();
 
@@ -371,6 +571,7 @@ export class MatadorClient extends EventEmitter {
             }
 
             this.lastLatencyMs = Math.max(0, Date.now() - requestStartedAt);
+            this.applySuccessfulResourceRequest(path, init.method, options.body, data);
             return data;
         }
 
@@ -559,6 +760,8 @@ export class MatadorClient extends EventEmitter {
                 this.readyData = packet.d ?? null;
                 this.reconnectAttempt = 0;
                 this.emit("ready", this.readyData);
+            } else {
+                this.applyGatewayResourceEvent(packet.t, packet.d ?? null);
             }
 
             this.emit("event", { type: packet.t, data: packet.d ?? null });
