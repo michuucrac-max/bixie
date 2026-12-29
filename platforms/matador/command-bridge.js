@@ -374,7 +374,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                 ...candidate.route,
                 actionName: candidate.descriptor.name,
                 options: Array.isArray(candidate.descriptor.options) ? candidate.descriptor.options : [],
-                about: stripMatadorEmojis(candidate.descriptor.about || "Comando de Bixie.").slice(0, 100)
+                about: stripMatadorEmojis(candidate.descriptor.about || "Bixie command.").slice(0, 100)
             });
         }
         commands.push({
@@ -405,7 +405,7 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
     }
 
     if (commands.length > maxCommands) {
-        throw new Error("El catálogo de Matador excede el límite de la aplicación: " + commands.length + "/" + maxCommands);
+        throw new Error("The Matador command catalogue exceeds the application limit: " + commands.length + "/" + maxCommands);
     }
 
     return {
@@ -710,7 +710,7 @@ function userFrom(value, client = null) {
             const dmChannelId = resolveMatadorDmChannelId(dm);
             if (!dmChannelId) {
                 const responseShape = dm && typeof dm === "object" ? Object.keys(dm).join(", ") : typeof dm;
-                throw new Error("Matador creó o devolvió una respuesta de DM sin un ID de canal reconocible. Campos recibidos: " + (responseShape || "ninguno"));
+                throw new Error("Matador created or returned a DM response without a recognisable channel ID. Received fields: " + (responseShape || "none"));
             }
             return {
                 id: dmChannelId,
@@ -786,7 +786,7 @@ function collectionItems(value) {
 
 function selectorChoiceLabel(value, fallback) {
     const label = String(value?.displayName || value?.display_name || value?.nickname ||
-        value?.name || value?.user?.globalName || value?.user?.username || fallback || "Opción");
+        value?.name || value?.user?.globalName || value?.user?.username || fallback || "Option");
     return matadorDisplayCopy(label).slice(0, 100);
 }
 
@@ -1206,9 +1206,9 @@ function createMatadorMessage(channelId, data, client) {
                 components: [{
                     type: 3,
                     customId: String(firstValue(menu?.id, menu?.custom_id, menu?.customId, "bixie:menu")),
-                    placeholder: stripMatadorEmojis(menu?.hint || menu?.placeholder || "Selecciona una opción"),
+                    placeholder: stripMatadorEmojis(menu?.hint || menu?.placeholder || "Select an option"),
                     options: (Array.isArray(menu?.choices) ? menu.choices : Array.isArray(menu?.options) ? menu.options : []).map(choice => ({
-                        label: stripMatadorEmojis(choice?.label || choice?.name || choice?.value || "Opción"),
+                        label: stripMatadorEmojis(choice?.label || choice?.name || choice?.value || "Option"),
                         value: String(firstValue(choice?.value, choice?.id, ""))
                     }))
                 }]
@@ -1248,7 +1248,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         const role = {
             ...source,
             id,
-            name: stripMatadorEmojis(source.name || "Rol"),
+            name: stripMatadorEmojis(source.name || "Role"),
             color: typeof source.color === "string" && source.color.startsWith("#")
                 ? Number.parseInt(source.color.slice(1), 16) || 0
                 : Number(source.color || 0),
@@ -1274,7 +1274,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                         let permissions = 0n;
                         for (const name of names) {
                             const mapped = matadorPermissionMap(client).get(normalizePermissionKey(name));
-                            if (mapped === undefined) throw new Error("Falta MATADOR_PERMISSION_MAP para el permiso " + name + ".");
+                            if (mapped === undefined) throw new Error("MATADOR_PERMISSION_MAP is missing an entry for permission " + name + ".");
                             permissions |= mapped;
                         }
                         body.permissions = permissions.toString();
@@ -1311,7 +1311,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             ...source,
             id,
             guildId: String(guildId),
-            name: stripMatadorEmojis(source.name || "canal"),
+            name: stripMatadorEmojis(source.name || "channel"),
             topic: stripMatadorEmojis(source.topic || ""),
             parentId: String(source.parent_id || source.parentId || source.parent?.id || ""),
             type: matadorChannelType(kind),
@@ -1319,7 +1319,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 cache: overwriteCache,
                 edit: async (target, permissions = {}) => {
                     const targetId = safeId(target);
-                    if (!targetId) throw new Error("No se indicó un rol o miembro válido.");
+                    if (!targetId) throw new Error("A valid role or member was not supplied.");
                     const translated = matadorOverwriteBody(permissions, client);
                     const member = Boolean(target?.user || target?.member === true || target?.type === 1 || target?.type === "member");
                     const body = { target: targetId, member, ...translated };
@@ -1541,7 +1541,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 },
                 add: async (role, reason = "") => {
                     const roleId = safeId(role);
-                    if (!roleId) throw new Error("No se indicó un rol válido.");
+                    if (!roleId) throw new Error("A valid role was not supplied.");
                     if (typeof client.members?.addRole === "function") {
                         await client.members.addRole(guildId, id, roleId);
                     } else {
@@ -1553,7 +1553,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 },
                 remove: async role => {
                     const roleId = safeId(role);
-                    if (!roleId) throw new Error("No se indicó un rol válido.");
+                    if (!roleId) throw new Error("A valid role was not supplied.");
                     if (typeof client.members?.removeRole === "function") {
                         await client.members.removeRole(guildId, id, roleId);
                     } else {
@@ -1598,7 +1598,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 return member;
             },
             timeout: async () => {
-                throw new Error("Matador no documenta el campo de timeout en su API de bots; esta acción no se simulará.");
+                throw new Error("Matador does not document a timeout field in its bot API; this action will not be simulated.");
             }
         };
         return member;
@@ -1634,7 +1634,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             if (!roleId) return rolesCache;
             const id = safeId(roleId);
             const role = rolesCache.get(id);
-            if (!role) throw new Error("Matador no expone una consulta GET de roles; ese rol no está en el snapshot actual del servidor.");
+            if (!role) throw new Error("Matador does not expose a GET roles endpoint; this role is not in the current server snapshot.");
             return role;
         },
         create: async options => {
@@ -1664,7 +1664,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 }
             }
             const body = {
-                name: stripMatadorEmojis(options?.name || "nuevo-rol").slice(0, 90),
+                name: stripMatadorEmojis(options?.name || "new-role").slice(0, 90),
                 permissions: requestedPermissions,
                 ...(options?.color !== undefined ? { color: options.color } : options?.colors?.primaryColor !== undefined ? { color: options.colors.primaryColor } : {}),
                 ...(options?.hoist !== undefined ? { hoist: Boolean(options.hoist) } : {}),
@@ -1673,7 +1673,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             };
             const result = await client.request("servers/" + encodeURIComponent(guildId) + "/roles", { method: "POST", body });
             const role = roleProxy({ ...result, ...body });
-            if (!role) throw new Error("Matador no devolvió el ID del nuevo rol.");
+            if (!role) throw new Error("Matador did not return the new role ID.");
             rolesCache.set(role.id, role);
             return role;
         },
@@ -1685,14 +1685,14 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             if (!channelId) return channelsCache;
             const id = safeId(channelId);
             const channel = channelsCache.get(id);
-            if (!channel) throw new Error("Matador no expone una consulta GET de canales; ese canal no está en el snapshot actual del servidor.");
+            if (!channel) throw new Error("Matador does not expose a GET channels endpoint; this channel is not in the current server snapshot.");
             return channel;
         },
         create: async options => {
             const kind = matadorChannelKind(options?.type ?? ChannelType.GuildText);
             const overwrites = valuesFromCollection(options?.permissionOverwrites);
             const body = {
-                name: stripMatadorEmojis(options?.name || "nuevo-canal").slice(0, 90),
+                name: stripMatadorEmojis(options?.name || "new-channel").slice(0, 90),
                 kind,
                 ...(options?.topic ? { topic: stripMatadorEmojis(options.topic).slice(0, 900) } : {}),
                 ...(options?.parent ? { parent_id: safeId(options.parent) } : {}),
@@ -1700,7 +1700,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             };
             const translatedOverwrites = overwrites.map(overwrite => {
                 const target = safeId(overwrite);
-                if (!target) throw new Error("Un permiso de canal no incluye un rol o miembro válido.");
+                if (!target) throw new Error("A channel permission entry does not include a valid role or member.");
                 const translated = matadorOverwriteBody(overwrite, client);
                 const member = Boolean(overwrite?.member === true || overwrite?.type === 1 || overwrite?.type === "member");
                 return { target, member, ...translated };
@@ -1708,13 +1708,13 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const everyoneId = String(serverData.default_role_id || serverData.defaultRoleId || guildId);
             const everyoneRule = translatedOverwrites.find(rule => !rule.member && rule.target === everyoneId);
             if (translatedOverwrites.length && (!everyoneRule || everyoneRule.deny === "0")) {
-                throw new Error("Un canal privado debe denegar la visibilidad del rol predeterminado de Matador.");
+                throw new Error("A private channel must deny visibility to Matador’s default role.");
             }
             // Matador documents overwrite writes as a separate endpoint. Create
             // first, deny the default role immediately, then add selected access rules.
             const result = await client.request("servers/" + encodeURIComponent(guildId) + "/channels", { method: "POST", body });
             const createdId = safeId(result);
-            if (!createdId) throw new Error("Matador no devolvió el ID del canal creado.");
+            if (!createdId) throw new Error("Matador did not return the created channel ID.");
             try {
                 if (translatedOverwrites.length) {
                     const orderedRules = [everyoneRule, ...translatedOverwrites.filter(rule => rule !== everyoneRule)];
@@ -1726,10 +1726,10 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 }
             } catch (error) {
                 await client.request("channels/" + encodeURIComponent(createdId), { method: "DELETE" }).catch(() => {});
-                throw new Error("No se pudo asegurar la privacidad; el canal se eliminó para no dejarlo abierto. " + (error?.message || error));
+                throw new Error("Privacy could not be guaranteed; the channel was deleted to avoid leaving it open. " + (error?.message || error));
             }
             const channel = channelProxy({ ...result, ...body, id: createdId, overwrites: translatedOverwrites });
-            if (!channel) throw new Error("Matador no devolvió el ID del nuevo canal.");
+            if (!channel) throw new Error("Matador did not return the new channel ID.");
             channelsCache.set(channel.id, channel);
             return channel;
         },
@@ -1771,7 +1771,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             const id = safeId(rawMember);
             const cached = membersCache.get(id);
             if (cached) return cached;
-            if (!id) throw new Error("No se indicó un miembro válido.");
+            if (!id) throw new Error("A valid member was not supplied.");
             // Matador exposes write endpoints for member actions but no GET
             // member endpoint. A lightweight reference lets those native
             // writes run; it is explicitly marked as lacking role metadata.
@@ -1779,7 +1779,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 id,
                 user: typeof rawMember === "object" ? rawMember : { id, username: "Usuario Matador" }
             });
-            if (!member) throw new Error("No se pudo construir la referencia del miembro.");
+            if (!member) throw new Error("The member reference could not be built.");
             membersCache.set(id, member);
             return member;
         },
@@ -1832,7 +1832,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
         },
         create: async (source, name) => {
             const requestedName = stripMatadorEmojis(name || source?.name || "bixie_emoji").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 32);
-            if (!requestedName) throw new Error("El emoji necesita un nombre válido.");
+            if (!requestedName) throw new Error("The emoji needs a valid name.");
             let bytes;
             let contentType = String(source?.contentType || source?.content_type || "image/png").split(";")[0];
             if (Buffer.isBuffer(source) || source instanceof Uint8Array) {
@@ -1843,15 +1843,15 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
                 const url = new URL(String(rawUrl));
                 if (url.protocol !== "https:") throw new Error("La imagen del emoji debe usar HTTPS.");
                 const response = await fetch(url);
-                if (!response.ok) throw new Error("No se pudo descargar la imagen para Matador (HTTP " + response.status + ").");
+                if (!response.ok) throw new Error("The image for Matador could not be downloaded (HTTP " + response.status + ").");
                 contentType = String(response.headers.get("content-type") || contentType).split(";")[0];
-                if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador solo admite imágenes PNG, JPEG, WebP o GIF.");
+                if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador only supports PNG, JPEG, WebP or GIF images.");
                 const length = Number(response.headers.get("content-length") || 0);
-                if (length > 8 * 1024 * 1024) throw new Error("La imagen supera el límite de 8 MB del puente.");
+                if (length > 8 * 1024 * 1024) throw new Error("The image exceeds the bridge’s 8 MB limit.");
                 bytes = Buffer.from(await response.arrayBuffer());
-                if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("La imagen supera el límite de 8 MB del puente.");
+                if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("The image exceeds the bridge’s 8 MB limit.");
             }
-            if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador solo admite imágenes PNG, JPEG, WebP o GIF.");
+            if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(contentType)) throw new Error("Matador only supports PNG, JPEG, WebP or GIF images.");
             const media = typeof client.uploadMedia === "function"
                 ? await client.uploadMedia(bytes, contentType)
                 : await client.request("media", { method: "POST", raw: bytes, contentType });
