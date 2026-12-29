@@ -45,23 +45,23 @@ const IMAGE_STORAGE_CHANNEL_ID = process.env.BIXIE_IMAGE_CHANNEL_ID || "";
 
 async function uploadFileToDiscord(client, buffer, originalName = "archivo.bin", contentType = "application/octet-stream") {
     if (!IMAGE_STORAGE_CHANNEL_ID) {
-        throw new Error("Falta configurar BIXIE_IMAGE_CHANNEL_ID con el ID del canal privado de almacenamiento.");
+        throw new Error("Set BIXIE_IMAGE_CHANNEL_ID to the ID of the private storage channel.");
     }
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-        throw new Error("El archivo está vacío o no se pudo descargar.");
+        throw new Error("The file is empty or could not be downloaded.");
     }
     const safeName = String(originalName || "archivo.bin").replaceAll("/", "_").replaceAll(String.fromCharCode(92), "_").replace(/[^a-zA-Z0-9._() -]/g, "_").slice(0, 120) || "archivo.bin";
-    if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
+    if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
     const channel = await client.channels.fetch(IMAGE_STORAGE_CHANNEL_ID);
     if (!channel?.isTextBased?.() || typeof channel.send !== "function") {
-        throw new Error("El canal configurado para almacenar archivos no existe o no permite adjuntos.");
+        throw new Error("The configured file-storage channel does not exist or does not allow attachments.");
     }
     const stored = await channel.send({
         content: "🗂️ Archivo almacenado por /upload-file.",
         files: [{ attachment: buffer, name: "bixie-" + Date.now() + "-" + safeName }]
     });
     const uploaded = stored.attachments.first();
-    if (!uploaded?.url) throw new Error("Discord no devolvió el enlace del archivo almacenado.");
+    if (!uploaded?.url) throw new Error("Discord did not return a link for the stored file.");
     return uploaded.url;
 }
 
@@ -1177,7 +1177,7 @@ function profilePageEmbed(user, data, guildId, page = 0) {
             { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
             { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
         ]},
-        { title: "Economía", fields: [
+        { title: "Economy", fields: [
             { name: "🪙 Saldo", value: Number(economy.coins).toLocaleString("es-CO") + " monedas", inline: true },
             { name: "🧬 Raza activa", value: races.activeRace ? (races.activeRace.emoji + " " + races.activeRace.name + " · " + races.activeRace.rarity) : "Sin raza activa", inline: true },
             { name: "✨ Esencia", value: String(races.essence), inline: true },
@@ -1209,7 +1209,7 @@ function profilePageEmbed(user, data, guildId, page = 0) {
     return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
-    const categories = ["Resumen","Interacciones","Actividad","Economía","Logros y mascotas"];
+    const categories = ["Resumen","Interacciones","Actividad","Economy","Logros y mascotas"];
     const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Choose a profile category").addOptions(options));
@@ -1609,10 +1609,10 @@ export async function handleCommand(
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
             if (!downloaded.ok) throw new Error("Discord no longer allows that attachment to be downloaded. Please attach the image again.");
             const contentLength = Number(downloaded.headers.get("content-length") || 0);
-            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType || "application/octet-stream";
             const buffer = Buffer.from(await downloaded.arrayBuffer());
-            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
             const permanentUrl = await uploadFileToDiscord(message.client, buffer, attachment.name || "archivo.bin", contentType);
             await message.reply({ content: "🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._" });
         } catch (error) {
@@ -1765,12 +1765,12 @@ export async function handleSlashCommand(interaction) {
                 throw new Error("The file must be a Discord attachment.");
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
-            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Adjuntá el archivo nuevamente.");
+            if (!downloaded.ok) throw new Error("Discord no longer allows that attachment to be downloaded. Please attach the file again.");
             const contentLength = Number(downloaded.headers.get("content-length") || 0);
-            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType || "application/octet-stream";
             const buffer = Buffer.from(await downloaded.arrayBuffer());
-            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("El archivo supera el límite de 20 MB.");
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("The file exceeds the 20 MB limit.");
             const permanentUrl = await uploadFileToDiscord(interaction.client, buffer, attachment.name || "archivo.bin", contentType);
             await interaction.editReply("🔗 **Public file link:**\n" + permanentUrl + "\n_This file is publicly accessible._");
         } catch (error) {
@@ -2093,7 +2093,7 @@ export async function handleButton(
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_embed_catalog:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Esta biblioteca pertenece a otra persona.", ephemeral: true });
+            await interaction.reply({ content: "This library belongs to another person.", ephemeral: true });
             return true;
         }
         const current = embedDrafts.get(ownerId);
@@ -2155,7 +2155,7 @@ export async function handleButton(
         const [, ownerId, directionOrPage, legacyPage] = interaction.customId.split(":");
         const requestedPage = legacyPage === undefined ? directionOrPage : legacyPage;
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Esta biblioteca pertenece a otra persona.", ephemeral: true });
+            await interaction.reply({ content: "This library belongs to another person.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
@@ -2216,7 +2216,7 @@ export async function handleButton(
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_embed_field:")) {
         const ownerId = interaction.customId.split(":")[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true });
+            await interaction.reply({ content: "This builder does not belong to you.", ephemeral: true });
             return true;
         }
         const draft = embedDrafts.get(ownerId);
@@ -2229,7 +2229,7 @@ export async function handleButton(
 
         if (selected === "action:delete_selected") {
             if (!draft.templateId) {
-                await interaction.reply({ content: "Primero carga una plantilla guardada desde el selector superior para poder eliminarla.", ephemeral: true });
+                await interaction.reply({ content: "Load a saved template from the selector above before deleting it.", ephemeral: true });
                 return true;
             }
             const deleteDraft = { ...draft, mode: "delete_template" };
@@ -2422,7 +2422,7 @@ export async function handleButton(
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_embed:")) {
         const [, ownerId, action] = interaction.customId.split(":");
-        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return true; }
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "This builder does not belong to you.", ephemeral: true }); return true; }
         const draft = embedDrafts.get(ownerId);
         if (!draft) { await interaction.reply({ content: "The session has expired. Open /embed again.", ephemeral: true }); return true; }
         if (action === "edit") {
@@ -2563,21 +2563,21 @@ export async function handleButton(
             const payload = { embeds: [buildDraftEmbed(publishedDraft)] };
             try {
                 if (String(draft.guildId) !== String(interaction.guildId) || !interaction.guild) {
-                    throw new Error("El embed pertenece a otro servidor.");
+                    throw new Error("The embed belongs to another server.");
                 }
                 const targetChannelId = String(draft.targetChannelId || interaction.channelId || "");
                 const targetChannel = await interaction.client.channels.fetch(targetChannelId).catch(() => null);
                 if (!targetChannel?.isTextBased?.() || typeof targetChannel.send !== "function") {
-                    throw new Error("No encuentro un canal de texto válido para publicar el embed.");
+                    throw new Error("I cannot find a valid text channel in which to publish the embed.");
                 }
                 if (String(targetChannel.guildId || targetChannel.guild?.id || "") !== String(interaction.guildId)) {
-                    throw new Error("Solo puedes publicar embeds en canales del servidor actual.");
+                    throw new Error("You can only publish embeds in channels belonging to the current server.");
                 }
                 if (interaction.__matador !== true) {
                     const botMember = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
                     const botPermissions = botMember ? targetChannel.permissionsFor(botMember) : null;
                     if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-                        throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en <#" + targetChannel.id + ">.");
+                        throw new Error("Bixie needs View Channel, Send Messages and Embed Links in <#" + targetChannel.id + ">.");
                     }
                 }
                 // The invoking member's permissions are included on the native
@@ -2592,7 +2592,7 @@ export async function handleButton(
                     actorPermissions?.has(PermissionFlagsBits.Administrator) ||
                     interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
                 if (!actorCanManage) {
-                    throw new Error("Necesitas Administrar mensajes en <#" + targetChannel.id + "> para publicar embeds allí.");
+                    throw new Error("You need Manage Messages in <#" + targetChannel.id + "> to publish embeds there.");
                 }
                 // Sending is the authoritative bot permission check on Matador.
                 // Its API response is surfaced below if channel access is denied.
