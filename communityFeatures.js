@@ -1098,7 +1098,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Comunidad": "Community",
     "Seguridad": "Security",
     "Experiencia y niveles": "Experience and levels",
-    "Servidor y visibilidad": "Server and visibility",
+    "Server and visibility": "Server and visibility",
     "Herramientas": "Tools",
     "Tickets y soporte": "Tickets and support",
     "Economía": "Economy",
@@ -1120,7 +1120,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Abrir esta función desde el panel": "Open this feature from the dashboard",
     "Administrar disponibilidad de este comando": "Manage this command's availability",
     "Qué quieres configurar": "What would you like to configure",
-    "Prefijo del servidor": "Server prefix",
+    "Server prefix": "Server prefix",
     "Cambiar prefijo": "Change prefix",
     "Editar intervalo y mensaje": "Edit interval and message",
     "Selecciona qué quieres hacer": "Choose what you want to do",
@@ -1165,7 +1165,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar": "Enable",
     "Desactivar": "Disable",
     "Elige una acción": "Choose an action",
-    "Selecciona una acción": "Choose an action",
+    "Select an action": "Choose an action",
     "Crear regla": "Create rule",
     "Acciones manuales": "Manual actions",
     "Protección automática": "Automatic protection",
@@ -1184,31 +1184,31 @@ const DASHBOARD_LOCALE_TEXT={
     "Continuar": "Continue",
     "Configuración guardada": "Settings saved",
     "Configuración actualizada": "Settings updated",
-    "Esta configuración está disponible dentro de un servidor.": "These settings are only available in a server.",
+    "These settings are available inside a server.": "These settings are only available in a server.",
     "Necesitas el permiso Gestionar servidor para abrir esta sección del dashboard.": "You need the Manage Server permission to open this dashboard section.",
     "Este comando solo funciona dentro de un servidor.": "This command only works in a server.",
     "Configurar": "Configure",
     "Titulo del embed": "Embed title",
     "Título del embed": "Embed title",
-    "Canal donde se publicará el evento": "Channel where the event will be posted",
+    "Channel where the event will be posted": "Channel where the event will be posted",
     "Rol que se mencionará (opcional)": "Role to mention (optional)",
     "Selecciona qué parte del mensaje quieres editar": "Choose which part of the message to edit",
-    "Seleccionar canal donde se publicarán": "Select the channel where posts will be published",
-    "4 · Rol que recibirá el aviso": "4 · Role to receive the notice",
-    "2 · Configurar economía": "2 · Configure economy",
+    "Select the publishing channel": "Select the channel where posts will be published",
+    "4 · Role to receive the notice": "4 · Role to receive the notice",
+    "2 · Configure the economy": "2 · Configure economy",
     "CAPTCHA y verificación": "CAPTCHA and verification",
     "Roles automáticos": "Automatic roles",
     "Método, vigencia e intentos": "Method, duration and attempts",
     "Canal de verificación": "Verification channel",
     "Duración del rol temporal": "Temporary role duration",
     "Acción del Honeypot": "Honeypot action",
-    "Roles por reacción": "Reaction roles",
+    "Reaction roles": "Reaction roles",
     "Centro de seguridad y moderación": "Security and moderation centre",
-    "Selecciona qué parte quieres configurar": "Choose which section to configure",
-    "Abrir centro de seguridad y moderación": "Open security and moderation centre",
-    "Selecciona una acción": "Choose an action",
-    "Elige qué debe hacer el Honeypot": "Choose what the Honeypot should do",
-    "Elige cómo se enviará la bienvenida": "Choose how the welcome message will be sent",
+    "Select which part to configure": "Choose which section to configure",
+    "Open the security and moderation centre": "Open security and moderation centre",
+    "Select an action": "Choose an action",
+    "Choose what the Honeypot should do": "Choose what the Honeypot should do",
+    "Choose how the welcome message will be sent": "Choose how the welcome message will be sent",
     "Selecciona el rol que se mencionará": "Choose the role to mention",
     "Selecciona el método CAPTCHA": "Choose the CAPTCHA method",
     "Private code": "Private code",
@@ -1248,7 +1248,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar recepción": "Enable intake",
     "Editar mensaje y embed": "Edit message and embed",
     "Ver alianzas": "View alliances",
-    "Canal de recepción": "Intake channel",
+    "Inbox channel": "Intake channel",
     "Canal de publicación": "Publishing channel",
     "Alianzas registradas": "Registered alliances",
     "Usa el canal de recepción": "Use the intake channel",
@@ -1295,7 +1295,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Comunidad": "コミュニティ",
     "Seguridad": "セキュリティ",
     "Experiencia y niveles": "経験値とレベル",
-    "Servidor y visibilidad": "サーバーと公開設定",
+    "Server and visibility": "サーバーと公開設定",
     "Herramientas": "ツール",
     "Tickets y soporte": "チケットとサポート",
     "Economía": "経済",
@@ -1317,7 +1317,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Abrir esta función desde el panel": "この機能を開く",
     "Administrar disponibilidad de este comando": "コマンドの利用設定",
     "Qué quieres configurar": "何を設定しますか",
-    "Prefijo del servidor": "サーバープレフィックス",
+    "Server prefix": "サーバープレフィックス",
     "Cambiar prefijo": "プレフィックスを変更",
     "Editar intervalo y mensaje": "間隔とメッセージを編集",
     "Selecciona qué quieres hacer": "実行する操作を選択",
@@ -1361,7 +1361,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar": "有効化",
     "Desactivar": "無効化",
     "Elige una acción": "操作を選択",
-    "Selecciona una acción": "操作を選択",
+    "Select an action": "操作を選択",
     "Crear regla": "ルールを作成",
     "Acciones manuales": "手動操作",
     "Protección automática": "自動保護",
@@ -1380,31 +1380,31 @@ const DASHBOARD_LOCALE_TEXT={
     "Continuar": "続行",
     "Configuración guardada": "設定を保存しました",
     "Configuración actualizada": "設定を更新しました",
-    "Esta configuración está disponible dentro de un servidor.": "この設定はサーバー内でのみ利用できます。",
+    "These settings are available inside a server.": "この設定はサーバー内でのみ利用できます。",
     "Necesitas el permiso Gestionar servidor para abrir esta sección del dashboard.": "このダッシュボードを開くにはサーバー管理権限が必要です。",
     "Este comando solo funciona dentro de un servidor.": "このコマンドはサーバー内でのみ使用できます。",
     "Configurar": "設定",
     "Titulo del embed": "埋め込みタイトル",
     "Título del embed": "埋め込みタイトル",
-    "Canal donde se publicará el evento": "イベントの投稿先チャンネル",
+    "Channel where the event will be posted": "イベントの投稿先チャンネル",
     "Rol que se mencionará (opcional)": "メンションするロール（任意）",
     "Selecciona qué parte del mensaje quieres editar": "編集するメッセージの部分を選択",
-    "Seleccionar canal donde se publicarán": "投稿先チャンネルを選択",
-    "4 · Rol que recibirá el aviso": "4 · 通知を受け取るロール",
-    "2 · Configurar economía": "2 · 経済を設定",
+    "Select the publishing channel": "投稿先チャンネルを選択",
+    "4 · Role to receive the notice": "4 · 通知を受け取るロール",
+    "2 · Configure the economy": "2 · 経済を設定",
     "CAPTCHA y verificación": "CAPTCHAと認証",
     "Roles automáticos": "自動ロール",
     "Método, vigencia e intentos": "方法、有効期間、試行回数",
     "Canal de verificación": "認証チャンネル",
     "Duración del rol temporal": "一時ロールの期間",
     "Acción del Honeypot": "Honeypotのアクション",
-    "Roles por reacción": "リアクションロール",
+    "Reaction roles": "リアクションロール",
     "Centro de seguridad y moderación": "セキュリティとモデレーションセンター",
-    "Selecciona qué parte quieres configurar": "設定する項目を選択",
-    "Abrir centro de seguridad y moderación": "セキュリティとモデレーションセンターを開く",
-    "Selecciona una acción": "操作を選択",
-    "Elige qué debe hacer el Honeypot": "Honeypotの動作を選択",
-    "Elige cómo se enviará la bienvenida": "ウェルカムメッセージの送信方法を選択",
+    "Select which part to configure": "設定する項目を選択",
+    "Open the security and moderation centre": "セキュリティとモデレーションセンターを開く",
+    "Select an action": "操作を選択",
+    "Choose what the Honeypot should do": "Honeypotの動作を選択",
+    "Choose how the welcome message will be sent": "ウェルカムメッセージの送信方法を選択",
     "Selecciona el rol que se mencionará": "メンションするロールを選択",
     "Selecciona el método CAPTCHA": "CAPTCHA方式を選択",
     "Private code": "プライベートコード",
@@ -1444,7 +1444,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar recepción": "受付を有効化",
     "Editar mensaje y embed": "メッセージと埋め込みを編集",
     "Ver alianzas": "提携を表示",
-    "Canal de recepción": "受付チャンネル",
+    "Inbox channel": "受付チャンネル",
     "Canal de publicación": "公開チャンネル",
     "Alianzas registradas": "登録済みの提携",
     "Usa el canal de recepción": "受付チャンネルを使用",
@@ -1491,7 +1491,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Comunidad": "社区",
     "Seguridad": "安全",
     "Experiencia y niveles": "经验与等级",
-    "Servidor y visibilidad": "服务器与展示",
+    "Server and visibility": "服务器与展示",
     "Herramientas": "工具",
     "Tickets y soporte": "工单与支持",
     "Economía": "经济",
@@ -1513,7 +1513,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Abrir esta función desde el panel": "从控制面板打开此功能",
     "Administrar disponibilidad de este comando": "管理此命令的可用性",
     "Qué quieres configurar": "要配置什么",
-    "Prefijo del servidor": "服务器前缀",
+    "Server prefix": "服务器前缀",
     "Cambiar prefijo": "更改前缀",
     "Editar intervalo y mensaje": "编辑间隔和消息",
     "Selecciona qué quieres hacer": "选择要执行的操作",
@@ -1557,7 +1557,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar": "启用",
     "Desactivar": "停用",
     "Elige una acción": "选择操作",
-    "Selecciona una acción": "选择操作",
+    "Select an action": "选择操作",
     "Crear regla": "创建规则",
     "Acciones manuales": "手动操作",
     "Protección automática": "自动防护",
@@ -1576,31 +1576,31 @@ const DASHBOARD_LOCALE_TEXT={
     "Continuar": "继续",
     "Configuración guardada": "设置已保存",
     "Configuración actualizada": "设置已更新",
-    "Esta configuración está disponible dentro de un servidor.": "此设置仅可在服务器内使用。",
+    "These settings are available inside a server.": "此设置仅可在服务器内使用。",
     "Necesitas el permiso Gestionar servidor para abrir esta sección del dashboard.": "你需要“管理服务器”权限才能打开此控制面板部分。",
     "Este comando solo funciona dentro de un servidor.": "此命令只能在服务器中使用。",
     "Configurar": "配置",
     "Titulo del embed": "嵌入标题",
     "Título del embed": "嵌入标题",
-    "Canal donde se publicará el evento": "活动发布频道",
+    "Channel where the event will be posted": "活动发布频道",
     "Rol que se mencionará (opcional)": "要提及的身份组（可选）",
     "Selecciona qué parte del mensaje quieres editar": "选择要编辑的消息部分",
-    "Seleccionar canal donde se publicarán": "选择发布频道",
-    "4 · Rol que recibirá el aviso": "4 · 接收通知的身份组",
-    "2 · Configurar economía": "2 · 配置经济功能",
+    "Select the publishing channel": "选择发布频道",
+    "4 · Role to receive the notice": "4 · 接收通知的身份组",
+    "2 · Configure the economy": "2 · 配置经济功能",
     "CAPTCHA y verificación": "CAPTCHA 与验证",
     "Roles automáticos": "自动身份组",
     "Método, vigencia e intentos": "方式、有效期和尝试次数",
     "Canal de verificación": "验证频道",
     "Duración del rol temporal": "临时身份组时长",
     "Acción del Honeypot": "Honeypot 操作",
-    "Roles por reacción": "反应身份组",
+    "Reaction roles": "反应身份组",
     "Centro de seguridad y moderación": "安全与管理中心",
-    "Selecciona qué parte quieres configurar": "选择要配置的部分",
-    "Abrir centro de seguridad y moderación": "打开安全与管理中心",
-    "Selecciona una acción": "选择操作",
-    "Elige qué debe hacer el Honeypot": "选择 Honeypot 应执行的操作",
-    "Elige cómo se enviará la bienvenida": "选择欢迎消息的发送方式",
+    "Select which part to configure": "选择要配置的部分",
+    "Open the security and moderation centre": "打开安全与管理中心",
+    "Select an action": "选择操作",
+    "Choose what the Honeypot should do": "选择 Honeypot 应执行的操作",
+    "Choose how the welcome message will be sent": "选择欢迎消息的发送方式",
     "Selecciona el rol que se mencionará": "选择要提及的身份组",
     "Selecciona el método CAPTCHA": "选择 CAPTCHA 方法",
     "Private code": "私密代码",
@@ -1640,7 +1640,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar recepción": "启用接收",
     "Editar mensaje y embed": "编辑消息和嵌入",
     "Ver alianzas": "查看联盟",
-    "Canal de recepción": "接收频道",
+    "Inbox channel": "接收频道",
     "Canal de publicación": "发布频道",
     "Alianzas registradas": "已登记的联盟",
     "Usa el canal de recepción": "使用接收频道",
@@ -1687,7 +1687,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Comunidad": "Community",
     "Seguridad": "Sicurezza",
     "Experiencia y niveles": "Esperienza e livelli",
-    "Servidor y visibilidad": "Server e visibilità",
+    "Server and visibility": "Server e visibilità",
     "Herramientas": "Strumenti",
     "Tickets y soporte": "Ticket e assistenza",
     "Economía": "Economia",
@@ -1709,7 +1709,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Abrir esta función desde el panel": "Apri questa funzione dal pannello",
     "Administrar disponibilidad de este comando": "Gestisci la disponibilità del comando",
     "Qué quieres configurar": "Che cosa vuoi configurare",
-    "Prefijo del servidor": "Prefisso del server",
+    "Server prefix": "Prefisso del server",
     "Cambiar prefijo": "Modifica prefisso",
     "Editar intervalo y mensaje": "Modifica intervallo e messaggio",
     "Selecciona qué quieres hacer": "Scegli cosa vuoi fare",
@@ -1753,7 +1753,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar": "Attiva",
     "Desactivar": "Disattiva",
     "Elige una acción": "Scegli un'azione",
-    "Selecciona una acción": "Scegli un'azione",
+    "Select an action": "Scegli un'azione",
     "Crear regla": "Crea regola",
     "Acciones manuales": "Azioni manuali",
     "Protección automática": "Protezione automatica",
@@ -1772,31 +1772,31 @@ const DASHBOARD_LOCALE_TEXT={
     "Continuar": "Continua",
     "Configuración guardada": "Impostazioni salvate",
     "Configuración actualizada": "Impostazioni aggiornate",
-    "Esta configuración está disponible dentro de un servidor.": "Queste impostazioni sono disponibili solo in un server.",
+    "These settings are available inside a server.": "Queste impostazioni sono disponibili solo in un server.",
     "Necesitas el permiso Gestionar servidor para abrir esta sección del dashboard.": "Serve il permesso Gestisci server per aprire questa sezione della dashboard.",
     "Este comando solo funciona dentro de un servidor.": "Questo comando funziona solo in un server.",
     "Configurar": "Configura",
     "Titulo del embed": "Titolo dell'embed",
     "Título del embed": "Titolo dell'embed",
-    "Canal donde se publicará el evento": "Canale in cui verrà pubblicato l'evento",
+    "Channel where the event will be posted": "Canale in cui verrà pubblicato l'evento",
     "Rol que se mencionará (opcional)": "Ruolo da menzionare (facoltativo)",
     "Selecciona qué parte del mensaje quieres editar": "Scegli quale parte del messaggio modificare",
-    "Seleccionar canal donde se publicarán": "Seleziona il canale in cui pubblicare",
-    "4 · Rol que recibirá el aviso": "4 · Ruolo che riceverà l'avviso",
-    "2 · Configurar economía": "2 · Configura economia",
+    "Select the publishing channel": "Seleziona il canale in cui pubblicare",
+    "4 · Role to receive the notice": "4 · Ruolo che riceverà l'avviso",
+    "2 · Configure the economy": "2 · Configura economia",
     "CAPTCHA y verificación": "CAPTCHA e verifica",
     "Roles automáticos": "Ruoli automatici",
     "Método, vigencia e intentos": "Metodo, durata e tentativi",
     "Canal de verificación": "Canale di verifica",
     "Duración del rol temporal": "Durata del ruolo temporaneo",
     "Acción del Honeypot": "Azione Honeypot",
-    "Roles por reacción": "Ruoli tramite reazioni",
+    "Reaction roles": "Ruoli tramite reazioni",
     "Centro de seguridad y moderación": "Centro sicurezza e moderazione",
-    "Selecciona qué parte quieres configurar": "Scegli la sezione da configurare",
-    "Abrir centro de seguridad y moderación": "Apri il centro sicurezza e moderazione",
-    "Selecciona una acción": "Scegli un'azione",
-    "Elige qué debe hacer el Honeypot": "Scegli cosa deve fare Honeypot",
-    "Elige cómo se enviará la bienvenida": "Scegli come verrà inviato il messaggio di benvenuto",
+    "Select which part to configure": "Scegli la sezione da configurare",
+    "Open the security and moderation centre": "Apri il centro sicurezza e moderazione",
+    "Select an action": "Scegli un'azione",
+    "Choose what the Honeypot should do": "Scegli cosa deve fare Honeypot",
+    "Choose how the welcome message will be sent": "Scegli come verrà inviato il messaggio di benvenuto",
     "Selecciona el rol que se mencionará": "Seleziona il ruolo da menzionare",
     "Selecciona el método CAPTCHA": "Seleziona il metodo CAPTCHA",
     "Private code": "Codice privato",
@@ -1836,7 +1836,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Activar recepción": "Attiva ricezione",
     "Editar mensaje y embed": "Modifica messaggio ed embed",
     "Ver alianzas": "Visualizza alleanze",
-    "Canal de recepción": "Canale di ricezione",
+    "Inbox channel": "Canale di ricezione",
     "Canal de publicación": "Canale di pubblicazione",
     "Alianzas registradas": "Alleanze registrate",
     "Usa el canal de recepción": "Usa il canale di ricezione",
@@ -1898,7 +1898,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "描述",
     "Descrizione"
   ],
-  "Canal donde se publicará el evento": [
+  "Channel where the event will be posted": [
     "Channel where the event will be posted",
     "イベントの投稿先チャンネル",
     "活动发布频道",
@@ -1916,7 +1916,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择要编辑的消息部分",
     "Scegli quale parte del messaggio modificare"
   ],
-  "Seleccionar canal donde se publicarán": [
+  "Select the publishing channel": [
     "Select the channel where posts will be published",
     "投稿先チャンネルを選択",
     "选择发布频道",
@@ -1946,7 +1946,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "要配置什么？",
     "Che cosa vuoi configurare?"
   ],
-  "4 · Rol que recibirá el aviso": [
+  "4 · Role to receive the notice": [
     "4 · Role to receive the notice",
     "4 · 通知を受け取るロール",
     "4 · 接收通知的身份组",
@@ -1958,7 +1958,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "编辑自动提醒",
     "Modifica promemoria automatico"
   ],
-  "2 · Configurar economía": [
+  "2 · Configure the economy": [
     "2 · Configure economy",
     "2 · 経済を設定",
     "2 · 配置经济功能",
@@ -2000,7 +2000,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "Honeypot 操作",
     "Azione Honeypot"
   ],
-  "Roles por reacción": [
+  "Reaction roles": [
     "Reaction roles",
     "リアクションロール",
     "反应身份组",
@@ -2012,31 +2012,31 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "安全与管理中心",
     "Centro sicurezza e moderazione"
   ],
-  "Selecciona qué parte quieres configurar": [
+  "Select which part to configure": [
     "Choose which section to configure",
     "設定する項目を選択",
     "选择要配置的部分",
     "Scegli la sezione da configurare"
   ],
-  "Abrir centro de seguridad y moderación": [
+  "Open the security and moderation centre": [
     "Open security and moderation centre",
     "セキュリティとモデレーションセンターを開く",
     "打开安全与管理中心",
     "Apri il centro sicurezza e moderazione"
   ],
-  "Selecciona una acción": [
+  "Select an action": [
     "Choose an action",
     "操作を選択",
     "选择操作",
     "Scegli un'azione"
   ],
-  "Elige qué debe hacer el Honeypot": [
+  "Choose what the Honeypot should do": [
     "Choose what the Honeypot should do",
     "Honeypotの動作を選択",
     "选择 Honeypot 应执行的操作",
     "Scegli cosa deve fare Honeypot"
   ],
-  "Elige cómo se enviará la bienvenida": [
+  "Choose how the welcome message will be sent": [
     "Choose how the welcome message will be sent",
     "ウェルカムメッセージの送信方法を選択",
     "选择欢迎消息的发送方式",
@@ -2120,7 +2120,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS={
     "选择要执行的操作",
     "Scegli cosa vuoi fare"
   ],
-  "Selecciona una acción": [
+  "Select an action": [
     "Choose an action",
     "操作を選択",
     "选择操作",
@@ -2807,7 +2807,7 @@ const DASHBOARD_EXTRA_TRANSLATIONS_4={
     "通过消息 ID 结束进行中的抽奖",
     "Termina un giveaway attivo tramite ID del messaggio"
   ],
-  "Aviso por inactividad y rol de notificación": [
+  "Inactivity notice and notification role": [
     "Inactivity notice and notification role",
     "非アクティブ通知と通知ロール",
     "不活跃提醒和通知身份组",
@@ -2928,7 +2928,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Channel: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
     revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Channel: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
-    server: ["Servidor y visibilidad", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
+    server: ["Server and visibility", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
     security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
@@ -3149,7 +3149,7 @@ async function handleHoneypotEmbedField(interaction, fieldKey) {
   };
   const field = fields[fieldKey];
   if (!field) {
-    await interaction.reply({ content: "Selecciona un campo válido del embed.", ephemeral: true });
+    await interaction.reply({ content: "Select a valid embed field.", ephemeral: true });
     return true;
   }
   await interaction.deferUpdate().catch(() => {});
@@ -3160,7 +3160,7 @@ async function handleHoneypotEmbedField(interaction, fieldKey) {
   }
   const normalized = String(value).trim();
   if (fieldKey === "color" && normalized && !/^#?[0-9a-f]{6}$/i.test(normalized)) {
-    await interaction.followUp({ content: "El color debe tener seis caracteres hexadecimales. No se modificó ningún campo.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Colour must contain six hexadecimal characters. No fields were changed.", ephemeral: true }).catch(() => {});
     await interaction.editReply({ embeds: [honeypotEmbedEditorEmbed(interaction.guild.id)], components: honeypotEmbedEditorRows() }).catch(() => {});
     return true;
   }
@@ -3168,7 +3168,7 @@ async function handleHoneypotEmbedField(interaction, fieldKey) {
     let valid = false;
     try { valid = new URL(normalized).protocol === "https:"; } catch {}
     if (!valid) {
-      await interaction.followUp({ content: "La URL debe comenzar con HTTPS. No se modificó ningún campo.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "The URL must start with HTTPS. No fields were changed.", ephemeral: true }).catch(() => {});
       await interaction.editReply({ embeds: [honeypotEmbedEditorEmbed(interaction.guild.id)], components: honeypotEmbedEditorRows() }).catch(() => {});
       return true;
     }
@@ -3196,7 +3196,7 @@ async function resetHoneypotEmbedTemplate(interaction) {
   await flushCommunityStorage();
   if (settings.trapChannelId) await refreshHoneypotNotice(interaction.guild, settings);
   await interaction.update({ embeds: [honeypotEmbedEditorEmbed(interaction.guild.id)], components: honeypotEmbedEditorRows() });
-  await interaction.followUp({ content: "Plantilla predeterminada restaurada, incluido el banner original. El aviso existente se actualizó sin crear uno adicional.", ephemeral: true }).catch(() => {});
+  await interaction.followUp({ content: "Default template restored, including the original banner. The existing notice was updated rather than creating another.", ephemeral: true }).catch(() => {});
   return true;
 }
 
@@ -3214,7 +3214,7 @@ async function publishHoneypotEmbed(interaction) {
   try {
     await refreshHoneypotNotice(interaction.guild, settings);
     await interaction.editReply({ embeds: [honeypotEmbedEditorEmbed(interaction.guild.id)], components: honeypotEmbedEditorRows() }).catch(() => {});
-    await interaction.followUp({ content: "Embed de Honeypot creado o actualizado en el canal de aviso. Se reutilizó el mensaje existente cuando estaba disponible.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Honeypot embed created or updated in the notice channel. The existing message was reused where available.", ephemeral: true }).catch(() => {});
   } catch (error) {
     await interaction.followUp({ content: error.message || "No se pudo crear o actualizar el embed de Honeypot.", ephemeral: true }).catch(() => {});
   }
@@ -3225,7 +3225,7 @@ export async function createDashboardSavedEmbed(interaction, prefix = null) {
   const guildId = interaction.guild?.id;
   const isRankupPrefix = prefix === "rankup" || new RegExp("^rankupLevel_[0-9]{1,5}$").test(String(prefix || ""));
   if (!guildId || (!["welcome", "welcomeDm", "goodbye", "goodbyeDm", "boost"].includes(prefix) && !isRankupPrefix)) {
-    await interaction.reply({ content: "Selecciona un evento válido para editar su embed.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "Select a valid event to edit its embed.", ephemeral: true }).catch(() => {});
     return null;
   }
   if (!isAdmin(interaction)) {
@@ -3252,7 +3252,7 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
     image: { label: "Imagen principal", prompt: "Pega una URL HTTPS para la imagen principal o escribe limpiar para quitarla.", max: 500 }
   };
   if (!guildId || (!validPrefixes.includes(prefix) && !isRankupPrefix) || !fields[fieldKey]) {
-    await interaction.reply({ content: "El evento o campo seleccionado no es válido.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: "The selected event or field is not valid.", ephemeral: true }).catch(() => {});
     return true;
   }
   if (!isAdmin(interaction)) {
@@ -3268,7 +3268,7 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
   }
   const normalized = String(value).trim();
   if (fieldKey === "color" && normalized && !/^#?[0-9a-f]{6}$/i.test(normalized)) {
-    await interaction.followUp({ content: "El color debe tener seis caracteres hexadecimales, por ejemplo #E8A8D8. No se modificó ningún campo.", ephemeral: true }).catch(() => {});
+    await interaction.followUp({ content: "Colour must contain six hexadecimal characters, for example #E8A8D8. No fields were changed.", ephemeral: true }).catch(() => {});
     await interaction.editReply({ embeds: eventEditorEmbed(guildId, prefix), components: eventEditorRows(guildId, prefix) }).catch(() => {});
     return true;
   }
@@ -3298,7 +3298,7 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
   if (["title","description","author","footer"].includes(fieldKey)) {
     currentText[fieldKey] = normalized;
     if (getDiscordEmbedTextLength(currentText) > 6000) {
-      await interaction.followUp({ content: "Discord permite hasta 6000 caracteres combinados en el texto de un embed. Reduce otro campo; no se guardó este cambio.", ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: "Discord allows up to 6,000 combined characters in embed text. Reduce another field; this change was not saved.", ephemeral: true }).catch(() => {});
       await interaction.editReply({ embeds: eventEditorEmbed(guildId, prefix), components: eventEditorRows(guildId, prefix) }).catch(() => {});
       return true;
     }
@@ -3375,11 +3375,11 @@ function eventEditorRows(guildId, prefix) {
   const isRankupPrefix = prefix === "rankup" || new RegExp("^rankupLevel_[0-9]{1,5}$").test(String(prefix || ""));
   if (!isRankupPrefix && !["welcomeDm", "goodbyeDm"].includes(prefix)) {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
-      .setCustomId("molly_dash_event_channel:" + prefix).setPlaceholder("Canal donde se publicará el evento").setChannelTypes(ChannelType.GuildText)));
+      .setCustomId("molly_dash_event_channel:" + prefix).setPlaceholder("Channel where the event will be posted").setChannelTypes(ChannelType.GuildText)));
   }
   if (prefix === "boost") {
     rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder()
-      .setCustomId("molly_dash_event_editor_role:boost").setPlaceholder("Rol que Bixie asignará a quien impulse el servidor")));
+      .setCustomId("molly_dash_event_editor_role:boost").setPlaceholder("Role Bixie assigns to members who boost the server")));
     rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder()
       .setCustomId("molly_dash_event_editor_role_clear:boost").setLabel("Quitar rol de boost").setStyle(ButtonStyle.Secondary)));
   }
@@ -3387,7 +3387,7 @@ function eventEditorRows(guildId, prefix) {
     rows.push(new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId("molly_dash_event_embed_field:" + prefix)
-        .setPlaceholder("Selecciona qué parte del embed quieres editar")
+        .setPlaceholder("Select which part of the embed to edit")
         .addOptions([
           { label: "Título", value: "title", description: "Editar únicamente el título" },
           { label: "Descripción", value: "description", description: "Editar únicamente la descripción" },
@@ -3427,10 +3427,10 @@ function eventEditorRows(guildId, prefix) {
 function allianceDashboardEmbed(guildId){
   const a=config.alliances?.[guildId]||{};
   return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sistema de alianzas")
-    .setDescription("Configura el canal donde se reciben las solicitudes y el mensaje que Bixie publicará cuando se registre una comunidad aliada.")
+    .setDescription("Choose where partnership requests are received and which message Bixie posts when a partner community is registered.")
     .addFields(
       {name:"Estado",value:a.enabled?"Activado":"Desactivado",inline:true},
-      {name:"Canal de recepción",value:a.intakeChannelId?"<#"+a.intakeChannelId+">":"Sin configurar",inline:true},
+      {name:"Inbox channel",value:a.intakeChannelId?"<#"+a.intakeChannelId+">":"Sin configurar",inline:true},
       {name:"Canal de publicación",value:a.publishChannelId?"<#"+a.publishChannelId+">":"Usa el canal de recepción",inline:true},
       {name:"Alianzas registradas",value:String(Array.isArray(a.records)?a.records.length:0),inline:true},
       {name:"Placeholders",value:"{alliance} · {allianceLink} · {allianceDescription} · {allianceOwner} · {allianceOwnerName} · {allianceMembers} · {allianceRole} · {allianceSubmittedBy} · {allianceServerId} · {allianceStatus} · {allianceCreatedAt}",inline:false}
@@ -3445,8 +3445,8 @@ function allianceDashboardRows(guildId){
       new ButtonBuilder().setCustomId("molly_dash_alliance_list").setLabel("Ver alianzas").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Volver").setStyle(ButtonStyle.Secondary)
     ),
-    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_intake").setPlaceholder("Seleccionar canal para recibir plantillas").setChannelTypes(ChannelType.GuildText)),
-    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_publish").setPlaceholder("Seleccionar canal donde se publicarán").setChannelTypes(ChannelType.GuildText))
+    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_intake").setPlaceholder("Select a channel for incoming templates").setChannelTypes(ChannelType.GuildText)),
+    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_publish").setPlaceholder("Select the publishing channel").setChannelTypes(ChannelType.GuildText))
   ];
 }
 
@@ -3459,13 +3459,13 @@ function captchaVerifierSelectRow(guildId, verifierId, target) {
     default: profile.verifierId === verifierId
   }));
   options.push(
-    {label:"＋ Crear nuevo verificador",value:"__create__",description:"Añade otro CAPTCHA independiente para este servidor"},
-    {label:"Duplicar verificador seleccionado",value:"__duplicate__",description:"Copia sus ajustes, roles y paneles sin reutilizar publicaciones"},
+    {label:"＋ Crear nuevo verificador",value:"__create__",description:"Add another independent CAPTCHA verifier for this server"},
+    {label:"Duplicar verificador seleccionado",value:"__duplicate__",description:"Copy its settings, roles and panels without reusing published messages"},
     {label:"Eliminar verificador seleccionado",value:"__delete__",description:"Elimina este perfil y sus paneles publicados"}
   );
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
     .setCustomId("molly_dash_captcha_verifier:" + verifierId + ":" + target)
-    .setPlaceholder("Selecciona o administra un verificador CAPTCHA")
+    .setPlaceholder("Select or manage a CAPTCHA verifier")
     .setMinValues(1).setMaxValues(1)
     .addOptions(options));
 }
@@ -3476,7 +3476,7 @@ function captchaManagementActionRow(verifierId,current){
     .setPlaceholder("Acciones del verificador seleccionado")
     .addOptions([
       {label:current.enabled?"Desactivar verificador":"Activar verificador",value:"toggle",description:current.enabled?"Pausa este flujo de verificación sin borrar su configuración":"Activa este flujo cuando el canal y los roles estén listos"},
-      {label:"Publicar / actualizar este panel",value:"publish",description:"Actualiza el panel principal en el canal configurado"},
+      {label:"Publicar / actualizar este panel",value:"publish",description:"Update the main panel in the configured channel"},
       {label:"Publicar / actualizar todos",value:"publish_all",description:"Actualiza los paneles de todos los verificadores activos"}
     ]));
 }
@@ -3485,9 +3485,9 @@ function allianceEmbedEditorRows() {
   return [
     new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_dash_alliance_edit_field")
-      .setPlaceholder("Selecciona el único campo que quieres cambiar")
+      .setPlaceholder("Select the single field you want to change")
       .addOptions([
-        {label:"Mensaje",value:"messageTemplate",description:"Texto que se publica al recibir una alianza"},
+        {label:"Mensaje",value:"messageTemplate",description:"Message posted when a partnership request is received"},
         {label:"Título del embed",value:"embedTitle"},
         {label:"Descripción del embed",value:"embedDescription"},
         {label:"Pie del embed",value:"embedFooter"},
@@ -3561,21 +3561,21 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   // Navegación histórica por selector, visible desde cada sección del panel.
   const categorySelect = [new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_category")
-      .setPlaceholder("Ir a una sección del dashboard")
+      .setPlaceholder("Go to a dashboard section")
       .addOptions([
-        {label:"Inicio y ajustes",value:"general",description:"Resumen y comandos más utilizados"},
-        {label:"Comunidad",value:"community",description:"Bienvenida, despedida, boosts, alianzas, invitaciones y sorteos"},
-        {label:"Seguridad",value:"security",description:"CAPTCHA, AutoMod, Honeypot y moderación"},
-        {label:"Roles",value:"roles",description:"Autoroles, roles permanentes, actividad y reacciones"},
+        {label:"Inicio y ajustes",value:"general",description:"Overview and most-used commands"},
+        {label:"Comunidad",value:"community",description:"Welcomes, farewells, boosts, partnerships, invites and giveaways"},
+        {label:"Seguridad",value:"security",description:"CAPTCHA, AutoMod, Honeypot and moderation"},
+        {label:"Roles",value:"roles",description:"Self-assignable, persistent, activity and reaction roles"},
         {label:"Experiencia y niveles",value:"xp",description:"XP, rangos y recompensas"},
-        {label:"Entretenimiento",value:"entertainment",description:"Mensajes anónimos, museo y respuestas automáticas"},
-        {label:"Tickets y soporte",value:"tickets",description:"Paneles, categorías, registros y solicitudes"},
-        {label:"Servidor y visibilidad",value:"server",description:"Bixie Servers, registro y bumps"},
+        {label:"Entretenimiento",value:"entertainment",description:"Anonymous messages, museum and automatic replies"},
+        {label:"Tickets y soporte",value:"tickets",description:"Panels, categories, logs and requests"},
+        {label:"Server and visibility",value:"server",description:"Bixie Servers, registro y bumps"},
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
         {label:"Más comandos",value:"commands2",description:"Utilidades y acceeres independientes"},
-        {label:"Economía · comandos",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
+        {label:"Economy · commands",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
       ])
   )];
 
@@ -3611,10 +3611,10 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   }
   if (category === "general") {
     const targetRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_general_target")
-      .setPlaceholder("Qué quieres configurar").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Prefijo del servidor",value:"prefix",description:"Cambiar el prefijo de los comandos de usuario"}]));
+      .setPlaceholder("Qué quieres configurar").addOptions([{label:"Chat Revival",value:"revival",description:"Inactivity notice and notification role"},{label:"Server prefix",value:"prefix",description:"Cambiar el prefijo de los comandos de usuario"}]));
     if(target==="revival"){
-      const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Canal fijo para revivir el chat").setChannelTypes(ChannelType.GuildText));
-      const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Rol que recibirá el aviso"));
+      const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Fixed channel for Chat Revival").setChannelTypes(ChannelType.GuildText));
+      const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Role to receive the notice"));
       const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
       return [...categorySelect,targetRow,channelRow,roleRow,editRow];
     }
@@ -3635,19 +3635,19 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     const serverActions = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_dash_server_action")
-      .setPlaceholder("Administrar herramientas del servidor")
+      .setPlaceholder("Manage server tools")
       .addOptions([
         {label:"Bump y recordatorios",value:"bump",description:"Configura el servicio de directorio y sus avieres"},
-        {label:"Perfil de Bixie en este servidor",value:"bot_profile",description:"Cambia el nombre, descripción e imagen que Bixie usa aquí"},
-        {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
-        {label:"Salas de voz temporales",value:"temporary_voice",description:"Publica el panel en el chat de un canal de voz"}
+        {label:"Bixie profile in this server",value:"bot_profile",description:"Change the name, description and image Bixie uses here"},
+        {label:"Create channel",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
+        {label:"Salas de voz temporales",value:"temporary_voice",description:"Post the panel in a voice channel chat"}
       ]));
     return [...categorySelect, directoryRow, serverActions];
   }
   if (category === "economy") {
     return [...categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-      .setCustomId("econ_dash_target").setPlaceholder("2 · Configurar economía")
-      .addOptions([{label:"Canal de anuncios del mercado",value:"market_channel"},{label:"Activar o desactivar mercado",value:"market_toggle"}]))];
+      .setCustomId("econ_dash_target").setPlaceholder("2 · Configure the economy")
+      .addOptions([{label:"Market announcement channel",value:"market_channel"},{label:"Activar o desactivar mercado",value:"market_toggle"}]))];
   }
   if (category === "tickets") {
     // El dashboard usa el mismo editor y los mismos controles del sistema de tickets.
@@ -3655,7 +3655,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   }
   if (category === "entertainment") {
     const open = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_open_community_tools").setLabel("Abrir módulos de entretenimiento").setStyle(ButtonStyle.Primary)
+      new ButtonBuilder().setCustomId("molly_dash_open_community_tools").setLabel("Open entertainment modules").setStyle(ButtonStyle.Primary)
     );
     return [...categorySelect, open];
   }
@@ -3664,19 +3664,19 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       .setCustomId("molly_dashboard_tools_action")
       .setPlaceholder("Abrir una herramienta")
       .addOptions([
-        {label:"Creador de embeds",value:"embed",description:"Diseña y guarda mensajes con embeds; los botones se configuran por separado"},{label:"Botones independientes",value:"buttons",description:"Crea botones para asignar o retirar roles, abrir enlaces o mostrar cuestionarios nativos"},
-        {label:"Contadores",value:"counters",description:"Crea y administra canales que muestran estadísticas"},
-        {label:"Juego de conteo",value:"counting",description:"Configura el canal y el número inicial del juego"}
+        {label:"Creador de embeds",value:"embed",description:"Design and save embed messages; configure buttons separately"},{label:"Botones independientes",value:"buttons",description:"Create buttons to assign or remove roles, open links or show native forms"},
+        {label:"Contadores",value:"counters",description:"Create and manage channels that display statistics"},
+        {label:"Juego de conteo",value:"counting",description:"Configure the game channel and starting number"}
       ]));
     return [...categorySelect, commandSelect, actions];
   }
   if (category === "community" || category === "xp" || category === "security" || category === "roles") {
     const targets = category === "community"
-       ? [{label:"Bienvenida · pública / privada",value:"welcome",description:"Configura el canal, mensaje y modalidad pública o privada"},{label:"Despedida · pública / privada",value:"goodbye",description:"Configura el aviso cuando alguien sale del servidor"},{label:"Boosts",value:"boost",description:"Configura el anuncio y el rol que se asigna al impulsor"},{label:"Registros de eventos",value:"logs",description:"Elige el canal donde Bixie publica los registros"},{label:"Sistema de alianzas",value:"alliances",description:"Administra solicitudes y publicaciones de alianzas"},{label:"Postulaciones / Apply",value:"apply",description:"Crea, publica y revisa formularios"},{label:"Invitaciones",value:"invites",description:"Configura el seguimiento y las estadísticas de invitaciones"},{label:"Sorteos",value:"giveaway",description:"Crea y administra sorteos del servidor"}]
+       ? [{label:"Welcome · public / private",value:"welcome",description:"Configure the channel, message and public or private mode"},{label:"Farewell · public / private",value:"goodbye",description:"Configure the notice posted when someone leaves the server"},{label:"Boosts",value:"boost",description:"Configure the announcement and role assigned to a server booster"},{label:"Registros de eventos",value:"logs",description:"Choose the channel where Bixie posts logs"},{label:"Sistema de alianzas",value:"alliances",description:"Administra solicitudes y publicaciones de alianzas"},{label:"Postulaciones / Apply",value:"apply",description:"Crea, publica y revisa formularios"},{label:"Invitaciones",value:"invites",description:"Configure invite tracking and statistics"},{label:"Sorteos",value:"giveaway",description:"Create and manage server giveaways"}]
       : category === "xp"
-        ? [{label:"Canal de niveles",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador de XP",value:"multiplier"}]
+        ? [{label:"Levelling channel",value:"rankup"},{label:"Tips channel",value:"thoughts"},{label:"Multiplicador de XP",value:"multiplier"}]
         : category === "roles"
-           ? [{label:"Autorroles y roles permanentes",value:"self_roles",description:"Configura varios roles que se asignan automáticamente al entrar y roles que se restauran al regresar"},{label:"Rol por etiqueta del servidor",value:"tagrole_role",description:"Asigna un rol a quienes tengan activa la etiqueta de este servidor"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable",description:"Deja de asignar roles por etiqueta"},{label:"Roles por actividad",value:"activity_roles",description:"Premia a los miembros según su actividad"},{label:"Roles por reacción",value:"interaction_roles",description:"Permite obtener roles al reaccionar a un mensaje"},{label:"Asignar o quitar roles",value:"bulk_roles",description:"Gestiona roles de un miembro o de los miembros que Bixie puede administrar"},{label:"Formato de apodo por rol",value:"role_nickname",description:"Agrega palabras o emojis al apodo cuando una persona obtiene un rol"},{label:"Entregas programadas por fecha",value:"scheduled_roles",description:"Usa /role-schedule add para entregar un rol a todo el servidor o a una persona en un día concreto"}]
+           ? [{label:"Autorroles y roles permanentes",value:"self_roles",description:"Configure roles assigned automatically when members join and roles restored when they return"},{label:"Server-tag role",value:"tagrole_role",description:"Assign a role to members who have this server tag enabled"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable",description:"Stop assigning roles by server tag"},{label:"Activity roles",value:"activity_roles",description:"Reward members based on their activity"},{label:"Reaction roles",value:"interaction_roles",description:"Allow members to receive roles by reacting to a message"},{label:"Assign or remove roles",value:"bulk_roles",description:"Manage roles for one member or for members Bixie is allowed to manage"},{label:"Formato de apodo por rol",value:"role_nickname",description:"Agrega palabras o emojis al apodo cuando una persona obtiene un rol"},{label:"Entregas programadas por fecha",value:"scheduled_roles",description:"Use /role-schedule add to assign a role to the whole server or a member on a specific date"}]
           : [{label:"CAPTCHA y verificación",value:"captcha_dashboard",description:"Método, canal y roles de verificación"},{label:"Honeypot",value:"honeypot_dashboard",description:"Canal trampa y acciones automáticas"},{label:"AutoMod y registros",value:"automod_dashboard",description:"Registros de protección automática"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Acciones manuales, AutoMod, anti-raid y expedientes"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("Qué quieres configurar").addOptions(targets)
@@ -3690,7 +3690,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     const securitySubtargetRow = category === "security" && securityGroup && !isSecurityLanding
       ? new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
           .setCustomId("molly_dash_security_subtarget:" + securityGroup + (securityGroup === "captcha" ? ":" + selectedCaptchaVerifierId : ""))
-          .setPlaceholder("Selecciona qué parte quieres configurar")
+          .setPlaceholder("Select which part to configure")
           .addOptions(securitySubtargets[securityGroup] || []))
       : null;
     const captchaProfileRow = category === "security" && securityGroup === "captcha"
@@ -3710,7 +3710,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       ];
       const roleTypeRow=new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_dash_verification_role_kind:" + selectedCaptchaVerifierId)
-          .setPlaceholder("Selecciona qué asignación quieres configurar")
+          .setPlaceholder("Select which assignment to configure")
           .addOptions(roleTypes.map(item => ({...item,default:item.value===selectedRoleType})))
       );
       const rows=[...categorySelect,...captchaTopRows,...(selectedRoleType?[]:[targetRow]),...(securitySubtargetRow ? [securitySubtargetRow] : []),roleTypeRow];
@@ -3736,7 +3736,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       return rows;
     }
     if(category==="roles"&&target==="tagrole_role"){
-      const row=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("Selecciona el rol que se asignará por etiqueta"));
+      const row=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("Select the role to assign by server tag"));
       return [...categorySelect,targetRow,row];
     }
     if(category==="roles"&&target==="activity_roles"){
@@ -3756,7 +3756,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       return [...categorySelect,...roleRows,thresholdRow];
     }
     if(category==="roles"&&target==="bulk_roles"){
-      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_roles_bulk_help").setLabel("Cómo asignar y quitar roles").setStyle(ButtonStyle.Primary));
+      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_roles_bulk_help").setLabel("How to assign and remove roles").setStyle(ButtonStyle.Primary));
       return [...categorySelect,targetRow,row];
     }
     if(category==="roles"&&target==="self_roles"){
@@ -3801,7 +3801,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       const group = target.replace("_dashboard","");
       const row = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_dash_security_subtarget:" + group + (group === "captcha" ? ":" + selectedCaptchaVerifierId : ""))
-        .setPlaceholder("Selecciona qué parte quieres configurar")
+        .setPlaceholder("Select which part to configure")
         .addOptions(securitySubtargets[group] || []));
       if (group === "honeypot") {
         const createRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_honeypot_embed").setLabel("Crear / actualizar embed").setStyle(ButtonStyle.Primary));
@@ -3828,13 +3828,13 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if(target==="apply")return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),...engagementDashboardRows(guildId,target)];
     if (category === "roles" && target === "interaction_roles") {
-      const menu = new StringSelectMenuBuilder().setCustomId("molly_dash_interactionrole_action").setPlaceholder("Selecciona una acción")
+      const menu = new StringSelectMenuBuilder().setCustomId("molly_dash_interactionrole_action").setPlaceholder("Select an action")
         .addOptions([{label:"Crear regla",value:"add",description:"Vincular canal, mensaje, emoji y rol"},{label:"Eliminar regla",value:"remove",description:"Quitar una regla existente"},{label:"Ver reglas",value:"list",description:"Consultar las reglas configuradas"}]);
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),new ActionRowBuilder().addComponents(menu)];
     }
     if(target==="trap_action"){
       const current=config.security?.[guildId]?.trapAction||"ban";
-      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Elige qué debe hacer el Honeypot")
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Choose what the Honeypot should do")
         .addOptions([{label:"Banear directamente",value:"ban",default:current==="ban"},{label:"Solo eliminar el mensaje",value:"delete",default:current==="delete"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
@@ -3845,7 +3845,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         : (["public","private","both"].includes(eventSettings.goodbyeMode) ? eventSettings.goodbyeMode : "public");
       const modeRow = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_dash_event_mode:" + target)
-          .setPlaceholder("Modalidad de envío")
+          .setPlaceholder("Sending method")
           .addOptions([
             {label:"Pública",value:"public",description:"Solo en el canal del servidor",default:currentMode==="public"},
             {label:"Privada",value:"private",description:"Solo por mensaje directo",default:currentMode==="private"},
@@ -3861,7 +3861,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     }
     if(target==="welcome_mode"){
       const current=guildSettings("guildEvents",guildId).welcomeMode||"public";
-      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Elige cómo se enviará la bienvenida").addOptions([{label:"Pública",value:"public",description:"Solo en el canal del servidor",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Ambas",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Choose how the welcome message will be sent").addOptions([{label:"Pública",value:"public",description:"Solo en el canal del servidor",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",default:current==="private"},{label:"Ambas",value:"both",description:"En el canal y por mensaje directo",default:current==="both"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
     if(target==="welcome_dm"){
@@ -3882,7 +3882,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(selectedId ? "Embed guardado seleccionado" : (saved.length?"Vincular embed guardado":"No hay embeds guardados"))
         .addOptions(options));
       const createEmbedRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + target).setLabel("Crear embed para esta acción").setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId("molly_dashboard_open_event_embed:" + target).setLabel("Create an embed for this action").setStyle(ButtonStyle.Primary)
       );
       return [...categorySelect, targetRow, row, createEmbedRow];
     }
@@ -3912,7 +3912,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","trap_days","captcha_settings","activity_roles"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security" && target === "welcome") {
-      const panelRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_mod").setLabel("Abrir centro de seguridad y moderación").setEmoji("🛡️").setStyle(ButtonStyle.Primary));
+      const panelRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_open_mod").setLabel("Open the security and moderation centre").setEmoji("🛡️").setStyle(ButtonStyle.Primary));
       return [...categorySelect, targetRow, ...(securitySubtargetRow ? [securitySubtargetRow] : []), panelRow];
     }
     if (category === "security") {
@@ -3926,7 +3926,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         const current = getWebVerificationSettings(guildId,selectedCaptchaVerifierId);
         const configRow = new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder().setCustomId("molly_dash_captcha_config:"+selectedCaptchaVerifierId)
-            .setPlaceholder("Método CAPTCHA o ajuste que quieres cambiar")
+            .setPlaceholder("CAPTCHA method or setting to change")
             .addOptions([
               {label:"Método · Private code",value:"style:code",description:"Código de seis dígitos enviado por mensaje directo",default:current.challengeStyle==="code"},
               {label:"Método · Math challenge",value:"style:math",description:"Resolver una operación enviada por mensaje directo",default:current.challengeStyle==="math"},
@@ -4450,7 +4450,7 @@ export async function handleAutoModerationAction(execution) {
     { name: "Canal", value: execution.channelId ? "<#" + execution.channelId + ">" : "No disponible", inline: true }
   ];
   const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🛡️ AutoMod de Discord · Acción detectada")
-    .setDescription("Discord ha ejecutado una acción de una regla nativa de AutoMod.")
+    .setDescription("Discord has triggered an action from a native AutoMod rule.")
     .addFields(fields).setTimestamp();
   if (execution.messageId && execution.channelId) embed.addFields({ name: "Mensaje", value: "[Abrir mensaje](https://discord.com/channels/" + guild.id + "/" + execution.channelId + "/" + execution.messageId + ")" });
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(error => console.error("[BIXIE] No se pudo enviar el registro de AutoMod:", error.message));
@@ -6424,8 +6424,8 @@ export async function handleAutoReactInteraction(interaction) {
   if (action === "add") {
     const keyword = interaction.options.getString("word", true).trim().toLowerCase();
     const emoji = interaction.options.getString("emoji", true).trim();
-    if (!keyword || keyword.length > 80 || !emoji || emoji.length > 100) { await interaction.reply({ content: "La palabra o el emoji no son válidos.", ephemeral: true }); return true; }
-    if (guildRules.some(rule => rule.keyword === keyword)) { await interaction.reply({ content: "Esa palabra ya tiene una reacción configurada.", ephemeral: true }); return true; }
+    if (!keyword || keyword.length > 80 || !emoji || emoji.length > 100) { await interaction.reply({ content: "The word or emoji is not valid.", ephemeral: true }); return true; }
+    if (guildRules.some(rule => rule.keyword === keyword)) { await interaction.reply({ content: "That word already has a reaction configured.", ephemeral: true }); return true; }
     guildRules.push({ keyword, emoji });
     saveConfig();
     await interaction.reply({ content: "✅ Autorreacción añadida: cuando un mensaje incluya **" + keyword + "**, Bixie reaccionará con " + emoji + ".", ephemeral: true });
@@ -6531,7 +6531,7 @@ export async function handleDashboardInteraction(interaction) {
     };
     const target = (allowedTargets[category] || []).includes(targetRaw) ? targetRaw : "welcome";
     if (category === "roles" && !canManageRoleSettings(interaction)) {
-      await interaction.reply({ content: "Necesitas Gestionar roles para abrir esa sección.", ephemeral: true });
+      await interaction.reply({ content: "You need Manage Roles to open this section.", ephemeral: true });
       return true;
     }
     await refreshCommunityConfig().catch(error => console.error("[BIXIE][DASHBOARD] No se pudo actualizar la configuración:", error.message));
@@ -6552,11 +6552,11 @@ export async function handleDashboardInteraction(interaction) {
   // /counter create) mantienen su ejecución habitual.
   if (interaction.isChatInputCommand() && commandName === "invites" && interaction.options.getSubcommand(false) === "status") {
     if (!interaction.guild) {
-      await interaction.reply({ content: "Las estadísticas de invitaciones solo están disponibles dentro de un servidor.", ephemeral: true });
+      await interaction.reply({ content: "Invite statistics are only available inside a server.", ephemeral: true });
       return true;
     }
     if (!isAdmin(interaction)) {
-      await interaction.reply({ content: "Necesitas el permiso Gestionar servidor para consultar estas estadísticas.", ephemeral: true });
+      await interaction.reply({ content: "You need the Manage Server permission to view these statistics.", ephemeral: true });
       return true;
     }
     const inviteState = getGuildState(interaction.guild.id);
@@ -6595,7 +6595,7 @@ export async function handleDashboardInteraction(interaction) {
     if (commandName === "roles" && subcommand === "panel") route = ["roles", "tagrole_role"];
     if (route) {
       if (!interaction.guild) {
-        await interaction.reply({ content: "Este panel solo está disponible dentro de un servidor.", ephemeral: true });
+        await interaction.reply({ content: "This panel is only available inside a server.", ephemeral: true });
         return true;
       }
       const rolePanel = commandName === "roles" && subcommand === "panel";
@@ -6626,11 +6626,11 @@ export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isChatInputCommand() && commandName === "configure") {
     if (!interaction.guild) {
-      await interaction.reply({ content: "La configuración solo está disponible dentro de un servidor.", ephemeral: true });
+      await interaction.reply({ content: "These settings are only available inside a server.", ephemeral: true });
       return true;
     }
     if (!isAdmin(interaction)) {
-      await interaction.reply({ content: "Necesitas el permiso Gestionar servidor para editar la configuración.", ephemeral: true });
+      await interaction.reply({ content: "You need the Manage Server permission to edit these settings.", ephemeral: true });
       return true;
     }
     const section = interaction.options.getSubcommand(false);
@@ -6663,14 +6663,14 @@ export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isChatInputCommand() && commandName === "roles" && interaction.options.getSubcommand(false) === "setup") {
     if (!interaction.guild) {
-      await interaction.reply({content:"La configuración de roles solo está disponible dentro de un servidor.",ephemeral:true});
+      await interaction.reply({content:"Role settings are only available inside a server.",ephemeral:true});
       return true;
     }
     const canManageRoles = interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles) ||
       interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
       interaction.guild.ownerId === interaction.user.id;
     if (!canManageRoles) {
-      await interaction.reply({content:"Necesitas el permiso Gestionar roles para abrir esta sección.",ephemeral:true});
+      await interaction.reply({content:"You need Manage Roles to open this section.",ephemeral:true});
       return true;
     }
     try { await refreshCommunityConfig(); }
@@ -6685,7 +6685,7 @@ export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isChatInputCommand() && ["dashboard", "set"].includes(commandName)) {
     if (!interaction.guild) {
-      await interaction.reply({ content: "El dashboard de administración solo está disponible dentro de un servidor.", ephemeral: true });
+      await interaction.reply({ content: "The administration dashboard is only available inside a server.", ephemeral: true });
       return true;
     }
     if (!isAdmin(interaction)) {
@@ -6704,7 +6704,7 @@ export async function handleDashboardInteraction(interaction) {
     "welcome-settings":1,"goodbye-settings":1,"private-welcome-settings":1,"boost-settings":1,"logs-settings":1,"roles-settings":1,"reaction-roles":1,"activity-roles":1,"tag-roles":1,"self-roles":1,"security-settings":1,"captcha-settings":1,"honeypot-settings":1,"automod-settings":1,"moderation-settings":1,"levels-settings":1,"community-settings":1,"giveaway-settings":1,"tools-settings":1,"tickets-settings":1,"server-settings":1,"economy-settings":1,"revival-settings":1,"bump-settings":1
   }, interaction.commandName)) {
     if (!interaction.guild) {
-      await interaction.reply({content:"Estos ajustes solo están disponibles dentro de un servidor.",ephemeral:true});
+      await interaction.reply({content:"These settings are only available inside a server.",ephemeral:true});
       return true;
     }
     if (!isAdmin(interaction)) {
@@ -6740,7 +6740,7 @@ export async function handleDashboardInteraction(interaction) {
     };
     const route=routes[shortcut];
     if(!route){
-      await interaction.reply({content:"Ese acceso de configuración no está disponible.",ephemeral:true});
+      await interaction.reply({content:"That settings route is not available.",ephemeral:true});
       return true;
     }
     try { await refreshCommunityConfig(); }
@@ -6757,12 +6757,12 @@ export async function handleDashboardInteraction(interaction) {
   // Acceeres de funciones específicas que todavía tienen un flujo propio del dashboard.
   if (interaction.isChatInputCommand() && ["rankup","giveaway"].includes(interaction.commandName)) {
     if (!interaction.guild) {
-      await interaction.reply({content:"Esta configuración está disponible dentro de un servidor.",ephemeral:true});
+      await interaction.reply({content:"These settings are available inside a server.",ephemeral:true});
       return true;
     }
     const command = interaction.commandName;
     if (!isAdmin(interaction)) {
-      await interaction.reply({content:"Necesitas el permiso Gestionar servidor para esta acción.",ephemeral:true});
+      await interaction.reply({content:"You need the Manage Server permission for this action.",ephemeral:true});
       return true;
     }
     if (command === "rankup") {
@@ -6774,14 +6774,14 @@ export async function handleDashboardInteraction(interaction) {
         settings.enabled = true;
         saveConfig();
         await flushCommunityStorage();
-        await interaction.reply({content:"Sistema de niveles activado. Bixie comenzará a acumular XP por actividad en este servidor; los datos anteriores se conservan.",ephemeral:true});
+        await interaction.reply({content:"Levelling enabled. Bixie will now award XP for activity in this server. Previous data has been retained.",ephemeral:true});
         return true;
       }
       if (action === "disable") {
         settings.enabled = false;
         saveConfig();
         await flushCommunityStorage();
-        await interaction.reply({content:"Sistema de niveles desactivado. Se detiene la obtención de XP y las subidas automáticas; tus niveles, XP y recompensas guardadas no se borran.",ephemeral:true});
+        await interaction.reply({content:"Levelling disabled. XP gains and automatic level-ups have stopped. Your saved levels, XP and rewards have not been deleted.",ephemeral:true});
         return true;
       }
       const channel = settings.channelId ? "<#"+settings.channelId+">" : "sin configurar";
@@ -6812,7 +6812,7 @@ export async function handleDashboardInteraction(interaction) {
         if (!channel?.isTextBased() || channel.guildId !== guild.id || !prize ||
             !Number.isInteger(minutes) || minutes < 1 || minutes > 10080 ||
             !Number.isInteger(winners) || winners < 1 || winners > 10) {
-          await interaction.reply({content:"Revisa el canal, el premio, la duración y la cantidad de ganadores.",ephemeral:true});
+          await interaction.reply({content:"Check the channel, prize, duration and number of winners.",ephemeral:true});
           return true;
         }
         const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
@@ -6861,7 +6861,7 @@ export async function handleDashboardInteraction(interaction) {
       }
       await interaction.reply({
         embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sorteos").setDescription("Administra los sorteos desde este panel. Puedes crear uno nuevo o finalizar un sorteo activo.")],
-        components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Selecciona una acción").addOptions([
+        components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Select an action").addOptions([
           {label:"Crear sorteo",value:"start",description:"Configurar premio, canal, duración y ganadores"},
           {label:"Finalizar sorteo",value:"end",description:"Cerrar un sorteo activo por ID de mensaje"}
         ]))],
@@ -6881,7 +6881,7 @@ export async function handleDashboardInteraction(interaction) {
     const giveaway = (config.giveaways?.[interaction.guild.id] || [])
       .find(item => String(item.messageId) === messageId);
     if (!giveaway || giveaway.ended) {
-      await interaction.reply({ content: "Este sorteo ya no está disponible.", ephemeral: true });
+      await interaction.reply({ content: "This giveaway is no longer available.", ephemeral: true });
       return true;
     }
     if (Number(giveaway.endsAt) <= Date.now()) {
@@ -6893,7 +6893,7 @@ export async function handleDashboardInteraction(interaction) {
 
     giveaway.entrants = Array.isArray(giveaway.entrants) ? giveaway.entrants : [];
     if (giveaway.entrants.includes(interaction.user.id)) {
-      await interaction.reply({ content: "Ya estás participando en este sorteo.", ephemeral: true });
+      await interaction.reply({ content: "You have already entered this giveaway.", ephemeral: true });
       return true;
     }
 
