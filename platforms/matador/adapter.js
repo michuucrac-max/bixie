@@ -857,16 +857,16 @@ export class MatadorClient extends EventEmitter {
         const duplicateNames = new Set();
         for (const command of commands) {
             const name = String(command?.name || "").trim().toLowerCase();
-            if (!name) throw new TypeError("Every Matador command must have a name.");
-            if (name.length > 32) throw new RangeError("Matador command name exceeds 32 characters: " + name);
+            if (!name) throw new TypeError("Cada comando de Matador debe tener un nombre.");
+            if (name.length > 32) throw new RangeError("El nombre del comando de Matador supera los 32 caracteres: " + name);
             if (seenNames.has(name)) duplicateNames.add(name);
             seenNames.add(name);
         }
         if (duplicateNames.size) {
-            throw new Error("The command catalogue contains duplicate command names: " + [...duplicateNames].join(", "));
+            throw new Error("El catálogo de comandos contiene nombres duplicados: " + [...duplicateNames].join(", "));
         }
         if (commands.length > 100) {
-            throw new RangeError("Matador supports a maximum of 100 commands per application.");
+            throw new RangeError("Matador admite un máximo de 100 comandos por aplicación.");
         }
 
         const query = options.serverId
