@@ -218,7 +218,7 @@ async function downloadGuildImage(url) {
   const type = response.headers.get("content-type") || "";
   if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(type)) throw new Error("The link does not point to a supported image format.");
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("La imagen debe pesar menos de 8 MB.");
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("The image must be smaller than 8 MB.");
   return bytes;
 }
 
