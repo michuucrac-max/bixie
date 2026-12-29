@@ -198,7 +198,9 @@ async function loadStatus() {
     }
 }
 
+console.info("[BIXIE][BOOT] Feature modules loaded; preparing the local status configuration.");
 let statusConfig = await loadStatus();
+console.info("[BIXIE][BOOT] Local status configuration loaded; building the HTTP application.");
 
 
 // =========================================================
@@ -542,6 +544,7 @@ app.get("/ready", (_req, res) => {
     });
 });
 
+console.info(`[BIXIE][WEB] Binding HTTP listener on 0.0.0.0:${PORT}.`);
 const httpServer = app.listen(PORT, "0.0.0.0", () => {
     const address = httpServer.address();
     const boundPort = address && typeof address === "object" ? address.port : PORT;
