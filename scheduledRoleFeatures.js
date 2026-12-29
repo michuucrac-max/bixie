@@ -348,7 +348,7 @@ export function stopScheduledRoleEvents() {
 export async function handleScheduledRoleSlash(interaction) {
   if (!interaction.isChatInputCommand?.() || interaction.commandName !== "role-schedule") return false;
   if (!interaction.guild || !canManageRoles(interaction)) {
-    await interaction.reply({ content: "Necesitas Gestionar roles para programar entregas.", ephemeral: true });
+    await interaction.reply({ content: "You need Manage Roles to schedule role assignments.", ephemeral: true });
     return true;
   }
   await interaction.deferReply({ ephemeral: true });
