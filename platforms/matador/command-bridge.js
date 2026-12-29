@@ -635,21 +635,46 @@ function collectOptionValues(input, result = {}) {
     return result;
 }
 
-function userFrom(value) {
+function userFrom(value, client = null) {
     if (!value) return null;
-    if (typeof value === "string" || typeof value === "number") {
-        return { id: String(value), username: "Usuario Matador", bot: false };
-    }
-    const id = value.id ?? value.user_id ?? value.user?.id;
-    if (!id) return value;
-    return {
-        ...value,
+    const source = typeof value === "string" || typeof value === "number"
+        ? { id: String(value), username: "Usuario Matador", bot: false }
+        : value;
+    const id = source.id ?? source.user_id ?? source.user?.id;
+    if (!id) return source;
+    const user = {
+        ...source,
         id: String(id),
-        username: String(value.username || value.name || value.global_name || "Usuario Matador"),
-        globalName: String(value.global_name || value.globalName || value.username || value.name || "Usuario Matador"),
-        bot: Boolean(value.bot ?? value.is_bot),
-        displayAvatarURL: () => value.avatar_url || value.avatar || null
+        username: String(source.username || source.name || source.global_name || "Usuario Matador"),
+        globalName: String(source.global_name || source.globalName || source.username || source.name || "Usuario Matador"),
+        bot: Boolean(source.bot ?? source.is_bot),
+        displayAvatarURL: () => source.avatar_url || source.avatar || null
     };
+
+    // Native Matador users need an explicit DM facade; Discord.js createDM()
+    // does not exist on the raw Gateway user object.
+    if (typeof client?.request === "function") {
+        user.createDM = async () => {
+            const dm = await client.request("dms", {
+                method: "POST",
+                body: { users: [String(id)] }
+            });
+            const dmChannelId = safeId(dm?.channel || dm?.channel_id || dm?.id || dm);
+            if (!dmChannelId) throw new Error("Matador no devolvió el canal de mensajes directos.");
+            return {
+                id: dmChannelId,
+                send: async payload => {
+                    const result = await client.request("channels/" + encodeURIComponent(dmChannelId) + "/messages", {
+                        method: "POST",
+                        body: toMatadorPayload(payload)
+                    });
+                    return createMatadorMessage(dmChannelId, result || {}, client);
+                }
+            };
+        };
+        user.send = async payload => (await user.createDM()).send(payload);
+    }
+    return user;
 }
 
 function embedToCard(embed) {
@@ -1366,7 +1391,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
     function memberProxy(source = {}) {
         const id = String(source.id || source.user_id || source.user?.id || "");
         if (!id) return null;
-        const user = userFrom(source.user || source);
+        const user = userFrom(source.user || source, client);
         const roleIds = valuesFromCollection(source.roles || source.role_ids).map(safeId).filter(Boolean);
         const memberRoleCache = makeMatadorCollection(roleIds.map(roleId => rolesCache.get(roleId)).filter(Boolean));
         const inheritedRolePermissions = [...memberRoleCache.values()].flatMap(role =>
@@ -1386,15 +1411,7 @@ function createMatadorGuildFacade({ guildId, guildData, memberData, rawUser, cli
             id,
             user: user ? {
                 ...user,
-                send: async payload => {
-                    const dm = await client.request("dms", { method: "POST", body: { users: [id] } });
-                    const dmChannelId = safeId(dm?.channel || dm?.channel_id || dm?.id || dm);
-                    if (!dmChannelId) throw new Error("Matador no devolvió el canal de mensajes directos.");
-                    const result = await client.request("channels/" + encodeURIComponent(dmChannelId) + "/messages", {
-                        method: "POST", body: toMatadorPayload(payload)
-                    });
-                    return createMatadorMessage(dmChannelId, result || {}, client);
-                }
+                send: async payload => (await user.createDM()).send(payload)
             } : user,
             roleMetadataComplete,
             displayName: String(source.nickname || source.display_name || user?.globalName || user?.username || "Usuario"),
@@ -1996,7 +2013,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const rawUser = userFrom(firstValue(
         raw?.user, raw?.author, memberData.user, data.user,
         data.author, raw?.actor, data.actor
-    ));
+    ), client);
     const guildData = firstObject(raw?.server, raw?.guild, data.server, data.guild);
     const guildId = String(firstValue(
         raw?.server_id, raw?.serverId, raw?.guild_id, raw?.guildId, guildData.id,
@@ -2154,7 +2171,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
         getInteger: name => optionScalar(name) == null ? null : Number.parseInt(optionScalar(name), 10),
         getNumber: name => optionScalar(name) == null ? null : Number(optionScalar(name)),
         getBoolean: name => optionScalar(name) == null ? null : Boolean(optionScalar(name)),
-        getUser: name => userFrom(optionScalar(name)),
+        getUser: name => userFrom(optionScalar(name), client),
         getMember: name => guildFacade?.members?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
         getChannel: name => guildFacade?.channels?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
         getRole: name => guildFacade?.roles?.cache?.get?.(safeId(optionScalar(name))) || optionScalar(name) || null,
@@ -2414,7 +2431,7 @@ export function createMatadorInteractionFacade(raw, route, client) {
 export function createMatadorMessageFacade(raw = {}, client) {
     const source = firstObject(raw?.payload, raw?.message, raw?.data, raw);
     const authorData = firstObject(source.author, source.user, source.member?.user, raw.author, raw.user);
-    const author = userFrom(authorData);
+    const author = userFrom(authorData, client);
     const guildId = String(firstValue(
         source.server_id, source.serverId, source.guild_id, source.guildId,
         raw.server_id, raw.serverId, raw.guild_id, raw.guildId
@@ -2500,7 +2517,7 @@ export function createMatadorMessageFacade(raw = {}, client) {
     for (const match of String(source.content || "").matchAll(/<@!?([^>]+)>/g)) mentionIds.add(String(match[1]));
     const mentionUsers = makeMatadorCollection([...mentionIds].map(id => {
         const explicit = mentionRows.find(item => safeId(item?.user || item) === id);
-        return userFrom(explicit?.user || explicit || { id, username: "Usuario Matador" });
+        return userFrom(explicit?.user || explicit || { id, username: "Usuario Matador" }, client);
     }).filter(Boolean));
     const mentionMembers = makeMatadorCollection([...mentionUsers.values()].map(user =>
         guild?.members?.cache?.get?.(user.id)
@@ -2518,7 +2535,7 @@ export function createMatadorMessageFacade(raw = {}, client) {
                 const mentioned = mentionUsers.get(userId);
                 if (mentioned) return mentioned;
                 if (author.id === userId) return author;
-                return userFrom({ id: userId, username: "Usuario Matador" });
+                return userFrom({ id: userId, username: "Usuario Matador" }, client);
             }
         },
         channels: {
