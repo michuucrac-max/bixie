@@ -85,6 +85,165 @@ function delay(milliseconds) {
     return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
+function snapshotValues(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value.values === "function") return [...value.values()];
+    if (value && typeof value === "object") return Object.values(value);
+    return [];
+}
+
+function snapshotId(value) {
+    return String(value?.id ?? value?.role_id ?? value?.channel_id ?? value?.server_id ?? "").trim();
+}
+
+function snapshotServers(readyData) {
+    return snapshotValues(readyData?.servers);
+}
+
+function findSnapshotServer(readyData, serverId) {
+    const id = String(serverId || "").trim();
+    if (!id) return null;
+    return snapshotServers(readyData).find(server =>
+        String(server?.id || server?.server_id || server?.serverId || "") === id
+    ) || null;
+}
+
+function updateCount(server, keys, delta) {
+    for (const key of keys) {
+        if (server[key] === undefined || server[key] === null) continue;
+        const current = Number(server[key]);
+        if (Number.isFinite(current)) server[key] = Math.max(0, current + delta);
+    }
+}
+
+function upsertSnapshotCollection(server, key, resource) {
+    const id = snapshotId(resource);
+    if (!server || !id || !resource || typeof resource !== "object") return false;
+    const current = server[key];
+    if (Array.isArray(current)) {
+        const index = current.findIndex(item => snapshotId(item) === id);
+        if (index >= 0) current[index] = { ...current[index], ...resource, id };
+        else current.push({ ...resource, id });
+        return index < 0;
+    }
+    if (current instanceof Map) {
+        const previous = current.get(id) || {};
+        const existed = current.has(id);
+        current.set(id, { ...previous, ...resource, id });
+        return !existed;
+    }
+    if (current && typeof current === "object" && typeof current.set !== "function") {
+        const previous = current[id] || {};
+        const existed = Object.prototype.hasOwnProperty.call(current, id);
+        server[key] = { ...current, [id]: { ...previous, ...resource, id } };
+        return !existed;
+    }
+    server[key] = [{ ...resource, id }];
+    return true;
+}
+
+function removeSnapshotCollection(server, key, resourceId) {
+    if (!server || !resourceId || server[key] == null) return false;
+    const id = String(resourceId);
+    const current = server[key];
+    if (Array.isArray(current)) {
+        const next = current.filter(item => snapshotId(item) !== id);
+        if (next.length === current.length) return false;
+        server[key] = next;
+        return true;
+    }
+    if (current instanceof Map) return current.delete(id);
+    if (current && typeof current === "object" && typeof current.delete !== "function" &&
+        Object.prototype.hasOwnProperty.call(current, id)) {
+        const next = { ...current };
+        delete next[id];
+        server[key] = next;
+        return true;
+    }
+    return false;
+}
+
+function findSnapshotResource(readyData, kind, resourceId) {
+    const id = String(resourceId || "");
+    if (!id) return null;
+    for (const server of snapshotServers(readyData)) {
+        const primary = kind === "role" ? "roles" : "channels";
+        const secondary = kind === "role" ? [] : ["categories"];
+        const pools = [primary, ...secondary].flatMap(key => snapshotValues(server?.[key]));
+        const found = pools.find(item => snapshotId(item) === id);
+        if (found) return { server, resource: found };
+    }
+    return null;
+}
+
+function upsertChannelSnapshot(server, channel) {
+    const kind = String(channel?.kind || channel?.channel_type || channel?.type || "").toLowerCase();
+    const isCategory = kind === "category" || kind === "guild_category" || kind === "4";
+    const key = isCategory && (server?.categories !== undefined || server?.channels === undefined)
+        ? "categories"
+        : "channels";
+    const created = upsertSnapshotCollection(server, key, channel);
+    if (created) {
+        updateCount(server,
+            isCategory ? ["category_count", "categoryCount", "categories_count", "categoriesCount"]
+                : ["channel_count", "channelCount", "channels_count", "channelsCount"],
+            1
+        );
+    }
+    return created;
+}
+
+function removeChannelSnapshot(server, channelId) {
+    let removed = false;
+    const removeNested = rows => {
+        for (const item of snapshotValues(rows)) {
+            if (!item || typeof item !== "object") continue;
+            const childrenKey = Array.isArray(item.channels) ? "channels" : Array.isArray(item.children) ? "children" : "";
+            if (childrenKey) {
+                const before = item[childrenKey].length;
+                item[childrenKey] = item[childrenKey].filter(child => snapshotId(child) !== String(channelId));
+                removed = removed || item[childrenKey].length !== before;
+                removeNested(item[childrenKey]);
+            }
+        }
+    };
+    for (const key of ["channels", "categories"]) {
+        removed = removeSnapshotCollection(server, key, channelId) || removed;
+        removeNested(server?.[key]);
+    }
+    if (removed) {
+        updateCount(server, ["channel_count", "channelCount", "channels_count", "channelsCount"], -1);
+    }
+    return removed;
+}
+
+function unwrapResource(data, kind) {
+    if (!data || typeof data !== "object") return null;
+    const key = kind === "role" ? "role" : "channel";
+    const nested = data[key] || data.data?.[key] || data.data;
+    return nested && typeof nested === "object" && !Array.isArray(nested) ? nested : data;
+}
+
+function eventResourceType(type) {
+    const normalized = String(type || "").trim().toUpperCase().replace(/[.\s-]+/g, "_");
+    const match = normalized.match(/(?:^|_)(ROLE|ROLES|CHANNEL|CHANNELS)_(CREATE|CREATED|UPDATE|UPDATED|DELETE|DELETED)$/);
+    if (!match) return null;
+    return {
+        kind: match[1].startsWith("ROLE") ? "role" : "channel",
+        action: match[2].startsWith("CREATE") ? "create" :
+            match[2].startsWith("UPDATE") ? "update" : "delete"
+    };
+}
+
+function resourceEventServerId(data, resource) {
+    return String(
+        data?.server_id || data?.serverId || data?.guild_id || data?.guildId ||
+        data?.server?.id || data?.guild?.id ||
+        resource?.server_id || resource?.serverId || resource?.guild_id || resource?.guildId ||
+        ""
+    ).trim();
+}
+
 /**
  * Cliente mínimo para la API HTTP y el Gateway WebSocket de Matador.
  * El token solo se lee desde MATADOR_TOKEN y nunca se registra en consola.
