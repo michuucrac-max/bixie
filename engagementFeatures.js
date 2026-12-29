@@ -52,7 +52,7 @@ const DEFAULT_FORM_EXPIRATION_HOURS=240;
 const MIN_FORM_EXPIRATION_HOURS=1;
 const MAX_FORM_EXPIRATION_HOURS=240;
 function normalizeFormExpirationHours(value){const hours=Number(value);return Number.isInteger(hours)&&hours>=MIN_FORM_EXPIRATION_HOURS&&hours<=MAX_FORM_EXPIRATION_HOURS?hours:DEFAULT_FORM_EXPIRATION_HOURS;}
-function blankApplication(id,creatorId=null){const now=Date.now();return {id:id||crypto.randomBytes(6).toString("hex"),title:"Nuevo formulario",description:"Please answer honestly.",questions:[],submissions:[],sessions:{},channelId:null,responseChannelId:null,mode:"both",expirationHours:DEFAULT_FORM_EXPIRATION_HOURS,enabled:false,createdBy:creatorId,createdAt:now,updatedAt:now,lastActivityAt:now,panelMessageId:null};}
+function blankApplication(id,creatorId=null){const now=Date.now();return {id:id||crypto.randomBytes(6).toString("hex"),title:"New form",description:"Please answer honestly.",questions:[],submissions:[],sessions:{},channelId:null,responseChannelId:null,mode:"both",expirationHours:DEFAULT_FORM_EXPIRATION_HOURS,enabled:false,createdBy:creatorId,createdAt:now,updatedAt:now,lastActivityAt:now,panelMessageId:null};}
 function guildData(id){
  store.guilds||={};store.guilds[id]||={application:blankApplication("legacy"),invites:{enabled:false,joins:{},leaves:{},inviterStats:{}}};
  const d=store.guilds[id];d.application||=blankApplication("legacy");d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.application.responseChannelId??=null;d.application.mode||="both";
@@ -159,7 +159,7 @@ async function publishApplication(i,d){
  if(!channel?.isTextBased()){await i.reply({content:"First, choose the channel using the **Settings** button in the /apply dashboard.",ephemeral:true});return;}
  const bot=await i.guild.members.fetchMe().catch(()=>null);
  if(i.__matador!==true&&(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))){
-  await i.reply({content:"Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.",ephemeral:true});return;
+  await i.reply({content:"Bixie needs View Channel, Send Messages and Embed Links in the selected channel.",ephemeral:true});return;
  }
  app.enabled=true;
  if(app.panelMessageId){const previous=await channel.messages.fetch(app.panelMessageId).catch(()=>null);if(previous)await previous.delete().catch(()=>{});}
@@ -446,7 +446,7 @@ const ACHIEVEMENTS=[
  {id:"first_message",label:"First conversation",emoji:"🐣",description:"Send your first message",kind:"messages",at:1,pet:"🐥"},
  {id:"social_50",label:"Parte de la comunidad",emoji:"🐾",description:"Participa 50 veces",kind:"messages",at:50,pet:"🐱"},
  {id:"chat_250",label:"Community regular",emoji:"🌟",description:"Take part 250 times",kind:"messages",at:250,pet:"🐰"},
- {id:"commands_25",label:"Explorador de Bixie",emoji:"🧭",description:"Usa 25 comandos",kind:"commands",at:25,pet:"🦊"}
+ {id:"commands_25",label:"Bixie explorer",emoji:"🧭",description:"Use 25 commands",kind:"commands",at:25,pet:"🦊"}
 ];
 export function recordEngagement(guildId,userId,kind){
  if(!guildId||!userId)return null;
@@ -490,15 +490,15 @@ export async function handleEngagementDashboardInteraction(i){
  if(i.isButton()&&i.customId==="molly_engage_dash_apply_review"){await showReview(i,d.application);return true;}
  if(i.isButton()&&i.customId==="molly_engage_dash_invites_edit"){
   const values=await collectDashboardFields(i,[
-   {key:"join",label:"mensaje de entrada",maxLength:1500,prompt:"Escribe el mensaje que se publicará cuando alguien entre mediante una invitación."},
-   {key:"leave",label:"mensaje de salida",maxLength:1500,prompt:"Escribe el mensaje que se publicará cuando alguien salga del servidor."}
+   {key:"join",label:"join message",maxLength:1500,prompt:"Enter the message to post when someone joins through an invite."},
+   {key:"leave",label:"leave message",maxLength:1500,prompt:"Enter the message to post when someone leaves the server."}
   ]);
   if(!values)return true;
   d.invites.joinMessage=values.join;d.invites.leaveMessage=values.leave;save();await flushEngagementStorage();
   await i.followUp({content:"Invite messages saved.",ephemeral:true}).catch(()=>{});return true;
  }
  if(i.isButton()&&i.customId==="molly_engage_dash_invites_toggle"){
-  d.invites.enabled=!d.invites.enabled;save();await i.reply({content:"Seguimiento de invitaciones "+(d.invites.enabled?"activado":"desactivado")+".",ephemeral:true});return true;
+  d.invites.enabled=!d.invites.enabled;save();await i.reply({content:"Invite tracking "+(d.invites.enabled?"enabled":"disabled")+".",ephemeral:true});return true;
  }
  return false;
 }
@@ -511,7 +511,7 @@ export async function publishWebApplicationPanel(client, guildId,formId) {
  const channel=app.channelId?await guild.channels.fetch(app.channelId).catch(()=>null):null;
  if(!channel?.isTextBased())throw new Error("Selecciona un canal de texto válido para publicar el panel de Discord.");
  const bot=await guild.members.fetchMe().catch(()=>null);
- if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.");
+ if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw new Error("Bixie needs View Channel, Send Messages and Embed Links in the selected channel.");
  if(app.panelMessageId){const previous=await channel.messages.fetch(app.panelMessageId).catch(()=>null);if(previous)await previous.delete().catch(()=>{});}
  const message=await channel.send(applicationPanel(app,String(guildId)));
  app.panelMessageId=message.id;touchApplication(app);save();await flushEngagementStorage();
@@ -529,7 +529,7 @@ export async function notifyApplicationResponse(client,guildId,submission,formId
  const lines=["Formulario: "+safe(app.title,180),"Participante: "+safe(submission.username||submission.respondentName||"Participante",100),"Origen: "+(submission.source==="web"?"Web":"Discord"),"Fecha: "+new Date(submission.createdAt||Date.now()).toLocaleString("es-CO"),""];
  for(let n=0;n<submission.answers.length;n++)lines.push((n+1)+". "+safe(questions[n]||"Pregunta "+(n+1),1000)+"\n"+safe(submission.answers[n],4000)+"\n");
  const file=new AttachmentBuilder(Buffer.from(lines.join("\n"),"utf8"),{name:"respuestas-"+safe(submission.id,40)+".txt"});
- const posted=await channel.send({content:"Nueva respuesta recibida para **"+safe(app.title,120)+"**.",files:[file],allowedMentions:{parse:[]}});
+ const posted=await channel.send({content:"New response received for **"+safe(app.title,120)+"**.",files:[file],allowedMentions:{parse:[]}});
  await channel.send({content:"Ver respuestas de "+safe(submission.username||submission.respondentName||"participante",80)+": "+posted.url,allowedMentions:{parse:[]}});
  return posted.url;
 }
