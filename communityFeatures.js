@@ -5570,33 +5570,33 @@ async function handleAllianceSubmission(message) {
   config.alliances[message.guild.id]=settings;saveConfig();
   const outputId=settings.publishChannelId||settings.intakeChannelId;
   const channel=await message.guild.channels.fetch(outputId).catch(()=>null);
-  if(!channel?.isTextBased()){await message.reply("La alianza quedó registrada, pero el canal de publicación ya no existe.").catch(()=>{});return true;}
+  if(!channel?.isTextBased()){await message.reply("The alliance was registered, but the publishing channel no longer exists.").catch(()=>{});return true;}
 
   const allianceTimestamp=Math.floor(Date.now()/1000);
-  const allianceRole=record.roleId?"<@&"+record.roleId+">":"Sin rol";
+  const allianceRole=record.roleId?"<@&"+record.roleId+">":"No role";
   const features=Array.isArray(guildInfo.features)?guildInfo.features.map(value=>String(value).replace(/_/g," ").toLowerCase()).join(", "):"";
   const icon=guildInfo.icon?"https://cdn.discordapp.com/icons/"+guildInfo.id+"/"+guildInfo.icon+".png?size=512":"";
   const extra={
     alliance:record.name,allianceName:record.name,allianceLink:record.invite,allianceInvite:record.invite,
     allianceDescription:record.description||"No disponible",allianceWebsite:record.website||"No especificado",
-    allianceCategory:record.category||"No especificada",allianceLanguage:record.language||"No especificado",
-    allianceTags:record.tags?.join(", ")||features||"Sin etiquetas",
+    allianceCategory:record.category||"Not specified",allianceLanguage:record.language||"Not specified",
+    allianceTags:record.tags?.join(", ")||features||"No tags",
     allianceOwner:"<@"+record.ownerId+">",allianceOwnerName:record.ownerName,allianceOwnerId:record.ownerId,
-    allianceMembers:record.memberCount?String(record.memberCount):"No disponible",
-    allianceMemberCount:record.memberCount?String(record.memberCount):"No disponible",
-    allianceOnlineMembers:record.onlineCount?String(record.onlineCount):"No disponible",
+    allianceMembers:record.memberCount?String(record.memberCount):"Unavailable",
+    allianceMemberCount:record.memberCount?String(record.memberCount):"Unavailable",
+    allianceOnlineMembers:record.onlineCount?String(record.onlineCount):"Unavailable",
     allianceRole,allianceSubmittedBy:"<@"+record.ownerId+">",
     allianceServerId:message.guild.id,allianceServerName:message.guild.name,
     allianceChannel:"#"+channel.name,allianceStatus:record.status,
-    allianceCreatedAt:"<t:"+allianceTimestamp+":F>",allianceDate:new Date().toLocaleDateString("es-CO"),
+    allianceCreatedAt:"<t:"+allianceTimestamp+":F>",allianceDate:new Date().toLocaleDateString("en-GB"),
     allianceIcon:icon,allianceFeatures:features,allianceSourceMessage:record.sourceMessage,role:allianceRole
   };
-  const content=applyCommunityPlaceholders(settings.messageTemplate||"🤝 Nueva alianza: **{alliance}**\n{allianceDescription}\n{allianceLink}\nRepresentante: {allianceOwner}",message.guild,channel,extra);
+  const content=applyCommunityPlaceholders(settings.messageTemplate||"🤝 New alliance: **{alliance}**\n{allianceDescription}\n{allianceLink}\nRepresentative: {allianceOwner}",message.guild,channel,extra);
   const title=applyCommunityPlaceholders(settings.embedTitle||"",message.guild,channel,extra).slice(0,256);
   const allianceEmbedDescription=applyCommunityPlaceholders(settings.embedDescription||"",message.guild,channel,extra).slice(0,4096);
   const footer=applyCommunityPlaceholders(settings.embedFooter||"",message.guild,channel,extra).slice(0,2048);
   if(getDiscordEmbedTextLength({title,description:allianceEmbedDescription,footer})>6000){
-    await message.reply("No pude publicar el embed de alianza: los placeholders superan el límite combinado de texto que permite Discord. Reduce alguno de los campos.").catch(()=>{});
+    await message.reply("I could not publish the alliance embed because its placeholders exceed Discord’s combined text limit. Shorten one or more fields.").catch(()=>{});
     return true;
   }
   const embed=new EmbedBuilder().setColor(parseInt(String(settings.embedColor||"E8A8D8").replace(/^#/,""),16)||BIXIE_COLORS.brand);
@@ -5607,10 +5607,10 @@ async function handleAllianceSubmission(message) {
   if(content)payload.content=content;if(title||allianceEmbedDescription)payload.embeds=[embed];
   try{
     await channel.send(payload);
-    await message.reply("La invitación de **"+name+"** se detectó y la información pública disponible quedó registrada.").catch(()=>{});
+    await message.reply("The invite for **"+name+"** was detected and the available public information was recorded.").catch(()=>{});
   }catch(error){
     console.error("[BIXIE][ALLIANCE][PUBLISH]",error);
-    await message.reply("La alianza se guardó, pero Bixie no pudo publicarla. Revisa los permieres del canal de destino.").catch(()=>{});
+    await message.reply("The alliance was saved, but Bixie could not publish it. Check Bixie’s permissions in the destination channel.").catch(()=>{});
   }
   return true;
 }
@@ -6833,7 +6833,7 @@ export async function handleDashboardInteraction(interaction) {
             "**\nFinaliza: <t:" + Math.floor(endsAt / 1000) + ":R>\nParticipantes: **0**");
         const row = new ActionRowBuilder().addComponents(
           new ButtonBuilder().setCustomId("molly_giveaway_join:pending")
-            .setLabel("Participar (0)").setStyle(ButtonStyle.Success)
+            .setLabel("Enter (0)").setStyle(ButtonStyle.Success)
         );
         let sent = null;
         try {
@@ -6957,10 +6957,10 @@ export async function handleDashboardInteraction(interaction) {
     const action=interaction.values[0], guild=interaction.guild, guildId=guild.id;
     if (action === "start") {
       const values=await collectDashboardFields(interaction,[
-        {key:"channel",label:"ID del canal",maxLength:20,prompt:"Escribe el ID del canal donde se publicará el sorteo."},
-        {key:"prize",label:"premio",maxLength:200,prompt:"Describe el premio del sorteo."},
-        {key:"minutes",label:"duración en minutos",maxLength:5,prompt:"Escribe la duración (1 a 10080 minutos)."},
-        {key:"winners",label:"cantidad de ganadores",maxLength:2,prompt:"Escribe la cantidad de ganadores (1 a 10)."}
+        {key:"channel",label:"channel ID",maxLength:20,prompt:"Enter the ID of the channel where the giveaway will be posted."},
+        {key:"prize",label:"prize",maxLength:200,prompt:"Describe the giveaway prize."},
+        {key:"minutes",label:"duration in minutes",maxLength:5,prompt:"Enter the duration (1 to 10,080 minutes)."},
+        {key:"winners",label:"number of winners",maxLength:2,prompt:"Enter the number of winners (1 to 10)."}
       ]);
       if (!values) return true;
       const channel=await guild.channels.fetch(values.channel.trim()).catch(()=>null);
@@ -6970,8 +6970,8 @@ export async function handleDashboardInteraction(interaction) {
         return true;
       }
       const endsAt=Date.now()+minutes*60000;
-      const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Giveaway: "+prize).setDescription("Select the button to enter.\nWinners: **"+winners+"**\nFinaliza: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
-      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Participar (0)").setStyle(ButtonStyle.Success));
+      const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Giveaway: "+prize).setDescription("Select the button to enter.\nWinners: **"+winners+"**\nEnds: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
+      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Enter (0)").setStyle(ButtonStyle.Success));
       const sent=await channel.send({embeds:[embed],components:[row]});
       row.components[0].setCustomId("molly_giveaway_join:"+sent.id);
       await sent.edit({components:[row]});
@@ -7170,7 +7170,7 @@ export async function handleDashboardInteraction(interaction) {
   }
   if(interaction.isButton()&&interaction.customId==="molly_dash_alliance_list"){
     const list=config.alliances?.[interaction.guild.id]?.records||[];
-    await interaction.reply({content:list.length?list.slice(-20).map(item=>"• **"+item.name+"** — "+item.invite+" · <@"+item.ownerId+">").join("\n"):"Todavía no hay alianzas registradas.",ephemeral:true});return true;
+    await interaction.reply({content:list.length?list.slice(-20).map(item=>"• **"+item.name+"** — "+item.invite+" · <@"+item.ownerId+">").join("\n"):"No alliances have been registered yet.",ephemeral:true});return true;
   }
   if(interaction.isButton()&&interaction.customId==="molly_dash_alliance_edit"){
     await interaction.update({embeds:[allianceDashboardEmbed(interaction.guild.id)],components:allianceEmbedEditorRows()});
@@ -7181,10 +7181,10 @@ export async function handleDashboardInteraction(interaction) {
     const key=interaction.values?.[0];
     const fields={
       messageTemplate:{label:"Message",max:1800,prompt:"Escribe el mensaje de alianza. Placeholders: {alliance}, {allianceName}, {allianceLink}, {allianceInvite}, {allianceDescription}, {allianceWebsite}, {allianceCategory}, {allianceLanguage}, {allianceTags}, {allianceOwner}, {allianceOwnerName}, {allianceOwnerId}, {allianceMembers}, {allianceMemberCount}, {allianceRole}, {allianceSubmittedBy}, {allianceServerId}, {allianceServerName}, {allianceChannel}, {allianceStatus}, {allianceCreatedAt}, {allianceDate}."},
-      embedTitle:{label:"Título del embed",max:256,prompt:"Escribe el título del embed. Puedes usar los placeholders de alianza."},
-      embedDescription:{label:"Descripción del embed",max:4096,prompt:"Escribe la descripción del embed. Puedes usar los placeholders de alianza."},
-      embedFooter:{label:"Pie del embed",max:2048,prompt:"Escribe el pie del embed. Puedes usar los placeholders de alianza."},
-      embedColor:{label:"Color del embed",max:7,prompt:"Escribe un color hexadecimal de seis caracteres, por ejemplo E8A8D8."}
+      embedTitle:{label:"Embed title",max:256,prompt:"Enter the embed title. Alliance placeholders are supported."},
+      embedDescription:{label:"Embed description",max:4096,prompt:"Enter the embed description. Alliance placeholders are supported."},
+      embedFooter:{label:"Embed footer",max:2048,prompt:"Enter the embed footer. Alliance placeholders are supported."},
+      embedColor:{label:"Embed colour",max:7,prompt:"Enter a six-character hexadecimal colour, for example E8A8D8."}
     };
     const field=fields[key];if(!field){await interaction.reply({content:"Select a valid field.",ephemeral:true});return true;}
     await interaction.deferUpdate().catch(()=>{});
@@ -7297,8 +7297,8 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     const values=await collectDashboardFields(interaction,[
-      {key:"message",label:"ID del mensaje",maxLength:20,prompt:"Escribe el ID del mensaje al que se vinculará el emoji."},
-      {key:"emoji",label:"emoji",maxLength:50,prompt:"Escribe el emoji que los miembros deberán reaccionar. Puedes usar un emoji normal o uno personalizado del servidor."}
+      {key:"message",label:"message ID",maxLength:20,prompt:"Enter the ID of the message to link to the emoji."},
+      {key:"emoji",label:"emoji",maxLength:50,prompt:"Enter the emoji members should react with. You can use a standard emoji or a custom server emoji."}
     ]);
     if(!values)return true;
     const channel=await interaction.guild.channels.fetch(channelId).catch(()=>null),messageId=values.message.trim(),emoji=values.emoji.trim();
@@ -7440,36 +7440,36 @@ export async function handleDashboardInteraction(interaction) {
     let fields=[],category="security";
     if(target==="activity_roles"){
       category="roles";const current=config.activityRoleRules?.[interaction.guild.id]?.[0]||{};
-      fields=[{key:"requiredRoleId",label:"rol inicial",maxLength:20,prompt:"ID del rol que debe tener el miembro al entrar o al iniciar el conteo. Escribe limpiar para contar a cualquier miembro."},{key:"messageThreshold",label:"mensajes",maxLength:5,prompt:"Cantidad de mensajes válidos necesarios (1 a 50000). Actual: "+(current.messageThreshold||25)},{key:"addRoleId",label:"rol destino",maxLength:20,prompt:"ID del rol que se asignará al alcanzar el objetivo."},{key:"removeRoleId",label:"rol a quitar",maxLength:20,prompt:"ID del rol que se retirará al alcanzar el objetivo. Escribe limpiar si no quieres retirar ninguno."}];
+      fields=[{key:"requiredRoleId",label:"required role",maxLength:20,prompt:"Role ID the member must have when joining or starting the count. Type clear to count any member."},{key:"messageThreshold",label:"messages",maxLength:5,prompt:"Number of valid messages required (1 to 50,000). Current: "+(current.messageThreshold||25)},{key:"addRoleId",label:"destination role",maxLength:20,prompt:"ID of the role to grant when the target is reached."},{key:"removeRoleId",label:"role to remove",maxLength:20,prompt:"ID of the role to remove when the target is reached. Type clear if you do not want to remove a role."}];
     }else if(target==="multiplier"){
       category="xp";const current=config.xpSettings?.[interaction.guild.id]||{};
-      fields=[{key:"value",label:"multiplicador",maxLength:2,prompt:"Escribe el multiplicador de XP (1 a 10). Actual: x"+(current.multiplier||1)},{key:"minutes",label:"duración",maxLength:5,prompt:"Escribe la duración en minutos (1 a 10080)."}];
+      fields=[{key:"value",label:"multiplier",maxLength:2,prompt:"Enter the XP multiplier (1 to 10). Current: x"+(current.multiplier||1)},{key:"minutes",label:"duration",maxLength:5,prompt:"Enter the duration in minutes (1 to 10,080)."}];
     }else if(target==="thoughts"){
       category="xp";const current=config.thoughts?.[interaction.guild.id]||{};
-      fields=[{key:"interval",label:"intervalo",maxLength:5,prompt:"Escribe el intervalo en minutos (30 a 10080). Actual: "+(current.intervalMinutes||180)},{key:"enabled",label:"estado",maxLength:5,prompt:"Escribe true para activar o false para pausar."}];
+      fields=[{key:"interval",label:"interval",maxLength:5,prompt:"Enter the interval in minutes (30 to 10,080). Current: "+(current.intervalMinutes||180)},{key:"enabled",label:"status",maxLength:5,prompt:"Enter true to enable or false to pause."}];
     }else if(target==="trap_days"){
-      const current=config.security?.[interaction.guild.id]||{};fields=[{key:"days",label:"días",maxLength:1,prompt:"Escribe los días de historial al banear (0 a 7). Actual: "+(current.banDeleteDays??0)}];
+      const current=config.security?.[interaction.guild.id]||{};fields=[{key:"days",label:"days",maxLength:1,prompt:"Enter the message-history days to delete when banning (0 to 7). Current: "+(current.banDeleteDays??0)}];
     }else if(target==="verification_duration"){
       const current=getWebVerificationSettings(interaction.guild.id,verifierId);
-      fields=[{key:"minutes",label:"duración",maxLength:5,prompt:"Escribe la duración del rol temporal en minutos (1 a 43200). Actual: "+current.temporaryMinutes}];
+      fields=[{key:"minutes",label:"duration",maxLength:5,prompt:"Enter the temporary role duration in minutes (1 to 43,200). Current: "+current.temporaryMinutes}];
     }else if(target==="captcha_settings"){
       const current=config.verification?.[interaction.guild.id]||{};
-      fields=[{key:"seconds",label:"vigencia",maxLength:4,prompt:"Escribe la vigencia del CAPTCHA en seconds (60 a 1800). Actual: "+(current.expiresSeconds||300)},{key:"attempts",label:"intentos",maxLength:2,prompt:"Escribe los intentos permitidos (1 a 10). Actual: "+(current.maxAttempts||5)},{key:"webWait",label:"espera web",maxLength:2,prompt:"Escribe la espera web en seconds (5 a 60). Actual: "+(current.webWaitSeconds||10)}];
+      fields=[{key:"seconds",label:"expiry",maxLength:4,prompt:"Enter the CAPTCHA expiry in seconds (60 to 1,800). Current: "+(current.expiresSeconds||300)},{key:"attempts",label:"attempts",maxLength:2,prompt:"Enter the allowed attempts (1 to 10). Current: "+(current.maxAttempts||5)},{key:"webWait",label:"web wait",maxLength:2,prompt:"Enter the web wait period in seconds (5 to 60). Current: "+(current.webWaitSeconds||10)}];
     }else if(target==="captcha_messages"){
       const current=config.verification?.[interaction.guild.id]||{};
       fields=[
-        {key:"panelTitle",label:"título del panel",maxLength:256,prompt:"Título del embed público de verificación. Actual: "+(current.verificationPanelTitle||"🔐 Verificación de Bixie")},
-        {key:"panelDescription",label:"descripción del panel",maxLength:4096,prompt:"Descripción del embed público (hasta 4096 caracteres). Escribe limpiar para restaurar la descripción predeterminada del método CAPTCHA."},
-        {key:"panelColor",label:"color del panel",maxLength:7,prompt:"Color hexadecimal de seis caracteres (por ejemplo E8A8D8). Actual: "+(current.verificationPanelColor||"E8A8D8")},
-        {key:"wrongMessage",label:"respuesta incorrecta",maxLength:1800,prompt:"Mensaje cuando el miembro responde incorrectamente. Placeholders: {mention}, {username}, {attempts}, {server}."},
-        {key:"exhaustedMessage",label:"intentos agotados",maxLength:1800,prompt:"Mensaje cuando se agotan los attempts. Placeholders: {mention}, {username}, {server}."},
-        {key:"expiredMessage",label:"desafío vencido",maxLength:1800,prompt:"Mensaje cuando el desafío vence. Placeholders: {mention}, {username}, {server}."},
-        {key:"successMessage",label:"verificación correcta",maxLength:1800,prompt:"Mensaje cuando la persona completa la verificación. Placeholders: {mention}, {username}, {server}."},
-        {key:"systemErrorMessage",label:"error de asignación",maxLength:1800,prompt:"Mensaje si la respuesta fue correcta pero Bixie no pudo asignar los roles. Placeholders: {mention}, {username}, {server}."}
+        {key:"panelTitle",label:"panel title",maxLength:256,prompt:"Public verification embed title. Current: "+(current.verificationPanelTitle||"🔐 Bixie verification")},
+        {key:"panelDescription",label:"panel description",maxLength:4096,prompt:"Public embed description (up to 4,096 characters). Type clear to restore the default description for the CAPTCHA method."},
+        {key:"panelColor",label:"panel colour",maxLength:7,prompt:"Six-character hexadecimal colour (for example, E8A8D8). Current: "+(current.verificationPanelColor||"E8A8D8")},
+        {key:"wrongMessage",label:"incorrect answer",maxLength:1800,prompt:"Message shown when a member answers incorrectly. Placeholders: {mention}, {username}, {attempts}, {server}."},
+        {key:"exhaustedMessage",label:"attempts exhausted",maxLength:1800,prompt:"Message shown when attempts are exhausted. Placeholders: {mention}, {username}, {server}."},
+        {key:"expiredMessage",label:"challenge expired",maxLength:1800,prompt:"Message shown when the challenge expires. Placeholders: {mention}, {username}, {server}."},
+        {key:"successMessage",label:"successful verification",maxLength:1800,prompt:"Message shown when a member completes verification. Placeholders: {mention}, {username}, {server}."},
+        {key:"systemErrorMessage",label:"role assignment error",maxLength:1800,prompt:"Message shown when the answer is correct but Bixie cannot assign the roles. Placeholders: {mention}, {username}, {server}."}
       ];
     }else if(target==="rankup"){
       category="xp";const current=config.rankup?.[interaction.guild.id]||{};
-      fields=[{key:"message",label:"mensaje",maxLength:1800,prompt:"Escribe el mensaje de respaldo de rankup con placeholders. El título y la descripción del embed se editan por separado desde el editor de embeds."}];
+      fields=[{key:"message",label:"message",maxLength:1800,prompt:"Enter the fallback level-up message using placeholders. The embed title and description are edited separately in the embed editor."}];
     }else{await interaction.reply({content:"This option is not available yet.",ephemeral:true});return true;}
     const values=await collectDashboardFields(interaction,fields);if(!values)return true;const guildId=interaction.guild.id;
     if(target==="activity_roles"){
@@ -8628,7 +8628,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       rewards:[{key:"level",label:"nivel requerido",maxLength:5,prompt:"Escribe el nivel requerido (1 a 10000)."},{key:"role",label:"ID del rol",maxLength:20,prompt:"Escribe el ID del rol que se entregará."}],
       rewardremove:[{key:"level",label:"nivel",maxLength:5,prompt:"Escribe el nivel cuya recompensa quieres quitar."}],
       recover:[{key:"channel",label:"canal antiguo",maxLength:20,prompt:"Escribe el ID del canal donde el bot anterior publicaba los niveles."}],
-      giveawaystart:[{key:"channel",label:"canal",maxLength:20,prompt:"Escribe el ID del canal donde se publicará el sorteo."},{key:"prize",label:"premio",maxLength:200,prompt:"Describe el premio del sorteo."},{key:"minutes",label:"duración",maxLength:6,prompt:"Escribe la duración en minutos (1 a 10080)."},{key:"winners",label:"ganadores",maxLength:2,prompt:"Escribe la cantidad de ganadores (1 a 10)."}],
+      giveawaystart:[{key:"channel",label:"canal",maxLength:20,prompt:"Escribe el ID del canal donde se publicará el sorteo."},{key:"prize",label:"prize",maxLength:200,prompt:"Describe the giveaway prize."},{key:"minutes",label:"duración",maxLength:6,prompt:"Escribe la duración en minutos (1 a 10080)."},{key:"winners",label:"ganadores",maxLength:2,prompt:"Escribe la cantidad de ganadores (1 a 10)."}],
       giveawayend:[{key:"message",label:"ID del mensaje",maxLength:20,prompt:"Escribe el ID del mensaje del sorteo que quieres finalizar."}]
     };
     const instantActions={rankupdisable:"rankupDisable",multiplierOff:"multiplierOff",interactionlist:"interactionList"};
@@ -8684,8 +8684,8 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         const channel=await guild.channels.fetch(values.channel.trim()).catch(()=>null),prize=values.prize.trim(),minutes=Number(values.minutes),winners=Number(values.winners||1);
         if(!channel?.isTextBased()||!prize||!Number.isInteger(minutes)||minutes<1||minutes>10080||!Number.isInteger(winners)||winners<1||winners>10){await interaction.followUp({content:"Check the channel, prize, duration (1–10,080 minutes) and winners (1–10).",ephemeral:true}).catch(()=>{});return true;}
         const endsAt=Date.now()+minutes*60000;
-        const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Giveaway: "+prize).setDescription("Select the button to enter.\nWinners: **"+winners+"**\nFinaliza: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
-        const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Participar (0)").setStyle(ButtonStyle.Success));
+        const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Giveaway: "+prize).setDescription("Select the button to enter.\nWinners: **"+winners+"**\nEnds: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
+        const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Enter (0)").setStyle(ButtonStyle.Success));
         const sent=await channel.send({embeds:[embed],components:[row]});
         row.components[0].setCustomId("molly_giveaway_join:"+sent.id);await sent.edit({components:[row]});
         config.giveaways ||= {};const list=config.giveaways[guildId] ||= [];list.push({messageId:sent.id,channelId:channel.id,prize,endsAt,winners,entrants:[],ended:false});saveConfig();

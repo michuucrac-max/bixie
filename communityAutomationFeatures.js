@@ -25,13 +25,13 @@ function normalize(value){return String(value||"").normalize("NFD").replace(/[\u
 
 export const communityAutomationSlashCommands=[
  new SlashCommandBuilder().setName("automessage").setDescription("Configure automatic replies in the channels of your choice.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand(s=>s.setName("add").setDescription("Crea una respuesta para una palabra o frase.").addChannelOption(o=>o.setName("channel").setDescription("Canal donde se buscará la frase.").addChannelTypes(0).setRequired(true)).addStringOption(o=>o.setName("phrase").setDescription("Palabra o frase que activará la respuesta.").setMaxLength(100).setRequired(true)).addStringOption(o=>o.setName("response").setDescription("Texto de la respuesta. Puedes usar {user}, {server} y {role}.").setMaxLength(1600).setRequired(true)).addRoleOption(o=>o.setName("role").setDescription("Rol que se mencionará en la respuesta.").setRequired(false)))
+  .addSubcommand(s=>s.setName("add").setDescription("Create an automatic reply for a word or phrase.").addChannelOption(o=>o.setName("channel").setDescription("Channel where the phrase will be matched.").addChannelTypes(0).setRequired(true)).addStringOption(o=>o.setName("phrase").setDescription("Word or phrase that will trigger the reply.").setMaxLength(100).setRequired(true)).addStringOption(o=>o.setName("response").setDescription("Reply text. You can use {user}, {server} and {role}.").setMaxLength(1600).setRequired(true)).addRoleOption(o=>o.setName("role").setDescription("Role to mention in the reply.").setRequired(false)))
   .addSubcommand(s=>s.setName("edit").setDescription("Edit an automatic reply without deleting the rule.")
     .addChannelOption(o=>o.setName("channel").setDescription("Channel where the rule is configured.").addChannelTypes(0).setRequired(true))
     .addStringOption(o=>o.setName("phrase").setDescription("Phrase that currently triggers the reply.").setMaxLength(100).setRequired(true))
     .addStringOption(o=>o.setName("response").setDescription("New reply text. Supports {user}, {server} and {role}.").setMaxLength(1600).setRequired(true))
     .addRoleOption(o=>o.setName("role").setDescription("Role to mention. Leave blank to remove the current mention.")))
-  .addSubcommand(s=>s.setName("remove").setDescription("Delete an automatic reply.").addStringOption(o=>o.setName("phrase").setDescription("Frase de la regla que quieres eliminar.").setMaxLength(100).setRequired(true)))
+  .addSubcommand(s=>s.setName("remove").setDescription("Delete an automatic reply.").addStringOption(o=>o.setName("phrase").setDescription("Phrase from the rule you want to delete.").setMaxLength(100).setRequired(true)))
   .addSubcommand(s=>s.setName("list").setDescription("Show this server’s automatic replies."))
 ].map(x=>x.toJSON());
 

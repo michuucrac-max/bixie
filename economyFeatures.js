@@ -1258,21 +1258,21 @@ export async function handleEconomyComponent(i){
    await i.update({embeds:[embed(result.title,result.message)],components:[economyCloseRow(uid)]});
    return true;
   }
-  if(action==="buy"){const it=items[val];if(!it||RETIRED_HOUSING_ITEM_IDS.has(val)||!it.price||u.coins<it.price){await i.reply({content:"No puedes comprarlo o te faltan monedas.",ephemeral});return true;}u.coins-=it.price;add(u,val);await i.update({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"**.")],components:[]});}
-  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Oferta rechazada","«No, gracias. Esa pieza trae mala suerte».")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"That item is no longer available.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Trato cerrado",merchantComment(id,c)+"\nCompra "+items[id].name+conditionName(c)+" por **"+fmt(v)+" monedas**.")] ,components:[]});}
-  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"The seller has left or that item has sold out.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"You do not have enough coins.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Compra especial","Conseguiste **"+it.name+"** por "+fmt(v)+" monedas.")] ,components:[]});}
+  if(action==="buy"){const it=items[val];if(!it||RETIRED_HOUSING_ITEM_IDS.has(val)||!it.price||u.coins<it.price){await i.reply({content:"You cannot buy this item or you do not have enough coins.",ephemeral});return true;}u.coins-=it.price;add(u,val);await i.update({embeds:[embed("🛍️ Purchase complete","You bought **"+it.name+"**.")],components:[]});}
+  else if(action==="sell"){const [id,c]=val.split(":");if(c==="cursed"&&Math.random()<.45){await i.update({embeds:[embed("🧤 Oferta rechazada","“No, thank you. That item brings bad luck.”")],components:[]});return true;}if(!take(u,id,c)){await i.reply({content:"That item is no longer available.",ephemeral});return true;}const v=price(items[id].sell,c);u.coins+=v;u.stats.sold++;recordMissionProgress(u,"sell",1);await i.update({embeds:[embed("🤝 Trato cerrado",merchantComment(id,c)+"\nCompra "+items[id].name+conditionName(c)+" por **"+fmt(v)+" monedas**.")] ,components:[]});}
+  else if(action==="blackmarket"){const m=serverState?.market,it=items[val],v=blackMarketPrice(val);if(!m||m.endsAt<Date.now()||!m.stock.includes(val)){await i.reply({content:"The seller has left or that item has sold out.",ephemeral});return true;}if(u.coins<v){await i.reply({content:"You do not have enough coins.",ephemeral});return true;}u.coins-=v;add(u,val);m.stock=m.stock.filter(x=>x!==val);await i.update({embeds:[embed("🌑 Special purchase","You got **"+it.name+"** for "+fmt(v)+" coins.")] ,components:[]});}
   await save();return true;
  }
  if(i.isButton()&&(action==="close"||action==="bagexit")){if(action==="close"){const sessionKey=(i.guildId||"dm")+":"+uid;if(sessions.get(sessionKey)?.type==="work")sessions.delete(sessionKey);}await i.deferUpdate();await i.message.delete().catch(()=>i.editReply({content:action==="bagexit"?"🎒 Bolsa cerrada.":"Menú cerrado.",embeds:[],components:[]}).catch(()=>{}));return true;}
  if(i.isButton()&&(action==="step"||action==="letter"||action==="sequence")){
   const sessionKey=(i.guildId||"dm")+":"+uid,s=sessions.get(sessionKey);
-  if(!s||Date.now()-s.createdAt>180000){sessions.delete(sessionKey);await i.reply({content:"⏱️ La actividad expiró. Inicia otra cuando quieras.",ephemeral});return true;}
-  if(s.type==="work"&&(!u.job||u.job.id!==s.jobId||!JOB_CATALOG[s.jobId])){sessions.delete(sessionKey);await i.update({embeds:[embed("Turno cancelado","El empleo asociado a esta actividad ya no coincide con tu puesto actual. Inicia un turno nuevo desde /work o b;work shift.")],components:[]});return true;}
+  if(!s||Date.now()-s.createdAt>180000){sessions.delete(sessionKey);await i.reply({content:"⏱️ The activity has expired. Start another whenever you like.",ephemeral});return true;}
+  if(s.type==="work"&&(!u.job||u.job.id!==s.jobId||!JOB_CATALOG[s.jobId])){sessions.delete(sessionKey);await i.update({embeds:[embed("Shift cancelled","The job linked to this activity no longer matches your current position. Start a new shift using /work or b;work shift.")],components:[]});return true;}
   if(action==="letter"){
    const index=Number(value),letter=s.letterOptions?.[index];
-   if(typeof letter!=="string"){await i.reply({content:"🔤 Esa letra ya no está disponible.",ephemeral});return true;}
-   if(letter===s.word[s.letterProgress]){s.letterProgress++;s.score++;s.notice="✅ Buena elección. Sigue formando la palabra.";}
-   else{s.lives--;s.notice="↩️ Esa letra no continúa la palabra. Inténtalo otra vez.";}
+   if(typeof letter!=="string"){await i.reply({content:"🔤 That letter is no longer available.",ephemeral});return true;}
+   if(letter===s.word[s.letterProgress]){s.letterProgress++;s.score++;s.notice="✅ Good choice. Keep building the word.";}
+   else{s.lives--;s.notice="↩️ That letter does not continue the word. Try again.";}
    if(s.lives<=0){sessions.delete(sessionKey);if(u.job)u.job.combo=0;setCooldown(u,"work");await save();await i.update({embeds:[embed("🔤 Turno incompleto","Se agotaron los intentos. No perdiste Bolts; podrás volver a intentarlo después del descanso.")],components:[]});return true;}
    if(s.letterProgress<s.word.length){await i.update({embeds:[sessionEmbed(s)],components:challengeRows(uid,s)});return true;}
    sessions.delete(sessionKey);s.score=3;
@@ -1369,7 +1369,7 @@ export function startEconomyEvents(client){
    const ch=await g.channels.fetch(d.marketChannelId).catch(()=>null);if(!ch?.isTextBased())continue;
    const stock=["mystery_crate","moonstone","lucky_charm","starlight_relic","cracked_crown","moon_lantern","fox_mask","lunar_profile_frame","starry_background","sakura_hairpin"].sort(()=>Math.random()-.5).slice(0,4);
    d.market={endsAt:Date.now()+300000,stock};await save();
-   await ch.send({embeds:[embed("🌑 ¡Apareció el mercado temporal!","Un vendedor misterioso llegó. Tienes **5 minutos** antes de que desaparezca. Usa /mercado ver.")] }).catch(()=>{});
+   await ch.send({embeds:[embed("🌑 The temporary market has arrived!","A mysterious seller has arrived. You have **5 minutes** before they disappear. Use /market view.")] }).catch(()=>{});
    setTimeout(async()=>{const current=guild(g.id);if(current.market&&current.market.endsAt<=Date.now()){current.market=null;await save();}},300000);
   }
  },60000);
