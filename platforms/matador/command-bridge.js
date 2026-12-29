@@ -2130,18 +2130,13 @@ export function createMatadorInteractionFacade(raw, route, client) {
     };
     const sendSuggestions = async choices => {
         const body = {
+            // Matador's live API validates choices as strings, not the
+            // Discord-style { name, value } objects.
             choices: (Array.isArray(choices) ? choices : []).slice(0, 25).map(choice => {
-                const objectChoice = choice && typeof choice === "object";
-                const rawName = objectChoice
-                    ? (choice.name ?? choice.label ?? choice.value ?? "")
-                    : choice;
-                const rawValue = objectChoice
+                const value = choice && typeof choice === "object"
                     ? (choice.value ?? choice.name ?? choice.label ?? "")
                     : choice;
-                return {
-                    name: stripMatadorEmojis(String(rawName)).slice(0, 100),
-                    value: typeof rawValue === "string" ? stripMatadorEmojis(rawValue) : rawValue
-                };
+                return stripMatadorEmojis(String(value)).slice(0, 100);
             })
         };
         responsePending = true;
