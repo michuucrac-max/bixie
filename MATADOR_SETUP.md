@@ -22,9 +22,9 @@ Discord and Matador keep separate clients, event listeners, command dispatchers,
 
 ### Command catalogue status
 
-Matador now has its own section and route list in `platforms/matador/command-manifest.json`, validated by `platforms/matador/command-registry.js`. Its dispatcher no longer imports Discord's route registry. The combined startup still imports the active Discord command definitions and option schemas as a temporary source for the Matador compatibility catalogue. Route classification is independent; the complete command-definition source is not yet independent.
+Matador has its own section and route allowlist in `platforms/matador/command-manifest.json`, validated by `platforms/matador/command-registry.js`. The live runtime loads the generated `platforms/matador/command-catalogue.json` snapshot through `platforms/matador/command-sources.js`; it does not load Discord's command registry or Discord feature builders to register Matador commands.
 
-Do not replace the current published catalogue with a partial hand-written list. Matador replaces the whole application command list on registration and allows up to 100 commands. The remaining migration is to move every command definition and option schema into the Matador manifest, then run parity tests before changing production registration.
+The complete snapshot is generated from `platforms/matador/command-authoring-sources.js` using `npm run build:matador-catalogue`. It preserves 100 native commands covering 192 feature routes, including the 93 additional routes served by `/bixie-more`. Matador replaces the full application command list when registering, so never publish a partial list. Rebuild the snapshot and run `npm run test:matador` after changing a command definition.
 
 ## Altare environment variables
 
@@ -33,7 +33,7 @@ Configure these values under Altare → Bixie → Environment:
 - `MATADOR_TOKEN`: the Matador bot token.
 - `MATADOR_URL`: `https://matador.chat`.
 - `MATADOR_APP_ID`: the Matador application ID.
-- `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, the official Discord server used as the temporary source for administrative command definitions. Its structure is not copied to Matador.
+- `BIXIE_HOME_GUILD_ID`: `1578155596480249927`, the official Discord server used only for explicitly requested Discord-side operations and status context. It is not used to source Matador command definitions, and its structure is not copied to Matador.
 - `MATADOR_SYNC_COMMANDS`: set to `true` to register the application command list.
 - `MATADOR_TEST_SERVER_ID`: leave empty in production; use it only to scope a test registration.
 - `MATADOR_SERVER_ID`: the official Matador server shown on the status page. It does not enable role or channel changes.
@@ -65,11 +65,11 @@ If the Matador token is absent, Bixie runs on Discord only. A Matador connection
 
 ## Commands and selectors
 
-Matador supports up to 100 native commands per application. Bixie publishes high-priority commands individually and uses `/bixie-more` with autocomplete for overflow routes. The translator flattens Discord subcommands because Matador does not expose the same nested command structure.
+Matador supports up to 100 native commands per application. Bixie publishes high-priority commands individually and uses `/bixie-more` with autocomplete for overflow routes. The build-time exporter flattens source subcommands into Matador-native command names because Matador does not expose the same nested command structure. Runtime registration reads the flattened snapshot.
 
 People, channels and roles are represented by Matador's native selectors where the source command provides those option types. Selectors are populated from the server that owns the interaction, not from the official Discord server. A selector can show only resources present in the Matador snapshot; it must not invent missing members, channels or roles.
 
-The command catalogue uses one application-wide registration in production. `MATADOR_TEST_SERVER_ID` is reserved for isolated tests. Do not register a partial test catalogue against the production application, because registration replaces the entire list.
+The generated Matador-native snapshot uses one application-wide registration in production. `MATADOR_TEST_SERVER_ID` is reserved for isolated tests. Do not register a partial test catalogue against the production application, because registration replaces the entire list.
 
 ## Member events and community automation
 
