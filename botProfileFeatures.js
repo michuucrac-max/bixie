@@ -279,7 +279,7 @@ export async function handleBotProfileSlash(interaction) {
     if (subcommand === "reset") {
       await interaction.deferReply({ ephemeral: true });
       await resetGuildBotProfile(interaction.guild);
-      await interaction.editReply({ content: "Perfil de Bixie restablecido en este servidor." });
+      await interaction.editReply({ content: "Bixie profile reset in this server." });
       return true;
     }
     if (subcommand === "edit") {
@@ -298,7 +298,7 @@ export async function handleBotProfileSlash(interaction) {
       }
       await interaction.deferReply({ ephemeral: true });
       await updateGuildBotProfile(interaction.guild, patch);
-      await interaction.editReply({ content: "Perfil de Bixie actualizado en este servidor. Usa /botprofile panel para revisar los cambios." });
+      await interaction.editReply({ content: "Bixie profile updated in this server. Use /botprofile panel to review the changes." });
       return true;
     }
     await interaction.reply({ content: "Subcomando no reconocido.", ephemeral: true });
