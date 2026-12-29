@@ -16,7 +16,7 @@ import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 
 const FILE = path.resolve("./tickets-state.json");
 const DEFAULT_TYPES = {
-  afiliaciones: { label: "Affiliations", description: "Affiliation enquiries", emoji: "🔗" },
+  affiliaciones: { label: "Affiliations", description: "Affiliation enquiries", emoji: "🔗" },
   reportes: { label: "Reports", description: "Report a member or an incident", emoji: "🛡️" },
   otro: { label: "Other", description: "Any other request", emoji: "📨" },
   pedir_rol: { label: "Request a role", description: "Request a server role", emoji: "🏷️" },
@@ -112,8 +112,8 @@ function cfgFor(id) {
   return cfg;
 }
 function slug(s) {
-  return String(s || "usuario").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "usuario";
+  return String(s || "member").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "member";
 }
 function channelName(cfg, username, n) {
   const num = String(n).padStart(3, "0"), user = slug(username);
@@ -157,12 +157,12 @@ function makeEmbed(saved, title, description) {
 }
 function panelEmbed(guildId, cfg, guild = null) {
   const saved = cfg.panelCustomEmbed || template(guildId, cfg.panelEmbedKey);
-  const embed = makeEmbed(saved, "🎟️ Centro de soporte", "Cuéntanos qué necesitas. Elige el área adecuada y Bixie abrirá un espacio privado para que puedas explicar tu situación con calma.");
+  const embed = makeEmbed(saved, "🎟️ Support centre", "Tell us what you need. Choose the right category and Bixie will open a private space where you can explain your situation.");
   if (saved?.title) embed.setTitle(resolveBixieEmojiText(applyTicketPlaceholders(saved.title, guild)).slice(0,256));
   if (saved?.description) embed.setDescription(resolveBixieEmojiText(applyTicketPlaceholders(saved.description, guild)).slice(0,4096));
   return embed.addFields(
-    { name: "How does it work?", value: "① Elige el motivo de tu consulta.\n② Describe lo que necesitas.\n③ El equipo te responderá dentro de tu ticket privado.", inline: false },
-    { name: "Antes de enviar", value: "Comparte solo la información necesaria. No envíes contraseñas, códigos de acceso ni datos privados.", inline: false }
+    { name: "How does it work?", value: "① Choose the reason for your enquiry.\n② Describe what you need.\n③ The team will reply in your private ticket.", inline: false },
+    { name: "Before submitting", value: "Only share the information needed. Do not send passwords, access codes or private details.", inline: false }
   ).setFooter({ text: "Bixie · " + (saved?.name || "Centro de soporte") + " " + TICKET_PANEL_MARKER });
 }
 export function getTicketDashboardSettings(guildId) {
@@ -522,7 +522,7 @@ async function openTicket(interaction, key, description) {
       permissionOverwrites: overwrites, reason: "Ticket abierto por " + interaction.user.tag
     });
     const closeRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Asignarme").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Claim").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Add").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Close").setStyle(ButtonStyle.Danger)
     );
@@ -714,7 +714,7 @@ async function reopenTicket(interaction, channelId) {
       }).catch(error => console.warn("[BIXIE][TICKETS] No se pudo restaurar el acceso al participante " + participantId + ":", error.message));
     }
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Asignarme").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("Claim").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Add").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Close").setStyle(ButtonStyle.Danger)
     );
