@@ -33,7 +33,7 @@ const DEFAULT_QUICK_REPORT = Object.freeze({
   cooldownSeconds: 120,
   attachmentsEnabled: true,
   maxAttachments: 5,
-  successMessage: "Tu reporte llegó al equipo de moderación. No se ha creado ningún ticket. Gracias por informar."
+  successMessage: "Your report has been sent to the moderation team. No ticket has been created. Thank you for letting us know."
 });
 const quickReportCooldowns = new Map();
 const quickReportPending = new Set();

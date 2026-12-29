@@ -2932,7 +2932,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     community: ["Community", (() => { const e=guildSettings("guildEvents",guildId); return "**Welcome:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"not configured")+" · Mode: "+({public:"Public",private:"Private",both:"Both"}[e.welcomeMode||"public"])+"\n**Farewell:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"not configured")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"not configured")+" · Booster role: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"not configured")+"\n**Logs:** "+(e.logChannelId?"<#"+e.logChannelId+">":"not configured")+"\n\n**Community features:** public or private welcomes, farewells, boost announcements and roles, logs, alliances, invites, forms and giveaways.\n**Direct commands:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP and ranks", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Levelling system:** **"+(enabled?"Enabled":"Disabled")+"** · "+(enabled?"XP is being awarded":"XP is not being accumulated")+"\nYou can enable or pause it using the control in this section; saved levels and rewards are retained.\n**Level-up channel:** "+(r?.channelId?"<#"+r.channelId+">":"not configured")+"\n**Multiplier:** x"+(active?(x.multiplier||1):1)+(active?" (temporary)":"")+"\n**Tips channel:** "+(t?.channelId?"<#"+t.channelId+">":"not configured"); })()],
     security: ["Security and moderation", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Manage CAPTCHA and verification roles, as well as Honeypot and automatic protection. General auto-roles are managed separately under Roles.\n\n**Security and moderation centre**\nOpen this tool to manage protection, anti-raid, moderation actions and cases.\n\n**Native Discord AutoMod**\nAction log: "+(autoModLog?"<#"+autoModLog+">":"not configured")+"\nBixie can also log native rules configured in Server Settings → AutoMod.\n\n**CAPTCHA verification**\nStatus: **"+(v.enabled?"Enabled":"Disabled")+"** · Channel: "+(v.channelId?"<#"+v.channelId+">":"Not configured")+"\nMethod: **"+({code:"Private code",math:"Math challenge",buttons:"Button challenge",web_wait:"Web verification by waiting",web_sequence:"Web verification by sequence",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Private code")+"** · Expiry: **"+(v.expiresSeconds||300)+" s** · Attempts: **"+(v.maxAttempts||5)+"**\nVerified role: "+(v.roleId?"<@&"+v.roleId+">":"not configured")+" · Temporary: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"not configured")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"not configured")+ " · Remove on verification: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"none"); })()],
-    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Manage the server’s role assignments from one place.\n\n**Auto-roles:** select up to five roles that Bixie assigns automatically when someone joins.\n**Persistent roles:** Bixie saves and restores configured roles when a member returns.\n**Server-tag role:** "+(tag?"<@&"+tag+">":"not configured")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
+    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Manage the server’s role assignments from one place.\n\n**Auto-roles:** select up to five roles that Bixie assigns automatically when someone joins.\n**Persistent roles:** Bixie saves and restores configured roles when a member returns.\n**Server-tag role:** "+(tag?"<@&"+tag+">":"not configured")+"\n**Activity rules:** "+activity.length+" · **Reaction roles:** "+reactions.length+"\n**Nickname formats:** "+nicknameRules.length+" configured roles\n**Scheduled assignments:** use /role-schedule add to assign a role to the whole server or a specific member on a chosen date. DD-MM repeats yearly; YYYY-MM-DD runs once.\n\nYou can also assign or remove roles manually while respecting permissions and role hierarchy. CAPTCHA keeps its own roles under Security."; })()],
     tickets: ["Tickets", "Configure the panel channel, ticket category, log channel, support roles, channel naming format, saved embeds, panel and ticket embed designs, and request types."],
     tools: ["Tools", "Design embeds, create standalone buttons for role actions or links and native forms; also manage counters, the counting game, auto-reactions and utilities."],
     economy: ["Economy", "Configure the night market, its announcement channel and whether it can appear."],
@@ -2963,7 +2963,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   };
   const sectionEmoji = getBixieSystemEmoji(sectionEmojiKeys[section] || "general", "✨");
   const embed = new EmbedBuilder()
-    .setAuthor({ name: "Bixie · Tu panel del servidor" })
+    .setAuthor({ name: "Bixie · Your server dashboard" })
     .setTitle(sectionEmoji + " " + cleanDashboardText(title))
     .setDescription(resolveBixieEmojiText(cleanDashboardText(description)))
     .setColor(common.color)
@@ -3307,7 +3307,7 @@ async function editDashboardEventEmbedField(interaction, prefix, fieldKey) {
   saveConfig();
   await flushCommunityStorage();
   await interaction.editReply({ embeds: eventEditorEmbed(guildId, prefix), components: eventEditorRows(guildId, prefix) }).catch(() => {});
-  const eventNames = { welcome: "bienvenida", welcomeDm: "bienvenida privada", goodbye: "despedida", goodbyeDm: "despedida privada", boost: "boost", rankup: "subida de nivel" };
+  const eventNames = { welcome: "welcome", welcomeDm: "private welcome", goodbye: "farewell", goodbyeDm: "private farewell", boost: "boost", rankup: "level-up" };
   await interaction.followUp({ content: "Field **" + field.label + "** updated in the " + (eventNames[prefix] || "levelling") + " embed. All other fields were left unchanged.", ephemeral: true }).catch(() => {});
   return true;
 }
@@ -3323,7 +3323,7 @@ function eventEditorEmbed(guildId, prefix) {
   const levelMatch = String(prefix).match(/^rankupLevel_(\d+)$/);
   const isRankupPrefix = prefix === "rankup" || Boolean(levelMatch);
   const names = { welcome: "Welcome", welcomeDm: "Private welcome", goodbye: "Farewell", goodbyeDm: "Private farewell", boost: "Boost", invites: "Invites", rankup: "General level-up" };
-  if (levelMatch) names[prefix] = "Subida al nivel " + levelMatch[1];
+  if (levelMatch) names[prefix] = "Level-up at level " + levelMatch[1];
   const message = String(settings[prefix + "Message"] || (prefix === "invites" ? DEFAULT_INVITE_MESSAGE : "")).trim();
   const title = String(settings[prefix + "EmbedTitle"] || "").trim();
   const description = String(settings[prefix + "EmbedDescription"] || "").trim();
@@ -3350,23 +3350,23 @@ function eventEditorEmbed(guildId, prefix) {
       ];
   if (isRankupPrefix) {
     details.splice(0, details.length,
-      "**Canal de anuncios:** " + (inviteChannelId ? "<#" + inviteChannelId + ">" : "Sin configurar en Experiencia y niveles."),
+      "**Announcement channel:** " + (inviteChannelId ? "<#" + inviteChannelId + ">" : "Not configured under Experience and levels."),
       "",
-      "**Plantilla:** " + (title || description ? "Embed personalizado guardado." : "Se usará la plantilla predeterminada o el embed general."),
+      "**Template:** " + (title || description ? "Custom embed saved." : "The default template or general embed will be used."),
       "",
       "**Variables:** {member}, {username}, {level}, {oldLevel}, {xp}, {nextLevel}, {levelsGained}",
-      levelMatch ? "Esta plantilla se utiliza únicamente al alcanzar el nivel " + levelMatch[1] + "." : "Esta plantilla se utiliza cuando no existe un embed más específico para el nivel alcanzado."
+      levelMatch ? "This template is used only when level " + levelMatch[1] + " is reached." : "This template is used when there is no more specific embed for the level reached."
     );
   }
   const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand)
     .setTitle("Settings · " + (names[prefix] || prefix))
     .setDescription(details.join("\n"))
-    .setFooter(buildBixieFooterPayload(prefix === "invites" ? "Bixie · Seguimiento de invitaciones" : "This embed is stored only in this event’s settings.", "community"));
+    .setFooter(buildBixieFooterPayload(prefix === "invites" ? "Bixie · Invite tracking" : "This embed is stored only in this event’s settings.", "community"));
   if (!["welcomeDm", "goodbyeDm"].includes(prefix)) {
-    embed.addFields({ name: "Canal de publicación", value: inviteChannelId ? "<#" + inviteChannelId + ">" : "Not configured", inline: true });
+    embed.addFields({ name: "Publishing channel", value: inviteChannelId ? "<#" + inviteChannelId + ">" : "Not configured", inline: true });
   }
   if (prefix === "boost") {
-    embed.addFields({ name: "Rol asignado al booster", value: settings.boostRoleId ? "<@&" + settings.boostRoleId + ">" : "Not configured", inline: true });
+    embed.addFields({ name: "Role assigned to boosters", value: settings.boostRoleId ? "<@&" + settings.boostRoleId + ">" : "Not configured", inline: true });
   }
   return [embed];
 }
@@ -3391,12 +3391,12 @@ function eventEditorRows(guildId, prefix) {
         .addOptions([
           { label: "Title", value: "title", description: "Edit the title only" },
           { label: "Description", value: "description", description: "Edit the description only" },
-          { label: "Color", value: "color", description: "Cambiar el color del embed" },
+          { label: "Colour", value: "color", description: "Change the embed colour" },
           { label: "Author", value: "author", description: "Edit the author name" },
-          { label: "Icono del autor", value: "authorIcon", description: "Cambiar o quitar el icono" },
+          { label: "Author icon", value: "authorIcon", description: "Change or remove the icon" },
           { label: "Footer", value: "footer", description: "Edit the footer text" },
-          { label: "Miniatura", value: "thumbnail", description: "Cambiar o quitar la miniatura" },
-          { label: "Imagen principal", value: "image", description: "Cambiar o quitar la imagen principal" }
+          { label: "Thumbnail", value: "thumbnail", description: "Change or remove the thumbnail" },
+          { label: "Main image", value: "image", description: "Change or remove the main image" }
         ])
     ));
   }
@@ -3404,7 +3404,7 @@ function eventEditorRows(guildId, prefix) {
     const enabled = guildSettings("guildEvents", String(guildId)).invitesEnabled === true;
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_event_edit:invites:message").setLabel("Edit message").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_dash_toggle:invites").setLabel(enabled ? "Desactivar seguimiento" : "Activar seguimiento").setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("molly_dash_toggle:invites").setLabel(enabled ? "Disable tracking" : "Enable tracking").setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_dash_event_back:invites").setLabel("Back to Community").setStyle(ButtonStyle.Secondary)
     ));
     return rows;
@@ -3426,13 +3426,13 @@ function eventEditorRows(guildId, prefix) {
 
 function allianceDashboardEmbed(guildId){
   const a=config.alliances?.[guildId]||{};
-  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sistema de alianzas")
+  return new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Alliance system")
     .setDescription("Choose where partnership requests are received and which message Bixie posts when a partner community is registered.")
     .addFields(
-      {name:"Estado",value:a.enabled?"Enabled":"Disabled",inline:true},
+      {name:"Status",value:a.enabled?"Enabled":"Disabled",inline:true},
       {name:"Inbox channel",value:a.intakeChannelId?"<#"+a.intakeChannelId+">":"Not configured",inline:true},
-      {name:"Canal de publicación",value:a.publishChannelId?"<#"+a.publishChannelId+">":"Usa el canal de recepción",inline:true},
-      {name:"Alianzas registradas",value:String(Array.isArray(a.records)?a.records.length:0),inline:true},
+      {name:"Publishing channel",value:a.publishChannelId?"<#"+a.publishChannelId+">":"Uses the intake channel",inline:true},
+      {name:"Registered alliances",value:String(Array.isArray(a.records)?a.records.length:0),inline:true},
       {name:"Placeholders",value:"{alliance} · {allianceLink} · {allianceDescription} · {allianceOwner} · {allianceOwnerName} · {allianceMembers} · {allianceRole} · {allianceSubmittedBy} · {allianceServerId} · {allianceStatus} · {allianceCreatedAt}",inline:false}
     );
 }
@@ -3442,7 +3442,7 @@ function allianceDashboardRows(guildId){
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_alliance_toggle").setLabel(a.enabled?"Disable submissions":"Enable submissions").setStyle(a.enabled?ButtonStyle.Danger:ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_dash_alliance_edit").setLabel("Edit message and embed").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("molly_dash_alliance_list").setLabel("Ver alianzas").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("molly_dash_alliance_list").setLabel("View alliances").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Back").setStyle(ButtonStyle.Secondary)
     ),
     new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_intake").setPlaceholder("Select a channel for incoming templates").setChannelTypes(ChannelType.GuildText)),
@@ -3453,7 +3453,7 @@ function allianceDashboardRows(guildId){
 function captchaVerifierSelectRow(guildId, verifierId, target) {
   const profiles = getWebVerificationProfiles(guildId);
   const options = profiles.map(profile => ({
-    label: String(profile.name || "Verificador").slice(0, 100),
+    label: String(profile.name || "Verification flow").slice(0, 100),
     description: ((profile.enabled ? "Active" : "Disabled") + " · " + (profile.channelId ? "Channel configured" : "No channel")).slice(0, 100),
     value: profile.verifierId,
     default: profile.verifierId === verifierId
@@ -3771,11 +3771,11 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       );
       const selectedFont=String(rule?.font||"normal");
       const fontOptions=[
-        ["Normal","normal"],["Negrita","bold"],["Cursiva","italic"],["Negrita cursiva","bold_italic"],
-        ["Sans serif negrita","sans_bold"],["Monoespaciada","monospace"],["Sans serif cursiva","sans_italic"],
-        ["Sans serif negrita cursiva","sans_bold_italic"],["Manuscrita","script"],["Manuscrita negrita","bold_script"],
-        ["Comic / manuscrita (aprox.)","comic"],["Doble trazo","double_struck"],["Fraktur","fraktur"],
-        ["Fraktur negrita","bold_fraktur"],["Circundada","circled"]
+        ["Normal","normal"],["Bold","bold"],["Italic","italic"],["Bold italic","bold_italic"],
+        ["Sans-serif bold","sans_bold"],["Monospaced","monospace"],["Sans-serif italic","sans_italic"],
+        ["Sans-serif bold italic","sans_bold_italic"],["Script","script"],["Bold script","bold_script"],
+        ["Comic / script (approx.)","comic"],["Double-struck","double_struck"],["Fraktur","fraktur"],
+        ["Bold Fraktur","bold_fraktur"],["Circled","circled"]
       ];
       const fontRow=new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder().setCustomId("molly_dash_nickname_font").setPlaceholder("Unicode styling for this role’s nicknames").setDisabled(!roleId)
@@ -3835,7 +3835,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     if(target==="trap_action"){
       const current=config.security?.[guildId]?.trapAction||"ban";
       const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Choose what the Honeypot should do")
-        .addOptions([{label:"Banear directamente",value:"ban",default:current==="ban"},{label:"Solo eliminar el mensaje",value:"delete",default:current==="delete"}]));
+        .addOptions([{label:"Ban directly",value:"ban",default:current==="ban"},{label:"Delete message only",value:"delete",default:current==="delete"}]));
       return [...categorySelect,targetRow,...(securitySubtargetRow ? [securitySubtargetRow] : []),row];
     }
     if (category === "community" && ["welcome", "goodbye"].includes(target)) {

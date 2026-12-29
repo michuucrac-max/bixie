@@ -349,7 +349,7 @@ export async function handleModerationComponent(i){
     if(action==="slowmode"){const seconds=Number(values.seconds);if(!Number.isInteger(seconds)||seconds<0||seconds>21600){await reply("Slow mode must be between 0 and 21,600 seconds.");return true;}await channel.setRateLimitPerUser(seconds,"Moderated by "+i.user.tag);}
     else await channel.permissionOverwrites.edit(i.guild.roles.everyone,{SendMessages:action==="unlock"?null:false},{reason});
     const entry=await record(i.guild,d,action==="slowmode"?"Slowmode · "+values.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,i.user.id,reason);
-    await reply((action==="slowmode"?"Slowmode updated":action==="lock"?"Channel locked":"Channel unlocked")+" en <#"+channel.id+"> · Caso #"+entry.id+".");return true;
+    await reply((action==="slowmode"?"Slowmode updated":action==="lock"?"Channel locked":"Channel unlocked")+" in <#"+channel.id+"> · Caso #"+entry.id+".");return true;
    }
    const id=raw.replace(/[<@!>]/g,"");if(!/^\d{17,20}$/.test(id)){await reply("Enter a valid Discord ID or mention the member.");return true;}
    if(action==="role-add"||action==="role-remove"){
@@ -422,7 +422,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
    const seconds=Number(input.seconds);if(!Number.isInteger(seconds)||seconds<0||seconds>21600)throw Object.assign(new Error("Slow mode must be between 0 and 21,600 seconds."),{status:400});
    await channel.setRateLimitPerUser(seconds,reason);
   }else await channel.permissionOverwrites.edit(guild.roles.everyone,{SendMessages:action==="unlock"?null:false},{reason});
-  const entry=await record(guild,d,action==="slowmode"?"Modo lento · "+input.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,actorId,reason);
+  const entry=await record(guild,d,action==="slowmode"?"Slowmode · "+input.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,actorId,reason);
   return reply("Action applied in <#"+channel.id+"> · Case #"+entry.id+".");
  }
  if(!validId(id))throw Object.assign(new Error("Enter a valid user ID."),{status:400});

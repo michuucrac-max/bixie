@@ -1190,7 +1190,7 @@ await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
  await save();return true;
 }
 
-function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Change dashboard section").addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Security and moderation",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economy",value:"economy",default:true},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}]));}
+function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Change dashboard section").addOptions([{label:"General",value:"general"},{label:"XP and ranks",value:"xp"},{label:"Community",value:"community"},{label:"Security and moderation",value:"security"},{label:"Tools",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economy",value:"economy",default:true},{label:"Slash commands · 1",value:"commands"},{label:"Slash commands · 2",value:"commands2"}]));}
 function economyDashboardReturnRow(){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:economy:welcome").setLabel("Back to dashboard").setStyle(ButtonStyle.Secondary));}
 export async function handleEconomyDashboardInteraction(i){
  if(!i.customId?.startsWith("econ_dash_"))return false;
@@ -1229,7 +1229,7 @@ export async function handleEconomyDashboardInteraction(i){
  }
  if(i.isButton()&&i.customId==="econ_dash_toggle_market"){
   config.market ||= {...defaultConfig.market};config.market.enabled=!config.market.enabled;await saveConfig();
-  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy").setDescription("Night market: **"+(config.market.enabled?"Enabled":"Disabled")+"**\nCanal: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Disable market":"Enable market").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Your server economy").setDescription("Night market: **"+(config.market.enabled?"Enabled":"Disabled")+"**\nChannel: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Disable market":"Enable market").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success)),economyDashboardReturnRow()]});return true;
  }
  return false;
 }

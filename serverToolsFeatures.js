@@ -83,7 +83,7 @@ async function resetTemplateInput(session,extraMessages=[]){
  session.inputMessages=[];
  session.inputChunks=[];
  const result=await deleteEmojiTemplateMessages(submitted);
- if(result.failed.length)console.warn("[BIXIE][EMOJI] No se pudieron borrar todos los mensajes de entrada:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
+ if(result.failed.length)console.warn("[BIXIE][EMOJI] Could not delete all submitted messages:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
  return result;
 }
 function clearChannelTemplateSession(key, session, deleteMessages=false){
@@ -110,7 +110,7 @@ async function clearEmojiTemplateSession(key,session,deleteMessages=false,extraM
  session.inputMessages=[];session.inputChunks=[];
  if(!deleteMessages)return {deleted:0,failed:[]};
  const result=await deleteEmojiTemplateMessages(targets);
- if(result.failed.length)console.warn("[BIXIE][EMOJI] No se pudieron borrar todos los mensajes de la sesión:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
+ if(result.failed.length)console.warn("[BIXIE][EMOJI] Could not delete all session messages:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
  return result;
 }
 async function clearOtherTemplateSessions(key, keepMap){
@@ -1033,7 +1033,7 @@ export async function handleServerToolsDashboardInteraction(i){
     const emoji=inventory.get(emojiId);
     if(!emoji){missing++;continue;}
     if(emoji.managed){managed++;continue;}
-    try{await i.guild.emojis.delete(emojiId,"Eliminación solicitada y confirmada por "+i.user.username+" mediante Bixie");removed++;}
+    try{await i.guild.emojis.delete(emojiId,"Deletion requested and confirmed by "+i.user.username+" through Bixie");removed++;}
     catch(error){if(Number(error?.code)===10014||Number(error?.status)===404)missing++;else failed.push((emoji.name||emojiId)+": "+(error?.message||"Discord rechazó la eliminación"));}
    }
    const report=["Operación de emojis finalizada.","Eliminados: **"+removed+"**","Ya no existían: **"+missing+"**","Omitidos por integración: **"+managed+"**","Con errores: **"+failed.length+"**"];
@@ -1093,7 +1093,7 @@ export async function handleServerToolsDashboardInteraction(i){
     const channelType=kind==="text"?ChannelType.GuildText:kind==="voice"?ChannelType.GuildVoice:ChannelType.GuildForum;
     const everyone=i.guild.roles.everyone;
     const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];
-    const channel=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear contador desde dashboard",permissionOverwrites});
+    const channel=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Create counter from dashboard",permissionOverwrites});
     c.counters.push({channelId:channel.id,type,label,roleId:role?.id||null,channelKind:kind});await refresh(i.guild);
     await i.editReply({embeds:[countersDashboardEmbed(i.guild,c)],components:countersDashboardRows(i.guild.id,i.user.id,c)}).catch(()=>{});
     await i.followUp({content:"Counter created in <#"+channel.id+">. You can unlink it from the panel without deleting the channel.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
@@ -1160,7 +1160,7 @@ export async function handleServerToolsPrefix(message, commandName, args = []) {
  await guild.members.fetch().catch(()=>{});
  const humans=guild.members.cache.filter(member=>!member.user.bot).size;
  const bots=Math.max(0,guild.memberCount-humans);
- const embed=em("Información del servidor · "+guild.name,
+ const embed=em("Server information · "+guild.name,
   "Members: "+guild.memberCount+
   "\nPeople: "+humans+" · Bots: "+bots+
   "\nChannels: "+guild.channels.cache.size+
