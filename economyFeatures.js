@@ -800,7 +800,7 @@ function startWorkSession(g,uid,u){
    ? openers[Math.floor(Math.random() * openers.length)]
    : "There is a little surprise waiting on the other side of the counter today.";
  const intro = "Another shift… you are not here for the uniform, you are here for the Bolts. Solve three quick situations from your side of the job. Choose A, B or C; one may earn you an extra tip.\n\n" + sceneOpener;
- const s=start(g,uid,"work","Tu turno · "+job.emoji+" "+job.name,intro,pools[jobId]||pools.maid,jobChallenges[jobId]||jobChallenges.maid);
+ const s=start(g,uid,"work","Your shift · "+job.emoji+" "+job.name,intro,pools[jobId]||pools.maid,jobChallenges[jobId]||jobChallenges.maid);
  s.jobId=jobId;
  s.mode="quiz";
  s.tipEarned=false;
