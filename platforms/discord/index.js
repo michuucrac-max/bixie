@@ -113,6 +113,7 @@ import { configureDiscordJsonStorage, getDiscordJsonStorageStatus, readDiscordSt
 import { handleInteractiveButtons, initializeInteractiveButtons, openInteractiveButtonManager, flushInteractiveButtonStorage } from "../../interactiveButtons.js";
 import { runBixieMessageVisualMigration } from "../../bixieMessageVisualMigration.js";
 import { applyGlobalBixieBranding } from "../../bixieBranding.js";
+import { translateBixiePayload } from "../../bixieCopy.js";
 import { runTasksWithDeadline, closeHttpServerWithin } from "../../shutdownUtils.js";
 
 
@@ -124,6 +125,23 @@ const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
 const BUILD_MARKER = "bixie-matador-native-adapter-0.59.4-2026-12-28";
+
+// Translate exact Bixie-owned response strings at the Discord boundary. This
+// leaves administrator templates, member posts and other custom content alone.
+function installBixieEnglishResponseAdapter(target, methods) {
+    if (!target || typeof target !== "object") return;
+    for (const method of methods) {
+        const original = target[method];
+        if (typeof original !== "function" || original.__bixieEnglishAdapter === true) continue;
+        const wrapped = function (...args) {
+            if (args.length && args[0] !== undefined) args[0] = translateBixiePayload(args[0]);
+            return original.apply(this, args);
+        };
+        Object.defineProperty(wrapped, "__bixieEnglishAdapter", { value: true });
+        target[method] = wrapped;
+    }
+}
+
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -829,6 +847,7 @@ client.on(Events.MessageCreate, message => {
 client.on(
     Events.MessageCreate,
     async message => {
+        installBixieEnglishResponseAdapter(message, ["reply"]);
 
         if (message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
             if (!message.author.bot) {
@@ -1203,6 +1222,7 @@ client.on(Events.UserUpdate, async (oldUser, newUser) => {
 client.on(
     Events.InteractionCreate,
     async interaction => {
+        installBixieEnglishResponseAdapter(interaction, ["reply", "editReply", "followUp", "update", "showModal"]);
 
         try {
             if (interaction.isButton() && interaction.customId?.startsWith("molly_prefix_exit:")) {
