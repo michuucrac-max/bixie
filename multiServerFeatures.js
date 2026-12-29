@@ -30,8 +30,8 @@ const PROGRAMMER_IDS = ["1427297946151551148", "1508212371439751261"];
 // between servers. The file is created automatically on first use.
 const DATA_PATH = path.resolve("./multi-server-community.json");
 const DEFAULT_GUILD_CONFIG = {
-  anonymous: { enabled: false, channelId: null, title: "{emoji:community} Mensaje anónimo", footer: "Bixie · Mensajes anónimos", cooldownSeconds: 30 },
-  confessions: { enabled: false, channelId: null, title: "{emoji:community} Confesión anónima", footer: "Bixie · Confesiones anónimas", cooldownSeconds: 120 },
+  anonymous: { enabled: false, channelId: null, title: "{emoji:community} Anonymous message", footer: "Bixie · Anonymous messages", cooldownSeconds: 30 },
+  confessions: { enabled: false, channelId: null, title: "{emoji:community} Anonymous confession", footer: "Bixie · Anonymous confessions", cooldownSeconds: 120 },
   autoReplies: [],
   museum: { enabled: false, sourceChannelId: null, outputChannelId: null, emoji: "⭐", posts: {} },
   roles: {
@@ -189,7 +189,7 @@ export async function publishWebSelfRolePanel(guild) {
   const embed=new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("🎨 Personaliza tu espacio")
-    .setDescription("Elige cómo quieres aparecer y qué avisos te interesan. Estas opciones son voluntarias y no conceden permisos de moderación.")
+    .setDescription("Choose how you want to appear and which notifications you want. These options are voluntary and do not grant moderation permissions.")
     .addFields(
       {name:"Colores",value:colorOptions.length?"Selecciona un color para tu nombre. Solo puedes tener uno de este grupo.":"El equipo todavía no ha añadido colores.",inline:false},
       {name:"Avisos",value:pingOptions.length?"Activa únicamente los avisos que quieras recibir. Puedes cambiar tu selección cuando quieras.":"El equipo todavía no ha añadido roles de avisos.",inline:false},
@@ -198,13 +198,13 @@ export async function publishWebSelfRolePanel(guild) {
     .setFooter({text:"Bixie · Roles voluntarios"});
   const rows=[];
   if(colorOptions.length)rows.push(new ActionRowBuilder().addComponents(
-    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:colors").setPlaceholder("Elige un color").setMinValues(0).setMaxValues(1)
+    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:colors").setPlaceholder("Choose a colour").setMinValues(0).setMaxValues(1)
   ));
   if(pingOptions.length)rows.push(new ActionRowBuilder().addComponents(
-    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:pings").setPlaceholder("Elige tus avisos").setMinValues(0).setMaxValues(Math.max(1,Math.min(5,pingOptions.length)))
+    new RoleSelectMenuBuilder().setCustomId("bixie_self_role:pings").setPlaceholder("Choose your notifications").setMinValues(0).setMaxValues(Math.max(1,Math.min(5,pingOptions.length)))
   ));
   if(quietOption)rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("bixie_self_role:quiet").setLabel("Prefiero menos avisos").setEmoji("🔕").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("bixie_self_role:quiet").setLabel("Fewer notifications").setEmoji("🔕").setStyle(ButtonStyle.Secondary)
   ));
   let message=null;
   if(data.roles.rolePanelMessageId)message=await channel.messages.fetch(data.roles.rolePanelMessageId).catch(()=>null);
@@ -407,7 +407,7 @@ function panelPayload(guildId, page = "anonymous") {
   ];
   const selector = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_tools_page")
-      .setPlaceholder("Elige el módulo que quieres configurar")
+      .setPlaceholder("Choose the module you want to configure")
       .addOptions(pageOptions.map(option => ({ ...option, default: option.value === page })))
   );
   const rows = [selector];
@@ -421,7 +421,7 @@ function panelPayload(guildId, page = "anonymous") {
       "\nPausa por persona: **" + data.anonymous.cooldownSeconds + " segundos**\n\nUsa /anonymous para publicar sin mostrar tu identidad. Desde aquí puedes cambiar el canal, la presentación y el tiempo entre envíos.";
     rows.push(new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_tools_anonymous_channel")
-        .setPlaceholder("Elige el canal de mensajes anónimos").setChannelTypes(ChannelType.GuildText)
+        .setPlaceholder("Choose the anonymous message channel").setChannelTypes(ChannelType.GuildText)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:anonymous")
@@ -494,11 +494,11 @@ function panelPayload(guildId, page = "anonymous") {
       "\n\nLos autoroles se asignan automáticamente cuando una persona entra al servidor (puedes elegir varios, hasta cinco). Los roles permanentes se guardan al salir y se restauran al volver a entrar. Para asignaciones manuales también puedes usar b;roles add o b;roles remove.";
     rows.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_tools_roles_auto")
-        .setPlaceholder("Elige hasta 5 autoroles").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("Choose up to five self-assignable roles").setMinValues(0).setMaxValues(5)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_tools_roles_persistent")
-        .setPlaceholder("Elige hasta 5 roles permanentes").setMinValues(0).setMaxValues(5)
+        .setPlaceholder("Choose up to five persistent roles").setMinValues(0).setMaxValues(5)
     ));
     rows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_tools_toggle:persistent")
@@ -701,7 +701,7 @@ async function publishAnonymous(interaction) {
   const cooldownMs = Math.min(600, Math.max(10, Number(data.anonymous.cooldownSeconds) || 30)) * 1000;
   const remainingMs = cooldownMs - (Date.now() - lastSent);
   if (remainingMs > 0) {
-    await interaction.reply({ content: "Esperá " + Math.ceil(remainingMs / 1000) + " segundos antes de enviar otro mensaje anónimo.", ephemeral: true });
+    await interaction.reply({ content: "Wait " + Math.ceil(remainingMs / 1000) + " seconds before posting another anonymous message.", ephemeral: true });
     return;
   }
   if (!data.anonymous.enabled || !data.anonymous.channelId) {
@@ -710,7 +710,7 @@ async function publishAnonymous(interaction) {
   }
   const channel = await interaction.guild.channels.fetch(data.anonymous.channelId).catch(() => null);
   if (!channel?.isTextBased()) {
-    await interaction.reply({ content: "El canal de mensajes anónimos ya no existe. Avisale a un administrador.", ephemeral: true });
+    await interaction.reply({ content: "The anonymous message channel no longer exists. Contact a server administrator.", ephemeral: true });
     return;
   }
   const body = clip(interaction.options.getString("message", true).trim(), 1800);
@@ -720,11 +720,11 @@ async function publishAnonymous(interaction) {
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (interaction.__matador!==true && (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
-    await interaction.reply({ content: "Bixie no tiene permieres para publicar en el canal anónimo configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie does not have permission to post in the configured anonymous channel.", ephemeral: true });
     return;
   }
-  const embed = makeEmbed(data.anonymous.title || "{emoji:community} Mensaje anónimo", body)
-    .setFooter(buildBixieFooterPayload(data.anonymous.footer || "Bixie · Mensajes anónimos", "community"));
+  const embed = makeEmbed(data.anonymous.title || "{emoji:community} Anonymous message", body)
+    .setFooter(buildBixieFooterPayload(data.anonymous.footer || "Bixie · Anonymous messages", "community"));
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   anonymousCooldowns.set(cooldownKey, Date.now());
   await interaction.reply({ content: getBixieSystemEmoji("success", "✅") + " Tu mensaje anónimo fue publicado.", ephemeral: true });
@@ -736,16 +736,16 @@ async function publishConfession(interaction) {
   const cooldownMs = Math.min(1800, Math.max(30, Number(data.cooldownSeconds) || 120)) * 1000;
   const remaining = cooldownMs - (Date.now() - (confessionCooldowns.get(key) || 0));
   if (remaining > 0) {
-    await interaction.reply({ content: "Podrás publicar otra confesión dentro de " + Math.ceil(remaining / 1000) + " segundos.", ephemeral: true });
+    await interaction.reply({ content: "You can post another confession in " + Math.ceil(remaining / 1000) + " seconds.", ephemeral: true });
     return;
   }
   if (!data.enabled || !data.channelId) {
-    await interaction.reply({ content: "Las confesiones anónimas todavía no están configuradas en este servidor.", ephemeral: true });
+    await interaction.reply({ content: "Anonymous confessions have not been configured on this server yet.", ephemeral: true });
     return;
   }
   const channel = await guild.channels.fetch(data.channelId).catch(() => null);
   if (!channel?.isTextBased()) {
-    await interaction.reply({ content: "El canal de confesiones configurado ya no existe. Avisa a un administrador.", ephemeral: true });
+    await interaction.reply({ content: "The configured confessions channel no longer exists. Contact a server administrator.", ephemeral: true });
     return;
   }
   const body = clip(interaction.options.getString("message", true).trim(), 1800);
@@ -755,11 +755,11 @@ async function publishConfession(interaction) {
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (guild.client?.matadorNative!==true && (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
-    await interaction.reply({ content: "Bixie no tiene permieres para publicar confesiones en el canal configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie does not have permission to post confessions in the configured channel.", ephemeral: true });
     return;
   }
-  const embed = makeEmbed(data.title || "{emoji:community} Confesión anónima", body)
-    .setFooter(buildBixieFooterPayload(data.footer || "Bixie · Confesiones anónimas", "community"))
+  const embed = makeEmbed(data.title || "{emoji:community} Anonymous confession", body)
+    .setFooter(buildBixieFooterPayload(data.footer || "Bixie · Anonymous confessions", "community"))
     .setTimestamp();
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   confessionCooldowns.set(key, Date.now());
@@ -774,21 +774,21 @@ async function publishConfession(interaction) {
 
 const suggestionCooldowns = new Map();
 const SUGGESTION_STATUS_LABELS = Object.freeze({
-  received: "Recibida", reviewing: "En revisión", planned: "Planificada",
-  implemented: "Implementada", declined: "No prevista"
+  received: "Received", reviewing: "Under review", planned: "Planned",
+  implemented: "Implemented", declined: "Declined"
 });
 function suggestionEmbed(record) {
-  const embed = makeEmbed("Nueva sugerencia · " + record.id.slice(0, 8).toUpperCase(),
+  const embed = makeEmbed("New suggestion · " + record.id.slice(0, 8).toUpperCase(),
     "**" + record.title + "**\n\n" + record.description);
   embed.addFields(
-    { name: "Categoría", value: record.categoryLabel, inline: true },
-    { name: "Estado", value: SUGGESTION_STATUS_LABELS[record.status] || "Recibida", inline: true },
-    { name: "Servidor", value: clip(record.guildName, 100) + " (" + record.guildId + ")", inline: false },
-    { name: "Propuesta por", value: clip(record.authorTag, 100) + " (" + record.authorId + ")", inline: false }
-  ).setFooter(buildBixieFooterPayload("Bixie · Sistema de sugerencias · " + record.id.slice(0, 8), "community"))
+    { name: "Category", value: record.categoryLabel, inline: true },
+    { name: "Status", value: SUGGESTION_STATUS_LABELS[record.status] || "Received", inline: true },
+    { name: "Server", value: clip(record.guildName, 100) + " (" + record.guildId + ")", inline: false },
+    { name: "Submitted by", value: clip(record.authorTag, 100) + " (" + record.authorId + ")", inline: false }
+  ).setFooter(buildBixieFooterPayload("Bixie · Suggestions · " + record.id.slice(0, 8), "community"))
     .setTimestamp(new Date(record.createdAt));
   if (record.statusUpdatedAt) embed.addFields({
-    name: "Última actualización",
+    name: "Last updated",
     value: (SUGGESTION_STATUS_LABELS[record.status] || record.status) + " · " + (record.statusUpdatedByTag || "Equipo Bixie"),
     inline: false
   });
@@ -814,21 +814,21 @@ async function sendSuggestion(interaction) {
   const guild = interaction.guild, key = guild.id + ":" + interaction.user.id;
   const data = guildConfig(guild.id), settings = data.suggestions;
   if (!settings.enabled) {
-    await interaction.reply({ content: "El envío de sugerencias está pausado en este servidor.", ephemeral: true });
+    await interaction.reply({ content: "Suggestions are paused on this server.", ephemeral: true });
     return;
   }
   const cooldownMs = Math.min(3600, Math.max(60, Number(settings.cooldownSeconds) || 300)) * 1000;
   const remainingMs = cooldownMs - (Date.now() - (suggestionCooldowns.get(key) || 0));
   if (remainingMs > 0) {
-    await interaction.reply({ content: "Podrás enviar otra propuesta dentro de " + Math.ceil(remainingMs / 60_000) + " minutos.", ephemeral: true });
+    await interaction.reply({ content: "You can submit another suggestion in " + Math.ceil(remainingMs / 60_000) + " minutes.", ephemeral: true });
     return;
   }
   const description = clip(interaction.options.getString("idea", true).trim(), 1800);
   if (!description) {
-    await interaction.reply({ content: "Escribe la propuesta antes de enviarla.", ephemeral: true });
+    await interaction.reply({ content: "Enter your suggestion before submitting it.", ephemeral: true });
     return;
   }
-  const title = clip((interaction.options.getString("title") || "").trim() || description.split(/[.!?\n]/)[0] || "Propuesta de mejora", 100);
+  const title = clip((interaction.options.getString("title") || "").trim() || description.split(/[.!?\n]/)[0] || "Improvement suggestion", 100);
   const category = interaction.options.getString("category") || "other";
   const categoryLabels = { feature: "Nueva función", improvement: "Mejora", bug: "Error", documentation: "Documentación", other: "Otro" };
   const record = {
@@ -844,7 +844,7 @@ async function sendSuggestion(interaction) {
     if (programmer && await programmer.send(payload).then(() => true).catch(() => false)) delivered++;
   }
   if (!delivered) {
-    await interaction.reply({ content: "No pude entregar la propuesta al equipo. No se registró ni consumió tu pausa; inténtalo más tarde.", ephemeral: true });
+    await interaction.reply({ content: "The suggestion could not be delivered to the team. It was not recorded and your cooldown was not used. Please try again later.", ephemeral: true });
     return;
   }
   settings.records.push(record);
@@ -860,12 +860,12 @@ async function updateSuggestionStatus(interaction) {
   const match = String(interaction.customId || "").match(/^bixie_suggestion_status:([0-9a-f-]{36}):(reviewing|planned|implemented|declined)$/i);
   if (!match) return false;
   if (!PROGRAMMER_IDS.includes(interaction.user.id)) {
-    await interaction.reply({ content: "Solo el equipo autorizado puede actualizar el estado de una sugerencia.", ephemeral: Boolean(interaction.guild) }).catch(() => {});
+    await interaction.reply({ content: "Only authorised team members can update suggestion statuses.", ephemeral: Boolean(interaction.guild) }).catch(() => {});
     return true;
   }
   const found = findSuggestionRecord(match[1]);
   if (!found) {
-    await interaction.reply({ content: "Esta sugerencia ya no está disponible en el registro.", ephemeral: Boolean(interaction.guild) }).catch(() => {});
+    await interaction.reply({ content: "This suggestion is no longer available in the records.", ephemeral: Boolean(interaction.guild) }).catch(() => {});
     return true;
   }
   found.record.status = match[2];
@@ -1425,8 +1425,8 @@ export async function handleMultiServerInteraction(interaction) {
       { key: "footer", label: "pie del embed", maxLength: 150, prompt: "Escribe el texto del pie del embed anónimo. Usa «limpiar» para restaurar el texto predeterminado." }
     ]);
     if (!values) return true;
-    data.anonymous.title = values.title.trim() || "{emoji:community} Mensaje anónimo";
-    data.anonymous.footer = values.footer.trim() || "Bixie · Mensajes anónimos";
+    data.anonymous.title = values.title.trim() || "{emoji:community} Anonymous message";
+    data.anonymous.footer = values.footer.trim() || "Bixie · Anonymous messages";
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "anonymous")).catch(() => {});
     await interaction.followUp({ content: "Presentación de los mensajes anónimos actualizada.", ephemeral: true }).catch(() => {});
@@ -1439,8 +1439,8 @@ export async function handleMultiServerInteraction(interaction) {
       { key: "footer", label: "pie del embed", maxLength: 150, prompt: "Escribe el pie de las confesiones. Usa «limpiar» para restaurarlo." }
     ]);
     if (!values) return true;
-    data.confessions.title = values.title.trim() || "{emoji:community} Confesión anónima";
-    data.confessions.footer = values.footer.trim() || "Bixie · Confesiones anónimas";
+    data.confessions.title = values.title.trim() || "{emoji:community} Anonymous confession";
+    data.confessions.footer = values.footer.trim() || "Bixie · Anonymous confessions";
     await saveStore();
     await interaction.editReply(panelPayload(interaction.guild.id, "confessions")).catch(() => {});
     await interaction.followUp({ content: "Presentación de las confesiones actualizada.", ephemeral: true }).catch(() => {});
