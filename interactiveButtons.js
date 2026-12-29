@@ -1073,7 +1073,7 @@ export async function handleInteractiveButtons(interaction) {
         content: "Choose how you want to use the configured buttons.",
         embeds: [buildBixieEmbed({
           title: "Bixie · Publish or link buttons",
-          description: "Puedes crear un mensaje nuevo o seleccionar un mensaje existente mediante su ID. Si el mensaje pertenece a Bixie, los botones se añadirán directamente sin cambiar el texto ni los embeds. Si pertenece a otra cuenta, Discord solo permite publicar el panel como respuesta.",
+          description: "You can create a new message or select an existing message by its ID. If the message belongs to Bixie, buttons are added directly without changing its text or embeds. If it belongs to another account, Discord only allows the panel to be published as a reply.",
           color: BIXIE_COLORS.brand,
           category: "tools"
         })],
