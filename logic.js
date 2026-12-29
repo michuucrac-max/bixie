@@ -1553,12 +1553,12 @@ export async function handleCommand(
         if (!message.guild) return;
         const afk = clearAfkStatus(message.guild.id, message.author.id);
         if (afk && message.member?.manageable) await message.member.setNickname(afk.originalNickname ?? null, "Regresó de su estado AFK").catch(() => {});
-        await message.reply(afk ? "👋 Welcome back! You are no longer marked as AFK." : "No estabas marcado como AFK.");
+        await message.reply(afk ? "👋 Welcome back! You are no longer marked as AFK." : "You were not marked as AFK.");
         return;
     }
     if (normalized === "ping" || normalized === "latencia") {
         const latency = Math.max(0, Number(message.client.ws?.ping) || 0);
-        await message.reply("🏓 Bixie responde correctamente. Latencia de Discord: **" + Math.round(latency) + " ms**.");
+        await message.reply("🏓 Bixie is responding normally. Discord latency: **" + Math.round(latency) + " ms**.");
         return;
     }
 
@@ -1567,11 +1567,11 @@ export async function handleCommand(
         const installUrl = "https://discord.com/oauth2/authorize?client_id=" + applicationId + "&permissions=8796361722928&scope=bot%20applications.commands";
         const userInstallUrl = "https://discord.com/oauth2/authorize?client_id=" + applicationId + "&integration_type=1&scope=applications.commands";
         await message.reply(
-            "**Instalar Bixie**\n" +
-            "**Enlace general de instalación:** " + installUrl + "\n" +
-            "Elige la instalación en un servidor para añadir el bot y sus funciones administrativas. Requiere permiso para administrar ese servidor.\n\n" +
-            "**Añadir a mi cuenta:** " + userInstallUrl + "\n" +
-            "Esta opción habilita tus comandos sociales compatibles en todos tus servidores, incluso cuando Bixie no está invitada allí. Solo tú podrás usar esa instalación; no añade el bot al servidor ni activa funciones administrativas."
+            "**Install Bixie**\n" +
+            "**General installation link:** " + installUrl + "\n" +
+            "Choose server installation to add the bot and its administrative features. You need permission to manage that server.\n\n" +
+            "**Add to my account:** " + userInstallUrl + "\n" +
+            "This option enables supported social commands across all your servers, even when Bixie has not been invited there. Only you can use this installation; it does not add the bot to a server or enable administrative features."
         );
         return;
     }
