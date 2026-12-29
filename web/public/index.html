@@ -112,7 +112,7 @@
     .badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.badge{font-size:.73rem;font-weight:800;padding:6px 9px;border-radius:99px;background:#ed9dcc16;color:#ffc3e3;border:1px solid #ed9dcc38}
     .team-note{text-align:center;color:var(--muted);font-size:.82rem;margin-top:23px}
     .closing{padding:70px 0 90px}.closing-card{position:relative;overflow:hidden;text-align:center;padding:54px 24px;border-radius:30px;border:1px solid #ffffff24;background:linear-gradient(120deg,#8d5acb4a,#d75e9c38),#21152f}
-    .closing-card:before,.closing-card:after{content:"✦";position:absolute;color:#ffffff30;font-size:5rem}.closing-card:before{top:8px;left:8%}.closing-card:after{bottom:0;right:9%}
+    .closing-card:before,.closing-card:after{display:none!important;content:none!important}.closing-card:before{top:8px;left:8%}.closing-card:after{bottom:0;right:9%}
     .closing-card p{color:#e0d0e9;line-height:1.7;max-width:570px;margin:0 auto 24px}
     footer{border-top:1px solid var(--line);padding:28px 0;color:#a995b8;font-size:.85rem}
     .foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.foot strong{color:#f4c4e5}
@@ -437,7 +437,7 @@
         const info=document.createElement("div");info.style.minWidth="0";
         const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Desarrollador de Bixie";
         const badges=document.createElement("div");badges.className="badges";
-        const labels={verified:"☑️ Verificado",developer:"🛠️ Desarrollador",security:"🛡️ Seguridad","molly-worker":"🌸 Trabajador de Bixie"};
+        const labels={verified:"Verificado",developer:"Desarrollador",security:"Seguridad","molly-worker":"Trabajador de Bixie"};
         for(const key of ["verified","developer","security","molly-worker"]){if(!(dev.badges||[]).includes(key))continue;const badge=document.createElement("span");badge.className="badge";badge.textContent=labels[key];badges.append(badge);}
         info.append(name,badges);card.append(avatar,info);root.append(card);
       }
