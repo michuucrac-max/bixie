@@ -17,7 +17,7 @@ const coreNames = new Set(Object.values(coreBaseForFixture.sections).flat().map(
 const commandSourceFixture = Object.fromEntries(COMMAND_SECTIONS.map(section => {
   if (section.id === "personal") {
     return [section.id, {
-      interactions: personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })),
+      interactions: [...personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })), { name: "interactions", description: "Open your personal interactions catalogue." }],
       tts: [{ name: "tts", description: "Fixture TTS description." }]
     }];
   }
@@ -37,6 +37,7 @@ assert.ok(builtDiscordCatalogue.globalCommands.length <= 100 && builtDiscordCata
 assert.equal(new Set(builtGlobalNames).size, builtGlobalNames.length, "The Discord global catalogue must not contain duplicate names.");
 assert.equal(new Set(builtGuildNames).size, builtGuildNames.length, "The Discord server catalogue must not contain duplicate names.");
 assert.ok(builtDiscordCatalogue.interactionCommandNames.size > 0 && builtDiscordCatalogue.ttsCount > 0, "Personal interactions and TTS must remain in the global scope.");
+assert.ok(builtGlobalNames.includes("interactions") && builtGlobalNames.includes("tts"), "The personal interaction catalogue and TTS entry points must both remain global.");
 assert.ok([...builtDiscordCatalogue.interactionCommandNames].every(name => builtGlobalNames.includes(name)), "Personal interactions must remain global.");
 assert.ok(builtGuildNames.every(name => !builtDiscordCatalogue.globalCommandNames.has(name)), "Personal global commands must not be duplicated in server scope.");
 assert.ok([...CORE_STANDALONE_COMMAND_NAMES].every(name => builtGlobalNames.includes(name) || builtGuildNames.includes(name)), "Every active Discord standalone command must appear in one publication scope.");
