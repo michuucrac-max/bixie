@@ -241,17 +241,17 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
     const catalogOptions = [];
     if (page === 0) {
         catalogOptions.push({
-            label: "Crear nuevo embed",
+            label: "Create new embed",
             value: "__new__",
-            description: "Comenzar un diseño desde cero",
+            description: "Start a design from scratch",
             default: !draft.templateId
         });
     }
     for (const template of templates.slice(page * pageSize, (page + 1) * pageSize)) {
         catalogOptions.push({
-            label: String(template.name || "Plantilla").slice(0, 100),
+            label: String(template.name || "Template").slice(0, 100),
             value: String(template.id),
-            description: String(template.title || template.description || "Plantilla guardada").slice(0, 100),
+            description: String(template.title || template.description || "Saved template").slice(0, 100),
             default: String(template.id) === String(draft.templateId || "")
         });
     }
@@ -275,17 +275,17 @@ function embedBuilderRows(userId, selectedField = "title", draft = {}) {
         ),
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("molly_embed_page:" + userId + ":previous:" + Math.max(0, page - 1))
-                .setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
+                .setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":preview")
-                .setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
+                .setLabel("Preview").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":publish")
                 .setLabel("Publicar embed")
                 .setStyle(ButtonStyle.Success),
             new ButtonBuilder().setCustomId("molly_embed_page:" + userId + ":next:" + Math.min(pageCount - 1, page + 1))
-                .setLabel("Siguiente").setStyle(ButtonStyle.Secondary).setDisabled(page >= pageCount - 1)
+                .setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page >= pageCount - 1)
         ),
         new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver a Herramientas").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to Tools").setStyle(ButtonStyle.Secondary)
         )
     ];
 }
@@ -404,9 +404,9 @@ function afkEmbedBuilderRows(userId, selectedField = "title") {
             .addOptions(fields.map(([value, label, description]) => ({ value, label, description, default: value === selectedField })))),
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":edit").setLabel("Edit field").setStyle(ButtonStyle.Primary),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":preview").setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":preview").setLabel("Preview").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":save").setLabel("Save changes").setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":reset").setLabel("Restablecer").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("molly_afk_embed:" + userId + ":reset").setLabel("Reset").setStyle(ButtonStyle.Secondary)
         )
     ];
 }
@@ -1214,8 +1214,8 @@ function profileRows(ownerId, targetId, page = 0) {
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Choose a profile category").addOptions(options));
     const nav = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Next").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
     );
     const actions = new ActionRowBuilder();
     if (ownerId !== targetId) actions.addComponents(
@@ -1726,7 +1726,7 @@ export async function handleSlashCommand(interaction) {
         const draft = { ...getAfkEmbedConfig(user.id), selectedField: "title" };
         afkEmbedDrafts.set(user.id, draft);
         await interaction.reply({
-            content: "Editor del embed AFK. El diseño se aplica cuando alguien usa `b;afk`. Puedes personalizar sus campos y ver una vista previa antes de guardar.\n\n**Variables:** `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}`, `{duration}`, `{date}` y `{time}`. Para imágenes puedes usar `{avatar}`.",
+            content: "AFK embed editor. The design is applied when someone uses `b;afk`. You can customise its fields and preview it before saving.\n\n**Variables:** `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}`, `{duration}`, `{date}` and `{time}`. Use `{avatar}` for images.",
             embeds: [afkEmbedPreview(interaction, draft)],
             components: afkEmbedBuilderRows(user.id, draft.selectedField),
             ephemeral: true
@@ -1737,16 +1737,16 @@ export async function handleSlashCommand(interaction) {
     if (command === "placeholders") {
         const embed = new EmbedBuilder()
             .setTitle("🧩 Bixie • Placeholders")
-            .setDescription("Variables disponibles en los mensajes y embeds de los sistemas compatibles. No todas las variables se aplican en todos los sistemas.")
+            .setDescription("Variables available in messages and embeds for supported systems. Not every variable applies to every system.")
             .addFields(
-                { name: "Generales", value: "`{server}` · Nombre del servidor\n`{memberCount}` · Cantidad de miembros\n`{channel}` · Canal de publicación\n`{date}` · Fecha actual\n`{time}` · Hora actual", inline: false },
-                { name: "Miembros · bienvenida y despedida", value: "`{member}` o `{user}` · Mención del miembro\n`{username}` · Nombre de usuario\n`{userId}` · ID del miembro\n`{avatar}` o `{user.image}` · URL del avatar del miembro (miniatura dinámica)\n`{role}` o `@(rol)` · Mención del rol configurado", inline: false },
-                { name: "XP y rangos", value: "`{level}` · Nivel alcanzado\n`{oldLevel}` · Nivel anterior\n`{levelsGained}` · Niveles obtenidos en la subida\n`{xp}` · XP actual\n`{nextLevel}` · XP restante o referencia al siguiente nivel", inline: false },
-                { name: "Tickets · embeds del ticket", value: "`{ticketNumber}` · Número del ticket\n`{ticketType}` · Tipo de solicitud\n`{ticketDescription}` · Descripción enviada por el usuario", inline: false },
-                { name: "Cumpleaños", value: "`{birthday_date}` · Día y mes\n`{day}`, `{month}`, `{month_name}` · Día y mes desglosados\n`{age}` · Años que cumple (cálculo automático)\n`{age_line}` · Frase «Hoy cumple N años». El año de nacimiento no se publica.", inline: false },
-                { name: "Invitaciones", value: "`{inviter}` · Mención de quien creó el enlace\n`{inviterName}` · Nombre del invitador\n`{inviterUsername}` / `{inviterTag}` · Cuenta del invitador\n`{inviterId}` · ID del invitador\n`{inviteCode}` · Código utilizado\n`{inviteUrl}` o `{inviteLink}` · Enlace utilizado\n`{inviteCount}` · Total acumulado de entradas atribuidas (también `{invitesCount}`, `{inviterInviteCount}` y `{inviteUses}`)", inline: false },
-                { name: "Emojis compartidos", value: "Usa `{emoji:nombre}` en textos y embeds compatibles para insertar un emoji de la biblioteca global de Bixie. Consulta `/emoji-library list` para ver los nombres disponibles.", inline: false },
-            ).setColor(BIXIE_COLORS.brand).setFooter(buildBixieFooterPayload("Bixie • Usa las variables solo en los sistemas compatibles", "tools"));
+                { name: "General", value: "`{server}` · Server name\n`{memberCount}` · Member count\n`{channel}` · Publishing channel\n`{date}` · Current date\n`{time}` · Current time", inline: false },
+                { name: "Members · welcome and farewell", value: "`{member}` or `{user}` · Member mention\n`{username}` · Username\n`{userId}` · Member ID\n`{avatar}` or `{user.image}` · Member avatar URL (dynamic thumbnail)\n`{role}` or `@(role)` · Configured role mention", inline: false },
+                { name: "XP and ranks", value: "`{level}` · Current level\n`{oldLevel}` · Previous level\n`{levelsGained}` · Levels gained in this update\n`{xp}` · Current XP\n`{nextLevel}` · XP remaining or next-level reference", inline: false },
+                { name: "Tickets · ticket embeds", value: "`{ticketNumber}` · Ticket number\n`{ticketType}` · Request type\n`{ticketDescription}` · Description submitted by the member", inline: false },
+                { name: "Birthdays", value: "`{birthday_date}` · Day and month\n`{day}`, `{month}`, `{month_name}` · Day and month separately\n`{age}` · Age being celebrated (calculated automatically)\n`{age_line}` · Phrase “Today they turn N”. The birth year is not published.", inline: false },
+                { name: "Invites", value: "`{inviter}` · Mention of the member who created the invite\n`{inviterName}` · Inviter name\n`{inviterUsername}` / `{inviterTag}` · Inviter account\n`{inviterId}` · Inviter ID\n`{inviteCode}` · Code used\n`{inviteUrl}` or `{inviteLink}` · Link used\n`{inviteCount}` · Total attributed joins (also `{invitesCount}`, `{inviterInviteCount}` and `{inviteUses}`)", inline: false },
+                { name: "Shared emoji", value: "Use `{emoji:name}` in supported text and embeds to insert an emoji from Bixie’s global library. Run `/emoji-library list` to view available names.", inline: false },
+            ).setColor(BIXIE_COLORS.brand).setFooter(buildBixieFooterPayload("Bixie · Use variables only in supported systems", "tools"));
         await interaction.reply({ embeds: [embed], ephemeral: interaction.context !== 1 });
         return true;
     }
@@ -2012,14 +2012,14 @@ export async function handleButton(
         if (!draft) { await interaction.reply({ content: "The editor session has expired. Run b;afk-embed again.", ephemeral: true }); return true; }
         if (action === "edit") {
             const field = draft.selectedField || "title";
-            const labels = { title: "título", description: "descripción", color: "color hexadecimal", author: "autor", authorIcon: "URL HTTPS del icono del autor", thumbnail: "URL HTTPS de la miniatura", image: "URL HTTPS de la imagen", footer: "pie de página" };
+            const labels = { title: "title", description: "description", color: "hexadecimal colour", author: "author", authorIcon: "author icon HTTPS URL", thumbnail: "thumbnail HTTPS URL", image: "image HTTPS URL", footer: "footer" };
             const limits = { title: 256, description: 4096, color: 7, author: 256, authorIcon: 1000, thumbnail: 1000, image: 1000, footer: 2048 };
-            const value = await collectDashboardText(interaction, "Escribe el valor de **" + labels[field] + "**. Usa limpiar para dejarlo vacío.", limits[field] || 1900);
+            const value = await collectDashboardText(interaction, "Enter the value for **" + labels[field] + "**. Type clear to leave it blank.", limits[field] || 1900);
             if (value === null) return true;
             if (field === "color") {
                 const normalized = String(value || "").replace(/^#/, "");
                 if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                    await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
+                    await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
                     return true;
                 }
                 draft.color = normalized || DEFAULT_AFK_EMBED.color;
@@ -2040,7 +2040,7 @@ export async function handleButton(
                 draft[field] = value;
             }
             await interaction.editReply({
-                content: "Campo actualizado. Puedes seguir editando, previsualizar o guardar los cambios.",
+                content: "Field updated. You can keep editing, preview or save your changes.",
                 embeds: [afkEmbedPreview(interaction, draft)],
                 components: afkEmbedBuilderRows(ownerId, field)
             }).catch(() => {});
@@ -2284,9 +2284,9 @@ export async function handleButton(
             const selector = new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("molly_embed_template:" + ownerId)
-                    .setPlaceholder("Selecciona una plantilla guardada")
+                    .setPlaceholder("Select a saved template")
                     .addOptions(templates.map(template => ({
-                        label: String(template.name || "Plantilla").slice(0, 100),
+                        label: String(template.name || "Template").slice(0, 100),
                         value: String(template.id),
                         description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
                     })))
@@ -2307,10 +2307,10 @@ export async function handleButton(
 
         draft.selectedField = selected;
         const labels = {
-            title: "título", description: "descripción", url: "URL HTTPS del título", color: "color hexadecimal",
+            title: "title", description: "description", url: "title HTTPS URL", color: "hexadecimal colour",
             author: "autor", authorIcon: "URL HTTPS del icono del autor",
             authorUrl: "URL HTTPS del enlace del autor", thumbnail: "URL HTTPS de la miniatura",
-            image: "URL HTTPS de la imagen", footer: "pie de página",
+            image: "image HTTPS URL", footer: "footer",
             footerIcon: "URL HTTPS del icono del pie"
         };
         const limits = {
@@ -2320,7 +2320,7 @@ export async function handleButton(
         };
         const value = await collectDashboardText(
             interaction,
-            "Escribe el valor de **" + (labels[selected] || selected) + "**. Puedes mencionar usuarios con @ y canales con #. Escribe limpiar para vaciarlo.",
+            "Enter the value for **" + (labels[selected] || selected) + "**. You can mention members with @ and channels with #. Type clear to empty the field.",
             limits[selected] || 1900
         );
         if (value === null) return true;
@@ -2343,7 +2343,7 @@ export async function handleButton(
         } else if (selected === "color") {
             const normalized = String(value || "").replace(/^#/, "");
             if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
+                await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
                 return true;
             }
             draft.color = normalized || "E8A8D8";
@@ -2364,7 +2364,7 @@ export async function handleButton(
         }
 
         await interaction.editReply({
-            content: "Campo actualizado. Elige otro campo, guarda la plantilla si quieres conservarla o publica sin guardar.",
+            content: "Field updated. Choose another field, save the template to keep it or publish without saving.",
             embeds: [buildDraftEmbed(draft)],
             components: embedBuilderRows(ownerId, selected, draft)
         }).catch(() => {});
@@ -2428,10 +2428,10 @@ export async function handleButton(
         if (action === "edit") {
             const field = draft.selectedField || "title";
             const labels = {
-                title:"título", description:"descripción", color:"color hexadecimal",
+                title:"title", description:"description", color:"hexadecimal colour",
                 author:"autor", authorIcon:"URL HTTPS del icono del autor",
                 authorUrl:"URL HTTPS del enlace del autor", thumbnail:"URL HTTPS de la miniatura",
-                image:"URL HTTPS de la imagen", footer:"pie de página",
+                image:"image HTTPS URL", footer:"footer",
                 footerIcon:"URL HTTPS del icono del pie"
             };
             const limits = {
@@ -2441,7 +2441,7 @@ export async function handleButton(
             };
             const value = await collectDashboardText(
                 interaction,
-                "Escribe el valor de **" + (labels[field] || field) + "**. Puedes mencionar usuarios con @ y canales con #. Escribe limpiar para vaciarlo.",
+                "Enter the value for **" + (labels[field] || field) + "**. You can mention members with @ and channels with #. Type clear to empty the field.",
                 limits[field] || 1900
             );
             if (value === null) return true;
@@ -2452,7 +2452,7 @@ export async function handleButton(
             if (field === "color") {
                 const normalized = String(value || "").replace(/^#/, "");
                 if (normalized && !/^[0-9a-fA-F]{6}$/.test(normalized)) {
-                    await interaction.followUp({ content: "El color debe ser hexadecimal de seis caracteres.", ephemeral: true });
+                    await interaction.followUp({ content: "The colour must contain six hexadecimal characters.", ephemeral: true });
                     return true;
                 }
                 draft.color = normalized || "E8A8D8";
@@ -2472,7 +2472,7 @@ export async function handleButton(
                 draft[field] = value;
             }
             await interaction.editReply({
-                content: "Campo actualizado. Puedes elegir otro campo, guardar la plantilla o publicar sin guardar.",
+                content: "Field updated. You can choose another field, save the template or publish without saving.",
                 embeds: [buildDraftEmbed(draft)],
                 components: embedBuilderRows(ownerId, field, draft)
             }).catch(() => {});
@@ -2509,21 +2509,21 @@ export async function handleButton(
                 .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
                 .slice(0, 25);
             if (!templates.length) {
-                await interaction.reply({ content: "Todavía no hay plantillas guardadas en este servidor. Completa un embed y pulsa **Guardar plantilla** para crear la primera.", ephemeral: true });
+                await interaction.reply({ content: "There are no saved templates in this server yet. Complete an embed and select **Save template** to create the first one.", ephemeral: true });
                 return true;
             }
             const selector = new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId("molly_embed_template:" + ownerId)
-                    .setPlaceholder("Selecciona una plantilla guardada")
+                    .setPlaceholder("Select a saved template")
                     .addOptions(templates.map(template => ({
-                        label: String(template.name || "Plantilla").slice(0, 100),
+                        label: String(template.name || "Template").slice(0, 100),
                         value: String(template.id),
                         description: String(template.title || template.description || "Plantilla de embed").slice(0, 100)
                     })))
             );
             await interaction.update({
-                content: "Selecciona una plantilla para cargarla en el editor. Se conservará el mensaje original si estás editando uno.",
+                content: "Select a template to load into the editor. The original message will be kept when you are editing one.",
                 embeds: [],
                 components: [selector]
             });
@@ -2531,22 +2531,22 @@ export async function handleButton(
         }
         if (action === "preview") {
             if (getDiscordEmbedTextLength(draft) > 6000) {
-                await interaction.reply({ content: "Este diseño supera los 6000 caracteres combinados permitidos en el texto del embed. Reduce algún campo antes de previsualizarlo.", ephemeral: true });
+                await interaction.reply({ content: "This design exceeds Discord’s combined 6,000-character embed text limit. Shorten a field before previewing it.", ephemeral: true });
                 return true;
             }
             await interaction.reply({ embeds: [buildDraftEmbed(draft)], ephemeral: true }); return true;
         }
         if (action === "publish") {
             if (getDiscordEmbedTextLength(draft) > 6000) {
-                await interaction.reply({ content: "Este diseño supera los 6000 caracteres combinados permitidos en el texto del embed. Reduce algún campo antes de publicarlo.", ephemeral: true });
+                await interaction.reply({ content: "This design exceeds Discord’s combined 6,000-character embed text limit. Shorten a field before publishing it.", ephemeral: true });
                 return true;
             }
             if (!draft.title && !draft.description && !draft.author && !draft.image && !draft.thumbnail && !draft.fields?.length) {
-                await interaction.reply({ content: "Agrega al menos un título, descripción, autor o imagen antes de publicar.", ephemeral: true });
+                await interaction.reply({ content: "Add at least a title, description, author or image before publishing.", ephemeral: true });
                 return true;
             }
             if (!interaction.memberPermissions?.has("ManageMessages") && !interaction.memberPermissions?.has("Administrator")) {
-                await interaction.reply({ content: "Necesitas Administrar mensajes para publicar este embed.", ephemeral: true });
+                await interaction.reply({ content: "You need Manage Messages to publish this embed.", ephemeral: true });
                 return true;
             }
             const publishedDraft = {
@@ -2557,7 +2557,7 @@ export async function handleButton(
                 footer: applyInteractionPlaceholders(draft.footer, interaction.guild, interaction.channel, interaction.user, null)
             };
             if (getDiscordEmbedTextLength(publishedDraft) > 6000) {
-                await interaction.reply({ content: "Los placeholders aumentaron el tamaño del embed por encima del límite de 6000 caracteres. Reduce el texto para poder publicarlo.", ephemeral: true });
+                await interaction.reply({ content: "The placeholders increased the embed beyond the 6,000-character limit. Shorten the text before publishing it.", ephemeral: true });
                 return true;
             }
             const payload = { embeds: [buildDraftEmbed(publishedDraft)] };
