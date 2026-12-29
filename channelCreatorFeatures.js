@@ -19,7 +19,7 @@ const SESSION_TTL_MS = 10 * 60 * 1000;
 const sessions = new Map();
 const CHANNEL_TYPES = Object.freeze({
   text: { type: ChannelType.GuildText, label: "Text", description: "A standard text channel." },
-  voice: { type: ChannelType.GuildVoice, label: "Voz", description: "Sala de voz para el servidor." },
+  voice: { type: ChannelType.GuildVoice, label: "Voice", description: "A voice room for the server." },
   announcement: { type: ChannelType.GuildAnnouncement, label: "Announcements", description: "An announcement channel; requires Community to be enabled." },
   forum: { type: ChannelType.GuildForum, label: "Forum", description: "A post-based channel; requires Community to be enabled." }
 });
@@ -93,9 +93,9 @@ function typeMenu() {
 function nameModal(type) {
   return new ModalBuilder()
     .setCustomId("bixie_channel_creator:name:" + type)
-    .setTitle("Crear canal · " + CHANNEL_TYPES[type].label)
+    .setTitle("Create channel · " + CHANNEL_TYPES[type].label)
     .addComponents(new ActionRowBuilder().addComponents(
-      new TextInputBuilder().setCustomId("name").setLabel("Nombre del canal")
+      new TextInputBuilder().setCustomId("name").setLabel("Channel name")
         .setStyle(TextInputStyle.Short).setMinLength(2).setMaxLength(95)
         .setRequired(true).setPlaceholder("Ejemplo: anuncios, equipo, sala-de-juegos")
     ));
@@ -137,7 +137,7 @@ function sessionComponents(token, session) {
         .setPlaceholder("2 · Visibilidad")
         .addOptions([
           { label: "Public", value: "public", description: "Visible to all members.", default: session.visibility === "public" },
-          { label: "Privado", value: "private", description: "Solo el creador y las personas autorizadas.", default: session.visibility === "private" }
+          { label: "Private", value: "private", description: "Only the creator and authorised people.", default: session.visibility === "private" }
         ])
     ),
     new ActionRowBuilder().addComponents(
@@ -155,7 +155,7 @@ function sessionComponents(token, session) {
     ),
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("bixie_channel_creator:create:" + token)
-        .setLabel("Crear canal").setStyle(ButtonStyle.Success),
+        .setLabel("Create channel").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("bixie_channel_creator:cancel:" + token)
         .setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
     )
@@ -210,7 +210,7 @@ export async function handleChannelCreatorInteraction(interaction) {
     const type = nameMatch[1];
     const name = normalizeChannelCreatorName(interaction.fields.getTextInputValue("name"), type);
     if (name.length < 2) {
-      await interaction.reply({ content: "Escribe un nombre de al menos dos caracteres.", ephemeral: true });
+      await interaction.reply({ content: "Enter a name containing at least two characters.", ephemeral: true });
       return true;
     }
     const token = String(interaction.id);
@@ -265,18 +265,18 @@ export async function handleChannelCreatorInteraction(interaction) {
       const type = CHANNEL_TYPES[session.type];
       if ([ChannelType.GuildAnnouncement, ChannelType.GuildForum].includes(type.type) &&
           !interaction.guild.features.includes("COMMUNITY")) {
-        throw new Error("Los canales de anuncios y foros requieren que el servidor tenga activada la función Comunidad.");
+        throw new Error("Announcement and forum channels require Community to be enabled for this server.");
       }
       const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
       if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageChannels)) {
-        throw new Error("Bixie necesita el permiso Gestionar canales.");
+        throw new Error("Bixie needs the Manage Channels permission.");
       }
       let parent = null;
       if (session.categoryId) {
         parent = await interaction.guild.channels.fetch(session.categoryId).catch(() => null);
-        if (parent?.type !== ChannelType.GuildCategory) throw new Error("La categoría seleccionada ya no existe.");
+        if (parent?.type !== ChannelType.GuildCategory) throw new Error("The selected category no longer exists.");
         if (interaction.__matador !== true && !parent.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels)) {
-          throw new Error("Bixie no tiene permiso Gestionar canales en esa categoría.");
+          throw new Error("Bixie does not have Manage Channels permission in that category.");
         }
       }
       const permissionOverwrites = channelCreatorPermissions(interaction.guild.id, bot.id, {
