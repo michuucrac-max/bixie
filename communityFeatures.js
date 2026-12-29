@@ -1249,7 +1249,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Edit message and embed": "Edit message and embed",
     "Ver alianzas": "View alliances",
     "Inbox channel": "Intake channel",
-    "Canal de publicación": "Publishing channel",
+    "Publishing channel": "Publishing channel",
     "Alianzas registradas": "Registered alliances",
     "Usa el canal de recepción": "Use the intake channel",
     "Categoría de tickets": "Ticket category",
@@ -1445,7 +1445,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Edit message and embed": "メッセージと埋め込みを編集",
     "Ver alianzas": "提携を表示",
     "Inbox channel": "受付チャンネル",
-    "Canal de publicación": "公開チャンネル",
+    "Publishing channel": "公開チャンネル",
     "Alianzas registradas": "登録済みの提携",
     "Usa el canal de recepción": "受付チャンネルを使用",
     "Categoría de tickets": "チケットカテゴリー",
@@ -1641,7 +1641,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Edit message and embed": "编辑消息和嵌入",
     "Ver alianzas": "查看联盟",
     "Inbox channel": "接收频道",
-    "Canal de publicación": "发布频道",
+    "Publishing channel": "发布频道",
     "Alianzas registradas": "已登记的联盟",
     "Usa el canal de recepción": "使用接收频道",
     "Categoría de tickets": "工单类别",
@@ -1837,7 +1837,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Edit message and embed": "Modifica messaggio ed embed",
     "Ver alianzas": "Visualizza alleanze",
     "Inbox channel": "Canale di ricezione",
-    "Canal de publicación": "Canale di pubblicazione",
+    "Publishing channel": "Canale di pubblicazione",
     "Alianzas registradas": "Alleanze registrate",
     "Usa el canal de recepción": "Usa il canale di ricezione",
     "Categoría de tickets": "Categoria ticket",
@@ -3330,23 +3330,23 @@ function eventEditorEmbed(guildId, prefix) {
   const inviteChannelId = prefix === "invites" ? settings.invitesChannelId : isRankupPrefix ? config.rankup?.[String(guildId)]?.channelId : settings[prefix + "ChannelId"];
   const details = prefix === "invites"
     ? [
-        "**Seguimiento:** " + (settings.invitesEnabled === true ? "Enabled" : "Disabled"),
-        "**Formato predeterminado:** embed de Bixie con banner e información de la invitación. Un texto personalizado se conserva como mensaje normal.",
+        "**Tracking:** " + (settings.invitesEnabled === true ? "Enabled" : "Disabled"),
+        "**Default format:** Bixie embed with a banner and invite information. Custom text is kept as a plain message.",
         "",
-        "**Mensaje predeterminado**",
+        "**Default message**",
         message.slice(0, 900),
         "",
-        "**Placeholders de invitación**",
+        "**Invite placeholders**",
         "{inviter} · {inviterName} · {inviterId} · {inviteCode} · {inviteUrl} · {inviteCount}"
       ]
     : [
-        "**Mensaje**",
-        message ? message.slice(0, 700) : "Sin configurar; se utilizará el mensaje predeterminado.",
+        "**Message**",
+        message ? message.slice(0, 700) : "Not configured; the default message will be used.",
         "",
-        "**Embed propio del evento**",
-        title || description ? [title ? "**" + title.slice(0, 180) + "**" : "", description.slice(0, 450)].filter(Boolean).join("\n") : "Todavía no has creado un embed para este evento.",
+        "**Custom event embed**",
+        title || description ? [title ? "**" + title.slice(0, 180) + "**" : "", description.slice(0, 450)].filter(Boolean).join("\n") : "You have not created an embed for this event yet.",
         "",
-        "**Color:** #" + String(settings[prefix + "EmbedColor"] || "E8A8D8").replace(/^#/, "")
+        "**Colour:** #" + String(settings[prefix + "EmbedColor"] || "E8A8D8").replace(/^#/, "")
       ];
   if (isRankupPrefix) {
     details.splice(0, details.length,
@@ -3459,8 +3459,8 @@ function captchaVerifierSelectRow(guildId, verifierId, target) {
     default: profile.verifierId === verifierId
   }));
   options.push(
-    {label:"＋ Crear nuevo verificador",value:"__create__",description:"Add another independent CAPTCHA verifier for this server"},
-    {label:"Duplicar verificador seleccionado",value:"__duplicate__",description:"Copy its settings, roles and panels without reusing published messages"},
+    {label:"＋ Create verification flow",value:"__create__",description:"Add another independent CAPTCHA verifier for this server"},
+    {label:"Duplicate selected verification flow",value:"__duplicate__",description:"Copy its settings, roles and panels without reusing published messages"},
     {label:"Delete selected verification flow",value:"__delete__",description:"Delete this profile and its published panels"}
   );
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -3490,8 +3490,8 @@ function allianceEmbedEditorRows() {
         {label:"Message",value:"messageTemplate",description:"Message posted when a partnership request is received"},
         {label:"Embed title",value:"embedTitle"},
         {label:"Embed description",value:"embedDescription"},
-        {label:"Pie del embed",value:"embedFooter"},
-        {label:"Color del embed",value:"embedColor"}
+        {label:"Embed footer",value:"embedFooter"},
+        {label:"Embed colour",value:"embedColor"}
       ])
     ),
     new ActionRowBuilder().addComponents(
@@ -4449,7 +4449,7 @@ export async function handleAutoModerationAction(execution) {
     { name: "User", value: execution.userId ? "<@" + execution.userId + "> (`" + execution.userId + "`)" : "Unavailable", inline: false },
     { name: "Channel", value: execution.channelId ? "<#" + execution.channelId + ">" : "Unavailable", inline: true }
   ];
-  const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🛡️ AutoMod de Discord · Acción detectada")
+  const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🛡️ Discord AutoMod · Action detected")
     .setDescription("Discord has triggered an action from a native AutoMod rule.")
     .addFields(fields).setTimestamp();
   if (execution.messageId && execution.channelId) embed.addFields({ name: "Message", value: "[Open message](https://discord.com/channels/" + guild.id + "/" + execution.channelId + "/" + execution.messageId + ")" });
@@ -4480,7 +4480,7 @@ function buildManualCommunityEmbed(settings, prefix, guild, channel, member, rol
   const color = /^[0-9a-f]{6}$/i.test(rawColor) ? parseInt(rawColor, 16) : BIXIE_COLORS.brand;
   const fill = value => fillEventText(value, guild, channel, member, roleId, extra);
   const renderedAuthor = author || authorIcon
-    ? (author ? resolveBixieEmojiText(fill(author)).slice(0, 256) : (member?.user?.globalName || member?.user?.username || member?.username || "Usuario"))
+    ? (author ? resolveBixieEmojiText(fill(author)).slice(0, 256) : (member?.user?.globalName || member?.user?.username || member?.username || "Member"))
     : "";
   const renderedTitle = title ? resolveBixieEmojiText(fill(title)).slice(0, 256) : "";
   const renderedDescription = description ? resolveBixieEmojiText(fill(description)).slice(0, 4096) : "";
@@ -4506,7 +4506,7 @@ function buildSavedCommunityEmbed(template, guild, channel, member, roleId = nul
   const renderedAuthor = template?.author || template?.authorIcon
     ? (template?.author
       ? resolveBixieEmojiText(fillEventText(template.author, guild, channel, member, roleId)).slice(0, 256)
-      : (member?.user?.globalName || member?.user?.username || member?.username || "Usuario"))
+      : (member?.user?.globalName || member?.user?.username || member?.username || "Member"))
     : "";
   const renderedTitle = template?.title ? resolveBixieEmojiText(fillEventText(template.title, guild, channel, member, roleId)).slice(0, 256) : "";
   const renderedDescription = template?.description ? resolveBixieEmojiText(fillEventText(template.description, guild, channel, member, roleId)).slice(0, 4096) : "";
@@ -4594,12 +4594,12 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
   const guild = nativeContext
     ? nativeContext.guild
     : await clientOrContext?.guilds?.fetch(String(guildId)).catch(() => null);
-  if (!guild) throw new Error("No pude acceder al servidor seleccionado.");
+  if (!guild) throw new Error("I could not access the selected server.");
   const member = nativeContext
     ? nativeContext.member
     : await guild.members.fetch(String(userId)).catch(() => null);
   if (!member || String(member.id) !== String(userId)) {
-    throw new Error("No pude cargar tu miembro de prueba en el servidor seleccionado.");
+    throw new Error("I could not load your test member in the selected server.");
   }
   const settings = guildSettings("guildEvents", guild.id);
 
@@ -4616,17 +4616,17 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
 
   if (event === "welcomeDm") {
     await sendPrivatePreview("welcomeDm", "¡Hola {member}! Esta es una vista previa privada.", true);
-    return "Vista previa privada enviada por MD.";
+    return "Private preview sent by direct message.";
   }
   if (event === "goodbyeDm") {
     await sendPrivatePreview("goodbyeDm", "Hasta luego, {member}. Esta es una vista previa de despedida privada.", false);
-    return "Vista previa de despedida enviada por MD.";
+    return "Private farewell preview sent by direct message.";
   }
   if (event === "logs") {
-    if (!settings.logChannelId) throw new Error("Primero configura el canal de registros.");
+    if (!settings.logChannelId) throw new Error("Configure the log channel first.");
     const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
-    if (!channel?.isTextBased()) throw new Error("El canal de registros no está disponible.");
-    await channel.send({ content: "Vista previa de registros de Bixie · " + (member.user?.tag || member.user?.username || member.user?.globalName || member.id) + " (" + member.id + ")", allowedMentions: { parse: [] } });
+    if (!channel?.isTextBased()) throw new Error("The log channel is not available.");
+    await channel.send({ content: "Bixie log preview · " (member.user?.tag || member.user?.username || member.user?.globalName || member.id) + " (" + member.id + ")", allowedMentions: { parse: [] } });
     return "Vista previa de registros enviada.";
   }
 
@@ -4636,7 +4636,7 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
     boost: { channelId: settings.boostChannelId, prefix: "boost", fallback: "¡Gracias {member} por impulsar {server}! Vista previa de boost." }
   };
   const spec = specs[event];
-  if (!spec) throw new Error("Selecciona un evento válido.");
+  if (!spec) throw new Error("Select a valid event.");
 
   if (event === "welcome" || event === "goodbye") {
     const isWelcome = event === "welcome";
@@ -4645,11 +4645,11 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
       : (["public", "private", "both"].includes(settings.goodbyeMode) ? settings.goodbyeMode : "public");
     const results = [];
     if (["public", "both"].includes(mode)) {
-      if (!spec.channelId) throw new Error("Primero configura el canal público de este evento.");
+      if (!spec.channelId) throw new Error("Configure the public channel for this event first.");
       const channel = await guild.channels.fetch(spec.channelId).catch(() => null);
-      if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal configurado no está disponible en este servidor.");
+      if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("The configured channel is not available in this server.");
       await sendGuildEvent(channel, settings, spec.prefix, spec.fallback, guild, member, isWelcome ? [member.id] : []);
-      results.push("canal #" + channel.name);
+      results.push("channel #" + channel.name);
     }
     if (["private", "both"].includes(mode)) {
       const dmPrefix = isWelcome ? "welcomeDm" : "goodbyeDm";
@@ -4657,17 +4657,17 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
         ? "¡Hola {member}! Esta es una vista previa privada."
         : "Hasta luego, {member}. Esta es una vista previa de despedida privada.";
       await sendPrivatePreview(dmPrefix, dmFallback, isWelcome);
-      results.push("mensaje directo");
+      results.push("direct message");
     }
-    if (!results.length) throw new Error("Selecciona una modalidad pública, privada o ambas.");
-    return "Vista previa enviada: " + results.join(" y ") + ".";
+    if (!results.length) throw new Error("Select a public, private or combined mode.");
+    return "Preview sent: " + results.join(" and ") + ".";
   }
 
-  if (!spec.channelId) throw new Error("Primero configura el canal de este evento.");
+  if (!spec.channelId) throw new Error("Configure this event’s channel first.");
   const channel = await guild.channels.fetch(spec.channelId).catch(() => null);
-  if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal configurado no está disponible en este servidor.");
+  if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("The configured channel is not available in this server.");
   await sendGuildEvent(channel, settings, spec.prefix, spec.fallback, guild, member, [member.id]);
-  return "Vista previa enviada en #" + channel.name + ".";
+  return "Preview sent in #" + channel.name + ".";
 }
 
 
@@ -6436,10 +6436,10 @@ export async function handleAutoReactInteraction(interaction) {
     const before = guildRules.length;
     config.autoReactions[interaction.guild.id] = guildRules.filter(rule => rule.keyword !== keyword);
     saveConfig();
-    await interaction.reply({ content: before === config.autoReactions[interaction.guild.id].length ? "No encontré esa palabra." : "🗑️ Autorreacción eliminada.", ephemeral: true });
+    await interaction.reply({ content: before === config.autoReactions[interaction.guild.id].length ? "That word could not be found." : "🗑️ Auto-reaction removed.", ephemeral: true });
     return true;
   }
-  const description = guildRules.length ? guildRules.map(rule => "• **" + rule.keyword + "** → " + rule.emoji).join("\n") : "No hay autorreacciones configuradas.";
+  const description = guildRules.length ? guildRules.map(rule => "• **" + rule.keyword + "** → " + rule.emoji).join("\n") : "No auto-reactions have been configured.";
   await interaction.reply({ content: description, ephemeral: true });
   return true;
 }
@@ -6450,11 +6450,11 @@ async function finishGiveaway(guild,messageId){
   giveaway.ended=true;saveConfig();
   const channel=await guild.channels.fetch(giveaway.channelId).catch(()=>null);
   const message=await channel?.messages.fetch(messageId).catch(()=>null);
-  if(!message)return "El sorteo se cerró en la base de datos, pero no encontré su mensaje.";
+  if(!message)return "The giveaway was closed in the database, but its message could not be found.";
   const entrants=[...new Set(giveaway.entrants||[])], winners=[];
   while(entrants.length&&winners.length<Math.min(giveaway.winners||1,entrants.length))winners.push(entrants.splice(randomInt(entrants.length),1)[0]);
   const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("🎉 Sorteo finalizado: "+giveaway.prize)
-    .setDescription(winners.length?"Ganador(es): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipantes: **"+giveaway.entrants.length+"**":"No hubo participantes.\nParticipantes: **0**");
+    .setDescription(winners.length?"Winner(s): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipants: **"+giveaway.entrants.length+"**":"There were no entrants.\nParticipants: **0**");
   await message.edit({embeds:[embed],components:[]});
   if(winners.length)await channel.send({content:"🎊 Felicidades "+winners.map(id=>"<@"+id+">").join(", ")+" — ganaste **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
   return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"none");
@@ -7225,7 +7225,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const mediaText=media.map(rule=>"• "+({all:"All messages",images:"Messages with images",files:"Messages with files"}[rule.mode]||rule.mode)+" · "+(rule.channelIds||[]).map(id=>"<#"+id+">").join(", ")+" → "+rule.emoji).join("\n");
     const keywordText=rules.map(rule=>"• Contiene **"+rule.keyword+"** → "+rule.emoji).join("\n");
-    await interaction.reply({content:[mediaText,keywordText].filter(Boolean).join("\n")||"No hay autorreacciones configuradas.",ephemeral:true});return true;
+    await interaction.reply({content:[mediaText,keywordText].filter(Boolean).join("\n")||"No auto-reactions have been configured.",ephemeral:true});return true;
   }
   if(interaction.isChannelSelectMenu()&&interaction.customId==="molly_dash_autoreact_channels"){
     pendingAutoReactionSetup.set(interaction.guild.id+":"+interaction.user.id,{channelIds:interaction.values});

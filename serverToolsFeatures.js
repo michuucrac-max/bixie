@@ -1036,10 +1036,10 @@ export async function handleServerToolsDashboardInteraction(i){
     try{await i.guild.emojis.delete(emojiId,"Deletion requested and confirmed by "+i.user.username+" through Bixie");removed++;}
     catch(error){if(Number(error?.code)===10014||Number(error?.status)===404)missing++;else failed.push((emoji.name||emojiId)+": "+(error?.message||"Discord rechazó la eliminación"));}
    }
-   const report=["Operación de emojis finalizada.","Eliminados: **"+removed+"**","Ya no existían: **"+missing+"**","Omitidos por integración: **"+managed+"**","Con errores: **"+failed.length+"**"];
+   const report=["Emoji operation completed.","Deleted: **"+removed+"**","No longer existed: **"+missing+"**","Skipped because they are integration-managed: **"+managed+"**","Errors: **"+failed.length+"**"];
    if(failed.length)report.push(failed.slice(0,12).join("\n"));
    await i.message.edit({content:report.join("\n"),components:[]});
-  }catch(error){await i.message.edit({content:"The deletion could not be completed: "+(error?.message||"error al consultar Discord")+". Ejecuta el comando nuevamente para revisar el inventario.",components:[]}).catch(()=>{});}
+  }catch(error){await i.message.edit({content:"The deletion could not be completed: "+(error?.message||"error while checking Discord")+". Ejecuta el comando nuevamente para revisar el inventario.",components:[]}).catch(()=>{});}
   return true;
  }
  if(i.isStringSelectMenu()&&i.customId?.startsWith("molly_emoji_mode:")){
