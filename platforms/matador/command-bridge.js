@@ -1,3 +1,4 @@
+import { getEnglishCommandOptionName, getEnglishCommandSubcommandName } from "../../spanishCommands.js";
 import { collectMatadorDashboardText } from "./dashboard-input.js";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { translateBixieCopy } from "../../bixieCopy.js";
@@ -147,7 +148,7 @@ function hashName(value) {
 function mapOption(option) {
     const kind = OPTION_KIND.get(Number(option?.type)) || "text";
     const mapped = {
-        name: cleanName(matadorName(option?.name)).slice(0, 32),
+        name: cleanName(getEnglishCommandOptionName(matadorName(option?.name))).slice(0, 32),
         about: matadorDisplayCopy(option?.description || option?.name || "Option").slice(0, 100),
         kind
     };
@@ -170,6 +171,16 @@ function mapOption(option) {
         if (choices.length) mapped.choices = choices;
     }
     return mapped;
+}
+
+function mapOptionAliases(options = []) {
+    const aliases = {};
+    for (const option of options || []) {
+        const sourceName = cleanName(matadorName(option?.name));
+        const publicName = cleanName(getEnglishCommandOptionName(matadorName(option?.name)));
+        if (sourceName && publicName && sourceName !== publicName) aliases[publicName] = sourceName;
+    }
+    return aliases;
 }
 
 function isSubcommand(option) {
@@ -257,19 +268,20 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                     name: commandName,
                     about: matadorDisplayCopy(source.description || "Bixie command.").slice(0, 100),
                     options: commandOptions.map(mapOption)
-                }, { commandName: source.name }, sourceIndex);
+                }, { commandName: source.name, optionAliases: mapOptionAliases(commandOptions) }, sourceIndex);
                 continue;
             }
 
             for (const option of commandOptions) {
                 if (isSubcommand(option)) {
                     add(source, {
-                        name: commandName + "-" + option.name,
+                        name: commandName + "-" + cleanName(getEnglishCommandSubcommandName(option.name)),
                         about: matadorDisplayCopy(option.description || source.description || "Bixie command.").slice(0, 100),
                         options: (option.options || []).map(mapOption)
                     }, {
                         commandName: source.name,
-                        subcommand: option.name
+                        subcommand: option.name,
+                        optionAliases: mapOptionAliases(option.options || [])
                     }, sourceIndex);
                     continue;
                 }
@@ -277,14 +289,15 @@ export function buildMatadorCommandCatalog(collections = [], options = {}) {
                     for (const child of option.options || []) {
                         if (!isSubcommand(child)) continue;
                         add(source, {
-                            name: commandName + "-" + option.name + "-" + child.name,
+                            name: commandName + "-" + cleanName(getEnglishCommandSubcommandName(option.name)) + "-" + cleanName(getEnglishCommandSubcommandName(child.name)),
                             about: matadorDisplayCopy(child.description || source.description || "Bixie command.").slice(0, 100),
                             options: (child.options || []).map(mapOption)
                         }, {
                             commandName: source.name,
                             subcommandGroup: option.name,
-                            subcommand: child.name
-                        }, sourceIndex);
+                            subcommand: child.name,
+                                optionAliases: mapOptionAliases(child.options || [])
+                            }, sourceIndex);
                     }
                 }
             }
@@ -2127,6 +2140,12 @@ export function createMatadorInteractionFacade(raw, route, client) {
         formData.options, formData.fields, componentData.fields
     ) ?? {};
     const optionValues = collectOptionValues(rawOptions);
+    for (const [publicName, sourceName] of Object.entries(route?.optionAliases || {})) {
+        if (Object.prototype.hasOwnProperty.call(optionValues, publicName) &&
+            !Object.prototype.hasOwnProperty.call(optionValues, sourceName)) {
+            optionValues[sourceName] = optionValues[publicName];
+        }
+    }
     const interactionId = String(firstValue(raw?.id, data.id, raw?.interaction_id, data.interaction_id) || "");
     const interactionToken = String(firstValue(raw?.token, data.token, raw?.interaction_token, data.interaction_token) || "");
     const rawMember = firstObject(raw?.member, data.member, raw?.actor?.member);
