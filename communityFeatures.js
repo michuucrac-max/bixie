@@ -2917,7 +2917,7 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
     return { label, count: Number(usage?.guild) || 0 };
   }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "en-GB"));
   if (!entries.length) return "";
-  return "\n\n**Comandos individuales más utilizados**\n" + entries.slice(0, 5)
+  return "\n\n**Most-used individual commands**\n" + entries.slice(0, 5)
     .map(item => "/" + item.label + " · " + item.count.toLocaleString("en-GB") + " uses")
     .join(" · ");
 }
@@ -2972,7 +2972,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   if (section === "general") {
     const translateLabel = value => translateDashboardText(value, locale);
     embed.addFields(
-      { name: getBixieSystemEmoji("community", "👥") + " " + translateLabel("Comunidad"), value: translateLabel("Bienvenida · despedida · boosts · invitaciones"), inline: true },
+      { name: getBixieSystemEmoji("community", "👥") + " " + translateLabel("Community"), value: translateLabel("Welcome · farewell · boosts · invites"), inline: true },
       { name: getBixieSystemEmoji("security", "🛡️") + " " + translateLabel("Seguridad"), value: translateLabel("Moderación · AutoMod · CAPTCHA · Honeypot · registros"), inline: true },
       { name: getBixieSystemEmoji("experience", "⭐") + " " + translateLabel("Progreso"), value: translateLabel("XP · rangos · recompensas · actividad"), inline: true },
       { name: getBixieSystemEmoji("tools", "🧰") + " " + translateLabel("Administración"), value: translateLabel("Tickets · embeds · contadores · economía · herramientas"), inline: true },
@@ -3677,7 +3677,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         ? [{label:"Levelling channel",value:"rankup"},{label:"Tips channel",value:"thoughts"},{label:"XP multiplier",value:"multiplier"}]
         : category === "roles"
            ? [{label:"Auto-roles and persistent roles",value:"self_roles",description:"Configure roles assigned automatically when members join and roles restored when they return"},{label:"Server-tag role",value:"tagrole_role",description:"Assign a role to members who have this server tag enabled"},{label:"Disable server-tag role",value:"tagrole_disable",description:"Stop assigning roles by server tag"},{label:"Activity roles",value:"activity_roles",description:"Reward members based on their activity"},{label:"Reaction roles",value:"interaction_roles",description:"Allow members to receive roles by reacting to a message"},{label:"Assign or remove roles",value:"bulk_roles",description:"Manage roles for one member or for members Bixie is allowed to manage"},{label:"Nickname format by role",value:"role_nickname",description:"Add words or emoji to a nickname when someone receives a role"},{label:"Scheduled role assignments",value:"scheduled_roles",description:"Use /role-schedule add to assign a role to the whole server or a member on a specific date"}]
-          : [{label:"CAPTCHA and verification",value:"captcha_dashboard",description:"Verification method, channel and roles"},{label:"Honeypot",value:"honeypot_dashboard",description:"Decoy channel and automatic actions"},{label:"AutoMod and logs",value:"automod_dashboard",description:"Automatic protection logs"},{label:"Acciones administrativas y seguridad",value:"security_center",description:"Manual actions, AutoMod, anti-raid and cases"}];
+          : [{label:"CAPTCHA and verification",value:"captcha_dashboard",description:"Verification method, channel and roles"},{label:"Honeypot",value:"honeypot_dashboard",description:"Decoy channel and automatic actions"},{label:"AutoMod and logs",value:"automod_dashboard",description:"Automatic protection logs"},{label:"Administrative actions and security",value:"security_center",description:"Manual actions, AutoMod, anti-raid and cases"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("What would you like to configure?").addOptions(targets)
     );
@@ -6860,7 +6860,7 @@ export async function handleDashboardInteraction(interaction) {
         return true;
       }
       await interaction.reply({
-        embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Sorteos").setDescription("Manage giveaways from this panel. You can create a new one or end an active giveaway.")],
+        embeds:[new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Bixie · Giveaways").setDescription("Manage giveaways from this panel. You can create a new one or end an active giveaway.")],
         components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_giveaway_action").setPlaceholder("Select an action").addOptions([
           {label:"Create giveaway",value:"start",description:"Configure the prize, channel, duration and winners"},
           {label:"End giveaway",value:"end",description:"Close an active giveaway using its message ID"}
