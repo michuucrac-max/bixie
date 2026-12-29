@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import test from "node:test";
 import { localizeSlashCommand } from "../spanishCommands.js";
 import assert from "node:assert/strict";
@@ -1095,6 +1096,12 @@ test("reads Matador decimal permission bitfields and nested permission objects",
     assert.equal(permissions.has(PermissionFlagsBits.Administrator), false);
 });
 
+test("keeps Matador runtime command sources independent from Discord feature builders", () => {
+    const source = fs.readFileSync(new URL("../platforms/matador/command-sources.js", import.meta.url), "utf8");
+    assert.match(source, /command-catalogue\.json/);
+    assert.doesNotMatch(source, /economyFeatures\.js|moderationFeatures\.js|SlashCommandBuilder|from ["']discord\.js["']/);
+});
+ 
 test("loads a complete Matador-native snapshot without reading Discord command registries", async () => {
     const catalog = await loadMatadorCommandCatalog();
 
