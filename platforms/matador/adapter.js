@@ -725,7 +725,7 @@ export class MatadorClient extends EventEmitter {
             }
 
             if (!response.ok) {
-                const message = String(data?.message || `Matador API respondió HTTP ${response.status}.`);
+                const message = String(data?.message || `Matador API returned HTTP ${response.status}.`);
                 const error = new Error(message);
                 error.status = response.status;
                 error.code = data?.code || "matador_api_error";
@@ -737,7 +737,7 @@ export class MatadorClient extends EventEmitter {
             return data;
         }
 
-        throw new Error("Matador API no respondió después de los reintentos permitidos.");
+        throw new Error("The Matador API did not respond after the permitted retries.");
     }
 
     async prepareMediaPayload(body) {
@@ -767,7 +767,7 @@ export class MatadorClient extends EventEmitter {
             const uploaded = await this.uploadMedia(bytes, contentType);
             const url = mediaUrlOf(uploaded);
             if (!url) {
-                throw new Error("Matador recibió «" + name + "», pero no devolvió una URL pública para mostrarlo.");
+                throw new Error("Matador received “" + name + "” but did not return a public URL for display.");
             }
             uploadedUrls.set(name.toLowerCase(), url);
         }
@@ -830,10 +830,10 @@ export class MatadorClient extends EventEmitter {
             seenNames.add(name);
         }
         if (duplicateNames.size) {
-            throw new Error("El catálogo contiene nombres de comandos duplicados: " + [...duplicateNames].join(", "));
+            throw new Error("The command catalogue contains duplicate command names: " + [...duplicateNames].join(", "));
         }
         if (commands.length > 100) {
-            throw new RangeError("Matador admite como máximo 100 comandos por aplicación.");
+            throw new RangeError("Matador supports a maximum of 100 commands per application.");
         }
 
         const query = options.serverId
@@ -849,7 +849,7 @@ export class MatadorClient extends EventEmitter {
 
     async replyInteraction(interactionId, interactionToken, payload) {
         if (!interactionId || !interactionToken) {
-            throw new TypeError("La interacción no contiene id y token.");
+            throw new TypeError("The interaction does not contain an ID and token.");
         }
 
         return this.request(
@@ -860,7 +860,7 @@ export class MatadorClient extends EventEmitter {
 
     async editInteraction(interactionId, interactionToken, payload) {
         if (!interactionId || !interactionToken) {
-            throw new TypeError("La interacción no contiene id y token.");
+            throw new TypeError("The interaction does not contain an ID and token.");
         }
 
         return this.request(
@@ -871,7 +871,7 @@ export class MatadorClient extends EventEmitter {
 
     async retractInteraction(interactionId, interactionToken) {
         if (!interactionId || !interactionToken) {
-            throw new TypeError("La interacción no contiene id y token.");
+            throw new TypeError("The interaction does not contain an ID and token.");
         }
 
         return this.request(
