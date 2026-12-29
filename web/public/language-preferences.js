@@ -1,4 +1,10 @@
-/* Molly uses Spanish as its only interface language. Kept as a no-op compatibility file for cached pages. */
-document.documentElement.lang = "es";
-delete document.documentElement.dataset.language;
-window.MollyI18n = { language: "es-419", translate(value) { return String(value ?? ""); }, refresh() {} };
+/* Bixie's public interface uses British English. */
+document.documentElement.lang = "en-GB";
+document.documentElement.dataset.language = "en-GB";
+window.BixieI18n = {
+  language: "en-GB",
+  translate(value) { return String(value ?? ""); },
+  refresh() {}
+};
+/* Keep the old name as a compatibility alias for existing pages. */
+window.MollyI18n = window.BixieI18n;
