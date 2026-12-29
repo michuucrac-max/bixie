@@ -58,6 +58,61 @@ test("exposes native Matador member actions with the server ID supplied by each 
     assert.deepEqual(JSON.parse(calls[0].body), { reason: "rule violation" });
 });
 
+test("opens a native Matador DM with POST /dms and the users list", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    let seen;
+    globalThis.fetch = async (url, init) => {
+        seen = { url: String(url), method: init.method, body: JSON.parse(init.body) };
+        return new Response(JSON.stringify({ id: "dm-channel-9" }), { status: 200 });
+    };
+    const client = new MatadorClient({ token: "unit-test-token" });
+    const result = await client.dms.open({ users: ["member-9"] });
+    assert.deepEqual(result, { id: "dm-channel-9" });
+    assert.equal(new URL(seen.url).pathname, "/api/v1/dms");
+    assert.equal(seen.method, "POST");
+    assert.deepEqual(seen.body, { users: ["member-9"] });
+});
+
+test("applies MEMBER_JOIN, MEMBER_UPDATE and MEMBER_LEAVE to the correct server snapshot", () => {
+    const client = new MatadorClient({ token: "unit-test-token" });
+    client.readyData = {
+        servers: [{
+            id: "server-a",
+            members: [{ user: { id: "member-1", username: "Before" }, roles: ["role-1"] }]
+        }]
+    };
+    const updates = [];
+    client.on("memberCacheUpdate", update => updates.push(update));
+
+    assert.equal(client.applyGatewayMemberEvent("MEMBER_JOIN", {
+        server_id: "server-a",
+        member: { user: { id: "member-2", username: "New member" }, roles: [] }
+    }), true);
+    assert.equal(client.applyGatewayMemberEvent("MEMBER_UPDATE", {
+        server_id: "server-a",
+        member: { user: { id: "member-1", username: "After" }, nickname: "Changed", roles: ["role-1"] }
+    }), true);
+    assert.equal(client.applyGatewayMemberEvent("MEMBER_LEAVE", {
+        server_id: "server-a",
+        user_id: "member-2"
+    }), true);
+
+    const server = client.readyData.servers[0];
+    assert.deepEqual(server.members.map(member => member.user.id), ["member-1"]);
+    assert.equal(server.members[0].user.username, "After");
+    assert.equal(updates.length, 3);
+    assert.equal(updates[0].action, "join");
+    assert.equal(updates[1].action, "update");
+    assert.equal(updates[1].before.user.username, "Before");
+    assert.equal(updates[2].action, "leave");
+    assert.equal(updates[2].before.user.username, "New member");
+    assert.equal(client.applyGatewayMemberEvent("MEMBER_JOIN", {
+        server_id: "server-b",
+        member: { user: { id: "member-3" }, roles: [] }
+    }), false, "events must not be applied to a different server");
+});
+
 test("registerCommands sends one complete list with PUT and optional server scope", async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
