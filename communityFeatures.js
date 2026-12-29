@@ -692,7 +692,7 @@ export async function publishWebVerificationPanel(guild,verifierId="default",pan
   if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("The verification channel is unavailable.");
   const webMode = ["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle);
   const row = new ActionRowBuilder().addComponents(webMode
-    ? new ButtonBuilder().setLabel("Verificarme").setStyle(ButtonStyle.Link).setURL((process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/$/, "") + "/verify?guild=" + guild.id + (String(verifierId||"default")==="default"?"":"&verifier="+encodeURIComponent(String(verifierId))))
+    ? new ButtonBuilder().setLabel("Verify").setStyle(ButtonStyle.Link).setURL((process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/$/, "") + "/verify?guild=" + guild.id + (String(verifierId||"default")==="default"?"":"&verifier="+encodeURIComponent(String(verifierId))))
     : new ButtonBuilder().setCustomId(String(verifierId||"default")==="default"?"molly_verify_start":"molly_verify_start:"+String(verifierId)).setLabel("Verificarme").setStyle(ButtonStyle.Success));
   const payload={embeds:[buildVerificationPanelEmbed(settings,selectedPanel)],components:[row]};
   let previous=null;
@@ -6099,7 +6099,7 @@ export async function handleVerificationInteraction(interaction) {
         await updateSetupProgress(3);
         await flushCommunityStorage();
         const done = buildBixieEmbed({
-          title: getBixieSystemEmoji("success", "✅") + " Verification ready",
+          title: "Verification ready",
           description: "The panel has been posted in " + channel + " and the verified role is " + role + ".\n\nNew members can complete the challenge in that channel.",
           color: BIXIE_COLORS.success,
           category: "verification",
@@ -6109,7 +6109,7 @@ export async function handleVerificationInteraction(interaction) {
       } catch (error) {
         console.error("[BIXIE][VERIFICATION] No se pudo publicar el panel:", error);
         const failed = buildBixieEmbed({
-          title: getBixieSystemEmoji("warning", "⚠️") + " Panel not published",
+          title: "Verification panel not published",
           description: "The settings were saved, but the panel could not be posted. Check the channel permissions and try again from **Dashboard → Security → CAPTCHA and verification**.",
           color: BIXIE_COLORS.warning,
           category: "verification",
@@ -6169,7 +6169,7 @@ export async function handleVerificationInteraction(interaction) {
       return true;
     }
     if (Date.now() < challenge.readyAt) {
-      await interaction.reply({ content: "Wait a que desaparezca la palabra antes de responder.", ephemeral: true });
+      await interaction.reply({ content: "Wait until the word disappears before answering.", ephemeral: true });
       return true;
     }
 
@@ -6200,8 +6200,8 @@ export async function handleVerificationInteraction(interaction) {
       next.readyAt = Date.now() + BUTTON_WORD_DISPLAY_MS;
       verificationChallenges.set(challengeKey, next);
       await interaction.update({
-        content: "La secuencia no coincide. Te quedan " + next.attemptsLeft +
-          " attempts. Memoriza otra vez: **" + next.word + "**",
+        content: "The sequence does not match. " + next.attemptsLeft +
+          " attempts remain. Memorise the word again: **" + next.word + "**",
         components: buildVerificationWordRows(nonce, next.choices)
       });
       scheduleVerificationWordHide(interaction.message, challengeKey, nonce);
@@ -6211,8 +6211,8 @@ export async function handleVerificationInteraction(interaction) {
     verificationChallenges.set(challengeKey, next);
     if (result.status === "progress") {
       await interaction.update({
-        content: "Letras correctas: " + next.progress + "/" + next.sequence.length +
-          ". Selecciona la siguiente letra.",
+        content: "Correct letters: " + next.progress + "/" + next.sequence.length +
+          ". Select the next letter.",
         components: buildVerificationWordRows(nonce, next.choices)
       });
       return true;
@@ -6275,12 +6275,12 @@ export async function handleVerificationInteraction(interaction) {
   }
   const cooldownRemaining=getVerificationCooldownRemaining(guild.id,member.id,verifierId);
   if(cooldownRemaining>0){
-    await interaction.reply({content:"Wait "+Math.ceil(cooldownRemaining/1000)+" seconds antes de iniciar otro CAPTCHA.",ephemeral:true});
+    await interaction.reply({content:"Wait "+Math.ceil(cooldownRemaining/1000)+" seconds before starting another CAPTCHA.",ephemeral:true});
     return true;
   }
   const challengeStyle = ["math", "buttons"].includes(settings.challengeStyle) ? settings.challengeStyle : "code";
   if (["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle)) {
-    await interaction.reply({ content: "Este servidor utiliza la verificación web. Abre el botón **Verificarme** del panel y completa el proceso en la página de Bixie.", ephemeral: true });
+    await interaction.reply({ content: "This server uses web verification. Select **Verify** on the panel and complete the process on the Bixie website.", ephemeral: true });
     return true;
   }
   if (challengeStyle === "buttons") {
@@ -6303,8 +6303,8 @@ export async function handleVerificationInteraction(interaction) {
     };
     verificationChallenges.set(challengeKey, challenge);
     await interaction.reply({
-      content: "Memoriza la palabra: **" + challenge.word +
-        "**. Desaparecerá en unos seconds; después tendrás que reconstruirla letra por letra.",
+      content: "Memorise the word: **" + challenge.word +
+        "**. It will disappear in a few seconds; then rebuild it letter by letter.",
       components: buildVerificationWordRows(nonce, challenge.choices),
       ephemeral: true
     });
