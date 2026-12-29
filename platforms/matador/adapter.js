@@ -252,7 +252,7 @@ function unwrapResource(data, kind) {
 }
 
 function eventResourceType(type) {
-    const normalized = String(type || "").trim().toUpperCase().replace(/[.\s-]+/g, "_");
+    const normalized = String(type || "").trim().toUpperCase();
     const match = normalized.match(/(?:^|_)(ROLE|ROLES|CHANNEL|CHANNELS)_(CREATE|CREATED|UPDATE|UPDATED|DELETE|DELETED)$/);
     if (!match) return null;
     return {
