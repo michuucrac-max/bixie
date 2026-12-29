@@ -51,10 +51,25 @@ Discord.js ofrece objetos, clases, colecciones y métodos de alto nivel. En Mata
 | Select menus | `menus` | Los valores seleccionados llegan por el evento de componente. |
 | Modales | Formularios (`form`) | Hay que adaptar la apertura y la recepción de sus campos. |
 | `PermissionFlagsBits` | Bitfields propios de Matador | **No copies los números de permisos de Discord.** |
-| `guild.channels.cache` | Snapshot `READY` más eventos | El snapshot puede estar incompleto; no inventes datos que no llegaron. |
+| `guild.channels.cache` | Snapshot `READY` más eventos de recursos | La caché debe actualizarse por servidor; no inventes datos que no llegaron. |
 | Subcomandos y grupos nativos | Comandos y rutas adaptadas | Hay que diseñar un catálogo que encaje con las capacidades reales de Matador. |
 
 La lógica del producto sí se puede compartir: cálculos, economía, reglas, validaciones, plantillas, acceso a la base de datos y reglas de negocio. Lo que no conviene compartir directamente son los objetos propios de discord.js, sus colecciones, sus payloads y sus permisos.
+
+### Mantener actualizados roles y canales
+
+El snapshot `READY` es una carga inicial, no una caché inmutable. Después de conectar:
+
+- Aplica los cambios que llegan desde el Gateway al servidor indicado por el propio evento.
+- Tras una escritura HTTP exitosa de Bixie, incorpora la respuesta al snapshot local.
+- Las ediciones deben combinar los campos devueltos con los ya conocidos; no reemplaces un objeto completo con una respuesta parcial.
+- Las eliminaciones deben retirar el recurso de las colecciones planas y de las categorías anidadas.
+- Si el evento no incluye un servidor identificable o un ID de recurso, no lo apliques a otro servidor por aproximación.
+- Al recibir un nuevo `READY` después de reconectar, sustituye el snapshot con la nueva fotografía del Gateway.
+
+El adaptador de Bixie reconoce eventos de creación, actualización y eliminación cuyo nombre identifica un recurso `ROLE` o `CHANNEL`; también valida el contenido antes de modificar `readyData`. La documentación de Matador no enumera de forma exhaustiva los nombres y esquemas de esos eventos, así que los tipos que no coincidan con ese patrón o que lleguen incompletos se registran como avisos y no se fuerzan dentro de la caché.
+
+Las escrituras exitosas de Bixie se actualizan incluso si Matador no envía un evento posterior. Esto cubre las acciones realizadas desde los comandos y paneles del propio bot, mientras que los cambios realizados fuera de Bixie dependen de que el Gateway entregue el evento correspondiente.
 
 ## 3. Primer contacto con la API: cURL
 
