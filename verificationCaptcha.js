@@ -87,7 +87,7 @@ function renderWordImage(sequence, randomIndex = secureRandomInt) {
   }
   sequence.forEach((letter,index)=>{
     const rows=GLYPHS[letter];
-    if(!rows)throw new Error("El generador CAPTCHA recibió una letra no compatible.");
+    if(!rows)throw new Error("The CAPTCHA generator received an unsupported character.");
     const x=side+index*(glyphWidth+gap), cx=x+glyphWidth/2, cy=top+glyphHeight/2;
     const rotation=pick(randomIndex,11)-5;
     const rectangles=[];
