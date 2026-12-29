@@ -102,7 +102,7 @@ const normaliseCommandIdentifier = value => String(value ?? "")
   .trim()
   .toLowerCase()
   .normalize("NFKD")
-  .replace(/[\\u0300-\\u036f]/g, "");
+  .replace(/[\u0300-\u036f]/g, "");
 
 const LEGACY_TO_ENGLISH_OPTIONS = new Map();
 for (const [english, legacy] of Object.entries(OPTION_NAMES_ES)) {
@@ -147,7 +147,7 @@ export function getEnglishCommandOptionName(value) {
   if (MATADOR_OPTION_NAME_OVERRIDES[raw]) return MATADOR_OPTION_NAME_OVERRIDES[raw];
   const direct = LEGACY_TO_ENGLISH_OPTIONS.get(normaliseCommandIdentifier(raw));
   if (direct) return direct;
-  if (/^rol_(\\d+)$/.test(raw)) return raw.replace(/^rol_/, "role_");
+  if (/^rol_(\d+)$/.test(raw)) return raw.replace(/^rol_/, "role_");
   if (/^desc_(.+)$/.test(raw)) return "description_" + getEnglishCommandOptionName(raw.slice(5));
   return raw.split(/[_-]/).map(part => MATADOR_OPTION_NAME_PARTS[part] || part).join("_");
 }
@@ -972,9 +972,9 @@ function localizeOptions(options = [], command = "", parents = []) {
 
 function cleanEnglishCommandText(value) {
   return translateBixieCopy(String(value ?? ""))
-    .replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}]/gu, "")
-    .replace(/[\\uFE0E\\uFE0F\\u200D\\u20E3]/gu, "")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}]/gu, "")
+    .replace(/[\uFE0E\uFE0F\u200D\u20E3]/gu, "")
+    .replace(/\s{2,}/g, " ")
     .trim();
 }
 
