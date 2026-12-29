@@ -207,12 +207,12 @@ function overwriteKind(overwrite) {
 }
 
 async function fetchOfficialGuild(discordClient, sourceGuildId) {
-    if (!discordClient?.guilds) throw new Error("El cliente de Discord no está disponible para leer el servidor oficial.");
+    if (!discordClient?.guilds) throw new Error("The Discord client is not available to read the official server.");
     let guild = discordClient.guilds.cache?.get?.(String(sourceGuildId)) || null;
     if (!guild && typeof discordClient.guilds.fetch === "function") {
         guild = await discordClient.guilds.fetch(String(sourceGuildId));
     }
-    if (!guild) throw new Error("Bixie no tiene acceso al servidor oficial " + sourceGuildId + ".");
+    if (!guild) throw new Error("Bixie cannot access the official server " + sourceGuildId + ".");
     if (guild.roles?.fetch) await guild.roles.fetch();
     if (guild.channels?.fetch) await guild.channels.fetch();
     return guild;
@@ -263,7 +263,7 @@ export async function syncMatadorServerStructure({
     const server = matadorServersFromReady(ready).find(item =>
         String(item?.id || item?.server_id || item?.serverId || "") === String(matadorServerId)
     );
-    if (!server) throw new Error("El bot Matador no ve el servidor de destino " + matadorServerId + ".");
+    if (!server) throw new Error("The Matador bot cannot see target server " + matadorServerId + ".");
 
     const existingRoles = values(server.roles);
     const categoryRows = values(server.categories).map(category => ({
@@ -348,7 +348,7 @@ export async function syncMatadorServerStructure({
         const wanted = sourceRoleCounts.get(name) || 0;
         if (wanted > 0 && candidates.length > wanted) {
             results.duplicatesFound += candidates.length - wanted;
-            results.warnings.push("Se detectaron " + (candidates.length - wanted) + " roles posiblemente duplicados con el nombre " + String(candidates[0]?.name || name) + ". Bixie reutilizará los necesarios, pero no borrará roles sin saber quién los creó.");
+            results.warnings.push("Detected " + (candidates.length - wanted) + " potentially duplicated roles named " + String(candidates[0]?.name || name) + ". Bixie will reuse the required roles but will not delete roles when their owner is unknown.");
         }
     }
 
@@ -363,7 +363,7 @@ export async function syncMatadorServerStructure({
         }
         const style = roleStyle(sourceRole, translatedPermissionMap);
         if (style.unmappedPermissions.length) {
-            results.warnings.push("Permisos no representables en Matador para " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Las capacidades no compatibles se omiten.");
+            results.warnings.push("Permissions that cannot be represented in Matador for " + style.name + ": " + style.unmappedPermissions.join(", ") + ". Unsupported capabilities are omitted.");
         }
         delete style.unmappedPermissions;
         const key = roleNameKey({ name: style.name });
@@ -374,7 +374,7 @@ export async function syncMatadorServerStructure({
         if (targetRole) {
             const id = idOf(targetRole);
             if (!id) {
-                results.warnings.push("El rol existente " + style.name + " no incluye un ID.");
+                results.warnings.push("The existing role " + style.name + " does not include an ID.");
                 continue;
             }
             claimedRoleIds.add(id);
@@ -386,7 +386,7 @@ export async function syncMatadorServerStructure({
                 Object.assign(targetRole, style);
                 results.updatedRoles += 1;
             } catch (error) {
-                results.warnings.push("No se pudo actualizar la decoración del rol " + style.name + ": " + (error?.message || error));
+                results.warnings.push("Could not update the decoration for role " + style.name + ": " + (error?.message || error));
             }
         } else {
             try {
@@ -401,11 +401,11 @@ export async function syncMatadorServerStructure({
                         method: "POST",
                         body: { name: style.name, permissions: style.permissions ?? "0" }
                     });
-                    results.warnings.push("Matador creó el rol " + style.name + " sin todos los campos de decoración: " + (styleError?.message || styleError));
+                    results.warnings.push("Matador created role " + style.name + " without all decoration fields: " + (styleError?.message || styleError));
                 }
                 const id = idOf(created);
                 if (!id) {
-                    results.warnings.push("Matador creó el rol " + style.name + " pero no devolvió su ID.");
+                    results.warnings.push("Matador created role " + style.name + " but did not return its ID.");
                     continue;
                 }
                 resolvedRole = { ...created, ...style, id };
@@ -415,7 +415,7 @@ export async function syncMatadorServerStructure({
                 claimedRoleIds.add(id);
                 results.createdRoles += 1;
             } catch (error) {
-                results.warnings.push("No se pudo crear el rol " + style.name + ": " + (error?.message || error));
+                results.warnings.push("Could not create role " + style.name + ": " + (error?.message || error));
                 continue;
             }
         }
@@ -439,7 +439,7 @@ export async function syncMatadorServerStructure({
                     if (index >= 0) existingRoles.splice(index, 1);
                     results.duplicatesRemoved += 1;
                 } catch (error) {
-                    results.warnings.push("No se pudo retirar el rol extra " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                    results.warnings.push("Could not remove extra role " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
                 }
             }
         }
@@ -511,7 +511,7 @@ export async function syncMatadorServerStructure({
         if (needsRestrictedView) {
             if (translatedPermissionMap.size === 0 || viewChannelBit === undefined) {
                 results.restrictedChannelsSkipped += 1;
-                results.warnings.push("Se omitió el canal privado " + name + ": falta el mapa de permisos de Matador.");
+                results.warnings.push("Skipped private channel " + name + ": the Matador permission map is missing.");
                 return null;
             }
             for (const overwrite of roleOverwrites) {
@@ -519,14 +519,14 @@ export async function syncMatadorServerStructure({
                 if (!target) {
                     results.skippedOverwrites += 1;
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se pudo relacionar el rol de acceso de " + name + "; no se creó el canal privado.");
+                    results.warnings.push("Could not resolve the access role for " + name + "; the private channel was not created.");
                     return null;
                 }
                 const allow = translateDiscordBitfield(overwrite.allow, translatedPermissionMap);
                 const deny = translateDiscordBitfield(overwrite.deny, translatedPermissionMap);
                 if (allow.unmapped.length || deny.unmapped.length) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("Faltan bits de permiso Matador para el canal privado " + name + ".");
+                    results.warnings.push("Matador permission bits are missing for private channel " + name + ".");
                     return null;
                 }
                 permissionRules.push({ target, member: false, allow: allow.value, deny: deny.value });
@@ -534,7 +534,7 @@ export async function syncMatadorServerStructure({
             const everyoneRule = permissionRules.find(rule => String(rule.target) === String(defaultRoleId));
             if (!everyoneRule || (BigInt(everyoneRule.deny) & viewChannelBit) !== viewChannelBit) {
                 results.restrictedChannelsSkipped += 1;
-                results.warnings.push("El canal " + name + " no contiene un bloqueo explícito de ver para @everyone; no se publicará como privado.");
+                results.warnings.push("Channel " + name + " has no explicit visibility deny for @everyone; it will not be published as private.");
                 return null;
             }
             permissionRules.sort((a, b) =>
@@ -559,7 +559,7 @@ export async function syncMatadorServerStructure({
                 targetChannel = sameName[0];
                 if (sameName.length > 1) {
                     results.duplicatesFound += sameName.length - 1;
-                    results.warnings.push("Hay posibles duplicados de " + name + " en Matador. Se reutilizó uno y no se borraron los demás porque la API no identifica su propietario.");
+                    results.warnings.push("Potential duplicates of " + name + " were found in Matador. One was reused; the others were not deleted because the API does not identify their owner.");
                 }
             }
         }
@@ -581,7 +581,7 @@ export async function syncMatadorServerStructure({
         if (targetChannel) {
             const id = idOf(targetChannel);
             if (!id) {
-                results.warnings.push("El canal existente " + name + " no incluye un ID.");
+                results.warnings.push("The existing channel " + name + " does not include an ID.");
                 return null;
             }
             if (needsRestrictedView) {
@@ -590,7 +590,7 @@ export async function syncMatadorServerStructure({
                     preAppliedPrivateRules = true;
                 } catch (permissionError) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("No se modificó " + name + " porque Matador no confirmó sus permisos privados: " + (permissionError?.message || permissionError));
+                    results.warnings.push("No changes were made to " + name + " because Matador did not confirm its private permissions: " + (permissionError?.message || permissionError));
                     return null;
                 }
             }
@@ -605,16 +605,16 @@ export async function syncMatadorServerStructure({
             } catch (error) {
                 if (needsRestrictedView) {
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("El canal " + name + " conserva los permisos ya aplicados, pero Matador rechazó sus metadatos: " + (error?.message || error));
+                    results.warnings.push("Channel " + name + " keeps the permissions already applied, but Matador rejected its metadata: " + (error?.message || error));
                     return null;
                 }
                 const fallback = { name, kind };
                 try {
                     await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body: fallback });
                     Object.assign(targetChannel, fallback);
-                    results.warnings.push("Matador no aceptó todos los metadatos de " + name + "; se actualizó su nombre y tipo.");
+                    results.warnings.push("Matador did not accept all metadata for " + name + "; its name and type were updated.");
                 } catch (fallbackError) {
-                    results.warnings.push("No se pudo actualizar el canal " + name + ": " + (fallbackError?.message || fallbackError));
+                    results.warnings.push("Could not update channel " + name + ": " + (fallbackError?.message || fallbackError));
                     return null;
                 }
             }
@@ -627,12 +627,12 @@ export async function syncMatadorServerStructure({
                     body: { name, kind }
                 });
             } catch (error) {
-                results.warnings.push("No se pudo crear el canal " + name + ": " + (error?.message || error));
+                results.warnings.push("Could not create channel " + name + ": " + (error?.message || error));
                 return null;
             }
             const id = idOf(created);
             if (!id) {
-                results.warnings.push("Matador creó el canal " + name + " pero no devolvió su ID.");
+                results.warnings.push("Matador created channel " + name + " but did not return its ID.");
                 return null;
             }
             if (needsRestrictedView) {
@@ -642,7 +642,7 @@ export async function syncMatadorServerStructure({
                 } catch (permissionError) {
                     await matadorClient.request("channels/" + encodeURIComponent(id), { method: "DELETE" }).catch(() => {});
                     results.restrictedChannelsSkipped += 1;
-                    results.warnings.push("Se eliminó " + name + " porque Matador no permitió cerrar @everyone y aplicar sus roles: " + (permissionError?.message || permissionError));
+                    results.warnings.push("Removed " + name + " because Matador did not allow @everyone to be locked down and its roles to be applied: " + (permissionError?.message || permissionError));
                     return null;
                 }
             }
@@ -655,7 +655,7 @@ export async function syncMatadorServerStructure({
                 await matadorClient.request("channels/" + encodeURIComponent(id), { method: "PATCH", body });
                 Object.assign(targetChannel, body);
             } catch (metadataError) {
-                results.warnings.push("Se creó " + name + " pero Matador rechazó parte de su orden, descripción o categoría: " + (metadataError?.message || metadataError));
+                results.warnings.push("Created " + name + " but Matador rejected part of its position, description or category: " + (metadataError?.message || metadataError));
             }
         }
 
@@ -686,7 +686,7 @@ export async function syncMatadorServerStructure({
             if (unmapped.length) {
                 results.skippedOverwrites += 1;
                 overwriteFailures += 1;
-                results.warnings.push("Se omitió una regla de acceso en " + name + " por permisos Matador sin equivalencia: " + [...new Set(unmapped)].join(", ") + ".");
+                results.warnings.push("Skipped an access rule in " + name + " because its Matador permissions have no equivalent: " + [...new Set(unmapped)].join(", ") + ".");
                 continue;
             }
             try {
@@ -697,12 +697,12 @@ export async function syncMatadorServerStructure({
                 results.appliedRoleOverwrites += 1;
             } catch (error) {
                 overwriteFailures += 1;
-                results.warnings.push("No se pudo aplicar el acceso del rol " + roleId + " en " + name + ": " + (error?.message || error));
+                results.warnings.push("Could not apply access for role " + roleId + " in " + name + ": " + (error?.message || error));
             }
         }
         if (needsRestrictedView && overwriteFailures > 0) {
             results.restrictedChannelsSkipped += 1;
-            results.warnings.push("El canal " + name + " quedó pendiente porque no se pudieron aplicar todas sus reglas de acceso.");
+            results.warnings.push("Channel " + name + " remains pending because not all access rules could be applied.");
         }
         return targetChannel;
     }
@@ -759,7 +759,7 @@ export async function syncMatadorServerStructure({
                     if (index >= 0) existingChannels.splice(index, 1);
                     results.duplicatesRemoved += 1;
                 } catch (error) {
-                    results.warnings.push("No se pudo retirar el canal duplicado " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
+                    results.warnings.push("Could not remove duplicate channel " + String(duplicate?.name || duplicateId) + ": " + (error?.message || error));
                 }
             }
         }
