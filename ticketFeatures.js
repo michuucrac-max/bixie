@@ -188,7 +188,7 @@ export async function moveOpenTicketsToConfiguredCategory(guild) {
   const cfg = cfgFor(String(guild.id));
   const category = cfg.categoryId ? await guild.channels.fetch(cfg.categoryId).catch(() => null) : null;
   if (!category || category.type !== ChannelType.GuildCategory) {
-    throw new Error("La categoría configurada para los tickets no existe.");
+    throw new Error("The configured ticket category does not exist.");
   }
   let moved = 0, skipped = 0;
   for (const [channelId, record] of Object.entries(cfg.records || {})) {
@@ -215,9 +215,9 @@ export async function updateTicketDashboardSettings(guildId, patch = {}) {
   if (patch.panelEmbedKey !== undefined) cfg.panelEmbedKey = patch.panelEmbedKey || null;
   if (patch.ticketEmbedKey !== undefined) cfg.ticketEmbedKey = patch.ticketEmbedKey || null;
   if (patch.types !== undefined) {
-    if (!patch.types || typeof patch.types !== "object" || Array.isArray(patch.types)) throw new Error("Los tipos de solicitud no tienen un formato válido.");
+    if (!patch.types || typeof patch.types !== "object" || Array.isArray(patch.types)) throw new Error("The request types have an invalid format.");
     const entries = Object.entries(patch.types);
-    if (entries.length > 25) throw new Error("Discord admite hasta 25 tipos de solicitud por panel.");
+    if (entries.length > 25) throw new Error("Discord allows up to 25 request types per panel.");
     const nextTypes = structuredClone(DEFAULT_TYPES);
     for (const [rawKey, value] of entries) {
       const key = String(rawKey || "").trim().toLowerCase();
@@ -231,7 +231,7 @@ export async function updateTicketDashboardSettings(guildId, patch = {}) {
       nextTypes[key].emoji = String(value.emoji ?? nextTypes[key].emoji ?? "🎟️").trim().slice(0, 100) || "🎟️";
       nextTypes[key].enabled = value.enabled !== false;
     }
-    if (Object.keys(nextTypes).length > 25) throw new Error("Puedes conservar hasta 25 tipos de solicitud. Retira alguno antes de agregar otro.");
+    if (Object.keys(nextTypes).length > 25) throw new Error("You can keep up to 25 request types. Remove one before adding another.");
     cfg.types = nextTypes;
   }
   if (patch.quickReport && typeof patch.quickReport === "object" && !Array.isArray(patch.quickReport)) {
@@ -259,11 +259,11 @@ export async function updateTicketDashboardSettings(guildId, patch = {}) {
 
 export async function publishTicketDashboardPanel(guild) {
   const cfg = cfgFor(String(guild.id));
-  if (!cfg.panelChannelId) throw new Error("Primero elegí el canal donde se publicará el panel.");
+  if (!cfg.panelChannelId) throw new Error("Choose the channel where the panel will be posted first.");
   const channel = await guild.channels.fetch(cfg.panelChannelId).catch(() => null);
-  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
+  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("The panel channel is not valid.");
   const bot = await guild.members.fetchMe();
-  if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie necesita ver el canal, enviar mensajes e insertar enlaces.");
+  if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie needs permission to view the channel, send messages and embed links.");
   const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg), quickReportRow(cfg)] };
   const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
   const isTicketPanel = message =>
@@ -285,12 +285,12 @@ export async function publishTicketDashboardPanel(guild) {
     await duplicate.delete("Bixie · conservar una sola publicación del panel de tickets").catch(error =>
       console.warn("[BIXIE][TICKETS] No se pudo retirar un panel de tickets duplicado:", error.message));
   }
-  if (!await save()) throw new Error("El panel se publicó, pero no pude guardar su referencia.");
+  if (!await save()) throw new Error("The panel was posted, but its reference could not be saved.");
   return { channelId: channel.id, messageId: message.id };
 }
 async function showQuickReportModal(interaction) {
   if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "This form only works inside a server.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const cfg = cfgFor(interaction.guild.id);
@@ -341,7 +341,7 @@ async function showQuickReportModal(interaction) {
 }
 async function submitQuickReport(interaction) {
   if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "This form only works inside a server.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const cfg = cfgFor(interaction.guild.id);
@@ -386,7 +386,7 @@ async function submitQuickReport(interaction) {
   const remaining = cooldownUntil - Date.now();
   if (remaining > 0 || quickReportPending.has(reportKey)) {
     await interaction.reply({
-      content: remaining > 0 ? "Ya has enviado un reporte hace poco. Prueba de nuevo en " + Math.ceil(remaining / 1000) + " segundos." : "Ya se está procesando un reporte tuyo.",
+      content: remaining > 0 ? "You submitted a report recently. Try again in " + Math.ceil(remaining / 1000) + " seconds." : "One of your reports is already being processed.",
       flags: MessageFlags.Ephemeral
     });
     return true;
@@ -482,18 +482,18 @@ async function openTicket(interaction, key, description) {
   const guild = interaction.guild, cfg = cfgFor(guild.id), type = cfg.types[key];
   if (!type || type.enabled === false) { await interaction.reply({ content: "That ticket type is no longer available.", flags: MessageFlags.Ephemeral }); return; }
   const lock = guild.id + ":" + interaction.user.id;
-  if (opening.has(lock)) { await interaction.reply({ content: "Estoy preparando tu ticket. Espera un momento.", flags: MessageFlags.Ephemeral }); return; }
+  if (opening.has(lock)) { await interaction.reply({ content: "I’m preparing your ticket. Please wait a moment.", flags: MessageFlags.Ephemeral }); return; }
   opening.add(lock);
   try {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const existingId = cfg.open[interaction.user.id];
     if (existingId) {
       const existing = await guild.channels.fetch(existingId).catch(() => null);
-      if (existing) { await interaction.editReply("Ya tienes un ticket abierto: " + existing); return; }
+      if (existing) { await interaction.editReply("You already have an open ticket: " + existing); return; }
       delete cfg.open[interaction.user.id]; await save();
     }
     const bot = await guild.members.fetchMe();
-    if (interaction.__matador !== true && !bot.permissions.has(PermissionFlagsBits.ManageChannels)) { await interaction.editReply("Bixie necesita el permiso Gestionar canales."); return; }
+    if (interaction.__matador !== true && !bot.permissions.has(PermissionFlagsBits.ManageChannels)) { await interaction.editReply("Bixie needs the Manage Channels permission."); return; }
     let parent = null;
     if (cfg.categoryId) {
       const candidate = await guild.channels.fetch(cfg.categoryId).catch(() => null);
@@ -538,13 +538,13 @@ async function openTicket(interaction, key, description) {
     cfg.open[interaction.user.id] = channel.id;
     cfg.records[channel.id] = { userId: interaction.user.id, category: key, categoryLabel: type.label, description, number, openedAt, status: "open", roleIds: validRoles, participantIds: [] };
     await save();
-    await interaction.editReply("✅ Tu ticket está listo: " + channel);
+    await interaction.editReply("✅ Your ticket is ready: " + channel);
     await log(guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🎟️ Ticket abierto")
       .setDescription("Channel: " + channel + "\nUsuario: <@" + interaction.user.id + ">\nTipo: " + type.label)
       .addFields({ name: "Information", value: String(description).slice(0, 1024) }).setTimestamp(new Date(openedAt)));
   } catch (e) {
     console.error("[BIXIE] Error creando ticket:", e);
-    await interaction.editReply("No pude crear tu ticket. Comprueba los permisos de Bixie.").catch(() => {});
+    await interaction.editReply("Your ticket could not be created. Check Bixie’s permissions.").catch(() => {});
   } finally { opening.delete(lock); }
 }
 async function buildTicketTranscript(channel, record) {
@@ -653,7 +653,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
     if (cfg.open[record.userId] === channel.id) delete cfg.open[record.userId];
     await save();
     await channel.setName(("cerrado-" + channel.name).slice(0, 100), "Ticket cerrado").catch(() => {});
-    await interaction.editReply("🔒 Ticket cerrado. El canal se conservará como registro.");
+    await interaction.editReply("🔒 Ticket closed. The channel will be kept as a record.");
     const reopenRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_ticket_reopen:" + channel.id).setLabel("Reabrir").setStyle(ButtonStyle.Secondary)
     );
@@ -668,7 +668,7 @@ async function closeTicket(interaction, channelId, closureReason = "") {
     ));
     const requester = await interaction.client.users.fetch(record.userId).catch(() => null);
     await requester?.send({content:"Thank you for using Bixie's ticket system. How was the support you received? Choose a rating from 1 to 5.",components:[ratingRow]}).catch(() => {});
-  } catch (e) { console.error("[BIXIE] Error cerrando ticket:", e); await interaction.editReply("No pude cerrar el ticket. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
+  } catch (e) { console.error("[BIXIE] Error cerrando ticket:", e); await interaction.editReply("The ticket could not be closed. Check the permissions and try again.").catch(() => {}); }
 }
 
 async function reopenTicket(interaction, channelId) {
@@ -686,7 +686,7 @@ async function reopenTicket(interaction, channelId) {
   const allowed = rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
     interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!allowed) {
-    await interaction.reply({ content: "Solo el equipo de soporte puede reabrir este ticket.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "Only the support team can reopen this ticket.", flags: MessageFlags.Ephemeral });
     return;
   }
   const existingId = cfg.open[record.userId];
@@ -747,14 +747,14 @@ async function setup(interaction) {
   const roles = [1,2,3,4,5].map(n => interaction.options.getRole("rol_" + n)).filter(Boolean);
   const format = interaction.options.getString("formato_nombre");
   const panelKey = interaction.options.getString("embed_panel"), ticketKey = interaction.options.getString("embed_ticket");
-  if (!panel.isTextBased() || panel.guildId !== guild.id) { await interaction.editReply("Selecciona un canal de texto de este servidor."); return; }
-  if (category && (category.type !== ChannelType.GuildCategory || category.guildId !== guild.id)) { await interaction.editReply("La categoría debe pertenecer a este servidor."); return; }
-  if (logs && (!logs.isTextBased() || logs.guildId !== guild.id)) { await interaction.editReply("El canal de registros debe ser de este servidor."); return; }
-  if (roles.some(r => r.guild.id !== guild.id || r.managed) || new Set(roles.map(r => r.id)).size !== roles.length) { await interaction.editReply("Comprueba que los roles sean válidos y no estén repetidos."); return; }
+  if (!panel.isTextBased() || panel.guildId !== guild.id) { await interaction.editReply("Select a text channel from this server."); return; }
+  if (category && (category.type !== ChannelType.GuildCategory || category.guildId !== guild.id)) { await interaction.editReply("The category must belong to this server."); return; }
+  if (logs && (!logs.isTextBased() || logs.guildId !== guild.id)) { await interaction.editReply("The log channel must belong to this server."); return; }
+  if (roles.some(r => r.guild.id !== guild.id || r.managed) || new Set(roles.map(r => r.id)).size !== roles.length) { await interaction.editReply("Check that the roles are valid and not duplicated."); return; }
   const cfg = cfgFor(guild.id), bot = await guild.members.fetchMe();
-  if (!panel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) { await interaction.editReply("Necesito permisos para ver el canal, enviar mensajes e insertar enlaces."); return; }
+  if (!panel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) { await interaction.editReply("I need permission to view the channel, send messages and embed links."); return; }
   const savedPanel = panelKey ? template(guild.id, panelKey) : null, savedTicket = ticketKey ? template(guild.id, ticketKey) : null;
-  if ((panelKey && !savedPanel) || (ticketKey && !savedTicket)) { await interaction.editReply("No encontré uno de los embeds guardados. Usa el nombre o ID exacto."); return; }
+  if ((panelKey && !savedPanel) || (ticketKey && !savedTicket)) { await interaction.editReply("One of the saved embeds could not be found. Use its exact name or ID."); return; }
   cfg.categoryId = category?.id || null; cfg.logsChannelId = logs?.id || null;
   cfg.supportRoleIds = roles.map(r => r.id); cfg.supportRoleId = cfg.supportRoleIds[0] || null;
   if (format) cfg.nameFormat = format;
@@ -808,12 +808,12 @@ function ticketCustomEmbedEditorRows(target, mode = "dashboard") {
   return [
     new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_ticket_dash_embed_field:"+target+":"+mode)
-      .setPlaceholder("Selecciona el campo del embed que quieres editar")
+      .setPlaceholder("Select the embed field you want to edit")
       .addOptions(options)
     ),
     new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_ticket_dash_embed_action:"+target+":"+mode)
-      .setPlaceholder("Acciones de este embed")
+      .setPlaceholder("Actions for this embed")
       .addOptions([
         {label:"Restaurar plantilla predeterminada",value:"default",description:"Remove the custom design and restore the default embed"},
         {label:"Return to ticket settings",value:"back",description:"Return to the summary of channels, roles and ticket types"}
@@ -858,7 +858,7 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
     const current = target === "panel_embed" ? cfg.panelEmbedKey : cfg.ticketEmbedKey;
     const options = [{ label: "Usar embed predeterminado", value: "none" }, ...saved.slice(0,24).map(x => ({ label: x.name.slice(0,100), value: x.id, description: (x.title || x.description || "Embed guardado").slice(0,100) }))];
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_embed:" + target)
-      .setPlaceholder(saved.length ? "Elige un embed guardado" : "No hay embeds guardados")
+      .setPlaceholder(saved.length ? "Choose a saved embed" : "There are no saved embeds")
       .addOptions(options.map(x => ({ ...x, default: x.value === (current || "none") })))));
   } else if (target === "types") {
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_type")
@@ -951,7 +951,7 @@ export async function handleTicketsInteraction(interaction) {
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_embed:")) {
       const target = interaction.customId.split(":")[1], value = interaction.values[0], cfg = cfgFor(interaction.guild.id);
       const key = target === "panel_embed" ? "panelEmbedKey" : "ticketEmbedKey";
-      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", flags: MessageFlags.Ephemeral }); return true; }
+      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "That saved embed no longer exists.", flags: MessageFlags.Ephemeral }); return true; }
       cfg[key] = value === "none" ? null : value; if(target==="panel_embed")delete cfg.panelCustomEmbed;else delete cfg.ticketCustomEmbed; await save();
       await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
@@ -1081,7 +1081,7 @@ export async function handleTicketsInteraction(interaction) {
     if(!interaction.guild||interaction.channelId!==channelId||!record||record.status!=="open"){await interaction.reply({content:"This ticket is no longer available to claim.",flags: MessageFlags.Ephemeral});return true;}
     const member=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const allowed=rolesOf(cfg).some(id=>member?.roles.cache.has(id))||interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if(!allowed){await interaction.reply({content:"Solo el equipo de soporte puede tomar este ticket.",flags: MessageFlags.Ephemeral});return true;}
+    if(!allowed){await interaction.reply({content:"Only the support team can claim this ticket.",flags: MessageFlags.Ephemeral});return true;}
     if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"This ticket is already assigned to <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
@@ -1097,9 +1097,9 @@ export async function handleTicketsInteraction(interaction) {
     const [,channelId,rawScore]=interaction.customId.split(":"),score=Number(rawScore);
     if(![1,2,3,4,5].includes(score)){await interaction.reply({content:"That rating is not valid.",flags: MessageFlags.Ephemeral});return true;}
     const guild=interaction.client.guilds.cache.find(g=>cfgFor(g.id).records[channelId]);
-    if(!guild){await interaction.reply({content:"No pude encontrar el registro de este ticket.",flags: MessageFlags.Ephemeral});return true;}
+    if(!guild){await interaction.reply({content:"The record for this ticket could not be found.",flags: MessageFlags.Ephemeral});return true;}
     const cfg=cfgFor(guild.id),record=cfg.records[channelId];
-    if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"Esta encuesta no corresponde a tu ticket.",flags: MessageFlags.Ephemeral});return true;}
+    if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"This survey does not belong to your ticket.",flags: MessageFlags.Ephemeral});return true;}
     if(record.rating){await interaction.reply({content:"Your rating has already been recorded. Thank you.",flags: MessageFlags.Ephemeral});return true;}
     record.rating=score;record.ratedAt=Date.now();await save();
     await log(guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⭐ Ticket rating").setDescription("Channel: <#"+channelId+">\nMember: <@"+interaction.user.id+">\nRating: **"+score+"/5**"));
