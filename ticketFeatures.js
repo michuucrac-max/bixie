@@ -19,7 +19,7 @@ const DEFAULT_TYPES = {
   afiliaciones: { label: "Affiliations", description: "Affiliation enquiries", emoji: "🔗" },
   reportes: { label: "Reports", description: "Report a member or an incident", emoji: "🛡️" },
   otro: { label: "Other", description: "Any other request", emoji: "📨" },
-  pedir_rol: { label: "Pedir rol", description: "Request a server role", emoji: "🏷️" },
+  pedir_rol: { label: "Request a role", description: "Request a server role", emoji: "🏷️" },
   reclamar_recompensa: { label: "Claim a reward", description: "Claim a pending reward", emoji: "🎁" }
 };
 const DEFAULT_QUICK_REPORT = Object.freeze({

@@ -1156,7 +1156,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Seleccionar": "Select",
     "Canal": "Channel",
     "Rol": "Role",
-    "Mensaje": "Message",
+    "Message": "Message",
     "Descripción": "Description",
     "Estado": "Status",
     "Añadir": "Add",
@@ -1352,7 +1352,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Seleccionar": "選択",
     "Canal": "チャンネル",
     "Rol": "ロール",
-    "Mensaje": "メッセージ",
+    "Message": "メッセージ",
     "Descripción": "説明",
     "Estado": "状態",
     "Añadir": "追加",
@@ -1548,7 +1548,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Seleccionar": "选择",
     "Canal": "频道",
     "Rol": "身份组",
-    "Mensaje": "消息",
+    "Message": "消息",
     "Descripción": "描述",
     "Estado": "状态",
     "Añadir": "添加",
@@ -1744,7 +1744,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Seleccionar": "Seleziona",
     "Canal": "Canale",
     "Rol": "Ruolo",
-    "Mensaje": "Messaggio",
+    "Message": "Messaggio",
     "Descripción": "Descrizione",
     "Estado": "Stato",
     "Añadir": "Aggiungi",
@@ -2967,7 +2967,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     .setTitle(sectionEmoji + " " + cleanDashboardText(title))
     .setDescription(resolveBixieEmojiText(cleanDashboardText(description)))
     .setColor(common.color)
-    .setFooter(buildBixieFooterPayload(translateDashboardText("Bixie · Usa el menú para cambiar de sección", locale), "general"))
+    .setFooter(buildBixieFooterPayload(translateDashboardText("Bixie · Use the menu to change sections", locale), "general"))
     .setTimestamp();
   if (section === "general") {
     const translateLabel = value => translateDashboardText(value, locale);
@@ -3361,7 +3361,7 @@ function eventEditorEmbed(guildId, prefix) {
   const embed = new EmbedBuilder().setColor(BIXIE_COLORS.brand)
     .setTitle("Settings · " + (names[prefix] || prefix))
     .setDescription(details.join("\n"))
-    .setFooter(buildBixieFooterPayload(prefix === "invites" ? "Bixie · Seguimiento de invitaciones" : "Este embed se guarda únicamente en la configuración de este evento.", "community"));
+    .setFooter(buildBixieFooterPayload(prefix === "invites" ? "Bixie · Seguimiento de invitaciones" : "This embed is stored only in this event’s settings.", "community"));
   if (!["welcomeDm", "goodbyeDm"].includes(prefix)) {
     embed.addFields({ name: "Canal de publicación", value: inviteChannelId ? "<#" + inviteChannelId + ">" : "Sin configurar", inline: true });
   }
@@ -3443,7 +3443,7 @@ function allianceDashboardRows(guildId){
       new ButtonBuilder().setCustomId("molly_dash_alliance_toggle").setLabel(a.enabled?"Disable submissions":"Enable submissions").setStyle(a.enabled?ButtonStyle.Danger:ButtonStyle.Success),
       new ButtonBuilder().setCustomId("molly_dash_alliance_edit").setLabel("Edit message and embed").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("molly_dash_alliance_list").setLabel("Ver alianzas").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Volver").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Back").setStyle(ButtonStyle.Secondary)
     ),
     new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_intake").setPlaceholder("Select a channel for incoming templates").setChannelTypes(ChannelType.GuildText)),
     new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_alliance_publish").setPlaceholder("Select the publishing channel").setChannelTypes(ChannelType.GuildText))
@@ -3487,7 +3487,7 @@ function allianceEmbedEditorRows() {
       .setCustomId("molly_dash_alliance_edit_field")
       .setPlaceholder("Select the single field you want to change")
       .addOptions([
-        {label:"Mensaje",value:"messageTemplate",description:"Message posted when a partnership request is received"},
+        {label:"Message",value:"messageTemplate",description:"Message posted when a partnership request is received"},
         {label:"Embed title",value:"embedTitle"},
         {label:"Embed description",value:"embedDescription"},
         {label:"Pie del embed",value:"embedFooter"},
@@ -3496,7 +3496,7 @@ function allianceEmbedEditorRows() {
     ),
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_alliance_default").setLabel("Use default template").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Volver").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dash_alliance_back").setLabel("Back").setStyle(ButtonStyle.Secondary)
     )
   ];
 }
@@ -3575,7 +3575,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Economy",value:"economy",description:"Market, Bolts and activities"},
         {label:"Frequent commands",value:"commands",description:"Enable or disable the most-used commands"},
         {label:"More commands",value:"commands2",description:"Utilities and standalone features"},
-        {label:"Economy · commands",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
+        {label:"Economy · commands",value:"commands3",description:"Activities, shop and bank"}
       ])
   )];
 
@@ -3665,7 +3665,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       .setPlaceholder("Abrir una herramienta")
       .addOptions([
         {label:"Creador de embeds",value:"embed",description:"Design and save embed messages; configure buttons separately"},{label:"Botones independientes",value:"buttons",description:"Create buttons to assign or remove roles, open links or show native forms"},
-        {label:"Contadores",value:"counters",description:"Create and manage channels that display statistics"},
+        {label:"Counters",value:"counters",description:"Create and manage channels that display statistics"},
         {label:"Juego de conteo",value:"counting",description:"Configure the game channel and starting number"}
       ]));
     return [...categorySelect, commandSelect, actions];
@@ -7180,7 +7180,7 @@ export async function handleDashboardInteraction(interaction) {
     if(!interaction.guild||!isAdmin(interaction)){await interaction.reply({content:"You need the Manage Server permission.",ephemeral:true});return true;}
     const key=interaction.values?.[0];
     const fields={
-      messageTemplate:{label:"Mensaje",max:1800,prompt:"Escribe el mensaje de alianza. Placeholders: {alliance}, {allianceName}, {allianceLink}, {allianceInvite}, {allianceDescription}, {allianceWebsite}, {allianceCategory}, {allianceLanguage}, {allianceTags}, {allianceOwner}, {allianceOwnerName}, {allianceOwnerId}, {allianceMembers}, {allianceMemberCount}, {allianceRole}, {allianceSubmittedBy}, {allianceServerId}, {allianceServerName}, {allianceChannel}, {allianceStatus}, {allianceCreatedAt}, {allianceDate}."},
+      messageTemplate:{label:"Message",max:1800,prompt:"Escribe el mensaje de alianza. Placeholders: {alliance}, {allianceName}, {allianceLink}, {allianceInvite}, {allianceDescription}, {allianceWebsite}, {allianceCategory}, {allianceLanguage}, {allianceTags}, {allianceOwner}, {allianceOwnerName}, {allianceOwnerId}, {allianceMembers}, {allianceMemberCount}, {allianceRole}, {allianceSubmittedBy}, {allianceServerId}, {allianceServerName}, {allianceChannel}, {allianceStatus}, {allianceCreatedAt}, {allianceDate}."},
       embedTitle:{label:"Título del embed",max:256,prompt:"Escribe el título del embed. Puedes usar los placeholders de alianza."},
       embedDescription:{label:"Descripción del embed",max:4096,prompt:"Escribe la descripción del embed. Puedes usar los placeholders de alianza."},
       embedFooter:{label:"Pie del embed",max:2048,prompt:"Escribe el pie del embed. Puedes usar los placeholders de alianza."},

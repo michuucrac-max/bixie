@@ -480,7 +480,7 @@ function embed(title,description,extra={}){
   title,
   description,
   color: brandHex,
-  footer:"Bixie · Economía",
+  footer:"Bixie · Economy",
   timestamp:new Date().toISOString(),
   ...extra
  },resolveBixieEmojiText);
@@ -490,7 +490,7 @@ function embed(title,description,extra={}){
   const startsWithEmoji = /^(?:<a?:[a-z0-9_]{2,32}:\d{17,20}>|\p{Extended_Pictographic})/u.test(resolvedTitle);
   result.setTitle(startsWithEmoji ? resolvedTitle : getBixieSystemEmoji("economy", "🪙") + " " + resolvedTitle);
  }
- result.setFooter(buildBixieFooterPayload(String(data.footer?.text || "Bixie · Economía"), "economy"));
+ result.setFooter(buildBixieFooterPayload(String(data.footer?.text || "Bixie · Economy"), "economy"));
  return result;
 }
 
@@ -1060,7 +1060,7 @@ export async function handleEconomySlash(i){
   else if(cooldown(u,n))await i.reply({content:"⏳ You can try again <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral});
   else{
    const zone=i.options.getString("area")||(n==="mine"?"surface":"river");
-    const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Target range":"🌿 Bosque de los susurros";
+    const title=n==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:n==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:n==="archery"?"🏹 Target range":"🌿 Whispering woods";
    const desc=n==="mine"?"Explora galerías, identifica vetas y reúne minerales de distinta rareza.":n==="fish"?"Elige el momento adecuado y descubre qué especies habitan esta zona.":n==="archery"?"Resuelve patrones de dianas y gana medallas y fragmentos encantados.":"Encuentra recureres en el bosque.";
    const pool=n==="mine"?(miningZones[zone]||miningZones.surface).pool:n==="fish"?(fishingZones[zone]||fishingZones.river).pool:n==="archery"?["target_medal","rune_fragment","moonstone"]:["forest_herb","sealed_letter","moonstone"];
    const raceMods=getRaceModifiers(uid);const event=actionEvents[n]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));const boss=["fish","mine","archery"].includes(n)&&event;const ss=start(g,uid,n,boss?(n==="fish"?"🐋 Guardian of the depths":n==="mine"?"🪨 Crystal golem":"✨ Guardian of the targets"):event?actionEvents[n][0]:title,boss?"An ancient guardian appears. Complete its challenges to earn an extraordinary reward.":event?actionEvents[n][1]:desc,pool,boss?(n==="fish"?bossChallenges:n==="mine"?miningBossChallenges:archeryBossChallenges):(n==="fish"?fishingChallenges:n==="mine"?miningChallenges:n==="archery"?archeryChallenges:null));if(event)ss.event=true;if(boss)ss.boss=true;await i.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
@@ -1169,7 +1169,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
  else if(["buy","comprar"].includes(command)){const id=resolveEconomyItemId(args.join(" ")),it=id?items[id]:null;if(!id){const listing=shopEmbedFor("all");await send({embeds:[listing.embed],components:shopComponentsFor(uid,"all")});}else if(!it||RETIRED_HOUSING_ITEM_IDS.has(id)||!it.price)await send("Ese artículo ya no está disponible en la tienda. Usa b;tienda para ver el catálogo actual.");else if(u.coins<it.price)await send("No tienes suficientes Bolts para comprar **"+it.name+"**.");else{u.coins-=it.price;add(u,id);await send({embeds:[embed("🛍️ Compra realizada","Compraste "+it.emoji+" **"+it.name+"** por **"+fmt(it.price)+" Bolts**. Tu saldo actual es **"+fmt(u.coins)+" Bolts**.")]});}}
  else if(["sell","vender"].includes(command)){const query=args.join(" "),id=query?resolveEconomyItemId(query):null,available=stacks(u).filter(stack=>items[stack.id]?.sell>0&&(!query||stack.id===id));if(!available.length)await send(query&&!id?"No reconocí ese objeto. Usa su ID numérico o su nombre.":id?"No tienes ese objeto disponible para vender.":"Tu inventario no contiene objetos que el vendedor pueda comprar.");else await send({embeds:[embed("💰 Vendedor ambulante",id?"Selecciona la condición del objeto que quieres vender.":"Select an item from your inventory. The vendor may refuse cursed items.")],components:sellComponentsFor(uid,u,id)});}
  else if(["daily","econ-daily","coin-daily"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await send("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=250+Math.floor(Math.random()*251);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;await send("🎁 Recibiste **"+fmt(coins)+" Bolts**.");}}
- else if(["market","mercado"].includes(command)){const m=guild(g).market;if(!m||m.endsAt<Date.now())await send("🌙 The temporary market is closed.");else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" Bolts"}));await send({embeds:[embed("🌑 Mercado negro","El vendedor se marchará <t:"+Math.ceil(m.endsAt/1000)+":R>. Elige un objeto.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto especial").addOptions(opts))]});}}
+ else if(["market","mercado"].includes(command)){const m=guild(g).market;if(!m||m.endsAt<Date.now())await send("🌙 The temporary market is closed.");else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(blackMarketPrice(id))+" Bolts"}));await send({embeds:[embed("🌑 Mercado negro","The vendor will leave <t:"+Math.ceil(m.endsAt/1000)+":R>. Elige un objeto.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto especial").addOptions(opts))]});}}
  else if(["economy-top","topmoney","coin-leaderboard"].includes(command)){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>(Number(y[1].coins)||0)+(Number(y[1].bank)||0)-((Number(x[1].coins)||0)+(Number(x[1].bank)||0))).slice(0,10);await send({content:a.map(([id,v],k)=>(k+1)+". <@"+id+"> — "+fmt((Number(v.coins)||0)+(Number(v.bank)||0))+" Bolts").join("\n")||"There is no data yet.",components:[economyCloseRow(uid)]});}
  else {
   const type=["minar"].includes(command)?"mine":["pescar"].includes(command)?"fish":["tiroarco"].includes(command)?"archery":["recolectar"].includes(command)?"gather":["crime","crimen","prank","courier","vault","museum"].includes(command)?"crime":command;
@@ -1178,11 +1178,11 @@ export async function handleEconomyPrefix(message,command,args=[]){
   else if(cooldown(u,type))await send("⏳ This activity is still on cooldown.");
   else{
    const crime=command==="crimen"?"crime":command,names={crime:"🗝️ Secret assignment",prank:"🎭 The great prank",courier:"📦 The missing parcel",vault:"🧩 Vault puzzle",museum:"🏛️ Museum mystery"};
-    const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Target range":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.crime;
-   const job=args[0]||"maid",jobNames={maid:"Maid",blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
+    const zone=args[0]||(type==="mine"?"surface":"river");const title=type==="mine"?"⛏️ "+(miningZones[zone]||miningZones.surface).label:type==="fish"?"🎣 "+(fishingZones[zone]||fishingZones.river).label:type==="archery"?"🏹 Target range":type==="gather"?"🌿 Whispering woods":names[crime]||names.crime;
+   const job=args[0]||"maid",jobNames={maid:"Cleaner",blacksmith:"Blacksmith",baker:"Baker",gardener:"Gardener",courier:"Courier"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
  const pool=type==="mine"?(miningZones[zone]||miningZones.surface).pool:type==="fish"?(fishingZones[zone]||fishingZones.river).pool:type==="archery"?["target_medal","rune_fragment","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
 const raceMods=getRaceModifiers(uid);const event=actionEvents[type]&&Math.random()<Math.min(.75,(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18)+(raceMods.eventChanceBonus||0));
- const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardian of the depths":type==="mine"?"🪨 Crystal golem":type==="archery"?"✨ Guardian of the targets":"🐉 The threshold guardian"):event?actionEvents[type][0]:title,boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":event?actionEvents[type][1]:"Completa la actividad y conseguí recompensas.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
+ const boss=(type==="crime"&&Math.random()<0.12)||(["fish","mine","archery"].includes(type)&&event);const ss=start(g,uid,type,boss?(type==="fish"?"🐋 Guardian of the depths":type==="mine"?"🪨 Crystal golem":type==="archery"?"✨ Guardian of the targets":"🐉 The threshold guardian"):event?actionEvents[type][0]:title,boss?"A guardian appears and blocks the way. Complete its challenges to claim the reward.":event?actionEvents[type][1]:"Complete the activity and earn rewards.",pool,boss?(type==="fish"?bossChallenges:type==="mine"?miningBossChallenges:archeryBossChallenges):(type==="crime"?(missionChallenges[crime]||missionChallenges.crime):type==="fish"?fishingChallenges:type==="mine"?miningChallenges:type==="archery"?archeryChallenges:null));
  if(event)ss.event=true;if(boss)ss.boss=true;
 await send({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
@@ -1201,7 +1201,7 @@ export async function handleEconomyDashboardInteraction(i){
  if(i.isStringSelectMenu()&&i.customId==="econ_dash_target"){
   const target=i.values[0];
   const embed= new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("economy", "🪙")+" Bixie · Economía de tu servidor")
-   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Enabled":"Disabled")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).").setFooter({text:"Bixie · Ajustes del mercado"});
+   .setDescription("Choose whether the night market appears in your server and where its items are announced.\n\n**Market:** "+(config.market?.enabled?"Enabled":"Disabled")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Not configured")+"\n**Schedule:** it may appear between 20:00 and 05:00 (Colombia time).").setFooter({text:"Bixie · Market settings"});
   const rows=[economyDashboardCategoryRow()];
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_game_settings").setLabel("Configure attempts and events").setStyle(ButtonStyle.Primary)));
   if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Select the announcement channel").setChannelTypes(ChannelType.GuildText)));

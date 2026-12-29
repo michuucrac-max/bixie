@@ -1550,7 +1550,7 @@ export async function handleMultiServerInteraction(interaction) {
     }
     const [removed] = data.autoReplies.splice(index, 1);
     await saveStore();
-    await interaction.update({ ...panelPayload(interaction.guild.id, "autoreply"), content: getBixieSystemEmoji("not_verified", "🗑️") + " Regla eliminada: " + removed.trigger });
+    await interaction.update({ ...panelPayload(interaction.guild.id, "autoreply"), content: getBixieSystemEmoji("not_verified", "🗑️") + " Rule removed: " + removed.trigger });
     return true;
   }
 

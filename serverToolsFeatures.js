@@ -948,7 +948,7 @@ async function refresh(g){
   else if(item.type==="roles")count=Math.max(0,g.roles.cache.size-1);
   else if(item.type==="role")count=g.members.cache.filter(member=>member.roles.cache.has(item.roleId)).size;
   else if(item.type==="bans"){const bans=await g.bans.fetch().catch(()=>null);if(bans)count=bans.size;}
-  const name=(String(item.label||"Contador").replace(/:$/,"")+":"+count).slice(0,100);
+  const name=(String(item.label||"Counter").replace(/:$/,"")+":"+count).slice(0,100);
   if(channel.name!==name)await channel.setName(name,"Bixie · update counter").catch(error=>console.warn("[BIXIE][COUNTERS] No se pudo actualizar "+channel.id+":",error.message));
  }
 }
@@ -956,8 +956,8 @@ function calc(src){let s=String(src).replace(/×/g,"*").replace(/÷/g,"/").repla
 
 function toolsAdmin(i){return Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild));}
 function countersDashboardEmbed(guild,c){
- const lines=c.counters.map((x,n)=>{const channel=guild.channels.cache.get(x.channelId);return (n+1)+". "+(channel?"<#"+channel.id+">":"Canal eliminado")+" · "+x.label+" · "+x.type;});
- return em("Contadores del servidor",lines.join("\n")||"Todavía no hay contadores configurados.").addFields({name:"Total",value:String(c.counters.length),inline:true},{name:"Actualización",value:"Automática cada 15 minutos y al cambiar miembros o roles",inline:true});
+ const lines=c.counters.map((x,n)=>{const channel=guild.channels.cache.get(x.channelId);return (n+1)+". "+(channel?"<#"+channel.id+">":"Channel deleted")+" · "+x.label+" · "+x.type;});
+ return em("Server counters",lines.join("\n")||"No counters have been configured yet.").addFields({name:"Total",value:String(c.counters.length),inline:true},{name:"Actualización",value:"Automatically every 15 minutes and when members or roles change",inline:true});
 }
 function countersDashboardRows(guildId,userId,c){
  const rows=[new ActionRowBuilder().addComponents(
@@ -969,14 +969,14 @@ function countersDashboardRows(guildId,userId,c){
  return rows;
 }
 function countingDashboardEmbed(guild,c){
- return em("Juego de conteo",c.counting?"Canal: <#"+c.counting.channelId+">\nSiguiente número: **"+c.counting.next+"**\nÚltima persona: "+(c.counting.lastUserId?"<@"+c.counting.lastUserId+">":"Nadie todavía"):"El juego de conteo todavía no está configurado.");
+ return em("Counting game",c.counting?"Canal: <#"+c.counting.channelId+">\nSiguiente número: **"+c.counting.next+"**\nÚltima persona: "+(c.counting.lastUserId?"<@"+c.counting.lastUserId+">":"Nadie todavía"):"The counting game has not been configured yet.");
 }
 function countingDashboardRows(guildId,userId){
  return [
   new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_st_counting:channel:"+guildId+":"+userId).setPlaceholder("Select the game channel").setChannelTypes(ChannelType.GuildText).setMinValues(1).setMaxValues(1)),
   new ActionRowBuilder().addComponents(
    new ButtonBuilder().setCustomId("molly_st_counting:start:"+guildId+":"+userId).setLabel("Change starting number").setStyle(ButtonStyle.Primary),
-   new ButtonBuilder().setCustomId("molly_st_counting:disable:"+guildId+":"+userId).setLabel("Desactivar juego").setStyle(ButtonStyle.Danger)
+   new ButtonBuilder().setCustomId("molly_st_counting:disable:"+guildId+":"+userId).setLabel("Disable game").setStyle(ButtonStyle.Danger)
   ),
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to dashboard").setStyle(ButtonStyle.Secondary))
  ];

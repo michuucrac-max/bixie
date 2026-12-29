@@ -348,7 +348,7 @@ export async function handleModerationComponent(i){
     if(!channel?.isTextBased()){await reply("No valid text channel could be found.");return true;}
     if(action==="slowmode"){const seconds=Number(values.seconds);if(!Number.isInteger(seconds)||seconds<0||seconds>21600){await reply("Slow mode must be between 0 and 21,600 seconds.");return true;}await channel.setRateLimitPerUser(seconds,"Moderated by "+i.user.tag);}
     else await channel.permissionOverwrites.edit(i.guild.roles.everyone,{SendMessages:action==="unlock"?null:false},{reason});
-    const entry=await record(i.guild,d,action==="slowmode"?"Modo lento · "+values.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,i.user.id,reason);
+    const entry=await record(i.guild,d,action==="slowmode"?"Slowmode · "+values.seconds+" s":action==="lock"?"Lock channel":"Unlock channel",channel.id,i.user.id,reason);
     await reply((action==="slowmode"?"Slowmode updated":action==="lock"?"Channel locked":"Channel unlocked")+" en <#"+channel.id+"> · Caso #"+entry.id+".");return true;
    }
    const id=raw.replace(/[<@!>]/g,"");if(!/^\d{17,20}$/.test(id)){await reply("Enter a valid Discord ID or mention the member.");return true;}
@@ -430,7 +430,7 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  if(!target)throw Object.assign(new Error("The member could not be found in this server."),{status:404});
  const bot=await guild.members.fetchMe().catch(()=>null);
  const needsHierarchy=["warn","timeout","untimeout","kick","ban","nick","reset-nick","role-add","role-remove"].includes(action);
- if(needsHierarchy&&(target.id===guild.ownerId||target.id===actor.id||!bot||bot.roles.highest.comparePositionTo(target.roles.highest)<=0||actor.id!==guild.ownerId&&actor.roles.highest.comparePositionTo(target.roles.highest)<=0))throw Object.assign(new Error("No se puede actuar sobre ese miembro por la jerarquía de roles."),{status:403});
+ if(needsHierarchy&&(target.id===guild.ownerId||target.id===actor.id||!bot||bot.roles.highest.comparePositionTo(target.roles.highest)<=0||actor.id!==guild.ownerId&&actor.roles.highest.comparePositionTo(target.roles.highest)<=0))throw Object.assign(new Error("This member cannot be acted on because of role hierarchy."),{status:403});
  if(action==="warn"){
   const entry=createCase(d,"Warning",id,actorId,reason);d.warnings.push({caseId:entry.id,userId:id,reason:entry.reason,createdAt:entry.createdAt});await save();await log(guild,d,entry);await target.send("You have received a warning in "+guild.name+". Reason: "+reason).catch(()=>{});return reply("Warning recorded · Case #"+entry.id+".");
  }
@@ -440,13 +440,13 @@ export async function executeModerationDashboardAction(guild, actorId, action, i
  }
  if(action==="kick"){await target.kick(reason);const entry=await record(guild,d,"Kick",id,actorId,reason);return reply("Member kicked · Case #"+entry.id+".");}
  if(action==="ban"){const days=Number(input.days??0);if(!Number.isInteger(days)||days<0||days>7)throw Object.assign(new Error("Days must be between 0 and 7."),{status:400});await guild.members.ban(id,{reason,deleteMessageSeconds:days*86400});const entry=await record(guild,d,"Ban",id,actorId,reason,{deleteMessageDays:days});return reply("Account banned · Case #"+entry.id+".");}
- if(action==="nick"||action==="reset-nick"){const nickname=action==="reset-nick"?null:String(input.nickname||"").trim();if(action==="nick"&&(!nickname||nickname.length>32))throw Object.assign(new Error("El apodo debe tener entre 1 y 32 caracteres."),{status:400});await target.setNickname(nickname,reason);const entry=await record(guild,d,action==="reset-nick"?"Remove nickname":"Change nickname",id,actorId,nickname||"Nickname removed");return reply("Nickname updated · Case #"+entry.id+".");}
+ if(action==="nick"||action==="reset-nick"){const nickname=action==="reset-nick"?null:String(input.nickname||"").trim();if(action==="nick"&&(!nickname||nickname.length>32))throw Object.assign(new Error("The nickname must contain between 1 and 32 characters."),{status:400});await target.setNickname(nickname,reason);const entry=await record(guild,d,action==="reset-nick"?"Remove nickname":"Change nickname",id,actorId,nickname||"Nickname removed");return reply("Nickname updated · Case #"+entry.id+".");}
  if(action==="role-add"||action==="role-remove"){
   const roleId=String(input.roleId||"").trim(),role=validId(roleId)?await guild.roles.fetch(roleId).catch(()=>null):null;
-  if(!role||role.managed||role.id===guild.id||!bot||bot.roles.highest.comparePositionTo(role)<=0||actor.id!==guild.ownerId&&actor.roles.highest.comparePositionTo(role)<=0)throw Object.assign(new Error("El rol no existe o está fuera de tu jerarquía o la de Bixie."),{status:403});
+  if(!role||role.managed||role.id===guild.id||!bot||bot.roles.highest.comparePositionTo(role)<=0||actor.id!==guild.ownerId&&actor.roles.highest.comparePositionTo(role)<=0)throw Object.assign(new Error("The role does not exist or is outside your or Bixie’s role hierarchy."),{status:403});
   await target.roles[action==="role-add"?"add":"remove"](role,reason);const entry=await record(guild,d,action==="role-add"?"Add role":"Remove role",id,actorId,role.name,{roleId:role.id});return reply("Role updated · Case #"+entry.id+".");
  }
- throw Object.assign(new Error("Acción no implementada."),{status:400});
+ throw Object.assign(new Error("Action not implemented."),{status:400});
 }
 
 export async function handleModerationSlash(i){
@@ -468,11 +468,11 @@ export async function handleModerationSlash(i){
   if(!d.logChannelId){await reply("The moderation team has not configured its log channel yet. You can contact a moderator directly.");return true;}
   const channel=await i.guild.channels.fetch(d.logChannelId).catch(()=>null);
   if(!channel?.isTextBased()||typeof channel.send!=="function"){await reply("The configured log channel is no longer available. Contact a moderator.");return true;}
-  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("Nuevo reporte de la comunidad")
+  const embed=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("New community report")
    .setDescription(body.slice(0,1000))
    .addFields(
-    {name:"Miembro relacionado",value:related?"<@"+related.id+">":"No especificado",inline:true},
-    {name:"Reporte enviado por",value:"<@"+i.user.id+">",inline:true}
+    {name:"Related member",value:related?"<@"+related.id+">":"Not specified",inline:true},
+    {name:"Report submitted by",value:"<@"+i.user.id+">",inline:true}
    ).setTimestamp();
   try{
    await channel.send({embeds:[embed],allowedMentions:{parse:[]}});
