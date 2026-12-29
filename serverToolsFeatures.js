@@ -291,10 +291,10 @@ async function publishEmojiTemplate(guild,channel,user){
  if(previous)await clearEmojiTemplateSession(key,previous,true);
  await clearOtherTemplateSessions(key,pendingEmojiTemplates);
  const template=await channel.send(
-  "**Bixie · Creador de emojis**\n"+
-  "Inventario de Discord: "+formatEmojiSlotAvailability(availability)+". Los cupos de normales y animados son independientes.\n"+
-  "Puedes crear varios emojis en una sola solicitud, con enlaces CDN o adjuntando imágenes. Para cada archivo adjunto escribe una línea **EMOJI|nombre** y adjunta los archivos en ese mismo mensaje y en el mismo orden. Para enlaces usa **EMOJI|URL_CDN|nombre**.\n"+
-  "Envía todas las líneas en un único mensaje normal, sin responder a esta publicación. Bixie lo procesará automáticamente al recibirlo; no envíes varios mensajes ni escribas finalizar. Discord permite hasta 2000 caracteres por mensaje (normalmente caben unos 20-21 enlaces, según su longitud). Para cancelar, escribe **cancelar**. Cada emoji debe tener un nombre de 2 a 32 caracteres y pesar menos de 256 KB.\n"+
+  "**Bixie · Emoji creator**\n"+
+  "Discord inventory: "+formatEmojiSlotAvailability(availability)+". Static and animated slots are independent.\n"+
+  "You can create several emojis in one request using CDN links or image attachments. For each attachment, enter one **EMOJI|name** line and attach the files to the same message in the same order. For links, use **EMOJI|CDN_URL|name**.\n"+
+  "Send all lines in a single normal message; do not reply to this post. Bixie will process it automatically; do not send multiple messages or type finish. Discord allows up to 2,000 characters per message (usually around 20–21 links, depending on their length). To cancel, type **cancel**. Each emoji name must contain 2 to 32 characters and each file must be under 256 KB.\n"+
   "```text\n"+body+"\n```"
  );
  const session={guildId:guild.id,channelId:channel.id,userId:user.id,messages:[template],mode:"add",inputMessages:[],inputChunks:[]};
@@ -367,7 +367,7 @@ export function normalizeDiscordEmojiUrl(raw) {
  const input=new URL(String(raw||""));
  if(input.protocol!=="https:"||input.username||input.password)throw new Error("Use a valid HTTPS link from Discord’s CDN.");
  if(input.hostname.toLowerCase()==="cdn.discordapp.com"){
-  if(!/^\/emojis\/\d+\.(?:png|jpe?g|gif|webp|avif)$/i.test(input.pathname))throw new Error("El enlace debe apuntar a un archivo directo /emojis/ID.");
+  if(!/^\/emojis\/\d+\.(?:png|jpe?g|gif|webp|avif)$/i.test(input.pathname))throw new Error("The link must point directly to an /emojis/ID file.");
   return input;
  }
  if(!/^images-ext-\d+\.discordapp\.net$/i.test(input.hostname))throw new Error("Only official Discord CDNs and proxies are supported.");
@@ -440,7 +440,7 @@ export function parseEmojiCreateTemplate(content, attachmentCount=0) {
   const rawName=usesAttachment?parts[1]:parts[2];
   if(!rawName||rawName.length<2||rawName.length>32)throw new Error("Cada emoji necesita un nombre de entre 2 y 32 caracteres.");
   const name=rawName.normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^a-z0-9_]/gi,"_").replace(/_+/g,"_").replace(/^_+|_+$/g,"");
-  if(name.length<2||name.length>32)throw new Error("El nombre del emoji debe conservar entre 2 y 32 caracteres válidos después de normalizarlo.");
+  if(name.length<2||name.length>32)throw new Error("The emoji name must remain between 2 and 32 valid characters after normalisation.");
   if(usesAttachment)entries.push({name,attachmentIndex:attachmentIndex++});
   else{
    const url=parts[1];
@@ -448,8 +448,8 @@ export function parseEmojiCreateTemplate(content, attachmentCount=0) {
    entries.push({name,url,attachmentIndex:null});
   }
  }
- if(!entries.length||entries.length>MAX_EMOJI_TEMPLATE_ITEMS)throw new Error("La plantilla debe contener entre 1 y "+MAX_EMOJI_TEMPLATE_ITEMS+" emojis.");
- if(entries.filter(item=>item.attachmentIndex!==null).length!==Number(attachmentCount||0))throw new Error("Adjunta exactamente una imagen por cada línea EMOJI|nombre; el orden de los archivos debe coincidir con las líneas.");
+ if(!entries.length||entries.length>MAX_EMOJI_TEMPLATE_ITEMS)throw new Error("The template must contain between 1 and "+MAX_EMOJI_TEMPLATE_ITEMS+" emojis.");
+ if(entries.filter(item=>item.attachmentIndex!==null).length!==Number(attachmentCount||0))throw new Error("Attach exactly one image for each EMOJI|name line; the file order must match the line order.");
  if(new Set(entries.map(item=>item.name.toLowerCase())).size!==entries.length)throw new Error("Los nombres no pueden repetirse dentro del mismo lote.");
  return entries;
 }
@@ -463,7 +463,7 @@ export function cleanEmojiName(value,fallback="bixie_emoji"){
 export async function renameGuildEmoji(emoji,name,reason="Renombrar emoji desde el gestor de Bixie"){
  if(!emoji||typeof emoji.setName!=="function")throw new TypeError("El emoji no permite actualizar su nombre.");
  const updated=await emoji.setName(String(name),reason);
- if(!updated||String(updated.name)!==String(name))throw new Error("Discord no confirmó el nuevo nombre del emoji.");
+ if(!updated||String(updated.name)!==String(name))throw new Error("Discord did not confirm the new emoji name.");
  return updated;
 }
 function privateEmojiAddress(address){
@@ -496,15 +496,15 @@ async function safeDiscordEmojiUrl(url){
 }
 async function fetchEmojiFile(raw){
  const url=normalizeDiscordEmojiUrl(raw);
- if(!(await safeDiscordEmojiUrl(url)))throw new Error("El CDN de Discord no resolvió a una dirección pública segura.");
+ if(!(await safeDiscordEmojiUrl(url)))throw new Error("The Discord CDN did not resolve to a safe public address.");
  const response=await fetch(url.href,{redirect:"error",signal:AbortSignal.timeout(10000),headers:{"user-agent":"Bixie-Emoji-Importer/1.0"}});
  if(!response.ok)throw new Error("The emoji could not be downloaded from Discord (HTTP "+response.status+").");
- if(Number(response.headers.get("content-length")||0)>=MAX_EMOJI_BYTES)throw new Error("El emoji debe pesar menos de 256 KB.");
+ if(Number(response.headers.get("content-length")||0)>=MAX_EMOJI_BYTES)throw new Error("The emoji file must be under 256 KB.");
  if(!response.body)throw new Error("The file at that link could not be read.");
  const reader=response.body.getReader(),chunks=[];let total=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>=MAX_EMOJI_BYTES){await reader.cancel().catch(()=>{});throw new Error("El emoji debe pesar menos de 256 KB.");}chunks.push(Buffer.from(value));}}finally{reader.releaseLock?.();}
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>=MAX_EMOJI_BYTES){await reader.cancel().catch(()=>{});throw new Error("The emoji file must be under 256 KB.");}chunks.push(Buffer.from(value));}}finally{reader.releaseLock?.();}
  const bytes=Buffer.concat(chunks,total),format=detectEmojiFormat(bytes);
- if(!format)throw new Error("El archivo no es PNG, JPEG, GIF, WebP o AVIF válido.");
+ if(!format)throw new Error("The file is not a valid PNG, JPEG, GIF, WebP or AVIF image.");
  return {bytes,format,animated:isAnimatedEmojiFile(format,bytes,url.href),url:url.href};
 }
 async function fetchUploadedEmojiFile(attachment){
@@ -512,22 +512,22 @@ async function fetchUploadedEmojiFile(attachment){
  if(url.protocol!=="https:"||url.hostname.toLowerCase()!=="cdn.discordapp.com"||!url.pathname.startsWith("/attachments/")||url.username||url.password){
   throw new Error("Los archivos adjuntos deben proceder del CDN HTTPS oficial de Discord.");
  }
- if(Number(attachment.size||0)>=MAX_EMOJI_BYTES)throw new Error("Cada emoji debe pesar menos de 256 KB.");
+ if(Number(attachment.size||0)>=MAX_EMOJI_BYTES)throw new Error("Each emoji file must be under 256 KB.");
  const response=await fetch(url.href,{redirect:"error",signal:AbortSignal.timeout(10000),headers:{"user-agent":"Bixie-Emoji-Importer/1.0"}});
- if(!response.ok)throw new Error("No pude descargar el archivo adjunto de Discord (HTTP "+response.status+").");
- if(Number(response.headers.get("content-length")||0)>=MAX_EMOJI_BYTES)throw new Error("Cada emoji debe pesar menos de 256 KB.");
+ if(!response.ok)throw new Error("The Discord attachment could not be downloaded (HTTP "+response.status+").");
+ if(Number(response.headers.get("content-length")||0)>=MAX_EMOJI_BYTES)throw new Error("Each emoji file must be under 256 KB.");
  if(!response.body)throw new Error("One of the attached files could not be read.");
  const reader=response.body.getReader(),chunks=[];let total=0;
  try{
   while(true){
    const {done,value}=await reader.read();if(done)break;
    total+=value.byteLength;
-   if(total>=MAX_EMOJI_BYTES){await reader.cancel().catch(()=>{});throw new Error("Cada emoji debe pesar menos de 256 KB.");}
+   if(total>=MAX_EMOJI_BYTES){await reader.cancel().catch(()=>{});throw new Error("Each emoji file must be under 256 KB.");}
    chunks.push(Buffer.from(value));
   }
  }finally{reader.releaseLock?.();}
  const bytes=Buffer.concat(chunks,total),format=detectEmojiFormat(bytes);
- if(!format)throw new Error("Uno de los archivos adjuntos no es PNG, JPEG, GIF, WebP o AVIF válido.");
+ if(!format)throw new Error("One of the attachments is not a valid PNG, JPEG, GIF, WebP or AVIF image.");
  return {bytes,format,animated:isAnimatedEmojiFile(format,bytes,url.href),url:url.href};
 }
 
@@ -903,7 +903,7 @@ async function runEmojiCommand({guild,channel,user,value,name,reply,ephemeral=tr
   }
   const availability=getEmojiSlotAvailability(guild,existing);
   const remaining=animated?availability.remaining.animated:availability.remaining.static;
-  if(remaining<=0)throw new Error("No quedan cupos para emojis "+(animated?"animados":"estáticos")+". Disponibles: "+availability.remaining.static+" estáticos y "+availability.remaining.animated+" animados.");
+  if(remaining<=0)throw new Error("There are no remaining slots for "+(animated?"animated":"static")+" emojis. Available: "+availability.remaining.static+" static and "+availability.remaining.animated+" animated.");
   const result=await createEmojiWithInventory(guild,{bytes,format,animated,contentHash,url:canonical.href,name:emojiName},
    "Creación de emoji solicitada por "+user.username,existing);
   const emoji=result.emoji;
@@ -962,7 +962,7 @@ function countersDashboardEmbed(guild,c){
 function countersDashboardRows(guildId,userId,c){
  const rows=[new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId("molly_st_counter:create:"+guildId+":"+userId).setLabel("Crear contador").setStyle(ButtonStyle.Primary),
-  new ButtonBuilder().setCustomId("molly_st_counter:refresh:"+guildId+":"+userId).setLabel("Actualizar cifras").setStyle(ButtonStyle.Secondary)
+  new ButtonBuilder().setCustomId("molly_st_counter:refresh:"+guildId+":"+userId).setLabel("Refresh counts").setStyle(ButtonStyle.Secondary)
  )];
  if(c.counters.length)rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_st_counter:unlink:"+guildId+":"+userId).setPlaceholder("Select a counter to unlink").setChannelTypes(ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildForum).setMinValues(1).setMaxValues(1)));
  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver al dashboard").setStyle(ButtonStyle.Secondary)));
@@ -1075,11 +1075,11 @@ export async function handleServerToolsDashboardInteraction(i){
    const action=parts[1];
    if(action==="create"){
     const values=await collectDashboardFields(i,[
-     {key:"label",label:"etiqueta",maxLength:70,prompt:"Escribe la etiqueta del canal contador (por ejemplo Miembros)."},
-     {key:"type",label:"tipo de dato",maxLength:10,prompt:"Escribe el dato que contará: members, humans, bots, bans, role, boosts, boosters, channels o roles."},
-     {key:"channelKind",label:"tipo de canal",maxLength:10,prompt:"Escribe el tipo de canal: text, voice o forum."},
-     {key:"roleId",label:"ID del rol",maxLength:24,prompt:"Si elegiste role, escribe el ID del rol. Si no, escribe «limpiar»."},
-     {key:"categoryId",label:"ID de categoría",maxLength:24,prompt:"Escribe el ID de la categoría (o «limpiar» para no usar una)."}
+     {key:"label",label:"label",maxLength:70,prompt:"Enter the counter channel label (for example, Members)."},
+     {key:"type",label:"data type",maxLength:10,prompt:"Enter what to count: members, humans, bots, bans, role, boosts, boosters, channels or roles."},
+     {key:"channelKind",label:"channel type",maxLength:10,prompt:"Enter the channel type: text, voice or forum."},
+     {key:"roleId",label:"role ID",maxLength:24,prompt:"If you selected role, enter the role ID. Otherwise, type “clear”."},
+     {key:"categoryId",label:"category ID",maxLength:24,prompt:"Enter the category ID (or type “clear” to leave it unset)."}
     ]);
     if(!values)return true;
     const label=values.label.replace(/:/g,"").trim(),type=values.type.trim().toLowerCase(),kind=values.channelKind.trim().toLowerCase(),roleId=values.roleId.trim(),categoryId=values.categoryId.trim();
@@ -1096,7 +1096,7 @@ export async function handleServerToolsDashboardInteraction(i){
     const channel=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear contador desde dashboard",permissionOverwrites});
     c.counters.push({channelId:channel.id,type,label,roleId:role?.id||null,channelKind:kind});await refresh(i.guild);
     await i.editReply({embeds:[countersDashboardEmbed(i.guild,c)],components:countersDashboardRows(i.guild.id,i.user.id,c)}).catch(()=>{});
-    await i.followUp({content:"Contador creado en <#"+channel.id+">. Puedes desvincularlo desde el panel sin borrar el canal.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
+    await i.followUp({content:"Counter created in <#"+channel.id+">. You can unlink it from the panel without deleting the channel.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
    }
    if(action==="refresh")await refresh(i.guild);
    await i.update({embeds:[countersDashboardEmbed(i.guild,c)],components:countersDashboardRows(i.guild.id,i.user.id,c)});return true;
@@ -1117,7 +1117,7 @@ export async function handleServerToolsDashboardInteraction(i){
   if(i.isButton()&&i.customId.startsWith("molly_st_counting:")){
    const action=parts[1];
    if(action==="start"){
-    const values=await collectDashboardFields(i,[{key:"start",label:"número inicial",maxLength:7,prompt:"Escribe el número inicial del juego de conteo (1 a 1.000.000)."}]);
+    const values=await collectDashboardFields(i,[{key:"start",label:"starting number",maxLength:7,prompt:"Enter the starting number for the counting game (1 to 1,000,000)."}]);
     if(!values)return true;
     const start=Number(values.start);
     if(!Number.isInteger(start)||start<1||start>1000000){await i.followUp({content:"The starting number must be between 1 and 1,000,000.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
@@ -1200,7 +1200,7 @@ if(n==="channel-template"){
  await i.deferReply({flags: MessageFlags.Ephemeral});
  try{
   const categoryId=i.options.getString("category_id",true).trim();
-  if(!/^\d{17,20}$/.test(categoryId))throw new Error("El ID de categoría no tiene un formato válido.");
+  if(!/^\d{17,20}$/.test(categoryId))throw new Error("The category ID has an invalid format.");
   const category=await i.guild.channels.fetch(categoryId).catch(()=>null);
   if(!category||category.type!==ChannelType.GuildCategory)throw new Error("No category with that ID could be found in this server.");
   await i.guild.channels.fetch();
