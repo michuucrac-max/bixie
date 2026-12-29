@@ -155,33 +155,33 @@ function canManageRoles(interaction) {
 export const scheduledRoleSlashCommands = [
   new SlashCommandBuilder()
     .setName("role-schedule")
-    .setDescription("Programa un rol para una fecha concreta, para todo el servidor o una persona.")
+    .setDescription("Schedule a role for a specific date, for the whole server or an individual member.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand(sub => sub
       .setName("add")
-      .setDescription("Programa la entrega de un rol en una fecha.")
+      .setDescription("Schedule a role assignment for a date.")
       .addRoleOption(option => option
         .setName("role")
-        .setDescription("Rol que se entregará.")
+        .setDescription("Role to assign.")
         .setRequired(true))
       .addStringOption(option => option
         .setName("date")
-        .setDescription("DD-MM para repetir cada año o YYYY-MM-DD para una sola vez.")
+        .setDescription("DD-MM to repeat every year, or YYYY-MM-DD for a one-off assignment.")
         .setRequired(true)
         .setMaxLength(10))
       .addUserOption(option => option
         .setName("member")
-        .setDescription("Miembro concreto; déjalo vacío para todo el servidor.")
+        .setDescription("Specific member; leave empty to schedule this for the whole server.")
         .setRequired(false)))
     .addSubcommand(sub => sub
       .setName("list")
-      .setDescription("Muestra las entregas programadas en este servidor."))
+      .setDescription("Show the scheduled role assignments in this server."))
     .addSubcommand(sub => sub
       .setName("remove")
-      .setDescription("Elimina una entrega programada.")
+      .setDescription("Delete a scheduled role assignment.")
       .addStringOption(option => option
         .setName("id")
-        .setDescription("ID de la programación que quieres eliminar.")
+        .setDescription("ID of the scheduled assignment to delete.")
         .setRequired(true)
         .setMaxLength(40)))
     .toJSON()
