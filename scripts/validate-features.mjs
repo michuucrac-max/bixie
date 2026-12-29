@@ -8,6 +8,7 @@ const statusConfig = JSON.parse(fs.readFileSync("status.json", "utf8"));
 const economy = fs.readFileSync("economyFeatures.js", "utf8");
 const races = fs.readFileSync("raceFeatures.js", "utf8");
 const community = fs.readFileSync("communityFeatures.js", "utf8");
+const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
 const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 const birthday = fs.readFileSync("birthdayFeatures.js", "utf8");
 const birthdayParser = fs.readFileSync("birthdayDateParser.js", "utf8");
@@ -219,9 +220,9 @@ assert.ok(embedButtonController.slice(0, embedButtonControllerEnd).includes("col
 assert.ok(index.includes('["embed-modal", handleEmbedModalSubmit]'), "Legacy modal handler must remain safely routed.");
 assert.ok(!index.includes("dashboardEntryCommands"), "Grouped dashboard commands must not be intercepted before their feature handlers.");
 assert.ok(community.includes("DASHBOARD_ROUTED_COMMANDS"), "Grouped configuration commands must keep the dashboard route registry.");
-assert.ok(community.includes("coreStandaloneCommandNames"), "Frequently used commands must remain individually available.");
-assert.ok(community.includes('const retiredCommands = new Set([') && community.includes('coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)'), "The canonical retired-command filter must block legacy roots even when another module still defines them.");
-assert.ok(community.includes("const removedDuplicateCommands = [") && community.includes('"economy-dashboard"') && community.includes('"counter"') && community.includes('"security-config"'), "Guild sync must explicitly reject old dashboard shortcut names.");
+assert.ok(discordCommandRegistration.includes("coreStandaloneCommandNames"), "Frequently used commands must remain individually available.");
+assert.ok(discordCommandRegistration.includes('const retiredCommands = new Set([') && discordCommandRegistration.includes('coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)'), "The canonical retired-command filter must block legacy roots even when another module still defines them.");
+assert.ok(discordCommandRegistration.includes("const removedDuplicateCommands = [") && discordCommandRegistration.includes('"economy-dashboard"') && discordCommandRegistration.includes('"counter"') && discordCommandRegistration.includes('"security-config"'), "Guild sync must explicitly reject old dashboard shortcut names.");
 for (const shortcut of ["setwelcome","setbye","setboost","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","configure","set"]) {
   assert.ok(community.includes('"'+shortcut+'"'), "The retired-command registry must include /" + shortcut + ".");
 }
