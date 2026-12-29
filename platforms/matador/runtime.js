@@ -792,7 +792,6 @@ export function createMatadorRuntime({
         client,
         start,
         registerMatadorCommands,
-        registerDiscordCommands: registerMatadorCommands,
         syncOfficialServerStructure,
         mirrorDiscordMessage,
         getStatus,
