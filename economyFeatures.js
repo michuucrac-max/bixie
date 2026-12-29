@@ -386,18 +386,18 @@ function recordMissionProgress(u,type,amount=1){
 function missionSetText(label,period){
  const rows=period.tasks.map(t=>(t.progress>=t.target?"✅":"▫️")+" "+t.label+" — **"+Math.min(t.progress,t.target)+"/"+t.target+"**").join("\n");
  const complete=period.tasks.every(t=>t.progress>=t.target);
- return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Diarias"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Lista para reclamar":"");
+ return "**"+label+"**\n"+rows+"\nRecompensa: **"+fmt(label==="Diarias"?420:2200)+" Bolts**"+(complete&&!period.claimed?" · Ready to claim":"");
 }
 function claimMissionReward(u,kind){
  refreshMissionPeriods(u);
- if(!["daily","weekly"].includes(kind))return "Selecciona una misión diaria o semanal.";
+ if(!["daily","weekly"].includes(kind))return "Select a daily or weekly mission.";
  const period=u.missions[kind];
- if(period.claimed)return "Ya reclamaste la recompensa de este periodo.";
- if(!period.tasks.every(t=>t.progress>=t.target))return "Todavía no completaste todos los objetivos.";
+ if(period.claimed)return "You have already claimed this period’s reward.";
+ if(!period.tasks.every(t=>t.progress>=t.target))return "You have not completed all the objectives yet.";
  period.claimed=true;
  const amount=kind==="daily"?420:2200,id=kind==="daily"?"moon_dust":"starlight_shard";
  u.coins+=amount;add(u,id);u.stats.missionClaims=(Number(u.stats.missionClaims)||0)+1;
- return "🎉 Recompensa "+(kind==="daily"?"diaria":"semanal")+" recibida: **"+fmt(amount)+" Bolts** y "+items[id].emoji+" **"+items[id].name+"**.";
+ return "🎉 "+(kind==="daily"?"Daily":"Weekly")+" reward claimed: **"+fmt(amount)+" Bolts** and "+items[id].emoji+" **"+items[id].name+"**.";
 }
 function blackMarketPrice(id){
  const fixed={mystery_crate:850,moonstone:720,lucky_charm:900,starlight_relic:2500,cracked_crown:3600,moon_lantern:1650,fox_mask:2100,lunar_profile_frame:3200,starry_background:2900,sakura_hairpin:1350};
@@ -412,30 +412,30 @@ function useEconomyItem(u,id){
  };
  if(lockedContainers[id]){
   const container=lockedContainers[id];
-  if(normalCount(u,id)<1)return "No tienes ese contenedor en tu inventario.";
-  if(normalCount(u,container.key)<1)return "Necesitas **"+items[container.key].name+"** para abrir "+items[id].name+". Puedes fabricar la llave con b;craft recipes.";
+  if(normalCount(u,id)<1)return "You do not have that container in your inventory.";
+  if(normalCount(u,container.key)<1)return "You need **"+items[container.key].name+"** to open "+items[id].name+". You can craft the key with b;craft recipes.";
   take(u,id,"normal");take(u,container.key,"normal");
   const found=container.pool[Math.floor(Math.random()*container.pool.length)];
-  return "Abriste "+items[id].emoji+" **"+items[id].name+"** usando "+items[container.key].emoji+" **"+items[container.key].name+"** y encontraste "+reward(u,found)+".";
+  return "You opened "+items[id].emoji+" **"+items[id].name+"** using "+items[container.key].emoji+" **"+items[container.key].name+"** and found "+reward(u,found)+".";
  }
  if(["mystery_crate","supply_crate"].includes(id)){
-  if(!take(u,id,"normal"))return "No tienes esa caja en tu inventario.";
+  if(!take(u,id,"normal"))return "You do not have that crate in your inventory.";
   const pool=["lucky_charm","moonstone","silver_ore","golden_koi","forest_herb","iron_ingot","sealed_letter","starlight_relic","cracked_crown"];
   const found=Math.random()<.04?(Math.random()<.5?"small_key":"security_key"):pool[Math.floor(Math.random()*pool.length)];
-  return "🎁 Abriste "+items[id].emoji+" **"+items[id].name+"** y encontraste "+reward(u,found)+".";
+  return "🎁 You opened "+items[id].emoji+" **"+items[id].name+"** and found "+reward(u,found)+".";
  }
- if(!["festival_bento","lucky_tea","expedition_pass"].includes(id)||!take(u,id,"normal"))return "No tienes ese objeto utilizable disponible en tu inventario.";
+ if(!["festival_bento","lucky_tea","expedition_pass"].includes(id)||!take(u,id,"normal"))return "That usable item is not available in your inventory.";
  u.boosts||={};
- if(id==="festival_bento"){u.boosts.rewardUntil=Math.max(Date.now(),Number(u.boosts.rewardUntil)||0)+30*60*1000;return "🍱 Bento activado: +20% de Bolts durante 30 minutos.";}
- if(id==="lucky_tea"){u.boosts.luckUntil=Math.max(Date.now(),Number(u.boosts.luckUntil)||0)+30*60*1000;return "🍵 Té de la fortuna activado: mejores posibilidades de hallar objetos benditos durante 30 minutos.";}
+ if(id==="festival_bento"){u.boosts.rewardUntil=Math.max(Date.now(),Number(u.boosts.rewardUntil)||0)+30*60*1000;return "🍱 Bento activated: +20% Bolts for 30 minutes.";}
+ if(id==="lucky_tea"){u.boosts.luckUntil=Math.max(Date.now(),Number(u.boosts.luckUntil)||0)+30*60*1000;return "🍵 Lucky tea activated: an improved chance of finding blessed items for 30 minutes.";}
  for(const key of ["work","mine","fish","gather","archery","crime"])if(u.cooldowns[key])u.cooldowns[key]=Math.max(0,Number(u.cooldowns[key])-5*60*1000);
- return "🎟️ Pase de expedición utilizado: redujiste cinco minutos los enfriamientos activos.";
+ return "🎟️ Expedition pass used: active cooldowns have been reduced by five minutes.";
 }
 function collectionReport(u){
  const sets=[
-  {id:"minerals",name:"Colección minera",items:["copper_ore","silver_ore","gold_ore","ancient_gem"],reward:650},
-  {id:"waters",name:"Habitantes del agua",items:["river_fish","river_trout","silver_salmon","golden_koi"],reward:700},
-  {id:"forest",name:"Jardín encantado",items:["forest_herb","blue_flower","moonstone"],reward:550}
+  {id:"minerals",name:"Mining collection",items:["copper_ore","silver_ore","gold_ore","ancient_gem"],reward:650},
+  {id:"waters",name:"Water dwellers",items:["river_fish","river_trout","silver_salmon","golden_koi"],reward:700},
+  {id:"forest",name:"Enchanted garden",items:["forest_herb","blue_flower","moonstone"],reward:550}
  ];
  u.collections||={claimed:[]};u.collections.claimed||=[];
  const lines=[];let gained=0;
@@ -452,7 +452,7 @@ function collectionReport(u){
 const conditionName=c=>c==="blessed"?" ✨ Bendito":c==="cursed"?" ☠️ Maldito":"";
 const price=(n,c)=>Math.round(n*(c==="blessed"?1.35:c==="cursed"?0.65:1));
 function count(u,id){return (u.inventory[id]||[]).reduce((a,s)=>a+s.amount,0);}
-function merchantComment(id,condition){if(condition==="blessed")return "«¡Qué pieza tan bonita! Tiene un brillo especial. Me la quedo»";const lines={river_fish:"«¡Fresquito! Justo lo que buscaba para el puesto»",golden_koi:"«¡Un koi dorado! Esto no se ve todos los días»",copper_ore:"«Buen mineral. Puedo trabajar con esto»",silver_ore:"«La plata está bastante limpia. Trato hecho»",forest_herb:"«Estas hierbas son difíciles de encontrar. Me interesan»",iron_ingot:"«Un lingote bien trabajado. Acepto»",sealed_letter:"«No haré preguntas sobre esta carta... trato hecho»",honey_bread:"«Huele delicioso. Me llevo uno»",blue_flower:"«Qué color tan bonito. Va directo al escaparate»",parcel:"«El paquete llegó intacto. Buen trabajo»"};return lines[id]||"«No está mal. Creo que podemos llegar a un acuerdo»";}
+function merchantComment(id,condition){if(condition==="blessed")return "“What a lovely item! It has a special shine. I’ll keep it.”";const lines={river_fish:"“Fresh catch! Just what I needed for the stall.”",golden_koi:"“A golden koi! You do not see these every day.”",copper_ore:"«Buen mineral. Puedo trabajar con esto»",silver_ore:"«La plata está bastante limpia. Trato hecho»",forest_herb:"«Estas hierbas son difíciles de encontrar. Me interesan»",iron_ingot:"«Un lingote bien trabajado. Acepto»",sealed_letter:"«No haré preguntas sobre esta carta... trato hecho»",honey_bread:"«Huele delicioso. Me llevo uno»",blue_flower:"«Qué color tan bonito. Va directo al escaparate»",parcel:"«El paquete llegó intacto. Buen trabajo»"};return lines[id]||"«No está mal. Creo que podemos llegar a un acuerdo»";}
 function add(u,id,c="normal"){u.inventory[id]||=[];const s=u.inventory[id].find(x=>x.condition===c);if(s)s.amount++;else u.inventory[id].push({amount:1,condition:c});}
 function take(u,id,c){const a=u.inventory[id]||[],s=a.find(x=>x.condition===c&&x.amount>0);if(!s)return false;s.amount--;u.inventory[id]=a.filter(x=>x.amount>0);if(!u.inventory[id].length)delete u.inventory[id];return true;}
 function stacks(u){return Object.entries(u.inventory).flatMap(([id,a])=>a.map(s=>({id,...s})).filter(s=>s.amount>0));}
@@ -591,13 +591,13 @@ function workCategoryMenu(userId,category=null){
 }
 function applyForJob(u,id){
  const job=JOB_CATALOG[id];
- if(!job)return {ok:false,title:"Puesto no disponible",message:"Selecciona un trabajo de una de las categorías de la bolsa de empleo."};
+ if(!job)return {ok:false,title:"Position unavailable",message:"Choose a job from one of the employment categories."};
  const now=Date.now();
  if(u.job&&now-Number(u.job.lastShiftAt||u.job.hiredAt||now)>=72*60*60*1000){u.job=null;u.jobExpired=true;}
- if(u.job)return {ok:false,title:"Ya tienes un empleo",message:"Actualmente trabajas como **"+(JOB_CATALOG[u.job.id]?.name||u.job.id)+"**. Renuncia antes de solicitar otro."};
- if(now<(Number(u.jobReapplyAt)||0))return {ok:false,title:"Periodo de espera",message:"Podrás solicitar otro empleo <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>."};
+ if(u.job)return {ok:false,title:"You already have a job",message:"You currently work as **"+(JOB_CATALOG[u.job.id]?.name||u.job.id)+"**. Resign before applying for another one."};
+ if(now<(Number(u.jobReapplyAt)||0))return {ok:false,title:"Waiting period",message:"You can apply for another job <t:"+Math.ceil(u.jobReapplyAt/1000)+":R>."};
  u.job={id,hiredAt:now,lastShiftAt:now,shifts:0,combo:0,tipsEarned:0};u.jobExpired=false;
- return {ok:true,title:"¡Conseguiste el puesto!",message:"Te toca trabajar como "+job.emoji+" **"+job.name+"**. No era tu sueño, pero son **"+fmt(job.pay)+" Bolts** por turno y eso ayuda.\nAmbiente del turno: **"+job.risk+"**. Tendrás tres situaciones rápidas desde tu lado del mostrador; una puede darte propina extra.\nUsa b;work shift o /work shift cuando quieras empezar."};
+ return {ok:true,title:"You got the job!",message:"You are now working as "+job.emoji+" **"+job.name+"**. It may not be your dream job, but you will earn **"+fmt(job.pay)+" Bolts** per shift.\nShift conditions: **"+job.risk+"**. You will face three quick situations from behind the counter; one may earn you an extra tip.\nUse b;work shift or /work shift when you are ready to begin."};
 }
 
 function cooldown(u,k){const base=k==="work"?2400000:(config.cooldowns[k]||600000),mods=getRaceModifiers(u.userId);const reduction=k==="work"?mods.cooldownReductionMs:(mods.cooldownReductionByActivity?.[k]||0);const ms=Math.max(60000,base-reduction);return Math.max(0,ms-(Date.now()-(u.cooldowns[k]||0)));}
@@ -861,7 +861,7 @@ function runAuctionCommand(guildId,userId,request={}){
  const wallet=user(guildId,String(userId)),sub=String(request.sub||"list").toLowerCase();
  if(sub==="list"||sub==="lista"){
   const rows=data.auctions.filter(item=>item.status==="active").sort((a,b)=>Number(a.endsAt)-Number(b.endsAt)).slice(0,15);
-  if(!rows.length)return "No hay subastas activas en este servidor. Puedes publicar un objeto con /auction create.";
+  if(!rows.length)return "There are no active auctions in this server. You can list an item with /auction create.";
   return rows.map(item=>{
    const current=Number(item.highestBid)>0?Number(item.highestBid):Number(item.startingPrice),minimum=Number(item.highestBid)>0?Number(item.highestBid)+1:Number(item.startingPrice);
    return "**#"+item.id+" · "+(Number(item.quantity)||1)+" × "+(items[item.itemId]?.name||item.itemId)+"**\nPuja actual: **"+fmt(current)+" Bolts** · Siguiente mínima: **"+fmt(minimum)+" Bolts**\nVendedor: <@"+item.sellerId+"> · Finaliza <t:"+Math.ceil(Number(item.endsAt)/1000)+":R>";
@@ -870,9 +870,9 @@ function runAuctionCommand(guildId,userId,request={}){
  if(sub==="create"||sub==="crear"){
   if(!guildId||guildId==="dm")return "Auctions are only available inside a server.";
   const itemId=resolveEconomyItemId(request.item),item=itemId?items[itemId]:null,quantity=Math.max(1,Math.min(20,Math.floor(Number(request.quantity)||1))),startingPrice=Math.floor(Number(request.startingPrice)),durationMinutes=Math.max(5,Math.min(1440,Math.floor(Number(request.durationMinutes)||60)));
-  if(!itemId||!item)return "No reconozco ese objeto. Usa su ID numérico o consulta tu inventario.";
-  if(itemId==="bolts"||item.category==="currency")return "Ese objeto no se puede subastar.";
-  if(!Number.isSafeInteger(startingPrice)||startingPrice<1||startingPrice>1000000)return "El precio inicial debe estar entre 1 y 1.000.000 Bolts.";
+  if(!itemId||!item)return "I do not recognise that item. Use its numeric ID or check your inventory.";
+  if(itemId==="bolts"||item.category==="currency")return "That item cannot be auctioned.";
+  if(!Number.isSafeInteger(startingPrice)||startingPrice<1||startingPrice>1000000)return "The starting price must be between 1 and 1,000,000 Bolts.";
   if(normalCount(wallet,itemId)<quantity)return "No tienes suficientes unidades normales de **"+item.name+"** para publicar la subasta.";
   for(let n=0;n<quantity;n++)take(wallet,itemId,"normal");
   const auction={id:data.nextAuctionId++,guildId:String(guildId),sellerId:String(userId),itemId,quantity,condition:"normal",startingPrice,highestBid:0,highestBidderId:null,createdAt:Date.now(),endsAt:Date.now()+durationMinutes*60000,status:"active"};
