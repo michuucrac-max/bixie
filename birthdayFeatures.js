@@ -18,8 +18,8 @@ let birthdayTimer = null;
 let checking = false;
 
 const DEFAULT_TEMPLATE = Object.freeze({
-  title: "Happy birthday, {username}!",
-  description: "Today we're celebrating {mention}. Wishing you a day filled with good moments, lovely surprises and plenty of cake. {emoji:birthday}\n\nYou're **{age} today**! {emoji:birthday}\n\n{birthday_date}",
+  title: "¡Feliz cumpleaños, {username}!",
+  description: "Hoy celebramos a {mention}. Te deseamos un día lleno de buenos momentos, sorpresas bonitas y mucha tarta. {emoji:birthday}\n\n¡Hoy cumple **{age} años**! {emoji:birthday}\n\n{birthday_date}",
   color: "E8A8D8",
   author: "Bixie · Celebraciones",
   footer: "Bixie · Haz que cada cumpleaños cuente {emoji:birthday}",
