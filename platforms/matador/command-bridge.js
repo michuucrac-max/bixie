@@ -655,12 +655,17 @@ function userFrom(value, client = null) {
     // does not exist on the raw Gateway user object.
     if (typeof client?.request === "function") {
         user.createDM = async () => {
-            const dm = await client.request("dms", {
-                method: "POST",
-                body: { users: [String(id)] }
-            });
-            const dmChannelId = safeId(dm?.channel || dm?.channel_id || dm?.id || dm);
-            if (!dmChannelId) throw new Error("Matador no devolvió el canal de mensajes directos.");
+            const dm = typeof client.dms?.open === "function"
+                ? await client.dms.open({ users: [String(id)] })
+                : await client.request("dms", {
+                    method: "POST",
+                    body: { users: [String(id)] }
+                });
+            const dmChannelId = resolveMatadorDmChannelId(dm);
+            if (!dmChannelId) {
+                const responseShape = dm && typeof dm === "object" ? Object.keys(dm).join(", ") : typeof dm;
+                throw new Error("Matador creó o devolvió una respuesta de DM sin un ID de canal reconocible. Campos recibidos: " + (responseShape || "ninguno"));
+            }
             return {
                 id: dmChannelId,
                 send: async payload => {
@@ -954,8 +959,33 @@ function matadorChannelKind(type) {
 }
 
 function safeId(value) {
-    if (value && typeof value === "object") return String(value.id || value.value || "");
+    if (value && typeof value === "object") return String(value.id || value.value || value.channel_id || value.channelId || "");
     return String(value || "");
+}
+
+/** Extracts the conversation channel from the response returned by POST /dms. */
+export function resolveMatadorDmChannelId(response) {
+    const candidates = [
+        response?.channel?.id,
+        response?.channel?.channel_id,
+        response?.channel_id,
+        response?.channelId,
+        response?.dm?.channel?.id,
+        response?.dm?.channel_id,
+        response?.dm?.channelId,
+        response?.dm?.id,
+        response?.conversation?.channel_id,
+        response?.conversation?.id,
+        response?.id,
+        response?.value,
+        response?.channel,
+        response?.dm
+    ];
+    for (const candidate of candidates) {
+        const id = safeId(candidate);
+        if (id) return id;
+    }
+    return "";
 }
 
 function matadorPermissionMap(client) {
@@ -2405,12 +2435,18 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const autoWaitDelay = Number.isFinite(configuredTimeout) && configuredTimeout > 0
         ? Math.min(configuredTimeout, 4500)
         : 3500;
+    const privateVerificationFlow =
+        /^molly_verify_(?:start|choice)(?::|$)/.test(componentKey) ||
+        String(route?.commandName || "").toLowerCase() === "verification";
     autoWaitTimer = setTimeout(() => {
         if (replied || deferred || responsePending) return;
         if (deferredUpdateRequested) {
             void interaction.update({}).catch(() => {});
         } else {
-            void interaction.wait({ content: "Bixie está procesando tu solicitud…" }).catch(() => {});
+            void interaction.wait({
+                content: privateVerificationFlow ? "Comprobando la verificación." : "Bixie está procesando tu solicitud…",
+                ...(privateVerificationFlow ? { private: true } : {})
+            }).catch(() => {});
         }
     }, autoWaitDelay);
     autoWaitTimer.unref?.();
