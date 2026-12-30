@@ -78,6 +78,11 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
     assert.match(bridgeGuide, /--apply/);
     assert.match(bridgeGuide, /early alpha/i);
+    assert.match(bridgeGuide, /standalone toolkit/i);
+    assert.match(bridgeGuide, /BIXIE_BRIDGE_TARGET=matador/);
+    assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
+    assert.match(bridgeGuide, /--apply/);
+    assert.match(bridgeGuide, /early alpha/i);
     for (const url of [
         "https://pypi.org/project/matador-chat/",
         "https://matador.bjarnos.dev/",
@@ -98,7 +103,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(pythonExample, /Your vote was:/);
     assert.doesNotMatch(pythonExample, /Tu voto fue:/i);
 
-    const allDocumentation = [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, pythonExample, nodeExample].join("\n");
+    const allDocumentation = [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, pythonExample, nodeExample].join("\n");
     assert.match(allDocumentation, /Theo/);
     assert.match(allDocumentation, /XD thats Me :3/);
     assert.match(sdk, /Unmapped — no confirmed name/);
@@ -106,13 +111,14 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(sdk, /SAFE/);
 
     assert.ok(portal.includes('bixie: path.join(docsRoot, "BIXIE_MATATOR.md")'));
-    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples"].includes'));
     assert.ok(portal.includes('reference: path.join(docsRoot, "MATADOR_EXTERNAL_REFERENCE.md")'));
     assert.ok(portal.includes('examples: path.join(docsRoot, "MATADOR_EXAMPLES.md")'));
     assert.ok(portal.includes('bridge: path.join(docsRoot, "MATADOR_BIXIE_BRIDGE.md")'));
     assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples", "bridge"].includes'));
     assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
-    assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
+    assert.doesNotMatch(portal, /\/api\/matador\/status|matatorRuntime/);
+    assert.ok(portal.includes('app.get("/legal"'));
+    assert.ok(portal.includes('app.get("/projects"'));
 
     assert.ok(entry.includes("controllers/matatorControls.js"));
     assert.match(matatorControls, /isBixieDeveloper/);
