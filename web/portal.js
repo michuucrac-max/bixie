@@ -1029,7 +1029,7 @@ export function mountWebPortal(app, client) {
       res.type(isMarkdown ? "text/markdown" : "text/plain");
       return res.send(readFileSync(source, "utf8"));
     } catch (error) {
-      console.error("[BIXIE][MATADOR-DOCS] No se pudo leer la referencia:", error?.message || error);
+      console.error("[MATADOR-DOCS] No se pudo leer la referencia:", error?.message || error);
       return res.status(503).type("text/plain").send("The documentation is temporarily unavailable.");
     }
   });
