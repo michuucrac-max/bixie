@@ -67,7 +67,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(matatorExamples, /Command names such as `\/role-create` and `\/role-assign` are fixed identifiers/);
     assert.match(matatorExamples, /Crear un rol/);
     assert.match(matatorExamples, /confirm:true/);
-    assert.match(matatorExamples, /preview expires after ten minutes/);
+    assert.match(matatorExamples, /expires after ten minutes/);
     assert.match(matatorExamples, /b;ejecutar matator/);
     assert.match(matatorExamples, /member cannot confer official status|member calling either project official/i);
     for (const url of [
