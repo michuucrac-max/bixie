@@ -1,10 +1,4 @@
-/**
- * Discord-owned command catalogue composition.
- *
- * This module converts the core JSON definitions and Discord feature sources
- * into two explicit publication scopes. It never connects to Discord's REST API.
- * Matador has its own native catalogue and does not import this module.
- */
+
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PermissionFlagsBits } from "discord.js";
