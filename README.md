@@ -6,7 +6,7 @@ Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, role
 
 La documentación oficial para desarrolladores de Matador está publicada en [/matador](https://bixie.go.altare.global/matador). El bot Bixie para Matador se mantiene en un repositorio y proceso independientes; Discord solo incluye controles de inicio, recarga y apagado para ese proceso.
 
-**Versión actual: 0.58.0**
+**Versión actual: 0.59.0**
 
 **Novedades 0.58.0:** se unifica la selección de intereses, avisos y colores en un único panel de reacciones; los colores son exclusivos y se retiran al cambiar de elección. La paleta tiene nueve roles con nombres y colores reales, reutiliza los roles antiguos y evita duplicados. Se renuevan reglas, bienvenidas públicas y privadas, despedidas, boosts, banners y descripciones de canales sin emojis personalizados. El estado público y el panel oficial ahora se basan en la conexión real con Discord y el almacenamiento principal; PostgreSQL se informa como almacenamiento secundario. La estructura del servidor oficial se administra manualmente: Bixie ya no ofrece un comando para crear o reorganizar canales, roles y paneles.
 
@@ -267,7 +267,7 @@ El proyecto separa ahora tres responsabilidades para que editar una parte no imp
 - **Web:** la interfaz, los recursos públicos y la documentación viven en el repositorio independiente [bixie-web](https://github.com/michuucrac-max/bixie-web). `controllers/webPortal.js` conserva en Discord las rutas Express, OAuth2, permisos y API que necesitan las funciones del bot. `bixieWebRepositoryManager.js` actualiza la web en `BIXIE_WEB_HOME` (por defecto `/tmp/bixie-web`) y Express sirve sus archivos sin copiarlos al repositorio Discord.
 - **Lógica del bot:** los controladores JavaScript de cada función permanecen separados en la raíz (por ejemplo, `economyFeatures.js`, `moderationFeatures.js` y `ticketFeatures.js`). Los JSON no contienen código ejecutable: organizan las secciones y el enrutamiento sin sustituir los controladores.
 
-Para reorganizar un comando de Discord, edita el JSON de su sección y reinicia Bixie; los comandos de Discord no se mezclan con los de Matator. Para cambiar cómo funciona la API web, modifica `controllers/webPortal.js`. Para diseñar páginas, estilos o scripts, trabaja en el repositorio `bixie-web`. Matator mantiene su propio catálogo y código en [bixie-matator](https://github.com/michuucrac-max/bixie-matator). La validación de GitHub Actions comprueba los controladores y la interfaz externa antes de aceptar cambios.
+Para reorganizar un comando de Discord, edita el JSON de su sección y reinicia Bixie; los comandos de Discord no se mezclan con los de Matator. Para cambiar cómo funciona la API web, modifica `controllers/webPortal.js`. Para diseñar páginas, estilos o scripts, trabaja en el repositorio `bixie-web`. Matator mantiene su propio catálogo y código en [bixie-matator](https://github.com/michuucrac-max/bixie-matator); Discord solo ofrece el controlador de proceso para iniciar, recargar y apagar esa instancia. La validación de GitHub Actions comprueba los controladores y la interfaz externa antes de aceptar cambios.
 
 ## Configuración y desarrollo
 
