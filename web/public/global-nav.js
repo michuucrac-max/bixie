@@ -271,5 +271,6 @@
     if (document.visibilityState === "visible") refreshAccountProfile();
   });
 
-  document.documentElement.lang = "es";
+  // Preserve the language declared by each page; use Spanish only as a fallback.
+  if (!document.documentElement.lang) document.documentElement.lang = "es";
 })();
