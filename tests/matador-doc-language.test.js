@@ -42,6 +42,11 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(page.includes('data-doc="examples"'));
     assert.ok(pageScript.includes('examples: { title: "Command examples"'));
     assert.ok(page.includes('data-doc="bridge"'));
+    assert.ok(page.includes('matador-docs.js?v=0.64.0'));
+    assert.doesNotMatch(page + pageScript + bridgeGuide, /github\\.com/i);
+    assert.match(pageScript, /window\.addEventListener\("popstate"/);
+    assert.match(pageScript, /scrollToContent/);
+    assert.match(pageScript, /data-doc-anchor/);
     assert.ok(pageScript.includes('bridge: { title: "Bixie Bridge"'));
     assert.ok(globalNav.includes('if (!document.documentElement.lang) document.documentElement.lang = "es";'));
     assert.equal(
@@ -116,6 +121,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.ok(portal.includes('app.get("/legal"'));
     assert.ok(portal.includes('app.get("/projects"'));
+    assert.doesNotMatch(legalPage + projectsPage, /github\\.com/i);
     for (const publicPage of [legalPage, projectsPage]) {
         assert.match(publicPage, /\/seasonal\.css\?v=0\.63\.0/);
         assert.match(publicPage, /\/seasonal\.js\?v=0\.63\.0/);
