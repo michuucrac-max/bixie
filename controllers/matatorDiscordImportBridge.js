@@ -153,6 +153,9 @@ async function createSnapshot(client, inviteUrl, guildId) {
         guild.channels.fetch()
     ]);
 
+    const everyoneRole = roles.get(String(guild.id));
+    const everyonePermissions = everyoneRole?.permissions?.bitfield?.toString?.() || "0";
+
     const supportedChannels = [...channels.values()]
         .filter(channel => channel && [0, 2, 4, 5, 13, 15, 16].includes(channel.type))
         .sort((a, b) => (a.position - b.position) || a.name.localeCompare(b.name));
@@ -164,6 +167,7 @@ async function createSnapshot(client, inviteUrl, guildId) {
             bixie_has_administrator: true
         },
         guild: { id: String(guild.id), name: String(guild.name || "Discord server").slice(0, 100) },
+        everyone_permissions: everyonePermissions,
         roles: [...roles.values()].sort((a, b) => a.position - b.position).map(serialiseRole),
         channels: supportedChannels.map(serialiseChannel)
     };
