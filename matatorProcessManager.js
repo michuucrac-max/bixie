@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { access, mkdir, rm } from "node:fs/promises";
+import { access, mkdir, rename, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ const MATATOR_BRANCH = "main";
 
 let matatorProcess = null;
 let startPromise = null;
+let shuttingDown = false;
 
 function isInside(parent, candidate) {
     const relative = path.relative(parent, candidate);
@@ -67,6 +68,36 @@ function runSetupCommand(command, args, { cwd, label }) {
             reject(new Error(
                 label + " failed (exit code " + String(code) +
                 (signal ? ", signal " + signal : "") + ")."
+            ));
+        });
+    });
+}
+
+function readCommandOutput(command, args, { cwd, label }) {
+    return new Promise((resolve, reject) => {
+        const child = spawn(command, args, {
+            cwd,
+            env: process.env,
+            windowsHide: true,
+            stdio: ["ignore", "pipe", "pipe"]
+        });
+        let stdout = "";
+        let stderr = "";
+
+        child.stdout?.on("data", chunk => { stdout += chunk.toString("utf8"); });
+        child.stderr?.on("data", chunk => { stderr += chunk.toString("utf8"); });
+        child.once("error", error => {
+            reject(new Error(label + " could not start: " + error.message));
+        });
+        child.once("close", (code, signal) => {
+            if (code === 0) {
+                resolve(stdout.trim());
+                return;
+            }
+            reject(new Error(
+                label + " failed (exit code " + String(code) +
+                (signal ? ", signal " + signal : "") +
+                (stderr.trim() ? ": " + stderr.trim().slice(0, 500) : "") + ")."
             ));
         });
     });
@@ -138,6 +169,19 @@ async function prepareRepository(home) {
             );
         }
 
+        const origin = await readCommandOutput(
+            "git",
+            ["-C", home, "remote", "get-url", "origin"],
+            { cwd: home, label: "Matator repository identity check" }
+        );
+        const normaliseRemote = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+        if (normaliseRemote(origin) !== normaliseRemote(MATATOR_REPOSITORY)) {
+            throw new Error(
+                "MATATOR_HOME points to a different Git repository. "
+                + "Use a clean directory for the Bixie Matator checkout."
+            );
+        }
+
         await runSetupCommand(
             "git",
             ["-C", home, "pull", "--ff-only", "origin", MATATOR_BRANCH],
@@ -172,24 +216,52 @@ function getPipBootstrapPath() {
     return path.join(os.tmpdir(), "bixie-matator-pip.pyz");
 }
 
+async function ensurePipBootstrap(home, pythonCommand) {
+    const pipBootstrapPath = getPipBootstrapPath();
+    let valid = false;
+
+    if (await pathExists(pipBootstrapPath)) {
+        try {
+            await runSetupCommand(
+                pythonCommand,
+                [pipBootstrapPath, "--version"],
+                { cwd: home, label: "Python package installer check" }
+            );
+            valid = true;
+        } catch {
+            await rm(pipBootstrapPath, { force: true });
+        }
+    }
+
+    if (!valid) {
+        const temporaryPath = pipBootstrapPath + "." + process.pid + ".tmp";
+        await rm(temporaryPath, { force: true });
+        try {
+            await runSetupCommand(
+                "curl",
+                [
+                    "-fL",
+                    "--retry", "3",
+                    "--retry-delay", "1",
+                    "--connect-timeout", "15",
+                    "-o", temporaryPath,
+                    PIP_BOOTSTRAP_URL
+                ],
+                { cwd: home, label: "Python package installer bootstrap" }
+            );
+            await rename(temporaryPath, pipBootstrapPath);
+        } catch (error) {
+            await rm(temporaryPath, { force: true });
+            throw error;
+        }
+    }
+
+    return pipBootstrapPath;
+}
+
 async function prepareDependencies(home, pythonCommand) {
     const dependenciesPath = getMatatorDependenciesPath(home);
-    const pipBootstrapPath = getPipBootstrapPath();
-
-    if (!await pathExists(pipBootstrapPath)) {
-        await runSetupCommand(
-            "curl",
-            [
-                "-fL",
-                "--retry", "3",
-                "--retry-delay", "1",
-                "--connect-timeout", "15",
-                "-o", pipBootstrapPath,
-                PIP_BOOTSTRAP_URL
-            ],
-            { cwd: home, label: "Python package installer bootstrap" }
-        );
-    }
+    const pipBootstrapPath = await ensurePipBootstrap(home, pythonCommand);
 
     // Keep all third-party Python packages inside the Matator checkout.
     // This avoids modifying the Node.js container's system Python packages.
@@ -222,6 +294,8 @@ function isRunning(child) {
 }
 
 export async function startMatatorProcess() {
+    if (shuttingDown) return { status: "shutting-down" };
+
     if (isRunning(matatorProcess)) {
         return { status: "already-running" };
     }
@@ -239,6 +313,8 @@ export async function startMatatorProcess() {
         await checkPython(pythonCommand);
         await prepareRepository(home);
         const dependenciesPath = await prepareDependencies(home, pythonCommand);
+
+        if (shuttingDown) return { status: "shutting-down" };
 
         if (isRunning(matatorProcess)) {
             return { status: "already-running" };
@@ -294,6 +370,7 @@ export async function startMatatorProcess() {
 }
 
 export async function stopMatatorProcess() {
+    shuttingDown = true;
     const child = matatorProcess;
     if (!isRunning(child)) {
         matatorProcess = null;
