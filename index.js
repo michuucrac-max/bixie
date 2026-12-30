@@ -725,7 +725,7 @@ client.once(
             ["herramientas del servidor", initializeServerToolsStorage],
             ["botones independientes", initializeInteractiveButtons],
             ["biblioteca de emojis", initializeEmojiLibraryStorage],
-            ["tickets", initializeTicketStorage],
+            ["tickets", () => initializeTicketStorage(readyClient)],
             ["Social", refreshSocialStorage],
             ["formularios e invitaciones", initializeEngagementStorage],
             ["prefijos", loadPrefixConfig],
