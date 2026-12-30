@@ -7,8 +7,16 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    env:
+      BIXIE_WEB_HOME: ${{ github.workspace }}/web
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the independent Bixie Web repository for integration tests
+        uses: actions/checkout@v4
+        with:
+          repository: michuucrac-max/bixie-web
+          ref: main
+          path: web
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -73,7 +81,7 @@ jobs:
         run: npm run check:interactions
       - name: Check JavaScript files
         run: |
-          for file in *.js web/*.js commands/*.js; do
+          for file in *.js web/*.js commands/*.js controllers/*.js; do
             echo "Checking $file"
             node --check "$file"
           done
