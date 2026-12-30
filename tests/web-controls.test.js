@@ -49,13 +49,13 @@ test("Web control dispatch is selected before the Matator reload aliases", async
 
 test("Disabling Bixie Web gates page requests but leaves health and API requests available", async () => {
     const source = await readFile(new URL("../index.js", import.meta.url), "utf8");
-    const gateStart = source.indexOf("if (!isBixieWebEnabled()) return next();");
+    const webGateStart = source.indexOf("if (isBixieWebEnabled()) return next();");
     const apiException = source.indexOf('req.path.startsWith("/api/") || ["/health", "/ready"].includes(req.path)');
     const portalMount = source.indexOf("mountWebPortal(app, client);");
 
-    assert.notEqual(gateStart, -1);
+    assert.notEqual(webGateStart, -1);
     assert.notEqual(apiException, -1);
     assert.notEqual(portalMount, -1);
-    assert.ok(gateStart < apiException);
+    assert.ok(webGateStart < apiException);
     assert.ok(apiException < portalMount);
 });
