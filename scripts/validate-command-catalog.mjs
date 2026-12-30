@@ -113,9 +113,8 @@ for (const section of COMMAND_SECTIONS) {
 }
 assert.ok(
   fs.existsSync("controllers/webPortal.js") &&
-  fs.existsSync("bixieWebRepositoryManager.js") &&
-  fs.existsSync("web/public/index.html"),
-  "The Discord controller must be separate from the Bixie Web repository checked out for integration tests."
+  fs.existsSync("bixieWebRepositoryManager.js"),
+  "El controlador del portal y su gestor del repositorio externo deben existir dentro de Bixie Discord."
 );
 const webController = fs.readFileSync("controllers/webPortal.js", "utf8");
 const webRepositoryManager = fs.readFileSync("bixieWebRepositoryManager.js", "utf8");
