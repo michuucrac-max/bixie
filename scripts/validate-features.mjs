@@ -479,7 +479,7 @@ assert.ok(portal.includes('app.get("/babel"') &&
   portal.includes('app.get("/api/babel/events"') &&
   portal.includes('app.post("/api/babel/blocks"') &&
   portal.includes('requestedNext==="babel"?"/babel"') &&
-  portal.includes('"/babel","/donate"].includes(savedNext)'),
+  portal.includes('"/babel","/donate","/matador"].includes(savedNext)'),
   "The Babel web page must be public, use Discord OAuth and expose live status, events and protected block submission.");
 assert.ok(babelPage.includes('id="tower-stack"') &&
   babelPage.includes('id="tower-height"') &&
