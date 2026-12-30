@@ -4176,9 +4176,10 @@ export async function registerDashboard(client, options = {}) {
         {
           type: 1,
           name: "setup",
-          description: "Connect this channel to a Matador server.",
+          description: "Connect a selected Discord channel to a Matator channel.",
           options: [
-            { type: 3, name: "matator_invite", description: "Matador server invite link.", required: true },
+            { type: 7, name: "discord_channel", description: "Discord text channel that will receive Matator messages.", required: true, channel_types: [0, 5] },
+            { type: 3, name: "matator_invite", description: "Matator server invite link.", required: true },
             { type: 3, name: "matator_server_id", description: "Matador server ID.", required: true }
           ]
         },
