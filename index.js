@@ -1053,7 +1053,9 @@ client.on(
                     ? "Matator is already running."
                     : result.status === "preparing"
                         ? "Matator is already being prepared."
-                        : "Matator process launched. Check the Altare console for its Gateway connection status.";
+                        : result.status === "shutting-down"
+                            ? "Bixie is shutting down; Matator was not started."
+                            : "Matator process launched. Check the Altare console for its Gateway connection status.";
                 await statusMessage.edit(response).catch(() => {});
             } catch (error) {
                 console.error("[BIXIE][MATATOR] Unable to start Matator:", error);
