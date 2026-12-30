@@ -24,7 +24,7 @@ import { getBabelTowerStatus, getBabelTowerCooldownForUser, addBabelTowerBlock, 
 import { getDonationMessages, addDonationMessage } from "../donationMessageFeatures.js";
 
 // ─────────────────────────────────────────────────────────────
-// WEB FILES · El portal sirve desde web/public, sin depender del cwd.
+// WEB CONTROLLERS · Static assets and documentation are loaded from the independent Bixie Web checkout.
 // ─────────────────────────────────────────────────────────────
 
 
