@@ -6,7 +6,6 @@ const releases = JSON.parse(fs.readFileSync("release-notes.json", "utf8"));
 const portal = fs.readFileSync("web/portal.js", "utf8");
 const launcher = fs.readFileSync("index.js", "utf8");
 const index = fs.readFileSync("platforms/discord/index.js", "utf8");
-const matadorEntry = fs.readFileSync("platforms/matador/index.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
@@ -42,16 +41,12 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
   }
 }
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
-assert.ok(launcher.includes("./platforms/discord/index.js") && launcher.includes("./platforms/matador/index.js"), "El lanzador combinado debe cargar las dos entradas aisladas.");
-assert.ok(matadorEntry.includes("./runtime.js") && matadorEntry.includes("./command-dispatcher.js") && !matadorEntry.includes("discord.js"), "Matador debe iniciar desde su propio runtime y despachador, sin crear un cliente Discord.");
-assert.ok(index.includes('from "../matador/state.js"') && !index.includes('from "../matador/runtime.js"') &&
-  !index.includes('from "../matador/adapter.js"') && !index.includes('from "../matador/command-bridge.js"') &&
-  !index.includes('from "../matador/command-dispatcher.js"'),
-  "La entrada de Discord solo puede depender del puente de estado Matador, no de su runtime ni sus adaptadores.");
+assert.ok(launcher.includes("./platforms/discord/index.js") && !/matador/i.test(launcher), "El lanzador de producción debe iniciar solo Discord.");
+assert.ok(!/matador|MATADOR_TOKEN|getMatadorRuntime/i.test(index), "La entrada de Discord no debe importar ni iniciar una integración Matador.");
 assert.ok(pkg.scripts["start:discord"] === "node platforms/discord/index.js" &&
-  pkg.scripts["start:matador"] === "node platforms/matador/index.js",
-  "Cada plataforma debe tener un comando de inicio independiente.");
-assert.ok(fs.existsSync("PLATFORM_ARCHITECTURE.md"), "La separación de plataformas debe estar documentada.");
+  !pkg.scripts["start:matador"] && !pkg.scripts["test:matador"] &&
+  !fs.existsSync("platforms/matador"),
+  "Bixie must not ship a Matador runtime, starter or integration test suite.");
 assert.ok(portal.includes("WEB_PUBLIC_DIR"), "El servidor debe servir los recursos desde web/public.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
 assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
@@ -110,13 +105,18 @@ assert.ok(portal.includes("snowflake(String(item.id)) && userCanManageGuild(item
 const guildDiscoveryRoute = portal.slice(portal.indexOf('app.get("/api/dashboard/guilds"'), portal.indexOf('app.get("/api/dashboard/:guildId/overview"'));
 assert.ok(guildDiscoveryRoute.includes("guild.members.fetch({ user: userId, force: true })") && guildDiscoveryRoute.includes("currentManageable.push(...batch.filter(Boolean))"), "Los servidores instalados deben revalidar en Discord los permisos actuales del usuario.");
 assert.ok(help.includes('href="/dashboard"'), "La documentación debe enlazar a la ruta web existente.");
-assert.ok(portal.includes('app.get("/matador"') && portal.includes('res.sendFile("matador.html", { root: WEB_PUBLIC_DIR })'), "La página Matador debe estar disponible en su ruta web propia.");
-assert.ok(portal.includes('app.get("/matador-docs"') && portal.includes('res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR })'), "La guía pública de desarrolladores Matador debe tener su propia ruta web.");
+assert.ok(portal.includes('app.get("/matador"') && portal.includes('res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR })'), "The /matador route must serve the independent documentation page.");
+assert.ok(!portal.includes('res.sendFile("matador.html"') && !portal.includes("/api/matador/status"), "No Matador connection-status page or runtime endpoint should remain.");
+assert.ok(portal.includes('app.get("/matador-docs"') && portal.includes('res.redirect(301, "/matador")'), "The old docs route should redirect to the single /matador documentation URL.");
 assert.ok(portal.includes('app.get("/matador-docs/source/:document"') && portal.includes('guide: new URL("../MATADOR_DEVELOPERS.md", import.meta.url)') && portal.includes('sdk: new URL("../MATADOR_SDK_REFERENCE.md", import.meta.url)') && portal.includes('node: new URL("../examples/matador/node-bot.mjs", import.meta.url)') && portal.includes('python: new URL("../examples/matador/python-bot.py", import.meta.url)'), "La página Matador debe servir únicamente las fuentes permitidas.");
 assert.ok(portal.includes('X-Content-Type-Options') && portal.includes('readFileSync(source, "utf8")'), "Las rutas de fuentes deben entregar texto con tipo seguro y sin aceptar rutas arbitrarias.");
-assert.ok(nav.includes('href="/matador-docs" data-section="matador-docs"') && nav.includes('currentPath.startsWith("/matador-docs") ? "matador-docs"'), "La Guía Matador debe aparecer junto a Documentación y tener su ruta activa propia.");
-assert.ok(nav.indexOf('currentPath.startsWith("/matador-docs")') < nav.indexOf('currentPath.startsWith("/matador")'), "La ruta /matador-docs debe detectarse antes del prefijo /matador.");
-assert.ok(matadorDocs.includes('<title>Matador development · Bixie</title>') && matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') && matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') && matadorDocs.includes('data-doc="python"'), "La página de desarrolladores debe ofrecer las secciones del SDK y los ejemplos.");
+assert.ok(nav.includes('href="/matador" data-section="matador-docs"') && nav.includes('currentPath.startsWith("/matador") ? "matador-docs"') && !nav.includes('href="/matador-docs"'), "Global navigation should contain one link to the standalone Matador documentation.");
+assert.ok(matadorDocs.includes('<title>Matador developer documentation</title>') &&
+  matadorDocs.includes('Independent developer reference') &&
+  !/Bixie|michuucrac-max\/molly/i.test(matadorDocs) &&
+  matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') &&
+  matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') &&
+  matadorDocs.includes('data-doc="python"'), "The standalone Matador documentation page should not be branded as a Bixie project.");
 for (const [asset, version] of [
   ["/seasonal.css", "0.60.4"],
   ["/site-minimal.css", "0.61.0"],
@@ -130,14 +130,14 @@ for (const [asset, version] of [
 }
 assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes("buildToc") && matadorDocsScript.includes("data-copy-code") && matadorDocsScript.includes("fetch(item.url"), "El visor debe escapar HTML, generar un índice, copiar ejemplos y cargar las fuentes.");
 assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
-assert.ok(sitemap.includes("https://bixie.go.altare.global/matador-docs"), "La guía pública debe aparecer en el sitemap.");
+assert.ok(sitemap.includes("https://bixie.go.altare.global/matador") && !sitemap.includes("/matador-docs"), "The standalone Matador documentation route should appear in the sitemap.");
 assert.ok(!help.includes('href="/panel"'), "La documentación no debe usar la antigua ruta /panel.");
 assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)') && seasonalCss.includes("background:#111214!important"), "Las páginas normales deben usar el nuevo fondo minimalista plano.");
 assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)::before') && seasonalCss.includes("display:none!important"), "Los fondos de imagen y capas antiguas deben ocultarse en páginas normales sin alterar la Torre de Babel.");
 assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"') && seasonalJs.includes('root.dataset.background = "solid"') && seasonalJs.includes('root.style.setProperty("--molly-season-accent", "#a5afff")'), "Las páginas generales deben usar el canvas minimalista y mantener apagadas las partículas y escenas animadas.");
 assert.ok(nav.includes("background:#111214!important") && nav.includes("body:not(.babel-page)::before"), "La navegación global debe anular los fondos antiguos y mantener el fondo minimalista en todas las páginas.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos antiguos de escenas pueden permanecer archivados, pero no deben mostrarse en páginas normales.");
-assert.ok(seasonalCss.includes("body:not(.babel-page) .home-primary") && seasonalCss.includes("body:not(.babel-page) a.action"), "Los botones-enlace de la portada y Matador también deben recibir el acento violeta.");
+assert.ok(seasonalCss.includes("body:not(.babel-page) .home-primary") && seasonalCss.includes("body:not(.babel-page) a.action"), "Los botones-enlace de la portada y las páginas públicas deben recibir el acento violeta.");
 assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.contains("babel-page") === true;') && seasonalJs.includes("if (!isBabelPage)"), "La Torre de Babel debe conservar sus atributos de escena originales.");
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
 assert.ok(!seasonalJs.includes("scheduleOceanEvent") && !seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "Las páginas generales no deben activar ni programar eventos estacionales.");
@@ -148,7 +148,9 @@ assert.ok(home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4
   home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"') &&
   home.includes('id="contributors"'), "The homepage must use the redesigned service, feature, resource and contributor sections.");
 assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && home.includes('href="/homepage-structure.css?v=0.60.4"') && !home.includes('src="/seasonal.js') && !home.includes('href="/seasonal.css'), "The homepage must load the minimal layout and omit seasonal effects.");
-assert.ok(home.includes('id="matador-latency-value"') && home.includes('id="matador-server-count"') && home.includes('id="matador-member-count"') && home.includes('id="matador-uptime-value"') && home.includes('id="matador-refresh"') && !home.includes('id="matador-server-list"') && !home.includes("Ver todos los servidores") && !home.includes("status.servers"), "El contador de Matador debe compartir las cuatro métricas de Discord sin listar servidores.");
+assert.ok(home.includes('href="/matador"') && home.includes("Documentación de Matador") &&
+  !/matador-status|matador-refresh|matador-latency|matador-server-count|refreshMatadorStatus|api\/matador\/status/i.test(home),
+  "The redesigned homepage should retain a Matador documentation link but no live Matador service panel.");
 assert.ok(home.includes('id="bot-avatar"') && (home.match(/id="bot-avatar"/g) || []).length === 1, "El panel clásico de Discord debe tener un único avatar de Bixie.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
