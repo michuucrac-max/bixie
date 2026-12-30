@@ -57,6 +57,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(bixieDoc, /not made, published, approved, endorsed, operated or supported by Matador/i);
     assert.match(bixieDoc, /member cannot confer official status/i);
     assert.match(externalReference, /OpenAPI specification/);
+    assert.match(externalReference, /matador-chat>=0\.1\.1,<0\.2\.0/);
     assert.match(externalReference, /not official/i);
     for (const url of [
         "https://pypi.org/project/matador-chat/",
