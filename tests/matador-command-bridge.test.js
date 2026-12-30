@@ -1224,6 +1224,10 @@ test("limits Matador forms to the documented ten-field schema", () => {
     assert.equal(result.form.fields.length, 10);
     assert.deepEqual(Object.keys(result.form.fields[0]).sort(), ["id", "label", "long"]);
     assert.deepEqual(result.form.fields[0], { id: "field-0", label: "Field 0", long: true });
+    const shortForm = toMatadorPayload({
+        form: { id: "short-form", title: "Short form", fields: [{ id: "name", label: "Name", long: false }] }
+    });
+    assert.deepEqual(shortForm.form.fields[0], { id: "name", label: "Name" });
     assert.throws(() => toMatadorPayload({
         form: { id: "empty-form", title: "Empty form", fields: [] }
     }), /between 1 and 10 valid fields/);
@@ -1266,8 +1270,11 @@ test("routes native Matador dashboard form submissions back to the waiting text 
 
     await new Promise(resolve => setImmediate(resolve));
     assert.ok(openedForm);
-    assert.equal(openedForm.title, "Bixie · Edit text");
+    assert.equal(openedForm.title, "Edit field");
+    assert.match(openedForm.id, /^bixie-text-[a-z0-9]+-[a-z0-9]+$/);
     assert.equal(openedForm.fields[0].id, "value");
+    assert.equal(Object.hasOwn(openedForm.fields[0], "required"), false);
+    assert.equal(Object.hasOwn(openedForm.fields[0], "long"), false);
     assert.equal(pendingMatadorDashboardInputCount(), 1);
 
     const replies = [];
