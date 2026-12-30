@@ -44,6 +44,7 @@ import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixi
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
+import { startMatatorDiscordImportBridge, stopMatatorDiscordImportBridge } from "./controllers/matatorDiscordImportBridge.js";
 
 
 import {
@@ -306,6 +307,11 @@ const client = new Client({
 
 // Diagnóstico seguro de solicitudes REST, con foco en la ruta de emojis.
 attachDiscordRestDiagnostics(client.rest);
+
+// Matator requests Discord import snapshots over this authenticated localhost-only bridge.
+await startMatatorDiscordImportBridge(client).catch(error => {
+    console.error("[BIXIE][MATATOR][IMPORT] Local bridge could not start:", error.message);
+});
 
 
 // =========================================================
@@ -1493,6 +1499,12 @@ async function gracefulShutdown(signal) {
         await stopMatatorProcess({ shutdown: true });
     } catch (error) {
         console.error("[BIXIE][MATATOR] Error stopping the child process:", error);
+    }
+
+    try {
+        await stopMatatorDiscordImportBridge();
+    } catch (error) {
+        console.error("[BIXIE][MATATOR][IMPORT] Error stopping the local bridge:", error);
     }
 
     // Stop serving public website pages before the shared HTTP listener closes.
