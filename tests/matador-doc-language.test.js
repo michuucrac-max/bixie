@@ -8,7 +8,7 @@ const readWeb = file => readFile(path.join(webRoot, file), "utf8");
 const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
 test("Matador documentation and the separate Bixie Matator reference stay in Bixie Web and British English", async () => {
-    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
+    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, legalPage, projectsPage, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
         readWeb("public/matador-docs.html"),
         readWeb("public/matador-docs.js"),
         readWeb("docs/MATADOR_DEVELOPERS.md"),
@@ -18,6 +18,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
         readWeb("docs/MATADOR_EXTERNAL_REFERENCE.md"),
         readWeb("docs/MATADOR_EXAMPLES.md"),
         readWeb("docs/MATADOR_BIXIE_BRIDGE.md"),
+        readWeb("public/legal.html"),
+        readWeb("public/projects.html"),
         readWeb("docs/examples/python-bot.py"),
         readWeb("docs/examples/node-bot.mjs"),
         readWeb("public/global-nav.js"),
@@ -114,6 +116,13 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.ok(portal.includes('app.get("/legal"'));
     assert.ok(portal.includes('app.get("/projects"'));
+    for (const publicPage of [legalPage, projectsPage]) {
+        assert.match(publicPage, /\/seasonal\.css\?v=0\.63\.0/);
+        assert.match(publicPage, /\/seasonal\.js\?v=0\.63\.0/);
+    }
+    assert.match(legalPage, /Avisos legales y licencias/);
+    assert.match(projectsPage, /Bixie Bridge/);
+    assert.match(projectsPage, /Bixie Commands/);
 
     assert.ok(entry.includes("controllers/matatorControls.js"));
     assert.match(matatorControls, /isBixieDeveloper/);
