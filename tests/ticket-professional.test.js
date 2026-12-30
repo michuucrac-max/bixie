@@ -58,7 +58,7 @@ test("ticket panels no longer publish or handle the obsolete quick-report form",
 test("ticket settings remove obsolete quick-report fields from stored data and the website API", () => {
   assert.match(source, /delete cfg\.quickReport/);
   assert.match(source, /delete cfg\.reportChannelId/);
-  assert.doesNotMatch(source, /quickReport/);
+  assert.doesNotMatch(source, /patch\.quickReport|quickReportRow|DEFAULT_QUICK_REPORT/);
   const ticketApiStart = portal.indexOf('app.put("/api/dashboard/:guildId/tickets"');
   const ticketApiEnd = portal.indexOf('app.post("/api/dashboard/:guildId/tickets/publish"', ticketApiStart);
   assert.ok(ticketApiStart >= 0 && ticketApiEnd > ticketApiStart);
