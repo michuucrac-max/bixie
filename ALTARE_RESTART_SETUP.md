@@ -22,6 +22,29 @@ La misma aplicación de Altare ejecuta Bixie Discord y sirve la web desde el rep
 
 La variable opcional `BIXIE_WEB_HOME` permite cambiar esa carpeta local. Debe estar fuera del checkout de Bixie Discord. El código del dashboard, OAuth y API sigue en los controladores de Discord porque valida permisos y accede a los datos del bot; las páginas, estilos, scripts, imágenes y documentación viven en Bixie Web.
 
+## Iniciar y administrar Matator
+
+Matator se ejecuta como un proceso Python independiente dentro de la misma instancia de Altare. No requiere una segunda aplicación de Altare. El proceso no se inicia automáticamente con Discord: un desarrollador verificado lo inicia desde un servidor o mensaje directo con estos comandos:
+
+- `b;ejecutar matator`: descarga o actualiza el repositorio y arranca el bot.
+- `b;reload matator`: detiene Matator, actualiza `main`, reinstala dependencias y lo vuelve a iniciar.
+- `b;apagar matator`: detiene únicamente Matator; Bixie en Discord sigue funcionando.
+
+Los controles están restringidos a IDs verificados en `developers.json`. El apagado general de Bixie también detiene el proceso hijo de Matator.
+
+Configura en las variables protegidas de Altare:
+
+| Variable | Requisito |
+| --- | --- |
+| `MATADOR_TOKEN` | Token del bot de Matador. |
+| `MATADOR_APP_ID` | ID de la aplicación; recomendado. |
+| `MATADOR_TEST_SERVER_ID` | Servidor de pruebas; requerido mientras no se habilite el registro global. |
+| `MATADOR_ALLOW_GLOBAL_COMMANDS` | Déjalo en `false` hasta que el catálogo completo esté listo para reemplazar los comandos globales. |
+| `MATATOR_PYTHON` | Opcional; intérprete Python 3.11 o posterior, por defecto `python3`. |
+| `MATATOR_HOME` | Opcional; checkout externo del bot, por defecto `/tmp/bixie-matator`. |
+
+La instancia debe disponer de Python 3.11+, Git, curl y conexión saliente para descargar el repositorio y sus dependencias. Matator instala las dependencias dentro de su propio checkout y no modifica los módulos Python del sistema. La aplicación de Discord no importa el SDK de Matador ni comparte su catálogo de comandos.
+
 ## Frecuencia recomendada
 
 Para un bot de Discord, no programes reinicios cada pocos minutos ni cada hora: cada reinicio desconecta Bixie temporalmente y puede interrumpir comandos, tareas de voz y eventos activos. Empieza con un único reinicio diario en un horario de poco tráfico, y elimina la programación si deja de ser necesaria.
