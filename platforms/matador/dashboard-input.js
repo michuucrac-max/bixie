@@ -30,7 +30,7 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
     const userId = String(interaction.user?.id || "");
     const guildId = String(interaction.guildId || "");
     const limit = Math.max(1, Math.min(6000, Number(maxLength) || 1900));
-    const label = String(prompt || "Enter your answer").replace(/\s+/g, " ").slice(0, 100) || "Enter your answer";
+    // Matador gets a short, stable field label; the selected embed field remains visible behind the form.
 
     return new Promise(resolve => {
         const timeout = setTimeout(() => {
