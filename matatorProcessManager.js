@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { access, mkdir } from "node:fs/promises";
+import { access, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -162,37 +162,55 @@ async function prepareRepository(home) {
     );
 }
 
-function getVirtualEnvironmentPython(home) {
-    return process.platform === "win32"
-        ? path.join(home, ".venv", "Scripts", "python.exe")
-        : path.join(home, ".venv", "bin", "python");
+const PIP_BOOTSTRAP_URL = "https://bootstrap.pypa.io/pip/pip.pyz";
+
+function getMatatorDependenciesPath(home) {
+    return path.join(home, ".python-deps");
+}
+
+function getPipBootstrapPath() {
+    return path.join(os.tmpdir(), "bixie-matator-pip.pyz");
 }
 
 async function prepareDependencies(home, pythonCommand) {
-    const virtualPython = getVirtualEnvironmentPython(home);
+    const dependenciesPath = getMatatorDependenciesPath(home);
+    const pipBootstrapPath = getPipBootstrapPath();
 
-    if (!await pathExists(virtualPython)) {
+    if (!await pathExists(pipBootstrapPath)) {
         await runSetupCommand(
-            pythonCommand,
-            ["-m", "venv", ".venv"],
-            { cwd: home, label: "Matator virtual environment setup" }
+            "curl",
+            [
+                "-fL",
+                "--retry", "3",
+                "--retry-delay", "1",
+                "--connect-timeout", "15",
+                "-o", pipBootstrapPath,
+                PIP_BOOTSTRAP_URL
+            ],
+            { cwd: home, label: "Python package installer bootstrap" }
         );
     }
 
+    // Keep all third-party Python packages inside the Matator checkout.
+    // This avoids modifying the Node.js container's system Python packages.
+    await rm(dependenciesPath, { recursive: true, force: true });
+    await mkdir(dependenciesPath, { recursive: true });
+
     await runSetupCommand(
-        virtualPython,
+        pythonCommand,
         [
-            "-m",
-            "pip",
+            pipBootstrapPath,
             "install",
             "--disable-pip-version-check",
-            "-e",
+            "--upgrade",
+            "--target",
+            dependenciesPath,
             "."
         ],
         { cwd: home, label: "Matator dependency installation" }
     );
 
-    return virtualPython;
+    return dependenciesPath;
 }
 
 function isRunning(child) {
@@ -220,19 +238,23 @@ export async function startMatatorProcess() {
 
         await checkPython(pythonCommand);
         await prepareRepository(home);
-        const virtualPython = await prepareDependencies(home, pythonCommand);
+        const dependenciesPath = await prepareDependencies(home, pythonCommand);
 
         if (isRunning(matatorProcess)) {
             return { status: "already-running" };
         }
 
         const child = spawn(
-            virtualPython,
+            pythonCommand,
             ["-m", "bixie_matator"],
             {
                 cwd: home,
                 env: {
                     ...process.env,
+                    PYTHONPATH: [
+                        dependenciesPath,
+                        process.env.PYTHONPATH || ""
+                    ].filter(Boolean).join(path.delimiter),
                     PYTHONUNBUFFERED: "1"
                 },
                 windowsHide: true,
