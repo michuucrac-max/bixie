@@ -7,11 +7,11 @@ import path from "node:path";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder,
   ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder,
-  FileUploadBuilder, LabelBuilder, MessageFlags
+  LabelBuilder, MessageFlags
 } from "discord.js";
 import { getSavedEmbed, getSavedEmbeds } from "./embedStorage.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
-import { collectDashboardFields } from "./dashboardInput.js";
+import { collectDashboardText, collectDashboardFields } from "./dashboardInput.js";
 import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 
 const FILE = path.resolve("./tickets-state.json");
@@ -22,21 +22,6 @@ const DEFAULT_TYPES = {
   pedir_rol: { label: "Pedir rol", description: "Solicitar un rol del servidor", emoji: "🏷️" },
   reclamar_recompensa: { label: "Reclamar recompensa", description: "Reclamar una recompensa pendiente", emoji: "🎁" }
 };
-const DEFAULT_QUICK_REPORT = Object.freeze({
-  title: "🚩 Reportar un problema",
-  intro: "Gracias por ayudar a cuidar la comunidad. El equipo revisará la información de forma privada.",
-  fieldLabel: "¿Qué ha ocurrido?",
-  fieldDescription: "Describe los hechos con claridad. Evita incluir contraseñas o datos privados.",
-  placeholder: "Explica qué ocurrió, en qué canal y aproximadamente cuándo.",
-  minLength: 20,
-  maxLength: 1800,
-  cooldownSeconds: 120,
-  attachmentsEnabled: true,
-  maxAttachments: 5,
-  successMessage: "Tu reporte llegó al equipo de moderación. No se ha creado ningún ticket. Gracias por informar."
-});
-const quickReportCooldowns = new Map();
-const quickReportPending = new Set();
 const TICKET_PANEL_MARKER = "\u2063BIXIE_TICKET_PANEL\u2063";
 const NAME_FORMATS = [
   { name: "ticket 001", value: "number" },
@@ -103,12 +88,8 @@ function cfgFor(id) {
   cfg.supportRoleIds = Array.isArray(cfg.supportRoleIds) ? cfg.supportRoleIds.map(String) : (cfg.supportRoleId ? [String(cfg.supportRoleId)] : []);
   cfg.ticketCounter = Number(cfg.ticketCounter) || 0;
   cfg.nameFormat ||= "number_username";
-  cfg.quickReport = { ...structuredClone(DEFAULT_QUICK_REPORT), ...(cfg.quickReport || {}) };
-  cfg.quickReport.minLength = Math.max(10, Math.min(500, Number(cfg.quickReport.minLength) || 20));
-  cfg.quickReport.maxLength = Math.max(cfg.quickReport.minLength, Math.min(1800, Number(cfg.quickReport.maxLength) || 1800));
-  cfg.quickReport.cooldownSeconds = Math.max(30, Math.min(86400, Number(cfg.quickReport.cooldownSeconds) || 120));
-  cfg.quickReport.maxAttachments = Math.max(0, Math.min(5, Number(cfg.quickReport.maxAttachments) || 0));
-  cfg.quickReport.attachmentsEnabled = cfg.quickReport.attachmentsEnabled !== false;
+  delete cfg.quickReport;
+  delete cfg.reportChannelId;
   return cfg;
 }
 function slug(s) {
@@ -171,7 +152,6 @@ export function getTicketDashboardSettings(guildId) {
     panelChannelId: cfg.panelChannelId || "",
     categoryId: cfg.categoryId || "",
     logsChannelId: cfg.logsChannelId || "",
-    reportChannelId: cfg.reportChannelId || cfg.logsChannelId || "",
     supportRoleIds: rolesOf(cfg),
     nameFormat: cfg.nameFormat || "number_username",
     panelEmbedKey: cfg.panelEmbedKey || "",
@@ -179,7 +159,6 @@ export function getTicketDashboardSettings(guildId) {
     types: Object.fromEntries(Object.entries(cfg.types).map(([key, value]) => [key, {
       label: value.label, description: value.description, emoji: value.emoji || "🎟️", enabled: value.enabled !== false
     }])),
-    quickReport: { ...cfg.quickReport }
   };
 }
 
@@ -209,7 +188,7 @@ export async function moveOpenTicketsToConfiguredCategory(guild) {
 
 export async function updateTicketDashboardSettings(guildId, patch = {}) {
   const cfg = cfgFor(String(guildId));
-  for (const key of ["panelChannelId", "categoryId", "logsChannelId", "reportChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
+  for (const key of ["panelChannelId", "categoryId", "logsChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
   if (patch.supportRoleIds !== undefined) cfg.supportRoleIds = [...new Set(patch.supportRoleIds.map(String))].slice(0, 5);
   if (patch.nameFormat !== undefined) cfg.nameFormat = patch.nameFormat;
   if (patch.panelEmbedKey !== undefined) cfg.panelEmbedKey = patch.panelEmbedKey || null;
@@ -234,25 +213,6 @@ export async function updateTicketDashboardSettings(guildId, patch = {}) {
     if (Object.keys(nextTypes).length > 25) throw new Error("Puedes conservar hasta 25 tipos de solicitud. Retira alguno antes de agregar otro.");
     cfg.types = nextTypes;
   }
-  if (patch.quickReport && typeof patch.quickReport === "object" && !Array.isArray(patch.quickReport)) {
-    const q = patch.quickReport;
-    cfg.quickReport = {
-      ...cfg.quickReport,
-      title: String(q.title ?? cfg.quickReport.title).trim().slice(0, 45) || DEFAULT_QUICK_REPORT.title,
-      intro: String(q.intro ?? cfg.quickReport.intro).trim().slice(0, 800),
-      fieldLabel: String(q.fieldLabel ?? cfg.quickReport.fieldLabel).trim().slice(0, 45) || DEFAULT_QUICK_REPORT.fieldLabel,
-      fieldDescription: String(q.fieldDescription ?? cfg.quickReport.fieldDescription).trim().slice(0, 100),
-      placeholder: String(q.placeholder ?? cfg.quickReport.placeholder).trim().slice(0, 100),
-      minLength: Math.max(10, Math.min(500, Number(q.minLength ?? cfg.quickReport.minLength) || 20)),
-      maxLength: Math.max(10, Math.min(1800, Number(q.maxLength ?? cfg.quickReport.maxLength) || 1800)),
-      cooldownSeconds: Math.max(30, Math.min(86400, Number(q.cooldownSeconds ?? cfg.quickReport.cooldownSeconds) || 120)),
-      attachmentsEnabled: q.attachmentsEnabled === undefined ? cfg.quickReport.attachmentsEnabled : Boolean(q.attachmentsEnabled),
-      maxAttachments: Math.max(0, Math.min(5, Number(q.maxAttachments ?? cfg.quickReport.maxAttachments) || 0)),
-      successMessage: String(q.successMessage ?? cfg.quickReport.successMessage).trim().slice(0, 300) || DEFAULT_QUICK_REPORT.successMessage
-    };
-    if (cfg.quickReport.maxLength < cfg.quickReport.minLength) cfg.quickReport.maxLength = cfg.quickReport.minLength;
-    if (!cfg.quickReport.attachmentsEnabled) cfg.quickReport.maxAttachments = 0;
-  }
   if (!await save()) throw new Error("No se pudo guardar la configuración de tickets.");
   return getTicketDashboardSettings(guildId);
 }
@@ -264,7 +224,7 @@ export async function publishTicketDashboardPanel(guild) {
   if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
   const bot = await guild.members.fetchMe();
   if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Bixie necesita ver el canal, enviar mensajes e insertar enlaces.");
-  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg), quickReportRow(cfg)] };
+  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] };
   const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
   const isTicketPanel = message =>
     message.author?.id === guild.client.user.id &&
@@ -288,145 +248,6 @@ export async function publishTicketDashboardPanel(guild) {
   if (!await save()) throw new Error("El panel se publicó, pero no pude guardar su referencia.");
   return { channelId: channel.id, messageId: message.id };
 }
-async function showQuickReportModal(interaction) {
-  if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const cfg = cfgFor(interaction.guild.id);
-  const reportChannelId = String(cfg.reportChannelId || cfg.logsChannelId || "");
-  const channel = reportChannelId ? await interaction.guild.channels.fetch(reportChannelId).catch(() => null) : null;
-  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
-    await interaction.reply({ content: "El equipo todavía no ha configurado el canal de recepción de reportes.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const bot = await interaction.guild.members.fetchMe().catch(() => null);
-  const reportPermissions=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks];
-  if(settings.attachmentsEnabled!==false&&Number(settings.maxAttachments)>0)reportPermissions.push(PermissionFlagsBits.AttachFiles);
-  if (!bot || !channel.permissionsFor(bot)?.has(reportPermissions)) {
-    await interaction.reply({ content: "Bixie no tiene permisos suficientes en el canal de reportes.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
-  const description = new TextInputBuilder()
-    .setCustomId("description")
-    .setStyle(TextInputStyle.Paragraph)
-    .setPlaceholder(String(settings.placeholder||DEFAULT_QUICK_REPORT.placeholder).slice(0,100))
-    .setMinLength(Math.max(10,Math.min(500,Number(settings.minLength)||20)))
-    .setMaxLength(Math.max(10,Math.min(1800,Number(settings.maxLength)||1800)))
-    .setRequired(true);
-  const labels=[
-    new LabelBuilder()
-      .setLabel(String(settings.fieldLabel||DEFAULT_QUICK_REPORT.fieldLabel).slice(0,45))
-      .setDescription(String(settings.fieldDescription||DEFAULT_QUICK_REPORT.fieldDescription).slice(0,100))
-      .setTextInputComponent(description)
-  ];
-  if(settings.attachmentsEnabled!==false&&Number(settings.maxAttachments)>0){
-    const attachments = new FileUploadBuilder()
-      .setCustomId("attachments")
-      .setMinValues(0)
-      .setMaxValues(Math.max(1,Math.min(5,Number(settings.maxAttachments)||5)))
-      .setRequired(false);
-    labels.push(new LabelBuilder()
-      .setLabel("Archivos de prueba")
-      .setDescription("Adjunta capturas o documentos relevantes (opcional).")
-      .setFileUploadComponent(attachments));
-  }
-  const modal = new ModalBuilder()
-    .setCustomId("bixie_quick_report_submit")
-    .setTitle(String(settings.title||DEFAULT_QUICK_REPORT.title).slice(0,45))
-    .addLabelComponents(...labels);
-  await interaction.showModal(modal);
-  return true;
-}
-async function submitQuickReport(interaction) {
-  if (!interaction.guild) {
-    await interaction.reply({ content: "Este formulario solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const cfg = cfgFor(interaction.guild.id);
-  const targetId = String(cfg.reportChannelId || cfg.logsChannelId || "");
-  const channel = targetId ? await interaction.guild.channels.fetch(targetId).catch(() => null) : null;
-  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
-    await interaction.reply({ content: "El canal de reportes ya no está disponible. Avisa a la administración.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
-  const description = interaction.fields.getTextInputValue("description").trim();
-  const minLength=Math.max(10,Math.min(500,Number(settings.minLength)||20));
-  const maxLength=Math.max(minLength,Math.min(1800,Number(settings.maxLength)||1800));
-  if (description.length < minLength || description.length > maxLength) {
-    await interaction.reply({ content: "El reporte debe tener entre "+minLength+" y "+maxLength+" caracteres.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const maxAttachments=settings.attachmentsEnabled===false?0:Math.max(0,Math.min(5,Number(settings.maxAttachments)||0));
-  let uploaded=[];
-  if(maxAttachments>0){
-    uploaded=[...(interaction.fields.getUploadedFiles("attachments")?.values?.()||[])].slice(0,maxAttachments);
-  }
-  const accepted = [];
-  for (const file of uploaded) {
-    let host = "";
-    try { host = new URL(String(file.url || "")).hostname.toLowerCase(); } catch {}
-    if (!["cdn.discordapp.com", "media.discordapp.net"].includes(host)) continue;
-    if (!Number.isFinite(Number(file.size)) || Number(file.size) <= 0 || Number(file.size) > 25 * 1024 * 1024) continue;
-    const name = String(file.name || "adjunto").replace(/[\\/\\r\\n\\0]/g, "_").slice(0, 90);
-    accepted.push({ attachment: file.url, name });
-  }
-  const bot = await interaction.guild.members.fetchMe().catch(() => null);
-  const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
-  if (accepted.length) required.push(PermissionFlagsBits.AttachFiles);
-  if (!bot || !channel.permissionsFor(bot)?.has(required)) {
-    await interaction.reply({ content: "Bixie no tiene permisos suficientes para publicar este reporte y sus archivos.", flags: MessageFlags.Ephemeral });
-    return true;
-  }
-  const reportKey = interaction.guild.id + ":" + interaction.user.id;
-  const cooldownMs=Math.max(30,Math.min(86400,Number(settings.cooldownSeconds)||120))*1000;
-  const cooldownUntil = Number(quickReportCooldowns.get(reportKey)) || 0;
-  const remaining = cooldownUntil - Date.now();
-  if (remaining > 0 || quickReportPending.has(reportKey)) {
-    await interaction.reply({
-      content: remaining > 0 ? "Ya has enviado un reporte hace poco. Prueba de nuevo en " + Math.ceil(remaining / 1000) + " segundos." : "Ya se está procesando un reporte tuyo.",
-      flags: MessageFlags.Ephemeral
-    });
-    return true;
-  }
-  quickReportPending.add(reportKey);
-  const report = new EmbedBuilder()
-    .setColor(BIXIE_COLORS.warning)
-    .setTitle(String(settings.title||DEFAULT_QUICK_REPORT.title).slice(0,256))
-    .setDescription([String(settings.intro||"").trim(),description].filter(Boolean).join("\n\n").slice(0,4096))
-    .addFields(
-      { name: "Persona que informa", value: "<@" + interaction.user.id + ">", inline: true },
-      { name: "Servidor", value: String(interaction.guild.name || "Servidor").slice(0, 100), inline: true },
-      { name: "Archivos recibidos", value: String(accepted.length), inline: true }
-    )
-    .setTimestamp(new Date());
-  try {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    await channel.send({
-      embeds: [report],
-      ...(accepted.length ? { files: accepted } : {}),
-      allowedMentions: { parse: [] }
-    });
-    quickReportCooldowns.set(reportKey, Date.now() + cooldownMs);
-    if (quickReportCooldowns.size > 5000) {
-      const now = Date.now();
-      for (const [key, expiry] of quickReportCooldowns) if (Number(expiry) <= now) quickReportCooldowns.delete(key);
-    }
-    await interaction.editReply(String(settings.successMessage||DEFAULT_QUICK_REPORT.successMessage).slice(0,1900));
-  } catch (error) {
-    console.error("[BIXIE][QUICK-REPORT] No se pudo publicar el reporte:", error.message);
-    if (interaction.deferred || interaction.replied) {
-      await interaction.editReply("No se pudo enviar el reporte. Avisa al equipo de administración.").catch(() => {});
-    } else {
-      await interaction.reply({ content: "No se pudo enviar el reporte. Avisa al equipo de administración.", flags: MessageFlags.Ephemeral }).catch(() => {});
-    }
-  } finally {
-    quickReportPending.delete(reportKey);
-  }
-  return true;
-}
 function panelRow(cfg) {
   const options = Object.entries(cfg.types).filter(([, v]) => v?.enabled !== false).slice(0, 25).map(([key, v]) => ({
     label: String(v.label || key).slice(0, 100), value: key,
@@ -435,14 +256,6 @@ function panelRow(cfg) {
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
     .setCustomId("molly_ticket_open").setPlaceholder("¿Sobre qué necesitas ayuda?")
     .addOptions(options.length ? options : [{ label: "Otra consulta", value: "otro", description: "Cualquier otra solicitud" }]));
-}
-function quickReportRow(cfg) {
-  const settings=cfg.quickReport||DEFAULT_QUICK_REPORT;
-  return new ActionRowBuilder().addComponents(new ButtonBuilder()
-    .setCustomId("bixie_quick_report")
-    .setLabel(String(settings.buttonLabel||"Reportar un problema").slice(0,80))
-    .setEmoji("🚩")
-    .setStyle(ButtonStyle.Secondary));
 }
 function rolesOf(cfg) { return [...new Set(cfg.supportRoleIds || [])].slice(0, 5); }
 async function log(guild, cfg, embed, files = []) {
@@ -888,7 +701,7 @@ async function publishTicketPanel(interaction) {
     await interaction.reply({ content: "No encuentro el canal o Bixie no tiene permisos para publicar allí.", flags: MessageFlags.Ephemeral }); return;
   }
   const previous = cfg.panelMessageId ? await panel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
-  const payload = { embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)], components: [panelRow(cfg), quickReportRow(cfg)] };
+  const payload = { embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)], components: [panelRow(cfg)] };
   if (previous) await previous.edit(payload);
   else { const sent = await panel.send(payload); cfg.panelMessageId = sent.id; }
   await save();
@@ -1054,12 +867,6 @@ export async function handleTicketsInteraction(interaction) {
     }
   }
 
-  if (interaction.isButton() && interaction.customId === "bixie_quick_report") {
-    return showQuickReportModal(interaction);
-  }
-  if (interaction.isModalSubmit() && interaction.customId === "bixie_quick_report_submit") {
-    return submitQuickReport(interaction);
-  }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_open") {
     if (!interaction.guild) { await interaction.reply({ content: "Este panel solo funciona en un servidor.", flags: MessageFlags.Ephemeral }); return true; }
     const cfg = cfgFor(interaction.guild.id), key = interaction.values[0], item = cfg.types[key];
