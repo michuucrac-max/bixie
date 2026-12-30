@@ -40,8 +40,9 @@ import { handleAvatarCommand, handleAvatarPrefix } from "./avatarFeatures.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { prepareBixieWebRepository, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
+import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
+import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
 
 
@@ -349,10 +350,10 @@ app.use((req, res, next) => {
 
 // Public website assets come from the independent Bixie Web repository.
 // A download failure must never prevent Discord from starting; a cached checkout remains usable.
-await prepareBixieWebRepository().catch(error => {
+await startBixieWeb().catch(error => {
     console.error("[BIXIE][WEB] Could not prepare the separate website repository:", error.message);
 });
-app.use(express.static(getBixieWebPublicDirectory(), {
+const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
     etag: true,
     maxAge: "1h",
     setHeaders(res, filePath) {
@@ -363,7 +364,11 @@ app.use(express.static(getBixieWebPublicDirectory(), {
             res.setHeader("Expires", "0");
         }
     }
-}));
+});
+app.use((req, res, next) => {
+    if (!isBixieWebEnabled()) return next();
+    return bixieWebStatic(req, res, next);
+});
 mountWebPortal(app, client);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
@@ -1039,6 +1044,7 @@ client.on(
         recordCommandExecution(message.guild?.id || null, commandName, "prefix");
 
         if (await handleMatatorControlPrefix(message, commandName, args)) return;
+        if (await handleBixieWebControlPrefix(message, commandName, args)) return;
 
         try {
             if (await handleTtsPrefix(message, commandName, args)) return;
@@ -1471,6 +1477,13 @@ async function gracefulShutdown(signal) {
         await stopMatatorProcess({ shutdown: true });
     } catch (error) {
         console.error("[BIXIE][MATATOR] Error stopping the child process:", error);
+    }
+
+    // Stop serving public website pages before the shared HTTP listener closes.
+    try {
+        await stopBixieWeb();
+    } catch (error) {
+        console.error("[BIXIE][WEB] Error disabling public website pages:", error);
     }
 
     // Keep Discord connected until the grouped PostgreSQL/Discord storage queues are flushed.
