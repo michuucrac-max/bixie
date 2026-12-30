@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getMatatorDiscordImportBridgeEnvironment } from "./controllers/matatorDiscordImportBridge.js";
+import { getMatatorRelayBridgeEnvironment } from "./controllers/matatorRelayBridge.js";
 
 const BIXIE_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MATATOR_REPOSITORY = "https://github.com/michuucrac-max/bixie-matator.git";
@@ -333,6 +334,7 @@ export async function startMatatorProcess({ duringReload = false } = {}) {
                 env: {
                     ...process.env,
                     ...getMatatorDiscordImportBridgeEnvironment(),
+                    ...getMatatorRelayBridgeEnvironment(),
                     PYTHONPATH: [
                         dependenciesPath,
                         process.env.PYTHONPATH || ""

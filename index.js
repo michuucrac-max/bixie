@@ -45,6 +45,7 @@ import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
 import { startMatatorDiscordImportBridge, stopMatatorDiscordImportBridge } from "./controllers/matatorDiscordImportBridge.js";
+import { startMatatorRelayBridge, initializeMatatorRelayStore, handleDiscordBridgeCommand, handleDiscordBridgeMessage } from "./controllers/matatorRelayBridge.js";
 
 
 import {
@@ -311,6 +312,9 @@ attachDiscordRestDiagnostics(client.rest);
 // Matator requests Discord import snapshots over this authenticated localhost-only bridge.
 await startMatatorDiscordImportBridge(client).catch(error => {
     console.error("[BIXIE][MATATOR][IMPORT] Local bridge could not start:", error.message);
+});
+await startMatatorRelayBridge(client).catch(error => {
+    console.error("[BIXIE][BRIDGE] Local relay bridge could not start:", error.message);
 });
 
 
@@ -663,6 +667,7 @@ client.once(
         }
 
         await initializeDatabase();
+        await initializeMatatorRelayStore(readyClient).catch(error => console.error("[BIXIE][BRIDGE] No se pudo cargar la configuración de Relay:", error.message));
 
         // Retire legacy web-adventure saves so the removed game leaves no active data behind.
         if (isDatabaseReady()) {
@@ -838,6 +843,11 @@ function resolveBixiePrefix(message) {
 client.on(
     Events.MessageCreate,
     async message => {
+
+        if (!message.author.bot && !message.webhookId) {
+            try { await handleDiscordBridgeMessage(message); }
+            catch (error) { console.error("[BIXIE][BRIDGE] Error retransmitiendo un mensaje de Discord:", error.message); }
+        }
 
         if (!message.author.bot && message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
             try { if (await handleInteractionCatalogText(message)) return; }
@@ -1229,6 +1239,10 @@ client.on(
             }
             if (interaction.isChatInputCommand() || interaction.isAutocomplete()) normalizeSpanishCommandInteraction(interaction);
             installBixieDeferredReplyFeedback(interaction);
+            if (interaction.isChatInputCommand() && interaction.commandName === "bridge") {
+                await handleDiscordBridgeCommand(interaction);
+                return;
+            }
             if (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isModalSubmit()) {
                 if (await handleTtsInteraction(interaction)) return;
             }
