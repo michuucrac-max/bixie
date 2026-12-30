@@ -1,10 +1,4 @@
-/**
- * Discord application-command publication and remote reconciliation.
- *
- * Command composition lives in command-catalogue.js. This module owns only
- * Discord REST registration, global/server scopes and remote verification.
- * Matador has a separate native catalogue and registrar.
- */
+
 import { REST, Routes } from "discord.js";
 import { buildDiscordCommandCatalogue } from "./command-catalogue.js";
 import { DISCORD_COMMAND_SOURCES } from "./command-sources.js";
