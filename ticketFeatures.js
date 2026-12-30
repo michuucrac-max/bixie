@@ -210,10 +210,18 @@ function applyTicketPlaceholders(value, guild, channel = null, user = null, extr
     (match, key) => lookup[key.toLowerCase()] ?? match);
 }
 function makeEmbed(saved, title, description) {
-  const embed = new EmbedBuilder()
-    .setColor(Number.parseInt(String(saved?.color || "D9B5F5").replace(/^#/, ""), 16) || BIXIE_COLORS.brand)
-    .setTitle(String(saved?.title || title).slice(0, 256))
-    .setDescription(String(saved?.description || description).slice(0, 4096));
+  const rawColor = String(saved?.color ?? "D9B5F5").replace(/^#/, "");
+  const color = /^[0-9a-f]{6}$/i.test(rawColor)
+    ? Number.parseInt(rawColor, 16)
+    : BIXIE_COLORS.brand;
+  const embed = new EmbedBuilder().setColor(color);
+  const titleValue = saved && Object.hasOwn(saved, "title") ? String(saved.title ?? "") : title;
+  const descriptionValue = saved && Object.hasOwn(saved, "description")
+    ? String(saved.description ?? "")
+    : description;
+
+  if (titleValue) embed.setTitle(titleValue.slice(0, 256));
+  if (descriptionValue) embed.setDescription(descriptionValue.slice(0, 4096));
   return embed;
 }
 function panelEmbed(guildId, cfg, guild = null) {
