@@ -24,7 +24,7 @@ import {
 
 import express from "express";
 import { normalizeSpanishCommandInteraction, normalizePrefixCommandName, normalizePrefixArguments } from "./spanishCommands.js";
-import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./web/portal.js";
+import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./controllers/webPortal.js";
 
 import { closeDatabase } from "./database.js";
 import { initializeCommandStats, recordCommandExecution, flushCommandStats } from "./commandStats.js";
@@ -42,6 +42,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { isBixieDeveloper } from "./bixieDevelopers.js";
 import { startMatatorProcess, stopMatatorProcess, reloadMatatorProcess } from "./matatorProcessManager.js";
+import { prepareBixieWebRepository, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
 
 import {
     handleCommand,
@@ -345,8 +346,12 @@ app.use((req, res, next) => {
     return next();
 });
 
-// Public website assets. Express serves public/index.html at /.
-app.use(express.static(path.join(__dirname, "web", "public"), {
+// Public website assets come from the independent Bixie Web repository.
+// A download failure must never prevent Discord from starting; a cached checkout remains usable.
+await prepareBixieWebRepository().catch(error => {
+    console.error("[BIXIE][WEB] Could not prepare the separate website repository:", error.message);
+});
+app.use(express.static(getBixieWebPublicDirectory(), {
     etag: true,
     maxAge: "1h",
     setHeaders(res, filePath) {
