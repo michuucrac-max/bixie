@@ -234,7 +234,7 @@ export async function recordWebsiteVisit(pathname = "/") {
   scheduleDeveloperMetricsSave();
   return true;
 }
-async function getDeveloperMetrics(client, matadorRuntime = null) {
+async function getDeveloperMetrics(client) {
   const website = await loadDeveloperMetrics();
   const today = utcDay();
   let websiteViews = Math.max(0, Number(website.totalViews) || 0), websiteViewsToday = 0;
@@ -267,7 +267,6 @@ async function getDeveloperMetrics(client, matadorRuntime = null) {
     bot: { guilds: guildCount, members: memberCount, uptimeSeconds: Math.floor(process.uptime()), latencyMs: client.isReady() && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null, memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024), ...botTotals },
     automod: { actions: automodActions, enabledGuilds: enabledAutoModGuilds },
     commands: getCommandUsageSummary(),
-    matador: matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled" },
     collectedAt: new Date().toISOString()
   };
 }
@@ -460,7 +459,7 @@ function webApiRateLimit(req, res, next) {
   }
   return next();
 }
-export function mountWebPortal(app, client, matadorRuntime = null) {
+export function mountWebPortal(app, client) {
   portalClient = client;
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
@@ -479,16 +478,6 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     return next();
   });
   app.use("/api", webApiRateLimit);
-
-  app.get("/api/matador/status", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
-    try {
-      const status = matadorRuntime?.getStatus?.() || { enabled: false, connected: false, status: "disabled", serverId: null, serverName: "Matador not configured", members: 0, channels: 0, categories: 0, roles: 0, commands: 0, mirroredMessages: 0 };
-      return res.json({ ok: true, matador: status });
-    } catch (error) {
-      return res.status(503).json({ ok: false, error: "Could not retrieve Matador status." });
-    }
-  });
 
   app.get("/api/donate/messages", async (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, public");
@@ -598,7 +587,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
     const developerId = String(req.mollySession.user.id);
     if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Access is restricted to the development team." });
     try {
-      const metrics = await getDeveloperMetrics(client, matadorRuntime);
+      const metrics = await getDeveloperMetrics(client);
       const config = JSON.parse(readFileSync(new URL("../developers.json", import.meta.url), "utf8"));
       const developer = (config.developers || []).find(item => String(item.id) === developerId && item.verified === true);
       metrics.automodBadgeTarget = Number(developer?.automodBadgeTarget) > 0 ? Number(developer.automodBadgeTarget) : null;
@@ -1021,7 +1010,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
   app.get("/matador", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
-    res.sendFile("matador.html", { root: WEB_PUBLIC_DIR });
+    res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR });
   });
   app.get("/matador-docs/source/:document", (req, res) => {
     const sources = {
@@ -1044,11 +1033,7 @@ export function mountWebPortal(app, client, matadorRuntime = null) {
       return res.status(503).type("text/plain").send("The documentation is temporarily unavailable.");
     }
   });
-  app.get("/matador-docs", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    res.setHeader("Pragma", "no-cache");
-    res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR });
-  });
+  app.get("/matador-docs", (_req, res) => res.redirect(301, "/matador"));
   app.get("/preferences", (_req, res) => res.redirect(301, "/"));
   app.get("/help", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
   app.get("/info", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
