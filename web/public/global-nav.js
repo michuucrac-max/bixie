@@ -118,11 +118,10 @@
         '<a href="/" data-section="home" title="Home">Home</a>',
         '<a href="/servers" data-section="servers" title="Server directory">Servers</a>',
         '<a href="/bots" data-section="bots" title="Bot directory">Bots</a>',
-        '<a href="/matador" data-section="matador" title="Matador status and connection">Matador</a>',
         '<a href="/babel" data-section="babel" title="Babel Tower">Babel</a>',
         '<a href="/dashboard" data-section="dashboard" title="Configure Bixie">Dashboard</a>',
         '<a href="/help" data-section="help" title="Guide and commands">Documentation</a>',
-        '<a href="/matador-docs" data-section="matador-docs" title="Matador documentation">Matador docs</a>',
+        '<a href="/matador" data-section="matador-docs" title="Matador documentation">Matador docs</a>',
       '</div>',
       '<div class="molly-profile">',
         '<button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu">',
@@ -157,8 +156,7 @@
     : currentPath.startsWith("/dashboard") ? "dashboard"
     : currentPath.startsWith("/servers") ? "servers"
     : currentPath.startsWith("/bots") ? "bots"
-    : currentPath.startsWith("/matador-docs") ? "matador-docs"
-    : currentPath.startsWith("/matador") ? "matador"
+    : currentPath.startsWith("/matador") ? "matador-docs"
     : currentPath.startsWith("/babel") ? "babel"
     : currentPath.startsWith("/help") ? "help"
     : currentPath.startsWith("/privacy") || currentPath.startsWith("/terms") ? "privacy" : "";
