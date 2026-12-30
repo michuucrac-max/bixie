@@ -1723,7 +1723,7 @@ export function mountWebPortal(app, client) {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
     if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     const body = req.body || {}, patch = {};
-    for (const key of ["panelChannelId", "logsChannelId", "reportChannelId"]) {
+    for (const key of ["panelChannelId", "logsChannelId"]) {
       if (body[key] === undefined) continue;
       const id = String(body[key] || "");
       if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." }); }
@@ -1751,22 +1751,6 @@ export function mountWebPortal(app, client) {
         }
       }
       patch.types = body.types;
-    }
-    if (body.quickReport !== undefined) {
-      const q=body.quickReport;
-      if (!q || typeof q !== "object" || Array.isArray(q)) return res.status(400).json({ error: "La configuración de reportes rápidos no es válida." });
-      const min=Math.max(10,Math.min(500,Number(q.minLength)||20));
-      const max=Math.max(min,Math.min(1800,Number(q.maxLength)||1800));
-      patch.quickReport = {
-        ...q,
-        minLength:min,
-        maxLength:max,
-        cooldownSeconds:Math.max(30,Math.min(86400,Number(q.cooldownSeconds)||120)),
-        maxAttachments:Math.max(0,Math.min(5,Number(q.maxAttachments)||0))
-      };
-      for (const [key,limit] of [["title",45],["intro",800],["fieldLabel",45],["fieldDescription",100],["placeholder",100],["successMessage",300]]) {
-        if (q[key] !== undefined && String(q[key]).length > limit) return res.status(400).json({ error: "El campo "+key+" supera el límite permitido." });
-      }
     }
     try { return res.json({ ok: true, settings: await updateTicketDashboardSettings(guild.id, patch) }); }
     catch (error) { console.error("[BIXIE][DASHBOARD][TICKETS][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: error.message || "No se pudo guardar la configuración de tickets." }); }
