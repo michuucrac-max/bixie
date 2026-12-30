@@ -89,7 +89,7 @@ input,textarea,select{accent-color:var(--molly-season-accent)}
 }
 body{
   color:#edf7fb!important;
-  background:#101629!important;
+  background:#111522!important;
 }
 body::before{
   background-image:
@@ -219,18 +219,22 @@ button.bixie-action-button,.btn.bixie-action-button{font-size:inherit!important;
 }
 
 
-/* Bixie: the seasonal image is selected by seasonal.js; no particles are required. */
-:root{--molly-season-tint:transparent}
+/* Bixie: fondo liso y ambiente muy sutil. */
+:root{
+  --molly-season-background:none!important;
+  --molly-season-image:none!important;
+  --molly-season-tint:transparent!important;
+}
 html,html[data-background]{
   min-height:100%;
-  background-color:#101629!important;
+  background-color:#111522!important;
   background-image:none!important;
   background-attachment:scroll!important;
   animation:none!important;
 }
 body{
   min-height:100vh;
-  background:#111214!important;
+  background:#111522!important;
   background-image:none!important;
 }
 body::before{
@@ -1013,121 +1017,46 @@ body>header,body>main,body>footer,main,.wrap,.site-shell{
 }
 
 
-/* Bixie seasonal page canvas: restore the local seasonal art, without particles. */
+/* Bixie global site background: no seasonal art, images, particles or visual overlays. */
 body:not(.babel-page){
-  --bg:#100b19;
-  --panel:#1b1428;
-  --panel2:#251b38;
-  --accent:#c7a5ff;
-  --accent2:#e8a8d8;
-  --purple:#b99aff;
-  --violet:#9272dc;
-  --molly-block-bg:rgba(25,17,39,.84);
-  --molly-block-border:rgba(202,177,242,.20);
+  --molly-season-background:none!important;
+  --molly-season-image:none!important;
+  --molly-season-tint:transparent!important;
+  --bg:#11132e!important;
+  --panel:#1a2040!important;
+  --panel2:#23264b!important;
+  --accent:#a99af3!important;
+  --accent2:#7fa8ff!important;
+  --purple:#a99af3!important;
+  --violet:#8d83ee!important;
+  --molly-season-accent:#a99af3!important;
+  --molly-block-bg:rgba(27,31,66,.84)!important;
+  --molly-block-border:rgba(157,166,255,.23)!important;
 }
-html[data-background="seasonal"] body:not(.babel-page){
-  background-color:#100b19!important;
-  background-image:linear-gradient(180deg,rgba(12,8,20,.30),rgba(10,7,19,.60)),var(--molly-season-image),linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
-  background-position:center,center,center!important;
-  background-size:cover,cover,cover!important;
-  background-repeat:no-repeat!important;
+html[data-background] body:not(.babel-page){
+  background-color:#11132e!important;
+  background-image:linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
   background-attachment:fixed!important;
 }
-html[data-background="seasonal"] body:not(.babel-page)::before{
-  display:block!important;
-  content:""!important;
-  position:absolute!important;
-  inset:0!important;
-  z-index:0!important;
-  pointer-events:none!important;
-  background-image:
-    linear-gradient(180deg,rgba(11,8,19,.28),rgba(10,7,19,.62)),
-    radial-gradient(ellipse at 14% 12%,var(--molly-season-tint),transparent 45%),
-    var(--molly-season-image),
-    linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
-  background-position:center,center,center,center!important;
-  background-size:cover,cover,cover,cover!important;
-  background-repeat:no-repeat!important;
-  opacity:1!important;
-  filter:none!important;
-  animation:none!important;
+html[data-background] body:not(.babel-page)::before,
+html[data-background] body:not(.babel-page)::after,
+html[data-background] body:not(.babel-page) #molly-seasonal-particles,
+html[data-background] body:not(.babel-page) #molly-season-particles,
+html[data-background] body:not(.babel-page) #molly-ocean-events{
+  display:none!important;content:none!important;background:none!important;animation:none!important
 }
-html[data-background="seasonal"] body:not(.babel-page)::after,
-html[data-background="seasonal"] body:not(.babel-page) #molly-seasonal-particles,
-html[data-background="seasonal"] body:not(.babel-page) #molly-season-particles,
-html[data-background="seasonal"] body:not(.babel-page) #molly-ocean-events{
-  display:none!important;
-  content:none!important;
-  background:none!important;
-  animation:none!important;
-}
-html[data-background="seasonal"] body:not(.babel-page) .molly-season-particle,
-html[data-background="seasonal"] body:not(.babel-page) .molly-underwater-creature,
-html[data-background="seasonal"] body:not(.babel-page) .molly-underwater-ship,
-html[data-background="seasonal"] body:not(.babel-page) .molly-ocean-event{
-  display:none!important;
-}
-html[data-background="seasonal"] body:not(.babel-page) button,
-html[data-background="seasonal"] body:not(.babel-page) .btn,
-html[data-background="seasonal"] body:not(.babel-page) .button,
-html[data-background="seasonal"] body:not(.babel-page) .nav-cta,
-html[data-background="seasonal"] body:not(.babel-page) .home-primary,
-html[data-background="seasonal"] body:not(.babel-page) .home-secondary,
-html[data-background="seasonal"] body:not(.babel-page) .home-refresh,
-html[data-background="seasonal"] body:not(.babel-page) a.action,
-html[data-background="seasonal"] body:not(.babel-page) input[type=button],
-html[data-background="seasonal"] body:not(.babel-page) input[type=submit]{
-  border-color:color-mix(in srgb,var(--molly-season-accent) 48%,#ffffff28)!important;
-  background:linear-gradient(125deg,color-mix(in srgb,var(--molly-season-accent) 24%,#251b38),rgba(25,18,39,.94))!important;
-  color:#fffaff!important;
-}
-html[data-background="seasonal"] body:not(.babel-page) button:not(:disabled):hover,
-html[data-background="seasonal"] body:not(.babel-page) .btn:not(:disabled):hover,
-html[data-background="seasonal"] body:not(.babel-page) .button:not([aria-disabled=true]):hover,
-html[data-background="seasonal"] body:not(.babel-page) .nav-cta:hover,
-html[data-background="seasonal"] body:not(.babel-page) .home-primary:hover,
-html[data-background="seasonal"] body:not(.babel-page) .home-secondary:hover,
-html[data-background="seasonal"] body:not(.babel-page) .home-refresh:hover,
-html[data-background="seasonal"] body:not(.babel-page) a.action:hover,
-html[data-background="seasonal"] body:not(.babel-page) input[type=button]:hover,
-html[data-background="seasonal"] body:not(.babel-page) input[type=submit]:hover{
-  border-color:var(--molly-season-accent)!important;
-  background:linear-gradient(125deg,color-mix(in srgb,var(--molly-season-accent) 36%,#30213f),rgba(42,29,59,.98))!important;
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--molly-season-accent) 15%,transparent)!important;
-  transform:translateY(-1px);
-}
-body:not(.babel-page) a{color:#d2b8ff}
-body:not(.babel-page) a:hover{color:#f0c5e4}
-@media(prefers-reduced-motion:reduce){
-  html[data-background="seasonal"] body:not(.babel-page) button,
-  html[data-background="seasonal"] body:not(.babel-page) .btn,
-  html[data-background="seasonal"] body:not(.babel-page) .button{transition:none!important;transform:none!important}
-}
+html[data-background] body:not(.babel-page) .molly-season-particle,
+html[data-background] body:not(.babel-page) .molly-underwater-creature,
+html[data-background] body:not(.babel-page) .molly-underwater-ship,
+html[data-background] body:not(.babel-page) .molly-ocean-event{display:none!important}
+body:not(.babel-page) a{color:#b7bdff}
+body:not(.babel-page) .gradient-text,body:not(.babel-page) .brand span{background:linear-gradient(100deg,#9ebaff 5%,#b7a3ff 92%)!important;background-clip:text!important;-webkit-background-clip:text!important}
+body:not(.babel-page) .eyebrow,body:not(.babel-page) .kicker{color:#b8b1ff!important}
 
 
-/* Bixie minimal site canvas · all regular pages use the current flat theme. */
-html[data-background="solid"],html[data-background="solid"] body:not(.babel-page){
-  background:#111214!important;
-  background-color:#111214!important;
-  background-image:none!important;
-  background-attachment:initial!important;
-}
-html[data-background="solid"] body:not(.babel-page)::before,
-html[data-background="solid"] body:not(.babel-page)::after{
-  display:none!important;
-  content:none!important;
-  background:none!important;
-  background-image:none!important;
-  filter:none!important;
-  animation:none!important;
-}
-html[data-background="solid"] #molly-seasonal-particles,
-html[data-background="solid"] #molly-season-particles,
-html[data-background="solid"] #molly-ocean-events,
-html[data-background="solid"] .molly-season-particle,
-html[data-background="solid"] .molly-underwater-creature,
-html[data-background="solid"] .molly-underwater-ship,
-html[data-background="solid"] .molly-ocean-event{
-  display:none!important;
-  animation:none!important;
+/* Higher-specificity page canvas override; Babel is intentionally excluded. */
+html[data-background] body:not(.babel-page){
+  background-color:#11132e!important;
+  background-image:linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)!important;
+  background-attachment:fixed!important;
 }
