@@ -948,7 +948,11 @@ export function toMatadorPayload(payload = {}, options = {}) {
             const id = String(field?.id || field?.name || ("field_" + (index + 1))).trim().slice(0, 100);
             const label = matadorDisplayCopy(field?.label || field?.id || field?.name || ("Field " + (index + 1)))
                 .trim().slice(0, 100);
-            return { id, label, long: Boolean(field?.long) };
+            return {
+                id,
+                label,
+                ...(field?.long === true ? { long: true } : {})
+            };
         });
         if (!formId || !formTitle || fields.length < 1 ||
             fields.some(field => !field.id || !field.label)) {
