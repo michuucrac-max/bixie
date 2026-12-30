@@ -92,7 +92,9 @@ assert.ok(
 const webController = fs.readFileSync("controllers/webPortal.js", "utf8");
 const webRepositoryManager = fs.readFileSync("bixieWebRepositoryManager.js", "utf8");
 assert.ok(
-  routerPlaceholder(webController, webRepositoryManager),
+  webController.includes("getBixieWebPublicDirectory()") &&
+  webRepositoryManager.includes("https://github.com/michuucrac-max/bixie-web.git") &&
+  webRepositoryManager.includes("prepareBixieWebRepository"),
   "The web controller must serve files from the external Bixie Web checkout."
 );
 assert.ok(!fs.existsSync("web/portal.js") && !fs.existsSync("webPortal.js") && !fs.existsSync("public"), "Legacy in-repository portal locations must remain removed.");
