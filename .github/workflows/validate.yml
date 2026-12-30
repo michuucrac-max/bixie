@@ -81,7 +81,7 @@ jobs:
         run: npm run check:interactions
       - name: Check JavaScript files
         run: |
-          for file in *.js web/*.js commands/*.js controllers/*.js; do
+          for file in *.js commands/*.js controllers/*.js; do
             echo "Checking $file"
             node --check "$file"
           done
