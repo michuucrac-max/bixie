@@ -13,6 +13,17 @@ const externalBaseCommands = JSON.parse(fs.readFileSync("commands/base-commands.
 const commandProcessManager = fs.readFileSync("commandsProcessManager.js", "utf8");
 const commandControls = fs.readFileSync("controllers/commandsControls.js", "utf8");
 const mainRouter = fs.readFileSync("index.js", "utf8");
+const relayController = fs.readFileSync("controllers/matatorRelayBridge.js", "utf8");
+const relayHandlerStart = relayController.indexOf("export async function handleDiscordBridgeCommand(interaction)");
+const relayHandlerEnd = relayController.indexOf("export async function handleDiscordBridgeMessage(message)", relayHandlerStart);
+assert.ok(relayHandlerStart >= 0 && relayHandlerEnd > relayHandlerStart, "El controlador Relay de Discord debe permanecer registrado.");
+const relayHandler = relayController.slice(relayHandlerStart, relayHandlerEnd);
+const deferredRelayHandler = relayHandler.slice(relayHandler.indexOf("await interaction.deferReply"));
+assert.ok(deferredRelayHandler.includes("interaction.editReply(") &&
+  !deferredRelayHandler.includes("interaction.reply("),
+  "Relay debe diferir la interacción antes de las operaciones asíncronas y editar la respuesta, no responder dos veces.");
+assert.ok(relayController.includes("MessageFlags.Ephemeral"),
+  "Relay debe usar las banderas actuales de Discord para respuestas privadas.");
 assert.ok(externalBaseCommands.some(command =>
   command.name === "bridge" &&
   command.options?.find(option => option.name === "setup")?.options?.some(option => option.name === "discord_channel")
