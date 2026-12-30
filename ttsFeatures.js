@@ -30,6 +30,16 @@ import {
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { DEFAULT_TTS_LANGUAGE, TTS_LANGUAGES as languages, TTS_VOICES as VOICES } from "./ttsLanguages.js";
 
+const TTS_LOGS_ENABLED = /^(1|true|yes|on)$/i.test(String(process.env.BIXIE_TTS_LOGS || "").trim());
+const ttsLogger = {
+  info(...args) {
+    if (TTS_LOGS_ENABLED) console.info(...args);
+  },
+  warn(...args) {
+    if (TTS_LOGS_ENABLED) console.warn(...args);
+  }
+};
+
 const KEY = "tts-config.json";
 const FILE = path.resolve("./tts-config.json");
 const store = (isDatabaseReady()
@@ -268,7 +278,7 @@ function monitorVoiceConnection(connection, guildId) {
   monitoredConnections.add(connection);
 
   connection.on("error", error => {
-    console.warn("[BIXIE][TTS][VOICE] Error de conexión:", describeTtsError(error));
+    ttsLogger.warn("[BIXIE][TTS][VOICE] Error de conexión:", describeTtsError(error));
   });
 
   connection.on("stateChange", (oldState, newState) => {
@@ -280,7 +290,7 @@ function monitorVoiceConnection(connection, guildId) {
       VoiceConnectionStatus.Destroyed
     ];
     if (visibleStates.includes(newState.status)) {
-      console.info("[BIXIE][TTS][VOICE] Estado:", oldState.status, "->", newState.status);
+      ttsLogger.info("[BIXIE][TTS][VOICE] Estado:", oldState.status, "->", newState.status);
     }
   });
 
@@ -315,7 +325,7 @@ async function connect(client, guildId, voiceChannelId) {
       await entersState(current.connection, VoiceConnectionStatus.Ready, 15000);
       return current;
     } catch (error) {
-      console.warn("[BIXIE][TTS][VOICE] La sesión existente dejó de estar lista; se renovará:", describeTtsError(error));
+      ttsLogger.warn("[BIXIE][TTS][VOICE] La sesión existente dejó de estar lista; se renovará:", describeTtsError(error));
       try { current.connection.destroy(); } catch {}
       if (sessions.get(id) === current) sessions.delete(id);
     }
@@ -350,11 +360,11 @@ async function connect(client, guildId, voiceChannelId) {
       connection.subscribe(player);
       const session = { connection, player, voiceId: voice.id };
       sessions.set(id, session);
-      console.info("[BIXIE][TTS][VOICE] Conectada al canal de voz.");
+      ttsLogger.info("[BIXIE][TTS][VOICE] Conectada al canal de voz.");
       return session;
     } catch (error) {
       lastError = error;
-      console.warn(
+      ttsLogger.warn(
         "[BIXIE][TTS][VOICE] Intento de conexión " + attempt + "/2 fallido:",
         describeTtsError(error)
       );
@@ -414,7 +424,7 @@ async function getAudio(text, prefs) {
       const audio = Buffer.concat(chunks);
       if (audio.length < 100) throw new Error("El servicio de voz devolvió audio vacío.");
 
-      console.info(
+      ttsLogger.info(
         "[BIXIE][TTS][SYNTH] Audio generado en memoria:",
         chunkCount + " fragmentos,",
         audio.length + " bytes,",
@@ -431,7 +441,7 @@ async function getAudio(text, prefs) {
         errorCode === "NO_AUDIO" ||
         /audio vacío|audio vac[ií]o|no audio|no se recibi[oó] audio|connectionclosedbeforeaudio|closed before audio|aborted|timed out|timeout|websocket|econnreset|etimedout|socket hang up|network|429|502|503|temporar/i.test(details);
 
-      console.warn(
+      ttsLogger.warn(
         "[BIXIE][TTS][SYNTH] Intento " + attempt + "/3 fallido:",
         details
       );
@@ -488,7 +498,7 @@ function play(player, resource) {
     const onPlaying = () => {
       started = true;
       if (startTimer) clearTimeout(startTimer);
-      console.info("[BIXIE][TTS][PLAYBACK] La reproducción comenzó en el canal de voz.");
+      ttsLogger.info("[BIXIE][TTS][PLAYBACK] La reproducción comenzó en el canal de voz.");
     };
 
     const onIdle = () => {
@@ -588,7 +598,7 @@ async function processQueue(client, guildId, queue) {
           } catch (error) {
             lastError = error;
             if (attempt >= 2 || !shouldRetrySpeech(error)) break;
-            console.warn("[BIXIE][TTS] Se reintentará el mismo mensaje (" + attempt + "/2):", describeTtsError(error));
+            ttsLogger.warn("[BIXIE][TTS] Se reintentará el mismo mensaje (" + attempt + "/2):", describeTtsError(error));
             await delay(900);
           }
         }
@@ -596,7 +606,7 @@ async function processQueue(client, guildId, queue) {
         if (didSpeak) lastSpokenUserByChannel.set(speakerKey, String(job.userId));
         job.resolve?.();
       } catch (error) {
-        console.warn("[BIXIE][TTS] Mensaje no reproducido:", {
+        ttsLogger.warn("[BIXIE][TTS] Mensaje no reproducido:", {
           guildId, channelId: job.voiceChannelId, userId: job.userId,
           messageId: job.messageId || null, error: describeTtsError(error)
         });
@@ -702,7 +712,7 @@ export async function handleTtsMessage(message, prefix = "b;") {
     onFailure: error => notifyTtsFailure(message, error),
     prefs: { ...prefs }
   }).catch(error => {
-    console.warn("[BIXIE][TTS] No se pudo leer el mensaje en voz:", describeTtsError(error));
+    ttsLogger.warn("[BIXIE][TTS] No se pudo leer el mensaje en voz:", describeTtsError(error));
   });
   return true;
 }
@@ -930,7 +940,7 @@ export async function handleTtsPrefix(message, command, args = []) {
         allowedMentions: { parse: [] }
       });
     } catch (error) {
-      console.warn("[BIXIE][TTS][GENERATE] No se pudo generar el archivo:", describeTtsError(error));
+      ttsLogger.warn("[BIXIE][TTS][GENERATE] No se pudo generar el archivo:", describeTtsError(error));
       await message.reply("No pude generar el audio esta vez. Inténtalo nuevamente.");
     }
     return true;
@@ -986,7 +996,7 @@ export async function handleTtsInteraction(interaction) {
         files: [attachment]
       });
     } catch (error) {
-      console.warn("[BIXIE][TTS] No se pudo crear el archivo:", describeTtsError(error));
+      ttsLogger.warn("[BIXIE][TTS] No se pudo crear el archivo:", describeTtsError(error));
       await interaction.editReply({ content: "No pude crear el archivo de audio: " + String(error?.message || "error desconocido").slice(0, 1200) }).catch(() => {});
     }
     return true;
@@ -1068,7 +1078,7 @@ export async function handleTtsInteraction(interaction) {
       text: "Esta es una prueba de voz con tu configuración actual de Bixie.",
       prefs: { ...prefs }
     }).catch(error => {
-      console.warn("[BIXIE][TTS] Falló la prueba de voz:", describeTtsError(error));
+      ttsLogger.warn("[BIXIE][TTS] Falló la prueba de voz:", describeTtsError(error));
       interaction.followUp({ content: "No pude reproducir la prueba: " + error.message, ephemeral: true }).catch(() => {});
     });
     return true;
@@ -1105,14 +1115,14 @@ export async function initializeTts() {
   // any local or PostgreSQL compatibility snapshot.
   if (isDatabaseReady()) {
     const persisted = await getStoredJson(KEY, null).catch(error => {
-      console.warn("[BIXIE][TTS] No se pudieron cargar las preferencias desde Discord:", error.message);
+      ttsLogger.warn("[BIXIE][TTS] No se pudieron cargar las preferencias desde Discord:", error.message);
       return null;
     });
     if (persisted && typeof persisted === "object" && persisted.users && typeof persisted.users === "object") {
       store.users = structuredClone(persisted.users);
-      console.info("[BIXIE][TTS] Preferencias personales cargadas:", Object.keys(store.users).length);
+      ttsLogger.info("[BIXIE][TTS] Preferencias personales cargadas:", Object.keys(store.users).length);
     } else {
-      console.info("[BIXIE][TTS] No había preferencias en Discord; se conserva la copia local existente.");
+      ttsLogger.info("[BIXIE][TTS] No había preferencias en Discord; se conserva la copia local existente.");
     }
   }
   store.users ||= {};
