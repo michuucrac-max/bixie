@@ -535,10 +535,13 @@ async function closeTicket(interaction, channelId, closureReason = "") {
   if (!interaction.guild || !channel || channel.id !== channelId) { await interaction.reply({ content: "Este botón no corresponde a un ticket.", flags: MessageFlags.Ephemeral }); return; }
   const cfg = cfgFor(interaction.guild.id), record = cfg.records[channel.id];
   if (!record || record.status !== "open") { await interaction.reply({ content: "Este ticket ya está cerrado o no tiene un registro válido.", flags: MessageFlags.Ephemeral }); return; }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) || interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-  if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.", flags: MessageFlags.Ephemeral }); return; }
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  if (!allowed) {
+    await interaction.editReply("Solo quien abrió el ticket o el equipo autorizado puede cerrarlo.").catch(() => {});
+    return;
+  }
   try {
     let transcript = null;
     try { transcript = await buildTicketTranscript(channel, record); }
@@ -583,18 +586,19 @@ async function reopenTicket(interaction, channelId) {
     await interaction.reply({ content: "Este ticket no está cerrado o no tiene un registro válido.", flags: MessageFlags.Ephemeral });
     return;
   }
+  await interaction.deferUpdate();
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const allowed = rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
     interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!allowed) {
-    await interaction.reply({ content: "Solo el equipo de soporte puede reabrir este ticket.", flags: MessageFlags.Ephemeral });
+    await interaction.followUp({ content: "Solo el equipo de soporte puede reabrir este ticket.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return;
   }
   const existingId = cfg.open[record.userId];
   if (existingId && existingId !== channel.id) {
     const existing = await interaction.guild.channels.fetch(existingId).catch(() => null);
     if (existing) {
-      await interaction.reply({ content: "La persona ya tiene otro ticket abierto: " + existing, flags: MessageFlags.Ephemeral });
+      await interaction.followUp({ content: "La persona ya tiene otro ticket abierto: " + existing, flags: MessageFlags.Ephemeral }).catch(() => {});
       return;
     }
     delete cfg.open[record.userId];
@@ -619,13 +623,13 @@ async function reopenTicket(interaction, channelId) {
       new ButtonBuilder().setCustomId("molly_ticket_add_member:" + channel.id).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
-    await interaction.update({ content: "🔓 Ticket reabierto por <@" + interaction.user.id + ">.", components: [row] });
+    await interaction.editReply({ content: "🔓 Ticket reabierto por <@" + interaction.user.id + ">.", components: [row] });
     await log(interaction.guild, cfg, new EmbedBuilder().setColor(BIXIE_COLORS.success).setTitle("🔓 Ticket reabierto")
       .setDescription("Canal: <#" + channel.id + ">\nReabierto por: <@" + interaction.user.id + ">\nUsuario: <@" + record.userId + ">")
       .setTimestamp(new Date(record.reopenedAt)));
   } catch (error) {
     console.error("[BIXIE] Error reabriendo ticket:", error);
-    await interaction.reply({ content: "No pude reabrir el ticket. Comprueba los permisos de Bixie.", flags: MessageFlags.Ephemeral }).catch(() => {});
+    await interaction.editReply({ content: "No pude reabrir el ticket. Comprueba los permisos de Bixie.", components: [] }).catch(() => {});
   }
 }
 
@@ -1049,17 +1053,18 @@ export async function handleTicketsInteraction(interaction) {
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_claim:")) {
     const channelId=interaction.customId.split(":")[1],cfg=cfgFor(interaction.guild?.id),record=cfg.records[channelId];
     if(!interaction.guild||interaction.channelId!==channelId||!record||record.status!=="open"){await interaction.reply({content:"Este ticket ya no está disponible para asignar.",flags: MessageFlags.Ephemeral});return true;}
+    await interaction.deferUpdate();
     const member=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const allowed=rolesOf(cfg).some(id=>member?.roles.cache.has(id))||interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if(!allowed){await interaction.reply({content:"Solo el equipo de soporte puede tomar este ticket.",flags: MessageFlags.Ephemeral});return true;}
-    if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral});return true;}
+    if(!allowed){await interaction.followUp({content:"Solo el equipo de soporte puede tomar este ticket.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
+    if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.followUp({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;}
     record.claimedBy=interaction.user.id;record.claimedAt=Date.now();await save();
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("Asignado").setStyle(ButtonStyle.Success).setDisabled(true),
       new ButtonBuilder().setCustomId("molly_ticket_add_member:"+channelId).setLabel("Añadir").setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("Cerrar").setStyle(ButtonStyle.Danger)
     );
-    await interaction.update({content:"🙋 Ticket atendido por <@" + interaction.user.id + ">.",components:[row]});
+    await interaction.editReply({content:"🙋 Ticket atendido por <@" + interaction.user.id + ">.",components:[row]}).catch(()=>{});
     await log(interaction.guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.info).setTitle("🙋 Ticket asignado").setDescription("Canal: <#"+channelId+">\nResponsable: <@"+interaction.user.id+">"));
     return true;
   }
@@ -1071,9 +1076,10 @@ export async function handleTicketsInteraction(interaction) {
     const cfg=cfgFor(guild.id),record=cfg.records[channelId];
     if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"Esta encuesta no corresponde a tu ticket.",flags: MessageFlags.Ephemeral});return true;}
     if(record.rating){await interaction.reply({content:"Ya registramos tu valoración. ¡Gracias!",flags: MessageFlags.Ephemeral});return true;}
+    await interaction.deferUpdate();
     record.rating=score;record.ratedAt=Date.now();await save();
+    await interaction.editReply({content:"¡Gracias por valorar la atención! Tu respuesta quedó registrada.",components:[]}).catch(()=>{});
     await log(guild,cfg,new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle("⭐ Valoración de ticket").setDescription("Canal: <#"+channelId+">\nUsuario: <@"+interaction.user.id+">\nPuntuación: **"+score+"/5**"));
-    await interaction.update({content:"¡Gracias por valorar la atención! Tu respuesta quedó registrada.",components:[]});
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_add_member:")) {
@@ -1082,13 +1088,14 @@ export async function handleTicketsInteraction(interaction) {
     if (!interaction.guild || channel?.id !== channelId || !record || record.status !== "open") {
       await interaction.reply({ content: "Este ticket no está abierto o no corresponde a este canal.", flags: MessageFlags.Ephemeral }); return true;
     }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => member?.roles.cache.has(id)) ||
       interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if (!allowed) { await interaction.reply({ content: "Solo quien abrió el ticket o el equipo de soporte puede invitar participantes.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!allowed) { await interaction.editReply("Solo quien abrió el ticket o el equipo de soporte puede invitar participantes.").catch(() => {}); return true; }
     const selector = new UserSelectMenuBuilder().setCustomId("molly_ticket_add_member_select:" + channelId)
       .setPlaceholder("Selecciona hasta 10 participantes").setMinValues(1).setMaxValues(10);
-    await interaction.reply({ content: "Selecciona las personas que podrán ver y participar en este ticket.", components: [new ActionRowBuilder().addComponents(selector)], flags: MessageFlags.Ephemeral });
+    await interaction.editReply({ content: "Selecciona las personas que podrán ver y participar en este ticket.", components: [new ActionRowBuilder().addComponents(selector)] }).catch(() => {});
     return true;
   }
   if (interaction.isUserSelectMenu() && interaction.customId.startsWith("molly_ticket_add_member_select:")) {
@@ -1097,11 +1104,11 @@ export async function handleTicketsInteraction(interaction) {
     if (!interaction.guild || channel?.id !== channelId || !record || record.status !== "open") {
       await interaction.reply({ content: "Este ticket ya no está abierto.", flags: MessageFlags.Ephemeral }); return true;
     }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     const allowed = record.userId === interaction.user.id || rolesOf(cfg).some(id => actor?.roles.cache.has(id)) ||
       interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
-    if (!allowed) { await interaction.reply({ content: "No tienes permiso para invitar participantes a este ticket.", flags: MessageFlags.Ephemeral }); return true; }
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    if (!allowed) { await interaction.editReply("No tienes permiso para invitar participantes a este ticket.").catch(() => {}); return true; }
     const participantIds = new Set(Array.isArray(record.participantIds) ? record.participantIds : []);
     const added = [], skipped = [];
     for (const id of interaction.values || []) {
