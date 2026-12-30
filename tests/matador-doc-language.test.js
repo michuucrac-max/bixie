@@ -98,7 +98,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(sdk, /SAFE/);
 
     assert.ok(portal.includes('bixie: path.join(docsRoot, "BIXIE_MATATOR.md")'));
-    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference"].includes'));
+    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples"].includes'));
     assert.ok(portal.includes('reference: path.join(docsRoot, "MATADOR_EXTERNAL_REFERENCE.md")'));
     assert.ok(portal.includes('examples: path.join(docsRoot, "MATADOR_EXAMPLES.md")'));
     assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples"].includes'));
