@@ -115,6 +115,8 @@ test("ticket dashboard selections acknowledge before Discord fetches and storage
 
 test("legacy quick-report cleanup is called during ticket storage initialisation", () => {
   assert.match(source, /async function cleanupLegacyQuickReportPanels\(client\)/);
+  assert.match(source, /channel\.messages\.fetch\(String\(cfg\.panelMessageId\)\)/);
+  assert.match(source, /const candidates = new Map\(\)/);
   assert.match(source, /cleanupLegacyQuickReportPanels\(client\)\.catch/);
   assert.match(source, /message\.edit\(\{ components: rows \}\)/);
   assert.match(index, /\["tickets",\s*\(\)\s*=>\s*initializeTicketStorage\(readyClient\)\]/);
