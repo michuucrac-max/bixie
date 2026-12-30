@@ -2,6 +2,8 @@
 
 Bixie can connect to Discord and Matador from the same Node.js process. Discord keeps its existing client and event flow. Matador uses a separate token, HTTP client, Gateway connection, command dispatcher and per-server cache.
 
+**Community credits:** Theo shared the link to the first Matador SDK documentation page. **el pana XD thats Me :3** supplied the app-checked permission table and Python command examples. The detailed permission policies are documented in `MATADOR_SDK_REFERENCE.md`.
+
 For a developer guide and SDK details, see [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md) and [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md).
 
 ## Separate platform architecture
@@ -93,7 +95,7 @@ Verification does not expose the challenge in the public channel when that DM re
 
 ## Native Matador permissions
 
-Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The public `matador-chat` reference lists the following bit positions and decimal masks. That library is unofficial, so Bixie's adapter isolates these values and permits overrides through `READY` metadata or `MATADOR_PERMISSION_MAP`.
+Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The bit positions and decimal masks below were supplied by **el pana XD thats Me :3** and checked in the Matador app. The `matador-chat` library is an unofficial reference, so Bixie's adapter isolates these values and permits overrides through `READY` metadata or `MATADOR_PERMISSION_MAP`.
 
 | Permission | Bit index | Decimal value |
 |---|---:|---:|
@@ -109,6 +111,7 @@ Bixie uses Matador's own permission bitfield. Discord permission values are not 
 | Manage webhooks | 9 | 512 |
 | View channel | 10 | 1,024 |
 | Send messages | 11 | 2,048 |
+| Unmapped — no confirmed name | 12 | 4,096 (unmapped) |
 | Manage messages | 13 | 8,192 |
 | Embed links | 14 | 16,384 |
 | Attach files | 15 | 32,768 |
@@ -124,7 +127,7 @@ Bixie uses Matador's own permission bitfield. Discord permission values are not 
 | Manage events | 25 | 33,554,432 |
 | Manage nicknames | 26 | 67,108,864 |
 
-Bit 12 remains unmapped because the reference gives it no name in the web client. Thread permissions are not invented or mapped to broader capabilities. Emoji management uses **Manage server** as its local authorisation gate because Matador's published list has no separate emoji permission.
+Bit 12 has no confirmed name in the supplied mapping; 4,096 is shown only as the mathematical mask for that position, not as a usable permission. Thread permissions are not invented or mapped to broader capabilities. Emoji management uses **Manage server** as its local authorisation gate because the published list has no separate emoji permission.
 
 See [matador-chat/permissions.py](https://github.com/Bjarnos/matador-chat/blob/main/matador/permissions.py). PyPI identifies this library as unofficial and unaffiliated with Matador. Verify any future bitfield change against a current `READY` snapshot or with Matador support.
 
@@ -160,6 +163,13 @@ When a required resource is missing, Bixie must report it rather than fabricate 
 - `platforms/matador/runtime.js`: connection, reconnect, command registration and status.
 - `platforms/matador/index.js`: standalone Matador process entry point.
 - `PLATFORM_ARCHITECTURE.md`: platform boundaries and remaining catalogue migration.
+
+## Credits
+
+- **Theo** — shared the link to the first Matador SDK documentation page.
+- **el pana XD thats Me :3** — supplied the permission map checked in the app, Python command examples and the `STAFF` / `SAFE` role-policy masks.
+
+For the full permission table and Python policy code, see [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md).
 
 ## Tests
 
