@@ -1197,7 +1197,7 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
         form: {
             id: "bixie-settings",
             title: "Ajustes",
-            fields: [{ id: "name", label: "Nombre", long: false }]
+            fields: [{ id: "name", label: "Nombre" }]
         }
     }, {
         attachments: [{ name: "banner.gif", url: "https://cdn.example.test/banner.gif" }]
@@ -1206,7 +1206,7 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
     assert.deepEqual(result.form, {
         id: "bixie-settings",
         title: "Ajustes",
-        fields: [{ id: "name", label: "Nombre", long: false }]
+        fields: [{ id: "name", label: "Nombre" }]
     });
 });
 
@@ -1274,7 +1274,7 @@ test("routes native Matador dashboard form submissions back to the waiting text 
     assert.match(openedForm.id, /^bixie-text-[a-z0-9]+-[a-z0-9]+$/);
     assert.equal(openedForm.fields[0].id, "value");
     assert.equal(Object.hasOwn(openedForm.fields[0], "required"), false);
-    assert.equal(Object.hasOwn(openedForm.fields[0], "long"), false);
+    assert.equal(openedForm.fields[0].long, true);
     assert.equal(pendingMatadorDashboardInputCount(), 1);
 
     const replies = [];
@@ -1863,7 +1863,7 @@ test("does not auto-defer the Matador embed field menu before opening its form",
     assert.equal(calls.length, 0, "the watchdog must not acknowledge a form-opening menu first");
 
     await interaction.show_form("bixie-text-test-1", "Edit field", [
-        { id: "value", label: "Title" }
+        { id: "value", label: "Título" }
     ]);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, "POST", "the native form must be the first interaction response");
@@ -1871,7 +1871,7 @@ test("does not auto-defer the Matador embed field menu before opening its form",
         form: {
             id: "bixie-text-test-1",
             title: "Edit field",
-            fields: [{ id: "value", label: "Title" }]
+            fields: [{ id: "value", label: "Título" }]
         }
     });
 });
