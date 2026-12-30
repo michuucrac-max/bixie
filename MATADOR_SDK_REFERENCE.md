@@ -1,6 +1,8 @@
 # Matador Python SDK reference
 
-> This guide expands the reference shared by a member of Matador support: [matador.html](https://matador.bjarnos.dev/matador.html). It describes the Python SDK and separates documented behaviour from Bixie's own Node.js adapter.
+> The link to the first Matador SDK reference was shared by **Theo**: [Matador SDK reference](https://matador.bjarnos.dev/matador.html). This guide expands that starting point and separates documented behaviour from Bixie's own Node.js adapter.
+>
+> **Community contribution:** **el pana XD thats Me :3** supplied the Matador permission table checked in the app, Python command-creation examples, and the `STAFF` / `SAFE` permission-policy masks explained below.
 
 ## 1. How to read this guide
 
@@ -354,11 +356,15 @@ The resource list is an inventory, not a promise that every operation is availab
 
 ## 14. Permissions
 
-Matador has its own permission bitfield. Do not copy Discord's numeric values.
+Matador has its own permission bitfield. **Do not copy Discord's permission numbers or assume the two systems are compatible.**
 
-| Permission | Bit index | Decimal value |
+The first column below is the **bit index**. The decimal value is the actual single-bit permission mask, calculated as `1 << bit_index`. For example, bit 11 is the mask `2048`; the number `11` by itself is not the permission mask.
+
+The mapping below was supplied by **el pana XD thats Me :3** and checked in the Matador app. Bit 12 is not assigned a confirmed permission name. Its mathematical mask is shown for reference only; do not treat it as a usable permission.
+
+| Permission | Bit index | Decimal mask |
 |---|---:|---:|
-| Administrator | 0 | 1 |
+| Admin | 0 | 1 |
 | Manage server | 1 | 2 |
 | Manage roles | 2 | 4 |
 | Manage channels | 3 | 8 |
@@ -370,7 +376,7 @@ Matador has its own permission bitfield. Do not copy Discord's numeric values.
 | Manage webhooks | 9 | 512 |
 | View channel | 10 | 1,024 |
 | Send messages | 11 | 2,048 |
-| Unmapped / reserved | 12 | 4,096 |
+| Unmapped — no confirmed name | 12 | 4,096 (unmapped) |
 | Manage messages | 13 | 8,192 |
 | Embed links | 14 | 16,384 |
 | Attach files | 15 | 32,768 |
@@ -385,10 +391,51 @@ Matador has its own permission bitfield. Do not copy Discord's numeric values.
 | Move members | 24 | 16,777,216 |
 | Manage events | 25 | 33,554,432 |
 | Manage nicknames | 26 | 67,108,864 |
-| Manage nicknames | 26 | 67,108,864 |
 
-Bit 12 is intentionally unmapped. The community reference does not give it a permission name. Bixie also does not invent mappings for thread permissions.
+### Python permission masks
 
+This example preserves the permission groups shared by the contributor. The mapping dictionary is keyed by **bit index**, while the constants are **bit masks**.
+
+```python
+# Matador permission bit positions, checked in the app.
+PERMISSIONS = {
+    0: 'Admin', 1: 'Manage server', 2: 'Manage roles', 3: 'Manage channels', 4: 'Create invites',
+    5: 'Kick members', 6: 'Ban members', 7: 'Time out members', 8: 'View audit log', 9: 'Manage webhooks',
+    10: 'View channel', 11: 'Send messages', 13: 'Manage messages', 14: 'Embed links',
+    15: 'Attach files', 16: 'Read history', 17: 'Mention everyone', 18: 'Add reactions',
+    19: 'Use app commands', 20: 'Connect', 21: 'Speak', 22: 'Share screen and camera',
+    23: 'Mute members', 24: 'Move members', 25: 'Manage events', 26: 'Manage nicknames',
+}
+
+ADMIN, SERVER, ROLES, CHANNELS = (1 << bit for bit in (0, 1, 2, 3))
+KICK, BAN, TIMEOUT, AUDIT, WEBHOOKS = (1 << bit for bit in (5, 6, 7, 8, 9))
+SEND, MESSAGES = 1 << 11, 1 << 13
+
+# Local policy: members with any of these bits are treated as staff.
+# This is a bot/community policy, not a built-in Matador 'staff' flag.
+STAFF = (
+    ADMIN | SERVER | ROLES | CHANNELS | KICK | BAN | TIMEOUT | AUDIT | WEBHOOKS | MESSAGES
+    | (1 << 23) | (1 << 24)  # mute and move members in voice
+)
+
+# Only these permissions are allowed on roles the bot is permitted to grant.
+# Unlisted bits, including future bits and unmapped bit 12, are rejected.
+SAFE = sum(1 << bit for bit in (4, 10, 11, 14, 15, 16, 18, 19, 20, 21, 22))
+
+
+def is_staff(permission_mask: int) -> bool:
+    return bool(permission_mask & STAFF)
+
+
+def contains_only_safe_permissions(permission_mask: int) -> bool:
+    return (permission_mask & ~SAFE) == 0
+```
+
+Combine permissions with bitwise OR (`|`). Check whether a permission is present with bitwise AND (`&`). For a conservative role-assignment policy, reject a role whenever `contains_only_safe_permissions(mask)` returns `False`.
+
+**Important:** `STAFF` and `SAFE` are community-supplied policy groupings, not native Matador permission categories. `STAFF` identifies permissions that this example treats as staff-level. `SAFE` is an allow-list for role permissions a bot may grant. It deliberately excludes unmapped and unlisted bits; update it only after a permission has been identified and checked. Do not silently add unknown bits to the allow-list.
+
+Bit 12 remains unmapped in the supplied table. Bixie does not invent thread permissions or map them to broader capabilities.
 ## 15. SelfBot and account safety
 
 The SDK reference includes `SelfBot`, but also warns that automating a normal user account can violate Matador's terms and lead to a ban. Use `Bot` with an application token from the developer portal. Do not use a user account to avoid creating a bot application.
@@ -458,6 +505,13 @@ In Bixie, automatic structure provisioning is limited to the official server. Ot
 - [ ] Test role, channel and permission operations in a server where changes can be reverted.
 
 Syntax checks do not prove that a token works, that a bot has permission or that every endpoint is available to the application.
+
+## 20. Community credits
+
+- **Theo** — shared the link to the first Matador SDK documentation page, which provided the starting reference for this guide.
+- **el pana XD thats Me :3** — supplied the app-checked Matador permission table, the Python command-creation examples, and the `STAFF` / `SAFE` policy masks reproduced and explained in this guide.
+
+The contributors are credited for the material they supplied. Bixie's Node.js adapter, tests and platform-specific implementation are maintained separately in this repository.
 
 ## Project references
 
