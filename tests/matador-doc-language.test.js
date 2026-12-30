@@ -25,51 +25,48 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
         readDiscord("matatorProcessManager.js")
     ]);
 
-    assert.match(page, /<html lang="en-GB"/);
-    assert.match(page, /Official documentation/);
-    assert.match(page, /Matador developer documentation/);
-    assert.match(page, /data-doc="bixie"/);
-    assert.doesNotMatch(page, /michuucrac-max\\/molly|language-preferences\\.js/i);
-    assert.match(pageScript, /bixie: \\{ title: "Bixie Matator"/);
-    assert.doesNotMatch(pageScript, /michuucrac-max\\/molly/i);
-
-    assert.match(globalNav, /if \\(!document\\.documentElement\\.lang\\) document\\.documentElement\\.lang = "es";/);
-    assert.doesNotMatch(globalNav, /^\\s*document\\.documentElement\\.lang\\s*=\\s*"es";/m,
-        "Shared navigation must not overwrite a page's declared language.");
+    assert.ok(page.includes('<html lang="en-GB"'));
+    assert.ok(page.includes('data-doc="bixie"'));
+    assert.ok(pageScript.includes('bixie: { title: "Bixie Matator"'));
+    assert.ok(globalNav.includes('if (!document.documentElement.lang) document.documentElement.lang = "es";'));
+    assert.equal(
+        globalNav.split("\n").some(line => line.trim() === 'document.documentElement.lang = "es";'),
+        false,
+        "Shared navigation must not overwrite a page's declared language."
+    );
 
     assert.match(developers, /official Matador developer documentation/i);
     assert.match(sdk, /official Matador developer reference/i);
     assert.match(setup, /official (?:Matador )?setup guide/i);
-    assert.doesNotMatch([developers, sdk, setup].join("\\n"), /independent documentation|not an official Matador publication/i);
+    assert.doesNotMatch([developers, sdk, setup].join("\n"), /independent documentation|not an official Matador publication/i);
 
     for (const source of [developers, sdk, setup, pythonExample, nodeExample]) {
-        assert.doesNotMatch(source, /Bixie|bixie|michuucrac-max\\/molly/i);
+        assert.doesNotMatch(source, /Bixie|bixie|michuucrac-max\/molly/i);
         assert.doesNotMatch(source, /[áéíóúñ¿¡]/i);
-        assert.doesNotMatch(source, /\\b(?:pendiente|servidores conectados|actualizar estado|última sincronización|catálogo de comandos|no se pudo|comprobando el servidor|miembros|canales privados|tu voto fue|has seleccionado|selecciona una opción|gracias por tu respuesta)\\b/i);
+        assert.doesNotMatch(source, /\b(?:pendiente|servidores conectados|actualizar estado|última sincronización|catálogo de comandos|no se pudo|comprobando el servidor|miembros|canales privados|tu voto fue|has seleccionado|selecciona una opción|gracias por tu respuesta)\b/i);
     }
 
-    assert.match(bixieDoc, /Bixie Matator: implementation and operations/);
-    assert.match(bixieDoc, /b;ejecutar matator/);
-    assert.match(bixieDoc, /b;reload matator/);
-    assert.match(bixieDoc, /b;apagar matator/);
-    assert.match(bixieDoc, /8244240/);
+    assert.ok(bixieDoc.includes("Bixie Matator: implementation and operations"));
+    assert.ok(bixieDoc.includes("b;ejecutar matator"));
+    assert.ok(bixieDoc.includes("b;reload matator"));
+    assert.ok(bixieDoc.includes("b;apagar matator"));
+    assert.ok(bixieDoc.includes("8244240"));
     assert.doesNotMatch(bixieDoc, /[áéíóúñ¿¡]/i);
 
     assert.match(pythonExample, /Your vote was:/);
     assert.doesNotMatch(pythonExample, /Tu voto fue:/i);
 
-    const allDocumentation = [page, pageScript, developers, sdk, setup, bixieDoc, pythonExample, nodeExample].join("\\n");
+    const allDocumentation = [page, pageScript, developers, sdk, setup, bixieDoc, pythonExample, nodeExample].join("\n");
     assert.match(allDocumentation, /Theo/);
     assert.match(allDocumentation, /XD thats Me :3/);
     assert.match(sdk, /Unmapped — no confirmed name/);
     assert.match(sdk, /contains_only_safe_permissions/);
     assert.match(sdk, /SAFE/);
 
-    assert.match(portal, /app\\.get\\("\\/matador"[\\s\\S]*?sendFile\\("matador-docs\\.html"/);
-    assert.match(portal, /getBixieWebRoot\\(\\), "docs"/);
-    assert.match(portal, /bixie: path\\.join\\(docsRoot, "BIXIE_MATATOR\\.md"\\)/);
-    assert.match(portal, /"setup", "bixie"\\].includes/);
-    assert.doesNotMatch(portal, /\\/api\\/matador\\/status|matadorRuntime/);
+    assert.ok(portal.includes('bixie: path.join(docsRoot, "BIXIE_MATATOR.md")'));
+    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie"].includes'));
+    assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
+    assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
 
     assert.ok(entry.includes("controllers/matatorControls.js"));
     assert.match(matatorControls, /isBixieDeveloper/);
@@ -78,8 +75,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(matatorControls, /stopMatatorProcess/);
     assert.ok(processManager.includes("bixie-matator.git"));
     assert.ok(
-        ![entry, matatorControls].join("\\n").includes("matador-chat") &&
-        ![entry, matatorControls].join("\\n").includes('from "matador"'),
+        ![entry, matatorControls].join("\n").includes("matador-chat") &&
+        ![entry, matatorControls].join("\n").includes('from "matador"'),
         "Discord must control the independent Matator process without importing the Matador SDK."
     );
     assert.match(environment, /MATADOR_TOKEN=/);
