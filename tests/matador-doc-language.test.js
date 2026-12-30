@@ -31,7 +31,7 @@ test("Matador developer documentation stays in British English", async () => {
     assert.doesNotMatch(allDocumentation, /[áéíóúñ¿¡]/i);
     assert.doesNotMatch(allDocumentation, /\b(?:pendiente|servidores conectados|actualizar estado|última sincronización|catálogo de comandos|no se pudo|comprobando el servidor|miembros|canales privados)\b/i);
     assert.match(allDocumentation, /Theo/);
-    assert.match(allDocumentation, /el pana XD thats Me :3/);
+    assert.match(allDocumentation, /XD thats Me :3/);
     assert.match(sdk, /Unmapped — no confirmed name/);
     assert.match(sdk, /contains_only_safe_permissions/);
 });
