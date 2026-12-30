@@ -2,7 +2,7 @@
 
 This guide explains how to build a Matador bot, adapt a Discord project and work with the Node.js adapter used by Bixie. It separates confirmed Matador behaviour from Bixie's implementation choices.
 
-**Community credits:** Theo shared the link to the first Matador documentation page. **el pana XD thats Me :3** contributed the app-checked Matador permission table, Python command-creation examples and the `STAFF` / `SAFE` permission-policy masks. The Python SDK reference contains the full table and annotated code.
+**Community credits:** Theo shared the link to the first Matador documentation page. **XD thats Me :3** contributed the app-checked Matador permission table, Python command-creation examples and the `STAFF` / `SAFE` permission-policy masks. The Python SDK reference contains the full table and annotated code.
 
 For the Python SDK interface, see [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md). For deployment and current integration limits, see [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
@@ -313,7 +313,7 @@ Private channels require a supported permission overwrite and complete permissio
 
 Matador permissions are a separate bitfield; Discord permission values must never be reused here. A bit index is converted to its decimal mask using `1 << bit_index`. Combine masks with `|` and test them with `&`.
 
-The app-checked mapping supplied by **el pana XD thats Me :3**, including the decimal masks, unmapped bit 12 and the Python `STAFF` / `SAFE` policies, is maintained in [MATADOR_SDK_REFERENCE.md — Permissions](MATADOR_SDK_REFERENCE.md). Use that section as the canonical copy rather than creating a second, potentially divergent permission table.
+The app-checked mapping supplied by **XD thats Me :3**, including the decimal masks, unmapped bit 12 and the Python `STAFF` / `SAFE` policies, is maintained in [MATADOR_SDK_REFERENCE.md — Permissions](MATADOR_SDK_REFERENCE.md). Use that section as the canonical copy rather than creating a second, potentially divergent permission table.
 
 The contributor's `STAFF` grouping is a local policy for recognising members who should be protected from other moderators and AutoMod. It is not a Matador role type. The `SAFE` mask is a conservative allow-list for roles the bot may grant; any unlisted or unknown bit is rejected. Do not expand that allow-list until a permission has been identified and checked in Matador.
 
@@ -404,7 +404,7 @@ Automated tests check the local adapter contract and simulated API responses. Th
 ## 18. Community credits
 
 - **Theo** — shared the link to the first Matador SDK documentation page.
-- **el pana XD thats Me :3** — supplied the app-checked permission mapping, Python command-creation examples and conservative `STAFF` / `SAFE` role-policy masks.
+- **XD thats Me :3** — supplied the app-checked permission mapping, Python command-creation examples and conservative `STAFF` / `SAFE` role-policy masks.
 
 See [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md) for the full permission table and Python implementation.
 
