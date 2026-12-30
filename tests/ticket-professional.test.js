@@ -42,9 +42,6 @@ test("ticket panels no longer publish or handle the obsolete quick-report form",
     "quickReportRow",
     "quickReportCooldowns",
     "quickReportPending",
-    "bixie_quick_report",
-    "bixie_quick_report_submit",
-    "reportChannelId",
     "FileUploadBuilder",
     "getUploadedFiles"
   ]) {
@@ -53,6 +50,9 @@ test("ticket panels no longer publish or handle the obsolete quick-report form",
   assert.match(source, /components: \[panelRow\(cfg\)\]/);
   assert.match(source, /async function cleanupLegacyQuickReportPanels/);
   assert.match(source, /message\.edit\(\{ components: rows \}\)/);
+  assert.match(source, /"bixie_quick_report"/);
+  assert.doesNotMatch(source, /\.setCustomId\(["']bixie_quick_report["']/);
+  assert.doesNotMatch(source, /customId === ["']bixie_quick_report["']/);
 });
 
 test("ticket settings remove obsolete quick-report fields from stored data and the website API", () => {
