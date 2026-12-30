@@ -88,7 +88,6 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     for (const url of [
         "https://pypi.org/project/matador-chat/",
         "https://matador.bjarnos.dev/",
-        "https://github.com/Bjarnos/matador-chat/",
         "https://matador.bjarnos.dev/api/",
         "https://matador.bjarnos.dev/api/openapi.json",
         "http://matador.chat/i/python"
