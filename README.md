@@ -8,7 +8,7 @@ El catálogo Slash de Bixie se mantiene en [bixie-cmds](https://github.com/michu
 
 ## Documentación de Matador
 
-La documentación oficial para desarrolladores de Matador está publicada en [/matador](https://bixie.go.altare.global/matador). El bot Bixie para Matador se mantiene en un repositorio y proceso independientes; Discord solo incluye controles de inicio, recarga y apagado para ese proceso.
+La referencia comunitaria e independiente sobre Matador está publicada en [/matador](https://bixie.go.altare.global/matador). No es documentación oficial, ni está publicada, respaldada o mantenida por Matador. El bot Bixie para Matador se mantiene en un repositorio y proceso independientes; Discord solo incluye controles de inicio, recarga y apagado para ese proceso.
 
 **Versión actual: 0.59.0**
 
