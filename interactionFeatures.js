@@ -565,7 +565,7 @@ function findLibraryAction(raw){
 async function getActionGifUrls(client,action){
  let urls=(catalog.actions?.[action]?.links||[]).filter(validUrl);
  if(urls.length)return urls;
- const sourceClient=client?.matadorNative ? (client.discordClient || null) : client;
+ const sourceClient = client;
  if(!sourceClient?.channels?.fetch)return [];
  try{
   const channel=await sourceClient.channels.fetch(INTERACTION_LIBRARY_CHANNEL_ID);
