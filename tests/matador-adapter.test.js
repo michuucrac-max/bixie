@@ -602,3 +602,42 @@ test("removes emoji from nested Matador API write payloads", async t => {
     assert.equal(seen.cards[0].title, "Bixie");
     assert.equal(seen.cards[0].fields[0].name, "Status");
 });
+
+test("native Matador form replies preserve the documented SDK payload", async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+
+    let seen;
+    globalThis.fetch = async (url, init) => {
+        seen = {
+            url: String(url),
+            method: init.method,
+            body: JSON.parse(init.body)
+        };
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new MatadorClient({ token: "unit-test-token" });
+    await client.replyInteraction(
+        "interaction-form-1",
+        "interaction-token-1",
+        {
+            form: {
+                id: "bixie-text-test-1",
+                title: "Edit embed field",
+                fields: [{ id: "text", label: "Value" }]
+            }
+        },
+        { skipBixieTranslation: true }
+    );
+
+    assert.equal(seen.url, "https://matador.chat/api/v1/interactions/interaction-form-1/interaction-token-1");
+    assert.equal(seen.method, "POST");
+    assert.deepEqual(seen.body, {
+        form: {
+            id: "bixie-text-test-1",
+            title: "Edit embed field",
+            fields: [{ id: "text", label: "Value" }]
+        }
+    });
+});
