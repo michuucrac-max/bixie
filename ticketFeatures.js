@@ -859,39 +859,69 @@ export async function handleTicketsInteraction(interaction) {
       await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_channel:")) {
-      const target = interaction.customId.split(":")[1], channel = await interaction.guild.channels.fetch(interaction.values[0]).catch(() => null);
+      const target = interaction.customId.split(":")[1];
+      await interaction.deferUpdate();
+      const channel = await interaction.guild.channels.fetch(interaction.values[0]).catch(() => null);
       const cfg = cfgFor(interaction.guild.id);
       if (!channel || (target === "category" ? channel.type !== ChannelType.GuildCategory : !channel.isTextBased())) {
-        await interaction.reply({ content: "Selecciona el tipo de canal indicado.", flags: MessageFlags.Ephemeral }); return true;
+        await interaction.followUp({ content: "Selecciona el tipo de canal indicado.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        return true;
       }
       if (target === "panel") cfg.panelChannelId = channel.id;
       else if (target === "category") cfg.categoryId = channel.id;
       else if (target === "logs") cfg.logsChannelId = channel.id;
-      await save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
+      if (!await save()) {
+        await interaction.followUp({ content: "No pude guardar la configuración de tickets. Comprueba el almacenamiento e inténtalo de nuevo.", flags: MessageFlags.Ephemeral }).catch(() => {});
+      }
+      await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }).catch(() => {});
+      return true;
     }
     if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_role:")) {
-      const target = interaction.customId.split(":")[1], roleId = interaction.values[0], role = await interaction.guild.roles.fetch(roleId).catch(() => null);
-      if (!role || role.managed || role.id === interaction.guild.id) { await interaction.reply({ content: "Selecciona un rol válido.", flags: MessageFlags.Ephemeral }); return true; }
+      const target = interaction.customId.split(":")[1];
+      await interaction.deferUpdate();
+      const roleId = interaction.values[0];
+      const role = await interaction.guild.roles.fetch(roleId).catch(() => null);
+      if (!role || role.managed || role.id === interaction.guild.id) {
+        await interaction.followUp({ content: "Selecciona un rol válido.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        return true;
+      }
       const cfg = cfgFor(interaction.guild.id), index = Number(target.split("_")[1]) - 1;
       const roles = rolesOf(cfg);
       while (roles.length <= index) roles.push(null);
       roles[index] = role.id;
       cfg.supportRoleIds = roles.filter(Boolean).slice(0,5);
       cfg.supportRoleId = cfg.supportRoleIds[0] || null;
-      await save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
+      if (!await save()) {
+        await interaction.followUp({ content: "No pude guardar los roles de soporte. Comprueba el almacenamiento.", flags: MessageFlags.Ephemeral }).catch(() => {});
+      }
+      await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }).catch(() => {});
+      return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_format") {
-      const cfg = cfgFor(interaction.guild.id); cfg.nameFormat = interaction.values[0]; await save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "format", mode) }); return true;
+      await interaction.deferUpdate();
+      const cfg = cfgFor(interaction.guild.id);
+      cfg.nameFormat = interaction.values[0];
+      if (!await save()) {
+        await interaction.followUp({ content: "No pude guardar el formato de nombre de los tickets.", flags: MessageFlags.Ephemeral }).catch(() => {});
+      }
+      await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "format", mode) }).catch(() => {});
+      return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_embed:")) {
       const target = interaction.customId.split(":")[1], value = interaction.values[0], cfg = cfgFor(interaction.guild.id);
+      await interaction.deferUpdate();
       const key = target === "panel_embed" ? "panelEmbedKey" : "ticketEmbedKey";
-      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", flags: MessageFlags.Ephemeral }); return true; }
-      cfg[key] = value === "none" ? null : value; if(target==="panel_embed")delete cfg.panelCustomEmbed;else delete cfg.ticketCustomEmbed; await save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
+      if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) {
+        await interaction.followUp({ content: "Ese embed guardado ya no existe.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        return true;
+      }
+      cfg[key] = value === "none" ? null : value;
+      if(target==="panel_embed") delete cfg.panelCustomEmbed; else delete cfg.ticketCustomEmbed;
+      if (!await save()) {
+        await interaction.followUp({ content: "No pude guardar la plantilla del ticket. Comprueba el almacenamiento.", flags: MessageFlags.Ephemeral }).catch(() => {});
+      }
+      await interaction.editReply({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }).catch(() => {});
+      return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_type") {
       const key = interaction.values[0], cfg = cfgFor(interaction.guild.id), item = cfg.types[key];
@@ -961,12 +991,16 @@ export async function handleTicketsInteraction(interaction) {
         return true;
       }
       if(action==="default"){
+        await interaction.deferUpdate();
         const cfg=cfgFor(interaction.guild.id);
         if(target==="panel"){delete cfg.panelCustomEmbed;cfg.panelEmbedKey=null;}
         else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
-        await save();
-        await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-        await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
+        const saved = await save();
+        await interaction.editReply({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)}).catch(()=>{});
+        await interaction.followUp({
+          content: saved ? "Plantilla predeterminada restaurada para este embed." : "No pude guardar la plantilla predeterminada. Comprueba el almacenamiento.",
+          flags: MessageFlags.Ephemeral
+        }).catch(()=>{});
         return true;
       }
       await interaction.reply({content:"Selecciona una acción válida para el embed.",flags: MessageFlags.Ephemeral});
@@ -975,11 +1009,15 @@ export async function handleTicketsInteraction(interaction) {
     if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_dash_embed_default:")) {
       const target=interaction.customId.split(":")[1],cfg=cfgFor(interaction.guild.id);
       if(!["panel","ticket"].includes(target)){await interaction.reply({content:"Embed no válido.",flags: MessageFlags.Ephemeral});return true;}
+      await interaction.deferUpdate();
       if(target==="panel"){delete cfg.panelCustomEmbed;cfg.panelEmbedKey=null;}
       else{delete cfg.ticketCustomEmbed;cfg.ticketEmbedKey=null;}
-      await save();
-      await interaction.update({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)});
-      await interaction.followUp({content:"Plantilla predeterminada restaurada para este embed.",flags: MessageFlags.Ephemeral}).catch(()=>{});
+      const saved = await save();
+      await interaction.editReply({embeds:[ticketDashboardEmbed(interaction.guild.id)],components:ticketCustomEmbedEditorRows(target,mode)}).catch(()=>{});
+      await interaction.followUp({
+        content: saved ? "Plantilla predeterminada restaurada para este embed." : "No pude guardar la plantilla predeterminada. Comprueba el almacenamiento.",
+        flags: MessageFlags.Ephemeral
+      }).catch(()=>{});
       return true;
     }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_embed_back") {
