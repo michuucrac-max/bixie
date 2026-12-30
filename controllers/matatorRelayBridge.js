@@ -408,100 +408,150 @@ export function getMatatorRelayBridgeEnvironment() {
 
 export async function handleDiscordBridgeCommand(interaction) {
     if (!interaction.guild) {
-        await interaction.reply({ content: "Run /bridge inside the Discord server you want to connect.", ephemeral: true });
-        return true;
-    }
-    const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
-        interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
-        interaction.guild.ownerId === interaction.user.id;
-    if (!canManage) {
-        await interaction.reply({ content: "You need Manage Server to configure Bixie Relay.", ephemeral: true });
-        return true;
-    }
-
-    await ensureStateLoaded();
-    const action = interaction.options.getSubcommand();
-    if (action === "setup") {
-        const inviteUrl = String(interaction.options.getString("matator_invite") || "").trim();
-        const matatorServerId = String(interaction.options.getString("matator_server_id") || "").trim();
-        const selectedChannel = interaction.options.getChannel("discord_channel");
-        const channelId = String(selectedChannel?.id || "").trim();
-        let parsedInvite;
-        try {
-            parsedInvite = parseMatatorInviteUrl(inviteUrl);
-            cleanId(matatorServerId, "Matador server ID");
-            cleanId(channelId, "Discord channel ID");
-        } catch (error) {
-            await interaction.reply({ content: error.message, ephemeral: true });
-            return true;
-        }
-
-        const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
-        const permissions = channel?.permissionsFor(interaction.guild.members.me);
-        if (!channel || String(channel.guildId || interaction.guild.id) !== String(interaction.guild.id) ||
-            !channel.isTextBased?.() || typeof channel.send !== "function" ||
-            !permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
-            await interaction.reply({ content: "Select a text channel in this Discord server where Bixie can view and send messages.", ephemeral: true });
-            return true;
-        }
-
-        state.servers[interaction.guild.id] = {
-            discordServerId: interaction.guild.id,
-            discordChannelId: channel.id,
-            matatorServerId,
-            matatorInviteUrl: parsedInvite,
-            updatedAt: Date.now()
-        };
-        await saveState();
-        const active = Boolean(getActivePair(interaction.guild.id, matatorServerId));
         await interaction.reply({
-            content: active
-                ? "Bixie Relay is connected. Messages in <#" + channel.id + "> will be shared with the selected Matator channel."
-                : "Discord side saved. Now run /bridge on Matator, choose Setup, select the Matator destination channel, and enter this Discord server's invite and ID. Relay activates when both sides match.",
+            content: "Run /bridge inside the Discord server you want to connect.",
             ephemeral: true
         });
         return true;
     }
 
-    if (action === "status") {
-        const config = getDiscordServerConfig(interaction.guild.id);
-        if (!config) {
-            await interaction.reply({ content: "Bixie Relay is not configured in this Discord server. Run /bridge setup in the channel you want to connect.", ephemeral: true });
+    const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
+        interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+        interaction.guild.ownerId === interaction.user.id;
+    if (!canManage) {
+        await interaction.reply({
+            content: "You need Manage Server to configure Bixie Relay.",
+            ephemeral: true
+        });
+        return true;
+    }
+
+    // Storage reads/writes can take longer than Discord's initial acknowledgement window.
+    // Acknowledge first, then edit the private response once the operation finishes.
+    try {
+        await interaction.deferReply({ ephemeral: true });
+    } catch (error) {
+        console.warn("[BIXIE][BRIDGE] Could not defer the Discord interaction:", error?.message || error);
+        return true;
+    }
+
+    const respond = content => interaction.editReply({ content: String(content || "") });
+
+    try {
+        await ensureStateLoaded();
+        const action = interaction.options.getSubcommand();
+
+        if (action === "setup") {
+            const inviteUrl = String(interaction.options.getString("matator_invite") || "").trim();
+            const matatorServerId = String(interaction.options.getString("matator_server_id") || "").trim();
+            const selectedChannel = interaction.options.getChannel("discord_channel");
+            const channelId = String(selectedChannel?.id || "").trim();
+
+            let parsedInvite;
+            try {
+                parsedInvite = parseMatatorInviteUrl(inviteUrl);
+                cleanId(matatorServerId, "Matador server ID");
+                cleanId(channelId, "Discord channel ID");
+            } catch (error) {
+                await respond(error.message);
+                return true;
+            }
+
+            const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+            const botMember = interaction.guild.members.me ||
+                await interaction.guild.members.fetchMe().catch(() => null);
+            const permissions = channel?.permissionsFor(botMember);
+            if (!channel ||
+                String(channel.guildId || interaction.guild.id) !== String(interaction.guild.id) ||
+                !channel.isTextBased?.() ||
+                typeof channel.send !== "function" ||
+                !permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
+                await respond("Select a text channel in this Discord server where Bixie can view and send messages.");
+                return true;
+            }
+
+            state.servers[interaction.guild.id] = {
+                discordServerId: interaction.guild.id,
+                discordChannelId: channel.id,
+                matatorServerId,
+                matatorInviteUrl: parsedInvite,
+                updatedAt: Date.now()
+            };
+            await saveState();
+
+            const active = Boolean(getActivePair(interaction.guild.id, matatorServerId));
+            await respond(
+                active
+                    ? "Bixie Relay is connected. Messages in <#" + channel.id + "> will be shared with the selected Matator channel."
+                    : "Discord side saved. Now run /bridge on Matator, choose Setup, select the Matator destination channel, and enter this Discord server's invite and ID. Relay activates when both sides match."
+            );
+            console.info("[BIXIE][BRIDGE] Discord endpoint configured.", {
+                discordServerId: interaction.guild.id,
+                discordChannelId: channel.id,
+                matatorServerId,
+                active
+            });
             return true;
         }
-        const active = Boolean(getActivePair(interaction.guild.id, config.matatorServerId));
-        await interaction.reply({
-            content: [
+
+        if (action === "status") {
+            const config = getDiscordServerConfig(interaction.guild.id);
+            if (!config) {
+                await respond("Bixie Relay is not configured in this Discord server. Run /bridge setup to select its destination channel.");
+                return true;
+            }
+
+            const active = Boolean(getActivePair(interaction.guild.id, config.matatorServerId));
+            await respond([
                 "**Bixie Relay status**",
                 "Discord channel: <#" + config.discordChannelId + ">",
                 "Matator server ID: " + config.matatorServerId,
                 "Matator channel: " + (state.matatorServers[String(config.matatorServerId)]?.matatorChannelId || "Waiting for Matator setup"),
                 "Connection: " + (active ? "Connected" : "Waiting for Matator's matching setup"),
                 "Cooldown: 5 seconds per user"
-            ].join("\n"),
-            ephemeral: true
+            ].join("\n"));
+            return true;
+        }
+
+        if (action === "disconnect") {
+            const previous = state.servers[interaction.guild.id];
+            if (!previous) {
+                await respond("This Discord server has no Bixie Relay connection to disconnect.");
+                return true;
+            }
+
+            delete state.servers[interaction.guild.id];
+            if (previous.matatorServerId) {
+                delete state.matatorServers[String(previous.matatorServerId)];
+            }
+            await saveState();
+
+            for (let i = outbox.length - 1; i >= 0; i--) {
+                if (outbox[i].targetServerId === String(previous.matatorServerId)) {
+                    outbox.splice(i, 1);
+                }
+            }
+
+            await respond("Bixie Relay has been disconnected for this Discord server.");
+            console.info("[BIXIE][BRIDGE] Discord endpoint disconnected.", {
+                discordServerId: interaction.guild.id,
+                matatorServerId: previous.matatorServerId
+            });
+            return true;
+        }
+
+        await respond("Choose setup, status or disconnect.");
+        return true;
+    } catch (error) {
+        console.error("[BIXIE][BRIDGE] Discord command failed:", error);
+        await respond(
+            "Bixie Relay could not complete that operation: " +
+            String(error?.message || "Unknown error.").slice(0, 220)
+        ).catch(replyError => {
+            console.warn("[BIXIE][BRIDGE] Could not update the deferred response:", replyError?.message || replyError);
         });
         return true;
     }
-
-    if (action === "disconnect") {
-        const previous = state.servers[interaction.guild.id];
-        if (!previous) {
-            await interaction.reply({ content: "This Discord server has no Bixie Relay connection to disconnect.", ephemeral: true });
-            return true;
-        }
-        delete state.servers[interaction.guild.id];
-        if (previous.matatorServerId) delete state.matatorServers[String(previous.matatorServerId)];
-        await saveState();
-        for (let i = outbox.length - 1; i >= 0; i--) {
-            if (outbox[i].targetServerId === String(previous.matatorServerId)) outbox.splice(i, 1);
-        }
-        await interaction.reply({ content: "Bixie Relay has been disconnected for this Discord server.", ephemeral: true });
-        return true;
-    }
-
-    await interaction.reply({ content: "Choose setup, status or disconnect.", ephemeral: true });
-    return true;
 }
 
 export async function handleDiscordBridgeMessage(message) {
