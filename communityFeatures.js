@@ -1,24 +1,40 @@
 import fs from "node:fs";
-import { DASHBOARD_ROUTED_COMMANDS as CONFIGURED_DASHBOARD_ROUTED_COMMANDS } from "./commands/registry.js";
+import { DASHBOARD_ROUTED_COMMANDS as CONFIGURED_DASHBOARD_ROUTED_COMMANDS, CORE_STANDALONE_COMMAND_NAMES } from "./commands/registry.js";
 
 // ─────────────────────────────────────────────────────────────
 // ROUTING · Rutas agrupadas y comandos directos desde commands/sections/*.json
 // ─────────────────────────────────────────────────────────────
+import { economySlashCommands } from "./economyFeatures.js";
+import { birthdaySlashCommands } from "./birthdayFeatures.js";
+import { raceSlashCommands } from "./raceFeatures.js";
+import { socialSlashCommands } from "./socialFeatures.js";
+import { avatarSlashCommands } from "./avatarFeatures.js";
 import path from "node:path";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { randomBytes, randomInt } from "node:crypto";
 import { createButtonWordChallenge, applyButtonWordChallengeStep } from "./verificationCaptcha.js";
 import { setGuildLevel, setCommunityXpConfig } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed, saveEmbedTemplate, getDiscordEmbedTextLength } from "./embedStorage.js";
+import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 import { buildBixieEmbed, buildBixieProgressEmbed, BIXIE_COLORS, buildBixieFooterPayload } from "./bixiePresentation.js";
 import { BIXIE_IMAGE_ASSETS, resolveBixieImageAsset } from "./discordImageAssets.js";
 import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName } from "./roleNicknameTemplate.js";
-import { ticketDashboardRows } from "./ticketFeatures.js";
-import { getGuildPrefix } from "./prefixConfig.js";
-import { engagementDashboardRows, canManageApplications } from "./engagementFeatures.js";
+import { moderationSlashCommands, purgeSlashCommands } from "./moderationFeatures.js";
+import { interactionSlashCommands } from "./interactionFeatures.js";
+import { ttsSlashCommands } from "./ttsFeatures.js";
+import { temporaryVoiceSlashCommands } from "./temporaryVoiceFeatures.js";
+import { babelTowerSlashCommands } from "./babelTowerFeatures.js";
+import { scheduledRoleSlashCommands } from "./scheduledRoleFeatures.js";
+import { ticketsSlashCommand, ticketDashboardRows } from "./ticketFeatures.js";
+import { prefixSlashCommands, getGuildPrefix } from "./prefixConfig.js";
+import { engagementSlashCommands, engagementDashboardRows, canManageApplications } from "./engagementFeatures.js";
 import { collectDashboardText, collectDashboardFields } from "./dashboardInput.js";
 // Commands for the independent multi-server community modules.
+import { multiServerSlashCommands } from "./multiServerFeatures.js";
+import { botProfileSlashCommands } from "./botProfileFeatures.js";
+import { communityAutomationSlashCommands } from "./communityAutomationFeatures.js";
+import { localizeSlashCommand } from "./spanishCommands.js";
 import { getCommandUsage } from "./commandStats.js";
 import {
   ActionRowBuilder,
@@ -30,6 +46,7 @@ import {
   ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
+  SlashCommandBuilder,
   REST,
   Routes
 } from "discord.js";
@@ -4033,6 +4050,20 @@ function dashboardRows(guildId=null,category="general",target="welcome"){
 }
 
 
+export const standaloneSettingSlashCommands = [
+  new SlashCommandBuilder()
+    .setName("afk-embed")
+    .setDescription("Editar el embed que Bixie publica cuando un miembro activa AFK.")
+    .toJSON()
+];
+
+
+export const automationSlashCommands = [
+  new SlashCommandBuilder().setName("automation").setDescription("Abre los ajustes de Chat Revival y recordatorios de bump.")
+    .addSubcommand(s=>s.setName("revival").setDescription("Abre los ajustes visuales de Chat Revival."))
+    .addSubcommand(s=>s.setName("bump").setDescription("Abre los ajustes visuales de recordatorios de bump."))
+    .addSubcommand(s=>s.setName("status").setDescription("Consulta el estado de Chat Revival y recordatorios de bump."))
+].map(command=>command.toJSON());
 
 
 // ─────────────────────────────────────────────────────────────
@@ -4043,6 +4074,9 @@ const DASHBOARD_ROUTED_COMMANDS = new Set([
   // Debe estar aquí para que handleDashboardInteraction lo acepte y lo ejecute.
   "dashboard",
   ...CONFIGURED_DASHBOARD_ROUTED_COMMANDS,
+  ...standaloneSettingSlashCommands
+    .map(command => String(command.name || "").toLowerCase())
+    .filter(name => name && name !== "afk-embed")
 ]);
 
 // Identifica entradas de paneles que deben resolverse antes de handlers de acciones.
@@ -4063,6 +4097,280 @@ export function isDashboardEntryCommand(interaction) {
   return allowed.includes(interaction.options.getSubcommand(false));
 }
 
+
+async function syncSlashCommandScope(rest, route, expectedCommands, scopeLabel) {
+  const expectedNames = new Set(
+    (expectedCommands || []).map(command => String(command?.name || "").trim().toLowerCase()).filter(Boolean)
+  );
+  const registeredBefore = await rest.get(route);
+  const obsolete = registeredBefore.filter(command =>
+    !expectedNames.has(String(command?.name || "").trim().toLowerCase())
+  );
+
+  // Discord puede conservar comandos de versiones anteriores en el alcance global
+  // o en un servidor. Se eliminan explícitamente antes de publicar el catálogo actual.
+  for (const command of obsolete) {
+    await rest.delete(route + "/" + command.id);
+  }
+
+  await rest.put(route, { body: expectedCommands });
+  const published = await rest.get(route);
+  const publishedNames = new Set(published.map(command => String(command?.name || "").trim().toLowerCase()));
+  const missing = [...expectedNames].filter(name => !publishedNames.has(name));
+  const unexpected = [...publishedNames].filter(name => !expectedNames.has(name));
+  if (missing.length || unexpected.length) {
+    throw new Error(
+      "[BIXIE][SLASH] Catálogo incorrecto en " + scopeLabel +
+      ". Faltan: " + (missing.join(", ") || "ninguno") +
+      "; sobran: " + (unexpected.join(", ") || "ninguno") + "."
+    );
+  }
+
+  return { published, removed: obsolete.map(command => String(command?.name || "").toLowerCase()) };
+}
+
+function findSlashOptionOrderIssues(commands) {
+  const issues = [];
+  const inspectOptions = (commandName, options, path) => {
+    let optionalOptionSeen = false;
+    for (let index = 0; index < (options || []).length; index++) {
+      const option = options[index];
+      const isSubcommand = option.type === 1 || option.type === 2;
+      if (!isSubcommand) {
+        const required = option.required === true;
+        if (!required) optionalOptionSeen = true;
+        else if (optionalOptionSeen) issues.push("/" + commandName + " " + path + "[" + index + "] (" + option.name + ")");
+      }
+      if (Array.isArray(option.options)) {
+        inspectOptions(commandName, option.options, path + "[" + index + "].options");
+      }
+    }
+  };
+  for (const command of commands || []) {
+    if (Array.isArray(command.options)) inspectOptions(String(command.name || "comando"), command.options, "options");
+  }
+  return issues;
+}
+
+export async function registerDashboard(client, options = {}) {
+  // El arranque sincroniza todos los servidores y el catálogo global. Cuando Bixie
+  // entra en un servidor nuevo, solo se publica allí el catálogo administrativo.
+  const connectedGuildIds = [...client.guilds.cache.keys()].map(String);
+  const requestedGuildIds = Array.isArray(options.guildIds) ? options.guildIds.map(String) : null;
+  const targetGuildIds = requestedGuildIds
+    ? [...new Set(requestedGuildIds)].filter(id => connectedGuildIds.includes(id))
+    : connectedGuildIds;
+  const syncGlobalCommands = options.syncGlobal !== false;
+  if (!process.env.TOKEN) {
+    console.error("[BIXIE] No se sincronizaron comandos: falta TOKEN.");
+    return;
+  }
+  try {
+    const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
+    const commands = [{"name":"help","description":"Open the interactive help guide with commands, examples and setup steps."},{"name":"dashboard","description":"Open the private panel to manage Bixie in this server.","default_member_permissions":"32"},{"name":"embed","description":"Abre el creador interactivo de embeds en este canal.","default_member_permissions":"8192"},{"name":"autoreact","description":"Manage emojis Bixie applies when it detects words or phrases.","default_member_permissions":"32","options":[{"type":1,"name":"add","description":"Save a word or phrase and the emoji Bixie will add when it is detected.","options":[{"type":3,"name":"word","description":"Text to look for in the message.","required":true},{"type":3,"name":"emoji","description":"Emoji Bixie should react with.","required":true}]},{"type":1,"name":"remove","description":"Delete the auto-reaction rule for a word or phrase.","options":[{"type":3,"name":"word","description":"Text to remove.","required":true}]},{"type":1,"name":"list","description":"View the active auto-reaction rules in this server."}]},{"name":"verification","description":"Configure CAPTCHA and the roles members receive when they verify.","default_member_permissions":"268435488","options":[{"type":1,"name":"setup","description":"Choose the channel, role and CAPTCHA options for new members.","options":[{"type":7,"name":"channel","description":"Public channel where members will complete verification.","required":true,"channel_types":[0]},{"type":8,"name":"role","description":"Role given to members who complete verification.","required":true},{"type":8,"name":"temporary_role","description":"Temporary role assigned when a member joins the server.","required":false},{"type":8,"name":"final_role","description":"Role given when the temporary period ends.","required":false},{"type":8,"name":"remove_role","description":"Role removed after CAPTCHA is completed.","required":false},{"type":4,"name":"duration_minutes","description":"Temporary role duration after joining, in minutes.","required":false,"min_value":1,"max_value":43200},{"type":3,"name":"style","description":"CAPTCHA challenge type.","required":false,"choices":[{"name":"Private code","value":"code"},{"name":"Math challenge","value":"math"},{"name":"Button challenge","value":"buttons"},{"name":"Web · Button sequence","value":"web_sequence"},{"name":"Web · Cloudflare Turnstile","value":"web_turnstile"}]}]},{"type":1,"name":"disable","description":"Disable CAPTCHA without deleting its saved settings."},{"type":1,"name":"status","description":"View the verification channel, roles and current status."},{"type":1,"name":"panel","description":"Open the interactive dashboard for this feature."}]},{"name":"bump-reminder","description":"View when the next bump reminder is due."},{"name":"register","description":"List this server in the public Bixie Servers directory.","default_member_permissions":"32"},{"name":"bump","description":"Feature this server on Bixie Servers; this is not the DISBOARD reminder."},{"name":"profile","description":"View your public profile or another person's profile and statistics.","options":[{"type":6,"name":"user","description":"User to view.","required":false}]},{"name":"voice","description":"Connect Bixie to or disconnect it from your voice channel.","options":[{"type":1,"name":"join","description":"Connect Bixie to your current voice channel."},{"type":1,"name":"leave","description":"Disconnect Bixie from the server's voice channel."}]},{"name":"invite","description":"Generate an invite link with recommended or administrator permissions.","options":[{"type":3,"name":"permissions","description":"Choose the permissions included in the invite link.","required":false,"choices":[{"name":"Recommended","value":"basic"},{"name":"Administrator","value":"admin"}]}]},{"name":"leaderboard","description":"View the member leaderboard by experience and level."},{"name":"rank","description":"Consulta tu rango o el de otro miembro.","options":[{"type":6,"name":"user","description":"Miembro cuyo rango quieres consultar.","required":false}]},{"name":"ping","description":"Check Bixie's latency."},{"name":"placeholders","description":"View placeholders for custom messages and supported embeds."},{"name":"upload-file","description":"Save an attachment and get a public Discord link.","options":[{"type":11,"name":"file","description":"Image, GIF, video or document. Do not attach private files.","required":true}]},{"name":"security-config","description":"Configure Honeypot and custom anti-spab; view the overall status with /security.","default_member_permissions":"32","options":[{"type":1,"name":"configure","description":"Set the honeypot channel, action and anti-spam filter limits.","options":[{"type":7,"name":"honeypot_channel","description":"Honeypot channel that should not be used normally.","required":false,"channel_types":[0]},{"type":3,"name":"honeypot_action","description":"Action Bixie will take when activity is detected in that channel.","required":false,"choices":[{"name":"Ban immediately","value":"ban"},{"name":"Delete the message only","value":"delete"}]},{"type":4,"name":"history_days","description":"Days of messages to delete when banning (0–7).","required":false,"min_value":0,"max_value":7},{"type":5,"name":"anti_spam","description":"Enable or disable repeated-message detection.","required":false},{"type":4,"name":"max_messages","description":"Maximum messages allowed in a six-second window.","required":false,"min_value":3,"max_value":20},{"type":4,"name":"timeout_minutes","description":"Timeout duration applied by the anti-spam filter.","required":false,"min_value":1,"max_value":1440}]}]},{"name":"tag-role","description":"Configure the automatic role for members with a server tag.","default_member_permissions":"32","options":[{"type":1,"name":"set","description":"Set the role Bixie assigns when a server tag is detected.","options":[{"type":8,"name":"role","description":"Role to assign.","required":true}]},{"type":1,"name":"disable","description":"Disable automatic role assignment."}]},{"name":"rankup","description":"Activa, desactiva o consulta el sistema de niveles de este servidor.","default_member_permissions":"32","options":[{"type":1,"name":"enable","description":"Activa la obtención de XP, niveles y recompensas."},{"type":1,"name":"disable","description":"Pausa el sistema sin borrar niveles ni recompensas."},{"type":1,"name":"status","description":"Consulta el estado del sistema de niveles."}]},{"name":"interactionrole","description":"Link message reactions to roles members can obtain.","default_member_permissions":"268435456"},{"name":"giveaway","description":"Create a community giveaway with buttons and manage its end.","default_member_permissions":"32","options":[{"type":1,"name":"start","description":"Start a giveaway.","options":[{"type":7,"name":"channel","description":"Channel where the giveaway will be posted.","required":true,"channel_types":[0]},{"type":3,"name":"prize","description":"A clear description of the giveaway prize.","required":true},{"type":4,"name":"duration_minutes","description":"Giveaway duration in minutes (1–10,080).","required":true,"min_value":1,"max_value":10080},{"type":4,"name":"winners","description":"Number of winners, if specified (1–10).","required":false,"min_value":1,"max_value":10}]},{"type":1,"name":"end","description":"End an active giveaway using the published message ID.","options":[{"type":3,"name":"message_id","description":"Giveaway message ID.","required":true}]}]},{"name":"alliances","description":"Abre la configuración del sistema de alianzas.","default_member_permissions":"32"},{"name":"community","description":"Open community controls and test community events.","default_member_permissions":"32","options":[{"type":1,"name":"test","description":"Send a test of a community event.","options":[{"type":3,"name":"event","description":"Event to test.","required":true,"choices":[{"name":"Welcome","value":"welcome"},{"name":"Goodbye","value":"goodbye"},{"name":"Boost","value":"boost"},{"name":"Private welcome","value":"welcomeDm"},{"name":"Logs","value":"logs"}]}]}]},{"name":"security","description":"Open the security centre, CAPTCHA, AutoMod, Honeypot and moderation.","default_member_permissions":"32"},{"name":"experience","description":"Configure XP, levels, announcements, rewards and activity.","default_member_permissions":"32"},{"name":"server","description":"Manage server listing, visibility, bumps and server details.","default_member_permissions":"32"},{"name":"tools","description":"Open embeds, counters, auto-reactions and tools.","default_member_permissions":"32"},{"name":"economy","description":"Abre el panel de Economía para configurar el mercado del servidor.","default_member_permissions":"32"},{"name":"social","description":"Open your Social hub for profiles, connections and interactions."}];
+    // Solo los comandos de acciones sociales se publican globalmente.
+    // Todos los comandos administrativos, de comunidad y configuración quedan por servidor.
+    const allCommands = [...commands, ...standaloneSettingSlashCommands, ...avatarSlashCommands, { name: "community-test", description: "Envía una vista previa de un evento de comunidad.", default_member_permissions: "32", options: [{ type: 3, name: "event", description: "Evento que quieres probar.", required: true, choices: [{name:"Bienvenida",value:"welcome"},{name:"Despedida",value:"goodbye"},{name:"Boost",value:"boost"},{name:"Bienvenida privada",value:"welcomeDm"},{name:"Registros",value:"logs"}] }] }, ticketsSlashCommand, ...birthdaySlashCommands, ...prefixSlashCommands, ...economySlashCommands, ...raceSlashCommands, ...serverToolSlashCommands, ...moderationSlashCommands, ...purgeSlashCommands, ...temporaryVoiceSlashCommands, ...babelTowerSlashCommands, ...scheduledRoleSlashCommands, ...interactionSlashCommands, ...engagementSlashCommands, ...automationSlashCommands, ...multiServerSlashCommands, ...communityAutomationSlashCommands, ...socialSlashCommands, ...botProfileSlashCommands];
+    // Acceeres directos de uso frecuente: no deben convertirse en subcomandos de /configure ni retirarse del catálogo.
+    // TTS se publica por separado como comando global desde ttsSlashCommands.
+    const coreStandaloneCommandNames = new Set(CORE_STANDALONE_COMMAND_NAMES);
+    const retiredCommands = new Set([
+      "configure","set","market","prefix","counter","counting","autoreact","automessage-panel",
+      "configurar","setgoodbye","setwelcome","setbye","setboost","recordatorio","imageurl","tagrole",
+      "community-setup","bixie-setup","serverstatus","community-test","role","alliances","apply","automation",
+      "economy-dashboard","security-config","tag-role","interactionrole","verification","automod","mod-panel",
+      "setwelcome","setbye","setboost","welcome-settings","goodbye-settings","private-welcome-settings",
+      "boost-settings","logs-settings","roles-settings","reaction-roles","activity-roles","tag-roles",
+      "self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings",
+      "moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings",
+      "tickets-settings","server-settings","economy-settings","revival-settings","bump-settings",
+      "welcome","goodbye","community-test","setgoodbye","community-setup","serverstatus"
+    ]);
+    // Los módulos funcionales se agregan después del catálogo histórico y, por tanto,
+    // su definición es la canónica cuando un nombre aparece más de una vez.
+    const commandByName = new Map();
+    for (const rawCommand of allCommands) {
+      const command = localizeSlashCommand(rawCommand);
+      const name = String(command?.name || "").toLowerCase();
+      // El manifiesto JSON es la lista blanca canónica. Un módulo antiguo no puede
+      // volver a publicar una raíz solo porque su definición siga en el código.
+      if (name && coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)) {
+        commandByName.set(name, command);
+      }
+    }
+    // Restore the complete personal interaction catalog after the legacy retirement filter.
+    for (const rawCommand of [...interactionSlashCommands]) {
+      const command = localizeSlashCommand(rawCommand);
+      const name = String(command?.name || "").toLowerCase();
+      if (name) commandByName.set(name, command);
+    }
+    // Las entradas del dashboard usan nombres de categoría; las acciones reales siguen en sus comandos específicos.
+    const communityCommand = commandByName.get("community");
+    if (communityCommand) {
+      commandByName.set("community", {
+        ...communityCommand,
+        default_member_permissions: String(PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageMessages | PermissionFlagsBits.ManageRoles | PermissionFlagsBits.ModerateMembers),
+        options: [
+          ...(Array.isArray(communityCommand.options) ? communityCommand.options.filter(option => option.name !== "test" && option.name !== "apply") : []),
+          {
+            type: 1, name: "test", description: "Envía una vista previa del evento que elijas.",
+            options: [{
+              type: 3, name: "event", description: "Evento que quieres probar.", required: true,
+              choices: [
+                { name: "Bienvenida", value: "welcome" },
+                { name: "Despedida", value: "goodbye" },
+                { name: "Impulso", value: "boost" },
+                { name: "Bienvenida privada", value: "welcomeDm" },
+                { name: "Registros", value: "logs" }
+              ]
+            }]
+          },
+          { type: 1, name: "panel", description: "Abre los ajustes de comunidad de este servidor." }
+        ]
+      });
+    }
+    const missingStandaloneDefinitions = [...coreStandaloneCommandNames].filter(name => !commandByName.has(name));
+    if (missingStandaloneDefinitions.length) {
+      throw new Error("[BIXIE][SLASH] Hay comandos marcados como independientes sin definición Slash: " + missingStandaloneDefinitions.join(", "));
+    }
+    const activeCommands = [...commandByName.values()];
+    const activeNames = activeCommands.map(command => String(command.name).toLowerCase());
+    const duplicateCommandNames = [...new Set(activeNames.filter((name,index)=>activeNames.indexOf(name)!==index))];
+    if (duplicateCommandNames.length) throw new Error("No se pudo depurar el catálogo Slash: "+duplicateCommandNames.join(", "));
+
+    // TTS y las interacciones son comandos personales globales; se mantienen también sus variantes con prefijo.
+    const personalGlobalCommands = [...interactionSlashCommands, ...ttsSlashCommands];
+    const globalCommandNames = new Set(personalGlobalCommands.map(command => String(command.name).toLowerCase()));
+    // Discord admite como máximo 100 comandos globales y 100 por servidor.
+    // Solo se publican comandos de servidor; el catálogo global personal se limpia.
+    const personalCommandCatalog = [...personalGlobalCommands]
+      .map(command => localizeSlashCommand(command));
+    const personalNames = personalCommandCatalog.map(command => String(command.name || "").toLowerCase());
+    const missingPersonalDefinitions = [...globalCommandNames].filter(name => !personalNames.includes(name));
+    if (missingPersonalDefinitions.length) {
+      throw new Error("Faltan definiciones del catálogo personal global: " + missingPersonalDefinitions.join(", "));
+    }
+    const duplicatePersonalNames = [...new Set(personalNames.filter((name, index) => personalNames.indexOf(name) !== index))];
+    if (duplicatePersonalNames.length) {
+      throw new Error("Hay comandos personales globales duplicados: " + duplicatePersonalNames.join(", "));
+    }
+    // Los nombres de comandos y subcomandos quedan en inglés; descripciones y campos visibles se localizan al español.
+    const interactionCommandNames = new Set(
+      interactionSlashCommands.map(command => String(command.name || "").toLowerCase())
+    );
+    // Las interacciones son globales y admiten instalación en servidores o por usuarios.
+    // Se limitan a servidores y MD privados para mantener respuestas compatibles con el módulo.
+    // TTS sigue siendo global, pero solo está disponible cuando Bixie se instala en un servidor.
+    const globalCommands = personalCommandCatalog.map(command => {
+      const isInteraction = interactionCommandNames.has(String(command.name || "").toLowerCase());
+      return {
+        ...command,
+        default_member_permissions: null,
+        integration_types: isInteraction ? [0, 1] : [0],
+        contexts: isInteraction ? [0, 1, 2] : [0]
+      };
+    });
+    const guildCommands = activeCommands
+      .filter(command => !globalCommandNames.has(String(command.name).toLowerCase()))
+      .map(command => ({
+        ...localizeSlashCommand(command),
+        integration_types: [0],
+        contexts: [0]
+      }));
+
+    const optionOrderIssues = findSlashOptionOrderIssues([...globalCommands, ...guildCommands]);
+    if (optionOrderIssues.length) {
+      throw new Error("[BIXIE][SLASH] Opciones obligatorias después de opcionales: " + optionOrderIssues.join(", "));
+    }
+    if (globalCommands.length > 100) {
+      throw new Error("El catálogo personal supera el límite global de Discord: "+globalCommands.length+"/100.");
+    }
+    const removedRemoteCommands = [];
+    if (syncGlobalCommands) {
+      const globalRoute = Routes.applicationCommands(client.user.id);
+      const globalSync = await syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global");
+      const publishedGlobal = globalSync.published;
+      removedRemoteCommands.push(...globalSync.removed);
+      const expectedGlobalNames = new Set(globalCommands.map(command => command.name));
+      const publishedGlobalNames = new Set(publishedGlobal.map(command => command.name));
+      const requiredInteractionNames = new Set(interactionSlashCommands.map(command => String(command.name).toLowerCase()));
+      const missingInteractions = [...requiredInteractionNames].filter(name => !publishedGlobalNames.has(name));
+      if (missingInteractions.length) {
+        throw new Error("Faltan comandos de interacción en el registro global de Discord: " + missingInteractions.join(", "));
+      }
+      const publishedGlobalByName = new Map(publishedGlobal.map(command => [String(command.name).toLowerCase(), command]));
+      const interactionsWithWrongScope = [...requiredInteractionNames].filter(name => {
+        const command = publishedGlobalByName.get(name);
+        const installations = Array.isArray(command?.integration_types) ? command.integration_types.map(Number) : [];
+        const contexts = Array.isArray(command?.contexts) ? command.contexts.map(Number) : [];
+        return !installations.includes(0) || !installations.includes(1) || !contexts.includes(0) || !contexts.includes(1) || !contexts.includes(2);
+      });
+      if (interactionsWithWrongScope.length) {
+        throw new Error("Las siguientes interacciones no admiten instalación en servidor/usuario y contextos de servidor, MD con Bixie y MD privadas: " + interactionsWithWrongScope.join(", "));
+      }
+      const missingGlobal = [...expectedGlobalNames].filter(name => !publishedGlobalNames.has(name));
+      const unexpectedGlobal = [...publishedGlobalNames].filter(name => !expectedGlobalNames.has(name));
+      if (missingGlobal.length || unexpectedGlobal.length) {
+        throw new Error("Verificación global incorrecta. Faltan: "+missingGlobal.join(", ")+"; sobran: "+unexpectedGlobal.join(", "));
+      }
+    }
+
+    if (guildCommands.length > 100) {
+      throw new Error("Los comandos personales globales quedaron publicados y verificados, pero el catálogo administrativo supera el límite por servidor de Discord: "+guildCommands.length+"/100. Se requiere depurar el catálogo administrativo antes de sincronizarlo.");
+    }
+
+    // Publica y verifica cada servidor de forma independiente: un servidor con Missing Access
+    // no debe impedir la limpieza de los demás registros que sí podemos administrar.
+    const synchronizedGuildIds = [];
+    const guildSyncFailures = [];
+    for (const guildId of targetGuildIds) {
+      try {
+        const guildRoute = Routes.applicationGuildCommands(client.user.id, guildId);
+      const guildSync = await syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId);
+      const publishedGuild = guildSync.published;
+      removedRemoteCommands.push(...guildSync.removed);
+      const publishedEmbedCommand = publishedGuild.find(command => String(command.name).toLowerCase() === "embed");
+      if (!publishedEmbedCommand) {
+        throw new Error("No se publicó /embed en el servidor " + guildId + ".");
+      }
+      if (Array.isArray(publishedEmbedCommand.options) && publishedEmbedCommand.options.length > 0) {
+        throw new Error("Discord conserva una definición antigua de /embed con opciones. Se esperaba un comando sin ID ni canal en el servidor " + guildId + ".");
+      }
+      const removedDuplicateCommands = ["setwelcome","setbye","setboost","setgoodbye","community-test","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","market","configure","set","welcome-settings","goodbye-settings","private-welcome-settings","boost-settings","logs-settings","reaction-roles","activity-roles","tag-roles","self-roles","security-settings","captcha-settings","honeypot-settings","automod-settings","moderation-settings","levels-settings","community-settings","giveaway-settings","tools-settings","tickets-settings","server-settings","economy-settings","revival-settings","bump-settings","bixie-setup"];
+      const stillPublishedDuplicates = removedDuplicateCommands.filter(name =>
+        publishedGuild.some(command => String(command.name).toLowerCase() === name)
+      );
+      if (stillPublishedDuplicates.length) {
+        throw new Error("Discord todavía publica atajos duplicados que deben retirarse en el servidor " + guildId + ": " + stillPublishedDuplicates.join(", "));
+      }
+      const expectedGuildNames = new Set(guildCommands.map(command => command.name));
+      const publishedGuildNames = new Set(publishedGuild.map(command => command.name));
+      const misplacedGlobalCommands = [...globalCommandNames].filter(name => publishedGuildNames.has(name));
+      if (misplacedGlobalCommands.length) {
+        throw new Error("Los comandos personales globales no deben duplicarse en servidores: " + misplacedGlobalCommands.join(", "));
+      }
+      const missingGuild = [...expectedGuildNames].filter(name => !publishedGuildNames.has(name));
+      const unexpectedGuild = [...publishedGuildNames].filter(name => !expectedGuildNames.has(name));
+      if (missingGuild.length || unexpectedGuild.length) {
+        throw new Error("Verificación incorrecta en el servidor "+guildId+". Faltan: "+missingGuild.join(", ")+"; sobran: "+unexpectedGuild.join(", "));
+      }
+        synchronizedGuildIds.push(guildId);
+      } catch (error) {
+        const detail = "Servidor " + guildId + ": " + String(error?.message || error);
+        guildSyncFailures.push(detail);
+        console.error("[BIXIE][SLASH] No se pudo sincronizar este servidor; se continuará con los demás:", detail);
+      }
+    }
+    if (guildSyncFailures.length) {
+      throw new Error("No se pudieron verificar todos los catálogos por servidor. Sincronizados: " +
+        synchronizedGuildIds.length + "/" + targetGuildIds.length + ". Errores: " + guildSyncFailures.join(" | "));
+    }
+    const removedNames = [...new Set(removedRemoteCommands)].filter(Boolean);
+    console.log("[BIXIE][SLASH] "+(syncGlobalCommands ? "Verificados "+globalCommands.length+" comandos globales ("+interactionSlashCommands.length+" de interacciones y "+ttsSlashCommands.length+" de TTS) y " : "Sincronización puntual sin cambios al catálogo global; ")+guildCommands.length+" comandos administrativos en "+synchronizedGuildIds.length+"/"+targetGuildIds.length+" servidores. Comandos obsoletos retirados: "+(removedNames.join(", ") || "ninguno")+".");
+  } catch (error) {
+    console.error("[BIXIE] No se pudieron sincronizar los comandos slash:", error);
+  }
+}
 
 
 function guildSettings(bucket, guildId) {
@@ -4276,13 +4584,11 @@ function fillEventText(template, guild, channel, member, roleId = null, extra = 
   });
 }
 
-export async function sendCommunityEventTest(clientOrContext, guildId, event, userId) {
-  const guild = await clientOrContext?.guilds?.fetch(String(guildId)).catch(() => null);
+export async function sendCommunityEventTest(client, guildId, event, userId) {
+  const guild = await client.guilds.fetch(String(guildId)).catch(() => null);
   if (!guild) throw new Error("No pude acceder al servidor seleccionado.");
   const member = await guild.members.fetch(String(userId)).catch(() => null);
-  if (!member || String(member.id) !== String(userId)) {
-    throw new Error("No pude cargar tu miembro de prueba en el servidor seleccionado.");
-  }
+  if (!member) throw new Error("No pude cargar tu miembro de prueba.");
   const settings = guildSettings("guildEvents", guild.id);
 
   const sendPrivatePreview = async (prefix, fallback, isWelcome) => {
@@ -4308,7 +4614,7 @@ export async function sendCommunityEventTest(clientOrContext, guildId, event, us
     if (!settings.logChannelId) throw new Error("Primero configura el canal de registros.");
     const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
     if (!channel?.isTextBased()) throw new Error("El canal de registros no está disponible.");
-    await channel.send({ content: "Vista previa de registros de Bixie · " + (member.user?.tag || member.user?.username || member.user?.globalName || member.id) + " (" + member.id + ")", allowedMentions: { parse: [] } });
+    await channel.send({ content: "Vista previa de registros de Bixie · " + member.user.tag + " (" + member.id + ")", allowedMentions: { parse: [] } });
     return "Vista previa de registros enviada.";
   }
 
@@ -5481,7 +5787,7 @@ function scheduleVerificationWordHide(message, challengeKey, nonce) {
 
 async function applyVerificationRoleRewards(guild,member,settings,verifierId="default",reason="Verificación CAPTCHA completada"){
   const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!botMember||(!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
+  if(!botMember||!botMember.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
   const rewards=Array.isArray(settings.rewardRoles)&&settings.rewardRoles.length
     ? settings.rewardRoles
     : (settings.roleId?[{roleId:settings.roleId,durationMinutes:0,replacementRoleId:""}]:[]);
@@ -5938,33 +6244,26 @@ export async function handleVerificationInteraction(interaction) {
     await interaction.reply({ content: "La verificación no está activa en este canal.", ephemeral: true });
     return true;
   }
-
-  // Acknowledge immediately: the member lookup and both DM requests can exceed
-  // Discord's interaction response window.
-  if (!interaction.deferred && !interaction.replied) {
-    await interaction.deferReply({ ephemeral: true });
-  }
-
   const member = await guild.members.fetch(interaction.user.id);
   if(isVerifierCompleted(guild.id,member.id,verifierId)||(verifierId==="default"&&settings.roleId&&member.roles.cache.has(settings.roleId))){
     if(verifierId==="default"&&!isVerifierCompleted(guild.id,member.id,verifierId))recordVerifierCompleted(guild.id,member.id,verifierId,{roleIds:[settings.roleId]});
-    await interaction.editReply({content:"Ya completaste este verificador."});
+    await interaction.reply({content:"Ya completaste este verificador.",ephemeral:true});
     return true;
   }
   const challengeKey = verificationChallengeKey(guild.id,interaction.user.id,verifierId);
   const existing = verificationChallenges.get(challengeKey);
   if (existing && Date.now() < existing.expiresAt) {
-    await interaction.editReply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal." });
+    await interaction.reply({ content: existing.challengeStyle === "buttons" ? "Ya tienes un CAPTCHA de palabra abierto. Continúa en la interacción privada que ya se mostró." : "Ya tienes una verificación pendiente. Revisa tus mensajes privados y escribe la respuesta en este canal.", ephemeral: true });
     return true;
   }
   const cooldownRemaining=getVerificationCooldownRemaining(guild.id,member.id,verifierId);
   if(cooldownRemaining>0){
-    await interaction.editReply({content:"Espera "+Math.ceil(cooldownRemaining/1000)+" segundos antes de iniciar otro CAPTCHA."});
+    await interaction.reply({content:"Espera "+Math.ceil(cooldownRemaining/1000)+" segundos antes de iniciar otro CAPTCHA.",ephemeral:true});
     return true;
   }
   const challengeStyle = ["math", "buttons"].includes(settings.challengeStyle) ? settings.challengeStyle : "code";
   if (["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle)) {
-    await interaction.editReply({ content: "Este servidor utiliza la verificación web. Abre el botón **Verificarme** del panel y completa el proceso en la página de Bixie." });
+    await interaction.reply({ content: "Este servidor utiliza la verificación web. Abre el botón **Verificarme** del panel y completa el proceso en la página de Bixie.", ephemeral: true });
     return true;
   }
   if (challengeStyle === "buttons") {
@@ -5986,10 +6285,11 @@ export async function handleVerificationInteraction(interaction) {
       nonce
     };
     verificationChallenges.set(challengeKey, challenge);
-    await interaction.editReply({
+    await interaction.reply({
       content: "Memoriza la palabra: **" + challenge.word +
         "**. Desaparecerá en unos segundos; después tendrás que reconstruirla letra por letra.",
-      components: buildVerificationWordRows(nonce, challenge.choices)
+      components: buildVerificationWordRows(nonce, challenge.choices),
+      ephemeral: true
     });
     const promptMessage = await interaction.fetchReply().catch(() => null);
     if (promptMessage) scheduleVerificationWordHide(promptMessage, challengeKey, nonce);
@@ -6015,66 +6315,38 @@ export async function handleVerificationInteraction(interaction) {
   const expiresSeconds = Math.max(60, Math.min(1800, Number(settings.expiresSeconds) || 300));
   const maxAttempts = Math.max(1, Math.min(10, Number(settings.maxAttempts) || 5));
   const expiresAt = Date.now() + expiresSeconds * 1000;
-  const challengePrompt = challengeStyle === "math"
-    ? "Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
-    : "Tu código de verificación de Bixie es: **" + code + "**";
-  const challengeInstructions =
-    "\nEs de un solo uso y dura " + Math.ceil(expiresSeconds / 60) +
-    " minuto(s). Escribe la respuesta en el canal <#" + interaction.channelId +
-    "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.";
-  let dm = null;
-  let dmPrompt = null;
-  let delivery = "dm";
-
+  let dm;
+  let dmPrompt;
   try {
     dm = await interaction.user.createDM();
-    dmPrompt = await dm.send(challengePrompt + challengeInstructions);
-  } catch (dmError) {
-    console.warn("[BIXIE][VERIFICATION] No se pudo entregar el desafío por mensaje directo:", {
+    const challengePrompt = challengeStyle === "math"
+      ? "🔐 Resuelve esta operación para verificarte: **" + left + " + " + right + " = ?**"
+      : "🔐 Tu código de verificación de Bixie es: **" + code + "**";
+    dmPrompt = await dm.send(challengePrompt + "\nEs de un solo uso, sirve durante " + Math.ceil(expiresSeconds/60) + " minuto(s) y debes escribir la respuesta en el canal <#" + interaction.channelId + "> del servidor **" + guild.name + "**. Tienes " + maxAttempts + " intentos.");
+  } catch (error) {
+    console.warn("[BIXIE][VERIFICATION] No se pudo abrir o enviar el desafío por MD:", {
       userId: interaction.user.id,
       guildId: guild.id,
-      code: dmError?.code || null,
-      message: dmError?.message || String(dmError)
+      code: error?.code || null,
+      message: error?.message || String(error)
     });
-    await interaction.editReply({
-      content: "No pude enviarte el desafío por mensaje privado. Habilita los mensajes directos para este servidor e inténtalo de nuevo."
-    }).catch(() => {});
+    await interaction.reply({
+      content: "No pude enviarte el desafío por mensaje privado. Comprueba que permites los MD de miembros del servidor y que no tienes bloqueado a Bixie; después vuelve a intentarlo.",
+      ephemeral: true
+    });
     return true;
   }
-
   verificationChallenges.set(challengeKey, {
-    code,
-    guildId: guild.id,
-    userId: interaction.user.id,
-    channelId: interaction.channelId,
-    verifierId,
-    dmChannelId: dm?.id || null,
-    dmMessageId: dmPrompt?.id || null,
-    delivery,
-    expiresAt,
-    attemptsLeft: maxAttempts,
-    challengeStyle
+    code,guildId:guild.id,userId:interaction.user.id,channelId:interaction.channelId,verifierId,
+    dmChannelId:dm.id,dmMessageId:dmPrompt.id,expiresAt,attemptsLeft:maxAttempts,challengeStyle
   });
-
-  if (delivery === "dm") {
-    await interaction.editReply({
-      content: challengeStyle === "math"
-        ? "Te envié la operación por mensaje directo. Escribe el resultado en este canal antes de que venza."
-        : "Te envié el código por mensaje directo. Escribe sus seis dígitos en este canal antes de que venza.",
-      allowedMentions: { parse: [] }
-    });
-  }
-
+  await interaction.reply({ content: challengeStyle==="math"?"📩 Te mandé una operación por mensaje privado. Escribe el resultado en este canal antes de que venza el desafío.":"📩 Te mandé el código por mensaje privado. Escribe sus seis dígitos en este canal antes de que venza el desafío.", ephemeral: true });
   setTimeout(async () => {
     const current = verificationChallenges.get(challengeKey);
-    if (current?.delivery === delivery &&
-        current?.dmMessageId === (dmPrompt?.id || null) &&
-        Date.now() >= current.expiresAt) {
+    if (current?.dmMessageId === dmPrompt.id && Date.now() >= current.expiresAt) {
       verificationChallenges.delete(challengeKey);
-      setVerificationCooldown(guild.id, interaction.user.id, 15_000, verifierId);
-      if (current.dmChannelId && current.dmMessageId) {
-        await deleteVerificationPrompt(interaction.client, current);
-      }
+      setVerificationCooldown(guild.id,interaction.user.id,15_000,verifierId);
+      await deleteVerificationPrompt(interaction.client, current);
     }
   }, expiresSeconds * 1000 + 1000).unref?.();
   return true;
@@ -6716,13 +6988,7 @@ export async function handleDashboardInteraction(interaction) {
     if (!interaction.guild || !isAdmin(interaction)) { await interaction.reply({content:"Necesitas Gestionar servidor para probar eventos.",ephemeral:true}); return true; }
     await interaction.deferReply({ephemeral:true});
     try {
-      const eventContext = interaction.client;
-      const result = await sendCommunityEventTest(
-        eventContext,
-        interaction.guild.id,
-        interaction.options.getString("event", true),
-        interaction.user.id
-      );
+      const result = await sendCommunityEventTest(interaction.client, interaction.guild.id, interaction.commandName === "community-test" ? interaction.options.getString("event", true) : interaction.options.getString("event", true), interaction.user.id);
       await interaction.editReply("🧪 " + result + " Se usó tu cuenta como miembro de prueba; no se modificaron roles ni membresías.");
     } catch (error) {
       await interaction.editReply("No se pudo enviar la prueba: " + String(error.message || "Error desconocido").slice(0,500));
@@ -6742,7 +7008,7 @@ export async function handleDashboardInteraction(interaction) {
       const role = await interaction.guild?.roles?.fetch(button.roleId).catch(() => null);
       const member = await interaction.guild?.members?.fetch(interaction.user.id).catch(() => null);
       const botMember = interaction.guild?.members?.me;
-      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || (!botMember.permissions.has(PermissionFlagsBits.ManageRoles))) {
+      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || !botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
         await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permieres suficientes.", ephemeral: true });
       } else if (member.roles.cache.has(role.id)) {
         await interaction.reply({ content: "Ya tienes el rol **" + role.name + "**.", ephemeral: true });
@@ -6953,7 +7219,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const channelId=interaction.customId.split(":")[1], roleId=interaction.values[0];
     const role=await interaction.guild.roles.fetch(roleId).catch(()=>null),bot=await interaction.guild.members.fetchMe().catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||!bot||(!bot.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position){
+    if(!role||role.managed||role.id===interaction.guild.id||!bot||!bot.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position){
       await interaction.reply({content:"No puedo asignar ese rol. Comprueba que Bixie tenga Gestionar roles y que su rol esté por encima del rol seleccionado.",ephemeral:true});
       return true;
     }
@@ -7194,7 +7460,7 @@ export async function handleDashboardInteraction(interaction) {
     const role=await interaction.guild.roles.fetch(interaction.values[0]).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
+    if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
       await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permieres y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
       return true;
     }
@@ -7738,7 +8004,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actorCanManage=Boolean(role&&actor&&(interaction.guild.ownerId===actor.id||actor.permissions.has(PermissionFlagsBits.Administrator)||actor.roles.highest.comparePositionTo(role)>0));
-    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||(!bot?.permissions.has(PermissionFlagsBits.ManageNicknames))){
+    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)){
       await interaction.reply({content:"El rol ya no es válido o Bixie no tiene Gestionar apodos. Puedes guardar reglas para roles superiores; Discord aplicará el formato solo a miembros que estén por debajo del rol más alto de Bixie.",ephemeral:true});return true;
     }
     config.roleNicknameFormats||={};
@@ -7974,7 +8240,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
       const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-      if(!role||role.managed||role.id===interaction.guild.id||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||
+      if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||
         (!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
         await interaction.reply({content:"Ese rol no existe o no se puede administrar por permieres o jerarquía.",ephemeral:true});return true;
       }

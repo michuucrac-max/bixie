@@ -15,39 +15,38 @@ test("visual migration ignores embeds without the Bixie footer signature", () =>
   }), null);
 });
 
-test("visual migration removes emoji decoration and preserves Spanish Bixie footer copy", () => {
+test("visual migration refreshes Bixie emoji, footer icon and legacy brand colour", () => {
   const result = migrateBixieManagedEmbed({
-    title: "<:bixie_star:1590000000000000001> Aviso de comunidad",
-    description: "Content to preserve.",
+    title: "Aviso de comunidad",
+    description: "Contenido que debe conservarse.",
     color: 0xD9B5F5,
-    footer: { text: "<:bixie_star:1590000000000000001> Bixie · Comunidad" },
-    fields: [{ name: "🌱 Invitaciones", value: "12" }]
+    footer: { text: "Bixie · Comunidad" },
+    fields: [{ name: "Invitaciones", value: "12" }]
   });
   assert.ok(result);
-  assert.equal(result.title, "Aviso de comunidad");
-  assert.equal(result.description, "Content to preserve.");
+  assert.match(result.title, /^(?:<a?:[a-z0-9_]{2,32}:\d{17,20}>|\p{Extended_Pictographic})/u);
+  assert.equal(result.description, "Contenido que debe conservarse.");
   assert.equal(result.color, BIXIE_COLORS.brand);
-  assert.equal(result.footer.text, "Bixie · Comunidad");
-  assert.equal(result.footer.icon_url, undefined);
+  assert.match(result.footer.text, /^(?:\p{Extended_Pictographic}\s*)?Bixie · Comunidad$/u);
+  assert.ok(result.footer.icon_url || result.footer.iconURL || /^\p{Extended_Pictographic}/u.test(result.footer.text));
   assert.equal(result.fields[0].name, "Invitaciones");
   assert.equal(result.fields[0].value, "12");
 });
 
 test("visual migration preserves custom colours on Bixie-labelled embeds", () => {
   const result = migrateBixieManagedEmbed({
-    title: "<:bixie_star:1590000000000000001> Panel especial",
-    description: "Text",
+    title: "Panel especial",
+    description: "Texto",
     color: 0x123456,
-    footer: { text: "Bixie · Aviso" }
+    footer: { text: "Bixie · Aviso personalizado" }
   });
   assert.ok(result);
-  assert.equal(result.title, "Panel especial");
   assert.equal(result.color, 0x123456);
 });
 
-test("plain Bixie messages are edited only when they contain emoji tokens", () => {
-  assert.equal(migrateBixieMessageContent("Normal text without tokens."), null);
-  const resolved = migrateBixieMessageContent("State: {emoji:success} ready.");
+test("plain Bixie messages are edited only when they contain resolvable emoji tokens", () => {
+  assert.equal(migrateBixieMessageContent("Texto normal sin tokens."), null);
+  const resolved = migrateBixieMessageContent("Estado: {emoji:success} listo.");
   assert.ok(resolved);
   assert.doesNotMatch(resolved, /\{emoji:success\}/);
 });

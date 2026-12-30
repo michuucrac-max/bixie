@@ -13,16 +13,16 @@ import { buildEmbedFromTemplate } from "../embedStorage.js";
 test("progress embed shows only the real current stage", () => {
   const embed = buildBixieProgressEmbed({
     title: "Preparando la verificación",
-    description: "Comprobando los ajustes.",
+    description: "Estoy revisando los ajustes.",
     steps: [
-      { label: "Comprobar permisos", status: "done" },
+      { label: "Revisar permisos", status: "done" },
       { label: "Guardar ajustes", status: "active" },
       { label: "Publicar el panel", status: "pending" }
     ]
   }).toJSON();
 
   assert.match(embed.title, /Preparando la verificación/);
-  assert.match(embed.description, /Comprobar permisos/);
+  assert.match(embed.description, /Revisar permisos/);
   assert.match(embed.description, /Guardar ajustes/);
   assert.match(embed.description, /Publicar el panel/);
   assert.equal(embed.color, BIXIE_COLORS.loading);
@@ -40,7 +40,7 @@ test("loading embed uses a friendly title for verification setup", () => {
   };
   const embed = buildBixieLoadingEmbed(interaction).toJSON();
   assert.match(embed.title, /Preparando la verificación/);
-  assert.match(embed.description, /solicitud/i);
+  assert.match(embed.description, /Ya recibí tu solicitud/);
 });
 
 test("deferred interactions receive one loading card and can replace it", async () => {
@@ -59,7 +59,7 @@ test("deferred interactions receive one loading card and can replace it", async 
   assert.equal(calls.length, 2);
   assert.equal(calls[0][0], "defer");
   assert.equal(calls[1][0], "edit");
-  assert.match(calls[1][1].embeds[0].toJSON().title, /embed editor/i);
+  assert.match(calls[1][1].embeds[0].toJSON().title, /editor de mensajes/i);
 
   await interaction.editReply({ content: "Terminado", embeds: [] });
   assert.equal(calls.length, 3);
@@ -70,43 +70,42 @@ test("deferred interactions receive one loading card and can replace it", async 
 });
 
 
-test("Bixie footers use plain Spanish text without emoji icons", () => {
+test("custom emoji in Bixie footers becomes a real Discord footer icon", () => {
   const staticFooter = buildBixieFooterPayload(
     "<:bixie_star:1590000000000000001> Bixie · Hecho con cariño",
     "general"
   );
   assert.equal(staticFooter.text, "Bixie · Hecho con cariño");
-  assert.equal(staticFooter.iconURL, undefined);
+  assert.equal(
+    staticFooter.iconURL,
+    "https://cdn.discordapp.com/emojis/1590000000000000001.png?size=64&quality=lossless"
+  );
 
   const animatedFooter = buildBixieFooterPayload(
     "<a:bixie_wave:1590000000000000002> Bixie · Comunidad",
     "community"
   );
   assert.equal(animatedFooter.text, "Bixie · Comunidad");
-  assert.equal(animatedFooter.iconURL, undefined);
+  assert.equal(
+    animatedFooter.iconURL,
+    "https://cdn.discordapp.com/emojis/1590000000000000002.gif?size=64&quality=lossless"
+  );
 });
 
-test("Bixie footer fallback is plain and translated", () => {
+test("Bixie footers include a readable fallback when a custom emoji is unavailable", () => {
   const footer = buildBixieFooterPayload("Bixie · Herramientas", "tools");
-  assert.equal(footer.text, "Bixie · Herramientas");
+  assert.match(footer.text, /^🧰 Bixie · Herramientas$/u);
   assert.equal(footer.iconURL, undefined);
 });
 
 
-test("saved embed footer emoji tags become Discord CDN icons", () => {
-  const animated = buildEmbedFromTemplate({
+test("custom emoji in a saved embed footer is rendered as the actual Discord footer icon", () => {
+  const embed = buildEmbedFromTemplate({
     title: "Aviso",
     footer: "<a:bixie_wave:1590000000000000002> Bixie · Comunidad"
   }).toJSON();
-  assert.equal(animated.footer.text, "Bixie · Comunidad");
-  assert.equal(animated.footer.icon_url, "https://cdn.discordapp.com/emojis/1590000000000000002.gif");
-
-  const staticEmbed = buildEmbedFromTemplate({
-    title: "Aviso",
-    footer: "<:bixie_star:1590000000000000001> Bixie · Soporte"
-  }).toJSON();
-  assert.equal(staticEmbed.footer.text, "Bixie · Soporte");
-  assert.equal(staticEmbed.footer.icon_url, "https://cdn.discordapp.com/emojis/1590000000000000001.webp");
+  assert.equal(embed.footer.text, "Bixie · Comunidad");
+  assert.equal(embed.footer.icon_url, "https://cdn.discordapp.com/emojis/1590000000000000002.gif?size=64&quality=lossless");
 });
 
 test("custom footer icon takes precedence and emoji markup is removed from footer text", () => {

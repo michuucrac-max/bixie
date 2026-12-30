@@ -168,21 +168,12 @@ export async function startDiscordStorageGuard(client) {
     try {
       const result = await cleanStorageChannel(channel, client.user.id);
       results.push({ channel: channel.name, ...result, missingPermissions: missing.length });
+      console.info("[BIXIE][STORAGE-GUARD] Canal revisado:", channel.name, result.scanned, "mensajes; eliminados:", result.deleted);
     } catch (error) {
       console.error("[BIXIE][STORAGE-GUARD] No se pudo revisar #" + channel.name + ":", error.message);
       results.push({ channel: channel.name, error: error.message, missingPermissions: missing.length });
     }
   }
-  const totals = results.reduce((sum, result) => ({
-    scanned: sum.scanned + (Number(result.scanned) || 0),
-    deleted: sum.deleted + (Number(result.deleted) || 0),
-    failed: sum.failed + (result.error ? 1 : 0)
-  }), { scanned: 0, deleted: 0, failed: 0 });
-  console.info(
-    "[BIXIE][STORAGE-GUARD] Protección activa: " + guardedIds.size +
-    " canales; " + totals.scanned + " mensajes revisados; " +
-    totals.deleted + " ajenos eliminados" +
-    (totals.failed ? "; " + totals.failed + " canales con errores." : ".")
-  );
-  return { active: true, guildId, channels: results, totals };
+  console.info("[BIXIE][STORAGE-GUARD] Protección activa para", guardedIds.size, "canales.");
+  return { active: true, guildId, channels: results };
 }

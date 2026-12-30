@@ -54,14 +54,6 @@ export function attachDiscordRestDiagnostics(rest, options = {}) {
   const now = typeof options.now === "function" ? options.now : Date.now;
   const startedAt = now();
   const listeners = [];
-  let lastGlobalRateLimitLogAt = null;
-  const GLOBAL_RATE_LIMIT_LOG_INTERVAL_MS = 30_000;
-  const logGlobalRateLimit = (message, details) => {
-    const timestamp = now();
-    if (lastGlobalRateLimitLogAt !== null && timestamp - lastGlobalRateLimitLogAt < GLOBAL_RATE_LIMIT_LOG_INTERVAL_MS) return;
-    lastGlobalRateLimitLogAt = timestamp;
-    logger.warn?.(message, details);
-  };
 
   const listen = (event, handler) => {
     rest.on(event, handler);
@@ -84,15 +76,13 @@ export function attachDiscordRestDiagnostics(rest, options = {}) {
     const details = safeRequestDetails(data);
     const global = Boolean(data.global);
     if (!global && !EMOJI_ROUTE_PATTERN.test(details.route)) return;
-    const payload = {
+    logger.warn?.("[BIXIE][REST][RATE-LIMIT] Discord aplicó un límite de solicitudes.", {
       ...details,
       global,
       retryAfterMs: Number(data.retryAfter ?? data.timeToReset ?? data.sublimitTimeout) || null,
       limit: Number(data.limit) || null,
       scope: String(data.scope || "unknown").slice(0, 40)
-    };
-    if (global) logGlobalRateLimit("[BIXIE][REST] Discord aplicó un límite global; discord.js está reintentando.", payload);
-    else logger.warn?.("[BIXIE][REST][EMOJI] Discord limitó una operación de emojis.", payload);
+    });
   });
 
   listen("invalidRequestWarning", (data = {}) => {
@@ -104,26 +94,52 @@ export function attachDiscordRestDiagnostics(rest, options = {}) {
 
   listen("restDebug", message => {
     const value = String(message || "");
+
+    // discord.js 14.25.x reports an unexpected first 429 through restDebug.
+    // The rateLimited event is used when a known bucket is already waiting.
     if (/Encountered unexpected 429 rate limit/i.test(value)) {
       const globalValue = readDebugField(value, "Global");
-      if (globalValue !== null && /^true$/i.test(globalValue)) {
-        logGlobalRateLimit("[BIXIE][REST] Discord aplicó un límite global; discord.js está reintentando.", {
-          method: readDebugField(value, "Method")?.toUpperCase() || null,
-          retryAfterMs: readMilliseconds(value, "Retry After"),
-          scope: readDebugField(value, "Scope")?.slice(0, 40) || null
-        });
-      }
-      // Per-route 429s and queue waits are routine: discord.js retries them.
-      // Avoid one console warning for every edited message.
+      logger.warn?.("[BIXIE][REST][429] Discord devolvió un límite inesperado; discord.js gestionará el reintento.", {
+        global: globalValue === null ? null : /^true$/i.test(globalValue),
+        method: readDebugField(value, "Method")?.toUpperCase() || null,
+        route: readDebugField(value, "Bucket")?.slice(0, 180) || null,
+        retryAfterMs: readMilliseconds(value, "Retry After"),
+        sublimitTimeoutMs: readMilliseconds(value, "Sublimit"),
+        scope: readDebugField(value, "Scope")?.slice(0, 40) || null
+      });
       return;
     }
 
-    if (/Global rate limit hit, blocking all requests/i.test(value)) {
-      const match = value.match(/blocking all requests for (\d+(?:\.\d+)?)ms/i);
-      logGlobalRateLimit("[BIXIE][REST] Discord bloqueó temporalmente las solicitudes globales.", {
-        waitMs: match ? Number(match[1]) : null
+    const wait = value.match(/Waiting (\d+(?:\.\d+)?)ms for rate limit to pass/i);
+    if (wait) {
+      logger.info?.("[BIXIE][REST][QUEUE] Solicitud esperando que se libere su límite de ruta.", {
+        waitMs: Number(wait[1])
       });
+      return;
     }
+
+    const globalWait = value.match(/Global rate limit hit, blocking all requests for (\d+(?:\.\d+)?)ms/i);
+    if (globalWait) {
+      logger.warn?.("[BIXIE][REST][QUEUE] Discord aplicó un límite global.", {
+        waitMs: Number(globalWait[1])
+      });
+      return;
+    }
+
+    const category = /rate.?limit|429/i.test(value)
+      ? "rate-limit"
+      : /retry|queue/i.test(value)
+        ? "queue"
+        : /timeout|socket|fetch|network|connect/i.test(value)
+          ? "transport"
+          : /request|response/i.test(value)
+            ? "request"
+            : null;
+    if (!category) return;
+    logger.info?.("[BIXIE][REST][DEBUG] Actividad interna REST.", {
+      category,
+      messageLength: value.length
+    });
   });
 
   return () => {

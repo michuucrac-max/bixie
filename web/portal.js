@@ -91,13 +91,13 @@ function getTurnstileHostname(){
 function isTurnstileConfigured(){return Boolean(getTurnstileHostname());}
 
 async function loadSessions() {
-  if (!isDatabaseReady()) throw new Error("PostgreSQL is not available to restore the session.");
+  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para recuperar la sesión.");
   const stored = await getStoredJson(SESSION_KEY, {});
   sessionCache = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return sessionCache;
 }
 async function saveSessions() {
-  if (!isDatabaseReady()) throw new Error("PostgreSQL is not available to save the session.");
+  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para guardar la sesión.");
   const snapshot = structuredClone(sessionCache || {});
   sessionWrite = sessionWrite.catch(() => {}).then(() => setStoredJson(SESSION_KEY, snapshot));
   await sessionWrite;
@@ -169,7 +169,7 @@ function scheduleMetricsSave() {
     metricsSaveTimer = null;
     const snapshot = structuredClone(metricsCache || { guilds: {} });
     metricsWritePromise = metricsWritePromise.catch(() => {}).then(() => setStoredJson(METRICS_KEY, snapshot));
-    metricsWritePromise.catch(error => console.error("[BIXIE][WEB-METRICS] Could not save metrics:", error.message));
+    metricsWritePromise.catch(error => console.error("[BIXIE][WEB-METRICS] No se pudieron guardar las métricas:", error.message));
   }, METRICS_SAVE_DEBOUNCE_MS);
   metricsSaveTimer.unref?.();
 }
@@ -190,7 +190,7 @@ async function loadFanarts() {
   return fanartsCache;
 }
 async function saveFanarts() {
-  if (!isDatabaseReady()) throw new Error("The database is not available.");
+  if (!isDatabaseReady()) throw new Error("La base de datos no está disponible.");
   await setStoredJson(FANARTS_KEY, fanartsCache || { items: {} });
 }
 
@@ -315,7 +315,7 @@ function secureRequest(req) {
 function requireCsrf(req, res, session) {
   const supplied = req.get("x-csrf-token") || req.body?.csrfToken;
   if (!supplied || supplied.length > 128 || supplied !== session.csrfToken) {
-    res.status(403).json({ error: "Security validation failed. Reload the page." });
+    res.status(403).json({ error: "Validación de seguridad fallida. Recarga la página." });
     return false;
   }
   return true;
@@ -323,12 +323,12 @@ function requireCsrf(req, res, session) {
 async function requireSession(req, res, next) {
   try {
     const session = await getSession(req);
-    if (!session) return res.status(401).json({ error: "Your session has expired. Reconnect Discord to continue." });
+    if (!session) return res.status(401).json({ error: "Tu sesión terminó. Vuelve a conectar Discord para continuar." });
     req.mollySession = session;
     next();
   } catch (error) {
     console.error("[BIXIE][SESSION][ERROR]", { path: req.path, message: error.message, databaseReady: isDatabaseReady() });
-    res.status(503).json({ error: "Oops, something went wrong. Please try again in a few seconds." });
+    res.status(503).json({ error: "Oops, parece que hubo un pequeño problema. Intenta de nuevo en unos segundos." });
   }
 }
 function publicUser(user) {
@@ -405,15 +405,15 @@ async function validateDashboardRoleIds(guild, userId, values) {
     guild.members.fetchMe().catch(()=>guild.members.me||null),
     guild.roles.fetch()
   ]);
-  if(!actor)return {ok:false,status:403,error:"Your account could not be verified in this server."};
+  if(!actor)return {ok:false,status:403,error:"No se pudo confirmar tu cuenta en este servidor."};
   const actorCanManage=guild.ownerId===actor.id||
     actor.permissions.has(PermissionFlagsBits.Administrator)||
     actor.permissions.has(PermissionFlagsBits.ManageRoles);
-  if(!actorCanManage)return {ok:false,status:403,error:"You need Manage Roles to select roles you can grant."};
-  if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return {ok:false,status:400,error:"Bixie needs the Manage Roles permission."};
+  if(!actorCanManage)return {ok:false,status:403,error:"Necesitas Gestionar roles para seleccionar roles que puedas otorgar."};
+  if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return {ok:false,status:400,error:"Bixie necesita el permiso Gestionar roles."};
   for(const id of ids){
     const role=roles.get(id);
-    if(!canDashboardAssignRole(guild,actor,bot,role))return {ok:false,status:400,error:"One of the selected roles does not exist or cannot be granted because of permissions or role hierarchy."};
+    if(!canDashboardAssignRole(guild,actor,bot,role))return {ok:false,status:400,error:"Uno de los roles seleccionados no existe o no puedes otorgarlo por permisos o jerarquía."};
   }
   return {ok:true,ids};
 }
@@ -455,7 +455,7 @@ function webApiRateLimit(req, res, next) {
   }
   if (bucket.count > 300) {
     res.setHeader("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - bucket.startedAt)) / 1000))));
-    return res.status(429).json({ error: "The request rate limit has been reached. Please wait a moment and try again." });
+    return res.status(429).json({ error: "Se alcanzó el límite temporal de solicitudes. Esperá un momento y vuelve a intentar." });
   }
   return next();
 }
@@ -473,7 +473,7 @@ export function mountWebPortal(app, client) {
         requestPath === "/s" || requestPath.startsWith("/s/") ||
         requestPath === "/p" || requestPath.startsWith("/p/")) {
       res.setHeader("Cache-Control", "no-store");
-      return res.status(410).send("Bixie no longer offers the website builder. Check /help to discover the available features.");
+      return res.status(410).send("Bixie ya no ofrece el creador de páginas web. Consulta /help para descubrir las funciones disponibles.");
     }
     return next();
   });
@@ -485,7 +485,7 @@ export function mountWebPortal(app, client) {
       return res.json({ messages: await getDonationMessages(18) });
     } catch (error) {
       console.error("[BIXIE][DONATE][MESSAGES]", error.message);
-      return res.status(503).json({ error: "Support messages could not be loaded." });
+      return res.status(503).json({ error: "No se pudieron cargar los mensajes de apoyo." });
     }
   });
 
@@ -498,13 +498,13 @@ export function mountWebPortal(app, client) {
         message: req.body?.message
       });
       if (!result.ok && result.error === "cooldown") {
-        return res.status(429).json({ error: "You have posted a message recently. You can post again shortly.", remainingMs: result.remainingMs });
+        return res.status(429).json({ error: "Ya dejaste un mensaje recientemente. Puedes volver a escribir dentro de un rato.", remainingMs: result.remainingMs });
       }
-      if (!result.ok) return res.status(400).json({ error: "Write a support message of up to 180 characters." });
+      if (!result.ok) return res.status(400).json({ error: "Escribe un mensaje de apoyo de hasta 180 caracteres." });
       return res.status(201).json({ ok: true, message: result.message });
     } catch (error) {
       console.error("[BIXIE][DONATE][MESSAGE]", error.message);
-      return res.status(503).json({ error: "The message could not be saved. Please try again later." });
+      return res.status(503).json({ error: "No se pudo guardar el mensaje. Inténtalo más tarde." });
     }
   });
 
@@ -531,7 +531,7 @@ export function mountWebPortal(app, client) {
       });
     } catch (error) {
       console.error("[BIXIE][BABEL][SESSION]", error.message);
-      return res.status(503).json({ authenticated: false, error: "Your session could not be verified." });
+      return res.status(503).json({ authenticated: false, error: "No se pudo comprobar tu sesión." });
     }
   });
 
@@ -540,7 +540,7 @@ export function mountWebPortal(app, client) {
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders?.();
-    res.write(": Tower of Babel connected\n\n");
+    res.write(": Torre de Babel conectada\n\n");
     const heartbeat = setInterval(() => {
       if (!res.writableEnded) res.write(": keep-alive\n\n");
     }, 25000);
@@ -562,30 +562,30 @@ export function mountWebPortal(app, client) {
     try {
       const result = await addBabelTowerBlock({
         userId: user.id,
-        username: user.globalName || user.username || "User",
+        username: user.globalName || user.username || "Usuario",
         message: req.body?.message,
         shape: req.body?.shape,
         color: req.body?.color
       });
       if (!result.ok && result.error === "cooldown") {
         return res.status(429).json({
-          error: "You have already added a block. You can add another when the cooldown ends.",
+          error: "Ya aportaste un bloque. Podrás añadir otro cuando termine el tiempo de espera.",
           remainingMs: result.remainingMs
         });
       }
       if (!result.ok && result.error === "empty_message") {
-        return res.status(400).json({ error: "Write a message before adding your block." });
+        return res.status(400).json({ error: "Escribe un mensaje antes de añadir tu bloque." });
       }
-      if (!result.ok) return res.status(400).json({ error: "Your contribution could not be validated." });
+      if (!result.ok) return res.status(400).json({ error: "No se pudo validar tu aportación." });
       return res.status(201).json({ ok: true, block: result.block, totalBlocks: result.totalBlocks });
     } catch (error) {
       console.error("[BIXIE][BABEL][CREATE]", error.message);
-      return res.status(503).json({ error: "The block could not be saved. It has not been added to the tower." });
+      return res.status(503).json({ error: "No se pudo guardar el bloque. No se ha añadido a la torre." });
     }
   });
   app.get("/api/developer/metrics", requireSession, async (req, res) => {
     const developerId = String(req.mollySession.user.id);
-    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Access is restricted to the development team." });
+    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Acceso reservado al equipo de desarrollo." });
     try {
       const metrics = await getDeveloperMetrics(client);
       const config = JSON.parse(readFileSync(new URL("../developers.json", import.meta.url), "utf8"));
@@ -595,7 +595,7 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, metrics });
     } catch (error) {
       console.error("[BIXIE][DEVELOPER][METRICS]", error.message);
-      return res.status(503).json({ error: "Developer metrics could not be loaded." });
+      return res.status(503).json({ error: "No se pudieron cargar las métricas de desarrollo." });
     }
   });
   // /api/public-release se sirve desde index.js y lee package.json + release-notes.json.
@@ -621,64 +621,64 @@ export function mountWebPortal(app, client) {
       const discover = suggestions.filter(item => users.has(item.userId)).map(item => ({ ...item, ...users.get(item.userId) }));
       res.setHeader("Cache-Control", "no-store, private");
       return res.json({ feed, discover, viewer: { id: userId, name: req.mollySession.user.globalName || req.mollySession.user.username, avatarUrl: req.mollySession.user.avatarUrl || "" } });
-    } catch (error) { console.error("[BIXIE][SOCIAL][FEED]", error.message); return res.status(503).json({ error: "Social could not be loaded." }); }
+    } catch (error) { console.error("[BIXIE][SOCIAL][FEED]", error.message); return res.status(503).json({ error: "No se pudo cargar Social." }); }
   });
   app.post("/api/profiles/:userId/customize", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId = String(req.params.userId);
-    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "You can only edit your own profile." });
+    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo puedes editar tu propio perfil." });
     try {
       const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), backgroundColor: safeText(req.body?.backgroundColor, 7), backgroundTransparent: req.body?.backgroundTransparent === true, backgroundUrl: safeText(req.body?.backgroundUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20) });
       await flushSocialStorage();
       return res.json({ ok: true, profile });
-    } catch (error) { return res.status(400).json({ error: error.message || "The profile could not be saved." }); }
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el perfil." }); }
   });
 
   app.get("/api/races/catalog", (req,res) => res.json({races:getRaceCatalog(),mutations:getRaceMutations()}));
   app.post("/api/profiles/:userId/race/roll", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only roll for races on your own profile."});
+    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes girar por razas en tu propio perfil."});
     try { return res.json(await createWebRaceRoll(userId,req.body?.amount)); }
-    catch(error) { return res.status(400).json({error:error.message||"The roll could not be started."}); }
+    catch(error) { return res.status(400).json({error:error.message||"No se pudo iniciar el giro."}); }
   });
   app.post("/api/profiles/:userId/race/choose", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only save races on your own profile."});
+    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes guardar razas en tu propio perfil."});
     try { return res.json(await chooseWebRaceResults(userId,req.body?.token,req.body?.indexes)); }
-    catch(error) { return res.status(400).json({error:error.message||"The selection could not be saved."}); }
+    catch(error) { return res.status(400).json({error:error.message||"No se pudo guardar la selección."}); }
   });
   app.post("/api/profiles/:userId/race/replace", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only replace races on your own profile."});
+    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes reemplazar razas en tu propio perfil."});
     try { return res.json(await replaceWebRaceSlots(userId,req.body?.token,req.body?.slots)); }
-    catch(error) { return res.status(400).json({error:error.message||"The races could not be replaced."}); }
+    catch(error) { return res.status(400).json({error:error.message||"No se pudieron reemplazar las razas."}); }
   });
   app.post("/api/profiles/:userId/race/reject", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only reject rolls on your own profile."});
+    if (!snowflake(userId)||userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes rechazar giros de tu propio perfil."});
     try { return res.json(await rejectWebRaceRoll(userId,req.body?.token)); }
-    catch(error) { return res.status(400).json({error:error.message||"The roll could not be declined."}); }
+    catch(error) { return res.status(400).json({error:error.message||"No se pudo rechazar el giro."}); }
   });
   app.post("/api/profiles/:userId/race/active", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only change your own race."});
+    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes cambiar tu propia raza."});
     const slot=Number(req.body?.slot);
-    if (!Number.isInteger(slot) || slot<0 || slot>2 || !await setActiveRace(userId,slot)) return res.status(400).json({error:"That race slot is not available."});
+    if (!Number.isInteger(slot) || slot<0 || slot>2 || !await setActiveRace(userId,slot)) return res.status(400).json({error:"Ese espacio de raza no está disponible."});
     return res.json({ok:true,races:getRaceProfile(userId)});
   });
   app.get("/profile/:userId", (req, res) => {
-    if (!snowflake(String(req.params.userId))) return res.status(404).send("Profile not found.");
+    if (!snowflake(String(req.params.userId))) return res.status(404).send("Perfil no encontrado.");
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.sendFile("profile.html", { root: WEB_PUBLIC_DIR });
   });
   app.get("/api/profiles/:userId", async (req, res) => {
     const userId = String(req.params.userId);
-    if (!snowflake(userId)) return res.status(404).json({ error: "Profile not found." });
+    if (!snowflake(userId)) return res.status(404).json({ error: "Perfil no encontrado." });
     try {
       await refreshSocialStorage();
       const user = await client.users.fetch(userId, { force: true });
@@ -729,16 +729,16 @@ export function mountWebPortal(app, client) {
         updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId, isDeveloper: viewerId === userId && isMollyDeveloper(viewerId),
         following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
       });
-    } catch { return res.status(404).json({ error: "This Discord profile could not be found." }); }
+    } catch { return res.status(404).json({ error: "No se pudo encontrar este perfil de Discord." }); }
   });
   app.post("/api/profiles/:userId/follow", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId = String(req.params.userId), followerId = String(req.mollySession.user.id);
-    if (!snowflake(userId) || userId === followerId) return res.status(400).json({ error: "You cannot follow that profile." });
+    if (!snowflake(userId) || userId === followerId) return res.status(400).json({ error: "No puedes seguir ese perfil." });
     try {
       await refreshSocialStorage();
       await client.users.fetch(userId);
-    } catch { return res.status(404).json({ error: "That profile is not available." }); }
+    } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
     updateSocialIdentity(followerId, {
       username: req.mollySession.user.username,
       globalName: req.mollySession.user.globalName || req.mollySession.user.username,
@@ -750,7 +750,7 @@ export function mountWebPortal(app, client) {
   });
   app.get("/api/profiles/:userId/follow-activity", async (req, res) => {
     const userId = String(req.params.userId);
-    if (!snowflake(userId)) return res.status(400).json({ error: "Invalid profile." });
+    if (!snowflake(userId)) return res.status(400).json({ error: "Perfil no válido." });
     try {
       await refreshSocialStorage();
       const events = getSocialFollowActivity(userId, 30);
@@ -766,12 +766,12 @@ export function mountWebPortal(app, client) {
         } catch {}
       }));
       return res.json({ events: events.filter(event => users[event.followerId] && users[event.targetId]).map(event => ({ ...event, follower: users[event.followerId], target: users[event.targetId] })) });
-    } catch { return res.status(503).json({ error: "Follow activity could not be loaded." }); }
+    } catch { return res.status(503).json({ error: "No se pudo cargar la actividad de seguimiento." }); }
   });
   app.get("/api/profiles/:userId/connections", async (req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     const userId = String(req.params.userId), kind = String(req.query.kind || "");
-    if (!snowflake(userId) || !["followers", "following"].includes(kind)) return res.status(400).json({ error: "Invalid profile list." });
+    if (!snowflake(userId) || !["followers", "following"].includes(kind)) return res.status(400).json({ error: "Lista de perfiles no válida." });
     try {
       await refreshSocialStorage();
       const ids = getSocialConnections(userId, kind).slice().reverse().slice(0, 100);
@@ -801,24 +801,24 @@ export function mountWebPortal(app, client) {
           });
           return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar };
         } catch {
-          if (saved.username || saved.globalName) return { id, username: saved.username || "User", globalName: saved.globalName || saved.username || "User", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "" };
-          return { id, username: "Discord user", globalName: "Discord user", avatarUrl: getSocialProfile(id).avatarUrl || "" };
+          if (saved.username || saved.globalName) return { id, username: saved.username || "Usuario", globalName: saved.globalName || saved.username || "Usuario", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "" };
+          return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: getSocialProfile(id).avatarUrl || "" };
         }
       }));
       return res.json({ kind, users: users.filter(Boolean), total: getSocialConnections(userId, kind).length });
-    } catch { return res.status(503).json({ error: "The profile list could not be loaded." }); }
+    } catch { return res.status(503).json({ error: "No se pudo cargar la lista de perfiles." }); }
   });
   app.post("/api/profiles/:userId/updates", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId = String(req.params.userId);
-    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "You can only publish updates on your own profile." });
+    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo puedes publicar novedades en tu propio perfil." });
     const now = Date.now(), previous = socialUpdateRate.get(userId) || [], recent = previous.filter(time => now - time < 60 * 60 * 1000);
-    if (recent.length >= 3) return res.status(429).json({ error: "You can publish up to three updates per hour." });
+    if (recent.length >= 3) return res.status(429).json({ error: "Puedes publicar hasta 3 novedades por hora." });
     let attachments = [];
     try {
       attachments = socialAttachments(req.body?.attachments);
-      if (attachments.some(file => !file.type.startsWith("image/"))) throw new Error("Updates only support images.");
-      if (attachments.reduce((sum,file)=>sum+file.size,0) > 3*1024*1024) throw new Error("Images cannot exceed 3 MB in total.");
+      if (attachments.some(file => !file.type.startsWith("image/"))) throw new Error("Las novedades solo admiten imágenes.");
+      if (attachments.reduce((sum,file)=>sum+file.size,0) > 3*1024*1024) throw new Error("Las imágenes no pueden superar 3 MB en total.");
     } catch (error) { return res.status(400).json({ error: error.message }); }
     let update;
     try { update = publishSocialUpdate(userId, safeText(req.body?.text, 280), attachments); await flushSocialStorage(); }
@@ -832,7 +832,7 @@ export function mountWebPortal(app, client) {
       const results = await Promise.all(batch.map(async id => {
         try {
           const follower = await client.users.fetch(id);
-          await follower.send({ content: "💌 **Nueva actualización de " + safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80) + "**\n\n" + (update.text || "Shared an image.") + (publicBaseUrl ? "\n\nVer perfil: " + publicBaseUrl + "/profile/" + userId : ""), allowedMentions: { parse: [] } });
+          await follower.send({ content: "💌 **Nueva actualización de " + safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80) + "**\n\n" + (update.text || "Compartió una imagen.") + (publicBaseUrl ? "\n\nVer perfil: " + publicBaseUrl + "/profile/" + userId : ""), allowedMentions: { parse: [] } });
           return true;
         } catch { return false; }
       }));
@@ -843,10 +843,10 @@ export function mountWebPortal(app, client) {
   app.put("/api/profiles/:userId/updates/:updateId", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only edit your own updates."});
+    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes editar tus propias novedades."});
     let attachments;
     if (req.body?.attachments !== undefined) {
-      try { attachments=socialAttachments(req.body.attachments); if(attachments.some(file=>!file.type.startsWith("image/"))||attachments.reduce((sum,file)=>sum+file.size,0)>3*1024*1024) throw new Error("Attach images only, up to 3 MB in total."); }
+      try { attachments=socialAttachments(req.body.attachments); if(attachments.some(file=>!file.type.startsWith("image/"))||attachments.reduce((sum,file)=>sum+file.size,0)>3*1024*1024) throw new Error("Adjuntá solo imágenes de hasta 3 MB en total."); }
       catch(error){return res.status(400).json({error:error.message});}
     }
     try { const update=editSocialUpdate(userId,req.params.updateId,safeText(req.body?.text,280),attachments); await flushSocialStorage(); return res.json({ok:true,update}); }
@@ -855,71 +855,71 @@ export function mountWebPortal(app, client) {
   app.delete("/api/profiles/:userId/updates/:updateId", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const userId=String(req.params.userId);
-    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"You can only delete your own updates."});
+    if (!snowflake(userId) || userId!==String(req.mollySession.user.id)) return res.status(403).json({error:"Solo puedes eliminar tus propias novedades."});
     try { deleteSocialUpdate(userId,req.params.updateId); await flushSocialStorage(); return res.json({ok:true}); }
     catch(error){return res.status(404).json({error:error.message});}
   });
   app.get("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
     const guild = await authorizeFormGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     return res.json({ forms: listWebApplicationForms(guild.id) });
   });
   app.post("/api/dashboard/:guildId/forms", requireSession, async (req,res)=>{
     const guild=await authorizeFormGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     if(!requireCsrf(req,res,req.mollySession))return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplications(member))return res.status(403).json({error:"Only authorised server staff can create forms."});
+    if(!member||!canManageApplications(member))return res.status(403).json({error:"Solo el personal autorizado del servidor puede crear formularios."});
     try{const form=createWebApplicationForm(guild.id,req.mollySession.user.id);await flushEngagementStorage();return res.status(201).json({ok:true,form});}
-    catch(error){return res.status(400).json({error:error.message||"The form could not be created."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo crear el formulario."});}
   });
   app.put("/api/dashboard/:guildId/forms/:formId", requireSession, async (req,res)=>{
     const guild=await authorizeFormGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     if(!requireCsrf(req,res,req.mollySession))return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Only administrators and staff can edit forms."});
+    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Solo administradores y staff pueden modificar formularios."});
     const channelId=safeText(req.body?.channelId,20),responseChannelId=safeText(req.body?.responseChannelId,20);
     for(const id of [channelId,responseChannelId].filter(Boolean)){
-      if(!snowflake(id))return res.status(400).json({error:"The channel ID is not valid."});
+      if(!snowflake(id))return res.status(400).json({error:"El ID del canal no es válido."});
       const channel=await guild.channels.fetch(id).catch(()=>null);
-      if(!channel?.isTextBased()||channel.guildId!==guild.id)return res.status(400).json({error:"Choose text channels from this server."});
+      if(!channel?.isTextBased()||channel.guildId!==guild.id)return res.status(400).json({error:"Elige canales de texto de este servidor."});
     }
     try{
       const form=updateWebApplicationForm(guild.id,{title:req.body?.title,description:req.body?.description,questions:req.body?.questions,channelId,responseChannelId,mode:req.body?.mode,enabled:Array.isArray(req.body?.questions)?req.body.questions.length>0:undefined},req.params.formId);
       await flushEngagementStorage();return res.json({ok:true,form});
-    }catch(error){return res.status(400).json({error:error.message||"The form could not be saved."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudo guardar el formulario."});}
   });
   app.delete("/api/dashboard/:guildId/forms/:formId",requireSession,async(req,res)=>{
     const guild=await authorizeFormGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     if(!requireCsrf(req,res,req.mollySession))return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Only administrators and staff can delete forms."});
+    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Solo administradores y staff pueden eliminar formularios."});
     try{await deleteApplicationForm(client,guild.id,req.params.formId);return res.json({ok:true});}
-    catch(error){return res.status(400).json({error:error.message||"The form could not be deleted."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo eliminar el formulario."});}
   });
   app.post("/api/dashboard/:guildId/forms/:formId/publish",requireSession,async(req,res)=>{
     const guild=await authorizeFormGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     if(!requireCsrf(req,res,req.mollySession))return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Only administrators and staff can publish forms."});
+    if(!member||!canManageApplicationForm(guild.id,req.params.formId,req.mollySession.user.id,member))return res.status(403).json({error:"Solo administradores y staff pueden publicar formularios."});
     try{return res.json({ok:true,...await publishWebApplicationPanel(client,guild.id,req.params.formId)});}
-    catch(error){return res.status(400).json({error:error.message||"The form could not be published."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo publicar el formulario."});}
   });
   app.put("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
     const guild = await authorizeFormGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     if (!requireCsrf(req, res, req.mollySession)) return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplications(member))return res.status(403).json({error:"Only administrators and staff can manage forms."});
+    if(!member||!canManageApplications(member))return res.status(403).json({error:"Solo administradores y staff pueden gestionar formularios."});
     const channelId = safeText(req.body?.channelId, 20);
     const responseChannelId = safeText(req.body?.responseChannelId, 20);
     for (const id of [channelId,responseChannelId].filter(Boolean)) {
-      if (!snowflake(id)) return res.status(400).json({ error: "The channel ID is not valid." });
+      if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." });
       const channel = await guild.channels.fetch(id).catch(() => null);
-      if (!channel?.isTextBased() || channel.guildId !== guild.id) return res.status(400).json({ error: "Choose text channels from this server." });
+      if (!channel?.isTextBased() || channel.guildId !== guild.id) return res.status(400).json({ error: "Elige canales de texto de este servidor." });
     }
     try {
       const form = updateWebApplicationForm(guild.id, {
@@ -933,66 +933,66 @@ export function mountWebPortal(app, client) {
       });
       await flushEngagementStorage();
       return res.json({ ok: true, form: getWebApplicationSettings(guild.id) });
-    } catch (error) { return res.status(400).json({ error: error.message || "The form could not be saved." }); }
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el formulario." }); }
   });
   app.delete("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
     const guild = await authorizeFormGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     if (!requireCsrf(req, res, req.mollySession)) return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplications(member))return res.status(403).json({error:"Only administrators and staff can manage forms."});
+    if(!member||!canManageApplications(member))return res.status(403).json({error:"Solo administradores y staff pueden gestionar formularios."});
     try { const current=getWebApplicationSettings(guild.id); await deleteApplicationForm(client,guild.id,current?.id); return res.json({ok:true}); }
-    catch (error) { return res.status(400).json({error:error.message||"The form could not be deleted."}); }
+    catch (error) { return res.status(400).json({error:error.message||"No se pudo eliminar el formulario."}); }
   });
   app.post("/api/dashboard/:guildId/forms/publish", requireSession, async (req, res) => {
     const guild = await authorizeFormGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     if (!requireCsrf(req, res, req.mollySession)) return;
     const member=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
-    if(!member||!canManageApplications(member))return res.status(403).json({error:"Only administrators and staff can manage forms."});
+    if(!member||!canManageApplications(member))return res.status(403).json({error:"Solo administradores y staff pueden gestionar formularios."});
     try {
       const published = await publishWebApplicationPanel(client, guild.id);
       return res.json({ ok: true, ...published });
-    } catch (error) { return res.status(400).json({ error: error.message || "The form could not be published." }); }
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo publicar el formulario." }); }
   });
   app.get("/apply/:guildId/:formId",(req,res)=>{
-    if(!snowflake(String(req.params.guildId))||!getWebApplicationForm(String(req.params.guildId),String(req.params.formId)))return res.status(404).send("This form is no longer available.");
+    if(!snowflake(String(req.params.guildId))||!getWebApplicationForm(String(req.params.guildId),String(req.params.formId)))return res.status(404).send("Este formulario ya no está disponible.");
     res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");res.sendFile("apply.html",{ root: WEB_PUBLIC_DIR });
   });
   app.get("/apply/:guildId",(req,res)=>{
-    if(!snowflake(String(req.params.guildId)))return res.status(404).send("Questionnaire not found.");
+    if(!snowflake(String(req.params.guildId)))return res.status(404).send("Cuestionario no encontrado.");
     res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");res.sendFile("apply.html",{ root: WEB_PUBLIC_DIR });
   });
   app.get("/api/public-forms/:guildId",(req,res)=>{
-    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"Este cuestionario no está disponible."});
     const form=getWebApplicationForm(String(req.params.guildId));
-    if(!form)return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!form)return res.status(404).json({error:"Este cuestionario no está disponible."});
     res.setHeader("Cache-Control","no-store, private");return res.json({form});
   });
   app.post("/api/public-forms/:guildId/responses",async(req,res)=>{
-    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"Este cuestionario no está disponible."});
     const result=await submitWebApplication(String(req.params.guildId),String(req.body?.respondentId||""),String(req.body?.name||""),req.body?.answers);
     if(!result.ok)return res.status(result.status||400).json({error:result.error});
     if(result.submission)await notifyApplicationResponse(client,String(req.params.guildId),result.submission,result.formId).catch(error=>console.error("[BIXIE] No se pudo notificar la respuesta web:",error));
-    return res.status(201).json({ok:true,message:"Response submitted successfully!"});
+    return res.status(201).json({ok:true,message:"¡Respuesta enviada correctamente!"});
   });
   app.get("/api/public-forms/:guildId/:formId",(req,res)=>{
-    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"Este cuestionario no está disponible."});
     const form=getWebApplicationForm(String(req.params.guildId),String(req.params.formId));
-    if(!form)return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!form)return res.status(404).json({error:"Este cuestionario no está disponible."});
     res.setHeader("Cache-Control","no-store, private");return res.json({form});
   });
   app.post("/api/public-forms/:guildId/:formId/responses",async(req,res)=>{
-    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"This questionnaire is unavailable."});
+    if(!snowflake(String(req.params.guildId)))return res.status(404).json({error:"Este cuestionario no está disponible."});
     const key = String(req.ip || req.socket?.remoteAddress || "unknown");
     const now = Date.now();
     const recent = (publicFormRate.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
-    if (recent.length >= 10) return res.status(429).json({ error: "The temporary response limit has been reached. Try again later." });
+    if (recent.length >= 10) return res.status(429).json({ error: "Se alcanzó el límite temporal de respuestas. Intenta más tarde." });
     recent.push(now); publicFormRate.set(key, recent);
     const result = await submitWebApplication(String(req.params.guildId), String(req.body?.respondentId || ""), String(req.body?.name || ""), req.body?.answers,String(req.params.formId));
     if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
     if(result.submission)await notifyApplicationResponse(client,String(req.params.guildId),result.submission,String(req.params.formId)).catch(error=>console.error("[BIXIE] No se pudo notificar la respuesta web:",error));
-    return res.status(201).json({ ok: true, message: "Response submitted successfully!" });
+    return res.status(201).json({ ok: true, message: "¡Respuesta enviada correctamente!" });
   });
   app.get("/verify", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
@@ -1007,6 +1007,7 @@ export function mountWebPortal(app, client) {
     res.setHeader("Pragma", "no-cache");
     res.sendFile("dashboard.html", { root: WEB_PUBLIC_DIR });
   });
+  app.get("/preferences", (_req, res) => res.redirect(301, "/"));
   app.get("/matador", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
@@ -1029,12 +1030,11 @@ export function mountWebPortal(app, client) {
       res.type(isMarkdown ? "text/markdown" : "text/plain");
       return res.send(readFileSync(source, "utf8"));
     } catch (error) {
-      console.error("[MATADOR-DOCS] No se pudo leer la referencia:", error?.message || error);
+      console.error("[MATADOR-DOCS] Could not read reference:", error?.message || error);
       return res.status(503).type("text/plain").send("The documentation is temporarily unavailable.");
     }
   });
   app.get("/matador-docs", (_req, res) => res.redirect(301, "/matador"));
-  app.get("/preferences", (_req, res) => res.redirect(301, "/"));
   app.get("/help", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
   app.get("/info", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: WEB_PUBLIC_DIR }); });
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: WEB_PUBLIC_DIR }));
@@ -1074,7 +1074,7 @@ export function mountWebPortal(app, client) {
   app.get("/auth/discord", (req, res) => {
     if (!oauthConfigured) {
       console.error("[BIXIE][OAUTH][CONFIG] Faltan variables: " + ["DISCORD_CLIENT_ID","DISCORD_CLIENT_SECRET","DISCORD_REDIRECT_URL","WEB_SESSION_SECRET"].filter((key) => !process.env[key] || (key === "WEB_SESSION_SECRET" && process.env[key].length < 32)).join(", "));
-      return res.status(503).send("Sign-in has not been configured yet. Check Discord OAuth settings and the redirect URL in Altare.");
+      return res.status(503).send("El inicio de sesión todavía no está configurado. Revisa la configuración OAuth de Discord y la URL de retorno en Altare.");
     }
     const state = randomToken();
     const requestedServer = String(req.query.server || "");
@@ -1091,7 +1091,7 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/auth/discord/callback", async (req, res) => {
-    if (!oauthConfigured) return res.status(503).send("Discord OAuth is not configured.");
+    if (!oauthConfigured) return res.status(503).send("OAuth de Discord no configurado.");
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "bixie_oauth_state");
     const savedNext = cookieValue(req, "bixie_oauth_next");
@@ -1114,7 +1114,7 @@ export function mountWebPortal(app, client) {
         throw new Error("Discord token endpoint HTTP " + tokenResponse.status + (details ? ": " + details.slice(0, 350) : ""));
       }
       const tokenData = await tokenResponse.json();
-      if (!tokenData.access_token) throw new Error("Discord did not return an access token.");
+      if (!tokenData.access_token) throw new Error("Discord respondió sin access_token.");
       oauthStage = "discord_user_and_guilds"; 
       const headers = { Authorization: "Bearer " + tokenData.access_token };
       const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers });
@@ -1129,7 +1129,7 @@ export function mountWebPortal(app, client) {
         const guildResponse = await fetch("https://discord.com/api/v10/users/@me/guilds?" + query.toString(), { headers });
         if (!guildResponse.ok) throw new Error("Discord API guilds HTTP " + guildResponse.status);
         const batch = await guildResponse.json();
-        if (!Array.isArray(batch)) throw new Error("Discord returned an invalid server list.");
+        if (!Array.isArray(batch)) throw new Error("Discord devolvió una lista de servidores no válida.");
         for (const item of batch) {
           const id = String(item?.id || "");
           if (snowflake(id) && !seenGuildIds.has(id)) {
@@ -1163,14 +1163,14 @@ export function mountWebPortal(app, client) {
       }
       oauthStage = "database_session_save";
       const managedGuilds = guilds.filter(userCanManageGuild).map(g => String(g.id));
-      if (!isDatabaseReady()) throw new Error("The database is unavailable, so your session cannot be saved. Check that DATABASE_URL is set in Altare and that PostgreSQL is available.");
+      if (!isDatabaseReady()) throw new Error("La base de datos no está disponible para guardar tu sesión. Revisa que DATABASE_URL esté configurada en Altare y que PostgreSQL esté disponible.");
       const rawSession = randomToken();
       const sessions = await loadSessions();
       sessions[hash(rawSession)] = {
         user: publicUser(user),
         managedGuildIds: managedGuilds,
-        managedGuilds: guilds.filter(userCanManageGuild).map(g => ({ id: String(g.id), name: String(g.name || "Unnamed server"), icon: g.icon || null, owner: g.owner === true, permissions: String(g.permissions || "0") })),
-        guilds: guilds.map(g => ({ id: String(g.id), name: String(g.name || "Unnamed server"), icon: g.icon || null, owner: g.owner === true, permissions: String(g.permissions || "0") })),
+        managedGuilds: guilds.filter(userCanManageGuild).map(g => ({ id: String(g.id), name: String(g.name || "Servidor sin nombre"), icon: g.icon || null, owner: g.owner === true, permissions: String(g.permissions || "0") })),
+        guilds: guilds.map(g => ({ id: String(g.id), name: String(g.name || "Servidor sin nombre"), icon: g.icon || null, owner: g.owner === true, permissions: String(g.permissions || "0") })),
         csrfToken: randomToken(),
         createdAt: Date.now(),
         expiresAt: Date.now() + SESSION_TTL
@@ -1206,7 +1206,7 @@ export function mountWebPortal(app, client) {
       return res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
     } catch (error) {
       console.error("[BIXIE][AUTH][ME][ERROR]", { name: error.name, message: error.message, databaseReady: isDatabaseReady() });
-      return res.status(503).json({ authenticated: false, error: "We could not restore your session. Please reload in a few seconds." });
+      return res.status(503).json({ authenticated: false, error: "No pudimos recuperar tu sesión. Intenta recargar en unos segundos." });
     }
   });
 
@@ -1224,7 +1224,7 @@ export function mountWebPortal(app, client) {
     } catch (error) {
       console.error("[BIXIE][AUTH][LOGOUT][ERROR]", { name: error.name, message: error.message });
       clearSessionCookie(res, secureRequest(req));
-      return res.status(503).json({ error: "We could not sign you out on the server. Please try again." });
+      return res.status(503).json({ error: "No pudimos cerrar la sesión en el servidor. Vuelve a intentarlo." });
     }
   });
 
@@ -1240,7 +1240,7 @@ export function mountWebPortal(app, client) {
         snowflake(String(item.id)) && userCanManageGuild(item)
       );
       if (!client?.guilds?.cache || !client.isReady?.()) {
-        return res.status(503).json({ error: "Bixie is still connecting to Discord. Wait a few seconds and reload the dashboard." });
+        return res.status(503).json({ error: "Bixie todavía está conectandose a Discord. Esperá unos segundos y recarga el dashboard." });
       }
       const guilds = [];
       const directory = await loadDirectory();
@@ -1275,7 +1275,7 @@ export function mountWebPortal(app, client) {
         });
         guilds.push({
           id:guildId,
-          name:String(guild?.name||item.name||("Server · "+guildId.slice(-4))),
+          name:String(guild?.name||item.name||("Servidor · "+guildId.slice(-4))),
           icon:icon||"https://cdn.discordapp.com/embed/avatars/"+(Number(guildId.slice(-1))%6)+".png",
           banner,
           memberCount:installed && Number.isFinite(guild.memberCount)?guild.memberCount:0,
@@ -1303,16 +1303,16 @@ export function mountWebPortal(app, client) {
       console.error("[BIXIE][DASHBOARD][GUILDS][ERROR]", {
         name: error.name, message: error.message, stack: error.stack, userId
       });
-      return res.status(500).json({ error: "An internal error occurred while preparing the server list. Check the [BIXIE][DASHBOARD][GUILDS][ERROR] logs in Render." });
+      return res.status(500).json({ error: "Error interno al preparar la lista de servidores. Revisa los registros [BIXIE][DASHBOARD][GUILDS][ERROR] en Render." });
     }
   });
 
   app.get("/api/dashboard/:guildId/overview", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     try {
       const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-      if (!member) return res.status(403).json({ error: "We could not retrieve your membership in this server." });
+      if (!member) return res.status(403).json({ error: "No pudimos consultar tu miembro en este servidor." });
       const profile = getProfile(req.mollySession.user.id);
       const rank = profile?.guildStats?.[guild.id] || { level: 0, xp: 0 };
       const metrics = await loadMetrics();
@@ -1328,52 +1328,52 @@ export function mountWebPortal(app, client) {
         guild: { id: guild.id, name: guild.name, icon: guild.iconURL({ size: 256 }), ownerId: guild.ownerId, createdAt: guild.createdTimestamp, memberCount: guild.memberCount, channelCount: guild.channels.cache.size, roleCount: guild.roles.cache.size, boostCount: guild.premiumSubscriptionCount || 0, verificationLevel: guild.verificationLevel },
         user: { id: member.id, username: member.user.globalName || member.user.username, avatar: avatarUrl(member.user), level: Number(rank.level) || 0, xp: Number(rank.xp) || 0, highestRole: member.roles.highest?.name || "@everyone", highestRoleColor: member.roles.highest?.hexColor || "#99aab5", joinedAt: member.joinedTimestamp || null },
         metrics: series, firstTrackedAt: guildMetrics.firstTrackedAt || null,
-        statsNotice: "Historical statistics are collected from the time this version is enabled. Earlier dates may show zero."
+        statsNotice: "Las estadísticas históricas comienzan a recopilarse desde que se activa esta versión. Los días anteriores pueden aparecer en cero."
       });
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][OVERVIEW][ERROR]", { guildId: guild.id, message: error.message });
-      return res.status(500).json({ error: "Server information could not be loaded." });
+      return res.status(500).json({ error: "No se pudo cargar la información del servidor." });
     }
   });
 
   app.get("/api/dashboard/:guildId/bot-profile", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You need administration permissions and Bixie must be installed in this server." });
+    if (!guild) return res.status(403).json({ error: "Necesitas permisos de administración y Bixie debe estar instalada en este servidor." });
     try {
       const profile = await getGuildBotProfile(guild);
       res.setHeader("Cache-Control", "no-store, private");
       return res.json(profile);
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][BOT-PROFILE][READ]", { guildId: guild.id, message: error.message });
-      return res.status(503).json({ error: "Bixie’s Discord profile could not be retrieved." });
+      return res.status(503).json({ error: "No se pudo consultar el perfil de Bixie en Discord." });
     }
   });
 
   app.put("/api/dashboard/:guildId/bot-profile", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You need administration permissions and Bixie must be installed in this server." });
+    if (!guild) return res.status(403).json({ error: "Necesitas permisos de administración y Bixie debe estar instalada en este servidor." });
     const body = req.body || {};
     const imagePayloadSize = String(body.avatarData || "").length + String(body.bannerData || "").length;
-    if (imagePayloadSize > 9_000_000) return res.status(400).json({ error: "The combined avatar and banner size is too large. Reduce the images and try again." });
+    if (imagePayloadSize > 9_000_000) return res.status(400).json({ error: "El tamaño combinado de avatar y banner es demasiado grande. Reduce las imágenes e inténtalo de nuevo." });
     const patch = {};
     if (body.nickname !== undefined) {
-      if (typeof body.nickname !== "string" || body.nickname.length > 32) return res.status(400).json({ error: "Nicknames must be no longer than 32 characters." });
+      if (typeof body.nickname !== "string" || body.nickname.length > 32) return res.status(400).json({ error: "El apodo debe tener como máximo 32 caracteres." });
       patch.nickname = body.nickname;
     }
     if (body.bio !== undefined) {
-      if (typeof body.bio !== "string" || body.bio.length > 190) return res.status(400).json({ error: "The biography must be no longer than 190 characters." });
+      if (typeof body.bio !== "string" || body.bio.length > 190) return res.status(400).json({ error: "La biografía debe tener como máximo 190 caracteres." });
       patch.bio = body.bio;
     }
     try {
       if (body.avatarData !== undefined) patch.avatar = decodeBotProfileImageData(body.avatarData, "avatar");
       if (body.bannerData !== undefined) patch.banner = decodeBotProfileImageData(body.bannerData, "banner");
-      if (!Object.keys(patch).length) return res.status(400).json({ error: "There are no changes to apply." });
+      if (!Object.keys(patch).length) return res.status(400).json({ error: "No hay cambios para aplicar." });
       await updateGuildBotProfile(guild, patch);
       const profile = await getGuildBotProfile(guild);
       return res.json({ ok: true, profile });
     } catch (error) {
-      const message = String(error?.message || "Could not update Bixie’s profile.");
+      const message = String(error?.message || "No se pudo actualizar el perfil de Bixie.");
       console.warn("[BIXIE][DASHBOARD][BOT-PROFILE][UPDATE]", { guildId: guild.id, message });
       return res.status(/formato|imagen|caracteres|límite|Selecciona/i.test(message) ? 400 : 502).json({ error: message.slice(0, 500) });
     }
@@ -1382,48 +1382,48 @@ export function mountWebPortal(app, client) {
   app.post("/api/dashboard/:guildId/bot-profile/reset", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You need administration permissions and Bixie must be installed in this server." });
+    if (!guild) return res.status(403).json({ error: "Necesitas permisos de administración y Bixie debe estar instalada en este servidor." });
     try {
       await resetGuildBotProfile(guild);
       return res.json({ ok: true, profile: await getGuildBotProfile(guild) });
     } catch (error) {
       console.warn("[BIXIE][DASHBOARD][BOT-PROFILE][RESET]", { guildId: guild.id, message: error.message });
-      return res.status(502).json({ error: "Discord did not allow Bixie’s profile to be reset. Check its permissions and try again." });
+      return res.status(502).json({ error: "Discord no permitió restablecer el perfil de Bixie. Comprueba sus permisos e inténtalo de nuevo." });
     }
   });
 
   app.get("/api/dashboard/:guildId/moderation", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-    if (!member?.permissions.has(PermissionFlagsBits.ManageGuild) && !member?.permissions.has(PermissionFlagsBits.Administrator)) return res.status(403).json({ error: "You need Manage Server to configure moderation." });
+    if (!member?.permissions.has(PermissionFlagsBits.ManageGuild) && !member?.permissions.has(PermissionFlagsBits.Administrator)) return res.status(403).json({ error: "Necesitas Gestionar servidor para configurar la moderación." });
     try { return res.json({ automod: getAutoModerationDashboardSettings(guild.id), moderation: await getModerationDashboardSettings(guild.id) }); }
-    catch (error) { console.error("[BIXIE][DASHBOARD][MODERATION][READ]", error); return res.status(500).json({ error: "Moderation settings could not be loaded." }); }
+    catch (error) { console.error("[BIXIE][DASHBOARD][MODERATION][READ]", error); return res.status(500).json({ error: "No se pudo cargar la configuración de moderación." }); }
   });
 
   app.put("/api/dashboard/:guildId/moderation", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-    if (!member?.permissions.has(PermissionFlagsBits.ManageGuild) && !member?.permissions.has(PermissionFlagsBits.Administrator)) return res.status(403).json({ error: "You need Manage Server to configure moderation." });
+    if (!member?.permissions.has(PermissionFlagsBits.ManageGuild) && !member?.permissions.has(PermissionFlagsBits.Administrator)) return res.status(403).json({ error: "Necesitas Gestionar servidor para configurar la moderación." });
     try {
       const body = req.body || {}, a = body.automod || {}, m = body.moderation || {}, patch = {};
       const boolKeys = ["enabled","invites","links","mentions","caps","spam","raidEnabled","banWaveEnabled","unbanWaveEnabled","kickWaveEnabled","timeoutWaveEnabled","untimeoutWaveEnabled","botSpamEnabled"];
       const intRules = {maxMentions:[1,20],capsPercent:[50,100],spamMessages:[3,15],windowSeconds:[3,30],timeoutMinutes:[1,60],raidThreshold:[3,30],raidWindowSeconds:[5,60],raidAccountAgeHours:[1,168],raidTimeoutMinutes:[1,60],banWaveThreshold:[3,30],banWaveWindowSeconds:[5,120],unbanWaveThreshold:[3,30],unbanWaveWindowSeconds:[5,120],kickWaveThreshold:[3,30],kickWaveWindowSeconds:[5,120],timeoutWaveThreshold:[3,30],timeoutWaveWindowSeconds:[5,120],untimeoutWaveThreshold:[3,30],untimeoutWaveWindowSeconds:[5,120],waveActorTimeoutMinutes:[1,40320],botSpamMessages:[3,20],botSpamWindowSeconds:[3,60],botSpamDeleteDays:[0,7],botSpamInviterTimeoutMinutes:[1,40320]};
-      for (const key of boolKeys) if (a[key] !== undefined) { if(typeof a[key]!=="boolean")return res.status(400).json({error:"Invalid Boolean value: "+key});patch[key]=a[key]; }
+      for (const key of boolKeys) if (a[key] !== undefined) { if(typeof a[key]!=="boolean")return res.status(400).json({error:"Valor booleano no válido: "+key});patch[key]=a[key]; }
       for (const [key,[min,max]] of Object.entries(intRules)) if(a[key]!==undefined){const value=Number(a[key]);if(!Number.isInteger(value)||value<min||value>max)return res.status(400).json({error:key+" debe estar entre "+min+" y "+max+"."});patch[key]=value;}
-      if(a.raidAction!==undefined){if(!["alert","timeout","kick","ban"].includes(a.raidAction))return res.status(400).json({error:"Invalid anti-raid action."});patch.raidAction=a.raidAction;}
-      for(const key of ["banWaveAction","unbanWaveAction","kickWaveAction","timeoutWaveAction","untimeoutWaveAction"])if(a[key]!==undefined){if(!["alert","timeout_actor","ban_actor"].includes(a[key]))return res.status(400).json({error:"Invalid wave action."});patch[key]=a[key];}
-      if(a.unverifiedBotAction!==undefined){if(!["alert","kick"].includes(a.unverifiedBotAction))return res.status(400).json({error:"Invalid action for unverified bots."});patch.unverifiedBotAction=a.unverifiedBotAction;}
-      if(a.botAdditionAction!==undefined){if(!["alert","kick","ban"].includes(a.botAdditionAction))return res.status(400).json({error:"Invalid bot addition action."});patch.botAdditionAction=a.botAdditionAction;}
-      if(a.botSpamAction!==undefined){if(!["alert","kick","ban"].includes(a.botSpamAction))return res.status(400).json({error:"Invalid bot anti-spam action."});patch.botSpamAction=a.botSpamAction;}
-      if(a.botSpamInviterAction!==undefined){if(!["alert","timeout","ban"].includes(a.botSpamInviterAction))return res.status(400).json({error:"Invalid action for the member who added the bot."});patch.botSpamInviterAction=a.botSpamInviterAction;}
+      if(a.raidAction!==undefined){if(!["alert","timeout","kick","ban"].includes(a.raidAction))return res.status(400).json({error:"Acción anti-raid no válida."});patch.raidAction=a.raidAction;}
+      for(const key of ["banWaveAction","unbanWaveAction","kickWaveAction","timeoutWaveAction","untimeoutWaveAction"])if(a[key]!==undefined){if(!["alert","timeout_actor","ban_actor"].includes(a[key]))return res.status(400).json({error:"Acción de ola no válida."});patch[key]=a[key];}
+      if(a.unverifiedBotAction!==undefined){if(!["alert","kick"].includes(a.unverifiedBotAction))return res.status(400).json({error:"Acción para bots no verificados no válida."});patch.unverifiedBotAction=a.unverifiedBotAction;}
+      if(a.botAdditionAction!==undefined){if(!["alert","kick","ban"].includes(a.botAdditionAction))return res.status(400).json({error:"Acción de incorporación de bots no válida."});patch.botAdditionAction=a.botAdditionAction;}
+      if(a.botSpamAction!==undefined){if(!["alert","kick","ban"].includes(a.botSpamAction))return res.status(400).json({error:"Acción anti-spam para bots no válida."});patch.botSpamAction=a.botSpamAction;}
+      if(a.botSpamInviterAction!==undefined){if(!["alert","timeout","ban"].includes(a.botSpamInviterAction))return res.status(400).json({error:"Acción para quien añadió el bot no válida."});patch.botSpamInviterAction=a.botSpamInviterAction;}
       for(const key of ["exemptChannels","exemptRoles"])if(a[key]!==undefined){
-        if(!Array.isArray(a[key])||a[key].length>50||a[key].some(id=>!snowflake(String(id))))return res.status(400).json({error:"The "+key+" list contains invalid IDs."});
+        if(!Array.isArray(a[key])||a[key].length>50||a[key].some(id=>!snowflake(String(id))))return res.status(400).json({error:"La lista "+key+" contiene IDs no válidos."});
         const list=[...new Set(a[key].map(String))];
         if(key==="exemptChannels"){
-          for(const id of list){const item=await guild.channels.fetch(id).catch(()=>null);if(!item)return res.status(400).json({error:"An exempt channel does not belong to this server."});}
+          for(const id of list){const item=await guild.channels.fetch(id).catch(()=>null);if(!item)return res.status(400).json({error:"Un canal de excepción no pertenece a este servidor."});}
         }else{
           const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,list);
           if(!validation.ok)return res.status(validation.status).json({error:validation.error});
@@ -1431,25 +1431,25 @@ export function mountWebPortal(app, client) {
         patch[key]=list;
       }
       if(a.allowedBotIds!==undefined){
-        if(!Array.isArray(a.allowedBotIds)||a.allowedBotIds.length>100||a.allowedBotIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"The allowed bot list contains invalid IDs."});
+        if(!Array.isArray(a.allowedBotIds)||a.allowedBotIds.length>100||a.allowedBotIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"La lista de bots permitidos contiene IDs no válidos."});
         patch.allowedBotIds=[...new Set(a.allowedBotIds.map(String))];
       }
       for(const [key,max] of [["blockedWords",80],["allowedDomains",253]])if(a[key]!==undefined){
-        if(!Array.isArray(a[key])||a[key].length>100)return res.status(400).json({error:"Invalid list: "+key});
+        if(!Array.isArray(a[key])||a[key].length>100)return res.status(400).json({error:"Lista no válida: "+key});
         const list=a[key].map(x=>safeText(x,max)).filter(Boolean);
-        if(key==="allowedDomains"&&list.some(x=>!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(x)))return res.status(400).json({error:"One of the domains is invalid."});
+        if(key==="allowedDomains"&&list.some(x=>!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(x)))return res.status(400).json({error:"Hay un dominio no válido."});
         patch[key]=[...new Set(list)];
       }
       if(m.logChannelId!==undefined){
         const id=String(m.logChannelId||"").trim();
-        if(id){if(!snowflake(id))return res.status(400).json({error:"The log channel ID is not valid."});const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||!channel.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"The log channel must be a text channel in this server."});await updateModerationLogChannel(guild.id,id);}
+        if(id){if(!snowflake(id))return res.status(400).json({error:"ID del canal de registros no válido."});const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||!channel.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"El canal de registros debe ser un canal de texto de este servidor."});await updateModerationLogChannel(guild.id,id);}
         else await updateModerationLogChannel(guild.id,null);
       }
       const automod=Object.keys(patch).length?await updateAutoModerationDashboardSettings(guild.id,patch):getAutoModerationDashboardSettings(guild.id);
-      return res.json({ok:true,automod,moderation:await getModerationDashboardSettings(guild.id),message:"Moderation settings synchronised with Discord commands."});
+      return res.json({ok:true,automod,moderation:await getModerationDashboardSettings(guild.id),message:"Moderación sincronizada con los comandos de Discord."});
     } catch(error) {
       console.error("[BIXIE][DASHBOARD][MODERATION][WRITE]",error);
-      return res.status(500).json({error:"Moderation settings could not be saved."});
+      return res.status(500).json({error:"No se pudo guardar la configuración de moderación."});
     }
   });
 
@@ -1457,20 +1457,20 @@ export function mountWebPortal(app, client) {
   app.post("/api/dashboard/:guildId/moderation/actions", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor." });
     try {
       const body=req.body||{};
       const result=await executeModerationDashboardAction(guild,req.mollySession.user.id,String(body.action||""),body);
       return res.json(result);
     } catch(error) {
       console.error("[BIXIE][DASHBOARD][MODERATION][ACTION]",error);
-      return res.status(Number(error.status)||500).json({error:error.message||"The moderation action could not be completed."});
+      return res.status(Number(error.status)||500).json({error:error.message||"No se pudo completar la acción de moderación."});
     }
   });
 
   app.get("/api/dashboard/:guildId/settings", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You do not have administration permissions, or Bixie is not in that server." });
+    if (!guild) return res.status(403).json({ error: "No tienes permisos de administración o Bixie no está en ese servidor." });
     const config = await getStoredJson("community-config.json", {});
     res.json({
       guild: { id: guild.id, name: guild.name },
@@ -1492,20 +1492,20 @@ export function mountWebPortal(app, client) {
   app.put("/api/dashboard/:guildId/settings", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You do not have administration permissions, or Bixie is not in that server." });
-    if (!isDatabaseReady()) return res.status(503).json({ error: "The database is not available." });
+    if (!guild) return res.status(403).json({ error: "No tienes permisos de administración o Bixie no está en ese servidor." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const body = req.body || {};
     const config = await getStoredJson("community-config.json", {});
     config.chatRevival ||= {}; config.chatRevival.channelIds ||= {}; config.bump ||= {};
     const channelId = String(body.chatRevival?.channelId || "");
     const roleId = String(body.chatRevival?.roleId || "");
     if (channelId) {
-      if (!snowflake(channelId)) return res.status(400).json({ error: "The channel ID is not valid." });
+      if (!snowflake(channelId)) return res.status(400).json({ error: "El ID del canal no es válido." });
       const channel = await guild.channels.fetch(channelId).catch(() => null);
-      if (!channel || !channel.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Choose a text channel from this server." });
+      if (!channel || !channel.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." });
     }
     if(roleId){
-      if(!snowflake(roleId))return res.status(400).json({error:"The role is not valid."});
+      if(!snowflake(roleId))return res.status(400).json({error:"El rol no es válido."});
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[roleId]);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
     }
@@ -1514,9 +1514,9 @@ export function mountWebPortal(app, client) {
     const minutes = Number(revival.inactiveMinutes);
     const bumpMinutes = Number(bump.reminderMinutes);
     const bumpBotId = String(bump.botId || "").trim();
-    if (bump.botId !== undefined && bumpBotId && !snowflake(bumpBotId)) return res.status(400).json({ error: "The bot ID must be a valid 17–20 digit Discord ID." });
-    if (revival.inactiveMinutes !== undefined && (!Number.isInteger(minutes) || minutes < 10 || minutes > 10080)) return res.status(400).json({ error: "The inactivity period must be between 10 and 10,080 minutes." });
-    if (bump.reminderMinutes !== undefined && (!Number.isInteger(bumpMinutes) || bumpMinutes < 15 || bumpMinutes > 10080)) return res.status(400).json({ error: "The reminder must be between 15 and 10,080 minutes." });
+    if (bump.botId !== undefined && bumpBotId && !snowflake(bumpBotId)) return res.status(400).json({ error: "El ID del bot debe ser un ID de Discord válido de 17 a 20 dígitos." });
+    if (revival.inactiveMinutes !== undefined && (!Number.isInteger(minutes) || minutes < 10 || minutes > 10080)) return res.status(400).json({ error: "La inactividad debe estar entre 10 y 10080 minutos." });
+    if (bump.reminderMinutes !== undefined && (!Number.isInteger(bumpMinutes) || bumpMinutes < 15 || bumpMinutes > 10080)) return res.status(400).json({ error: "El recordatorio debe estar entre 15 y 10080 minutos." });
     if (revival.message !== undefined) config.chatRevival.message = safeMultilineText(revival.message, 500);
     if (revival.enabled !== undefined) config.chatRevival.enabled = Boolean(revival.enabled);
     if (revival.inactiveMinutes !== undefined) config.chatRevival.inactiveMinutes = minutes;
@@ -1528,19 +1528,19 @@ export function mountWebPortal(app, client) {
     config.bump.botIds ||= {};
     if (bump.botId !== undefined) { if (bumpBotId) config.bump.botIds[guild.id] = bumpBotId; else delete config.bump.botIds[guild.id]; }
     await updateWebCommunitySettings(guild.id, { chatRevival: revival, bump });
-    res.json({ ok: true, message: "Settings saved." });
+    res.json({ ok: true, message: "Configuración guardada." });
   });
 
   app.get("/api/dashboard/:guildId/embeds", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     return res.json({ embeds: getSavedEmbeds(guild.id) });
   });
 
   app.post("/api/dashboard/:guildId/embeds", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     const body = req.body || {};
     const name = safeText(body.name, 80);
     const color = String(body.color || "E8A8D8").replace(/^#/, "");
@@ -1548,61 +1548,61 @@ export function mountWebPortal(app, client) {
     const thumbnail = safeText(body.thumbnail, 1000);
     const footer = safeText(body.footer, 2048);
     const rawButtons = Array.isArray(body.buttons) ? body.buttons : [];
-    if (!name) return res.status(400).json({ error: "Enter a name to save the embed." });
-    if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "The colour must be a hexadecimal value." });
-    if ((image && !validHttps(image)) || (thumbnail && !validHttpsOrUserAvatar(thumbnail))) return res.status(400).json({ error: "The image must use HTTPS. The thumbnail must use HTTPS or {user}." });
-    if (rawButtons.length > 5) return res.status(400).json({ error: "Each embed can have up to five buttons." });
+    if (!name) return res.status(400).json({ error: "Pon un nombre para guardar el embed." });
+    if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color debe ser hexadecimal." });
+    if ((image && !validHttps(image)) || (thumbnail && !validHttpsOrUserAvatar(thumbnail))) return res.status(400).json({ error: "La imagen debe usar HTTPS y la miniatura debe usar HTTPS o {user}." });
+    if (rawButtons.length > 5) return res.status(400).json({ error: "Cada embed puede tener hasta 5 botones." });
     const buttons = [];
     for (const [index, item] of rawButtons.entries()) {
       const action = String(item?.action || "channel");
       const style = String(item?.style || "primary");
       const label = safeText(item?.label || "Abrir", 80);
-      if (!label || !["channel", "url", "ephemeral_embed", "ephemeral_embeds", "message", "dm", "role"].includes(action) || !["primary", "secondary", "success"].includes(style)) return res.status(400).json({ error: "Check the configuration of one of the buttons." });
+      if (!label || !["channel", "url", "ephemeral_embed", "ephemeral_embeds", "message", "dm", "role"].includes(action) || !["primary", "secondary", "success"].includes(style)) return res.status(400).json({ error: "Revisa la configuración de uno de los botones." });
       const button = { id: String(index), label, action, style, channelId: "", url: "", embedId: "", embedIds: [], message: "" };
       if (action === "channel") {
         button.channelId = String(item.channelId || "");
         const target = snowflake(button.channelId) ? await guild.channels.fetch(button.channelId).catch(() => null) : null;
-        if (!target || !target.isTextBased() || target.type === ChannelType.GuildVoice) return res.status(400).json({ error: "One of the buttons points to a channel that is not valid in this server." });
+        if (!target || !target.isTextBased() || target.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Uno de los botones apunta a un canal no válido de este servidor." });
       } else if (action === "url") {
         button.url = safeText(item.url, 1000);
-        if (!validHttps(button.url)) return res.status(400).json({ error: "Web buttons need a valid HTTPS URL." });
+        if (!validHttps(button.url)) return res.status(400).json({ error: "Los botones web necesitan una URL HTTPS válida." });
       } else if (action === "role") {
         button.roleId = String(item.roleId || "");
-        if(!snowflake(button.roleId))return res.status(400).json({error:"The button needs a valid role."});
+        if(!snowflake(button.roleId))return res.status(400).json({error:"El botón necesita un rol válido."});
         const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[button.roleId]);
         if(!validation.ok)return res.status(validation.status).json({error:validation.error});
       } else if (action === "message" || action === "dm") {
         button.message = safeMultilineText(item.message, 1900);
-        if (!button.message) return res.status(400).json({ error: "Enter the message this button will send." });
+        if (!button.message) return res.status(400).json({ error: "Escribe el mensaje que enviará este botón." });
       } else if (action === "ephemeral_embed") {
         button.embedId = String(item.embedId || "");
-        if (!getSavedEmbeds(guild.id).some(embed => embed.id === button.embedId)) return res.status(400).json({ error: "Choose a saved embed for the private response." });
+        if (!getSavedEmbeds(guild.id).some(embed => embed.id === button.embedId)) return res.status(400).json({ error: "Elige un embed guardado para la respuesta privada." });
       } else {
         button.embedIds = Array.isArray(item.embedIds) ? item.embedIds.map(String).slice(0, 10) : [];
-        if (!button.embedIds.length || button.embedIds.some(id => !getSavedEmbeds(guild.id).some(embed => embed.id === id))) return res.status(400).json({ error: "Choose one or more saved embeds for the private response." });
+        if (!button.embedIds.length || button.embedIds.some(id => !getSavedEmbeds(guild.id).some(embed => embed.id === id))) return res.status(400).json({ error: "Elige uno o varios embeds guardados para la respuesta privada." });
       }
       buttons.push(button);
     }
     const title = safeText(body.title, 256);
     const description = safeMultilineText(body.description, 4096);
     if (getDiscordEmbedTextLength({ title, description, footer }) > 6000) {
-      return res.status(400).json({ error: "Discord allows up to 6,000 combined characters in embed text. Shorten the title, description or footer." });
+      return res.status(400).json({ error: "Discord permite hasta 6000 caracteres combinados en el texto del embed. Reduce el título, la descripción o el pie." });
     }
     const saved = saveEmbedTemplate(guild.id, name, { title, description, color, image, thumbnail, footer, buttons });
-    if (!saved) return res.status(400).json({ error: "Could not save. Check the 50-template limit and make sure the embed does not exceed 6,000 combined characters." });
+    if (!saved) return res.status(400).json({ error: "No se pudo guardar. Comprueba el límite de 50 plantillas y que el embed no supere los 6000 caracteres combinados." });
     return res.json({ ok: true, embed: saved, embeds: getSavedEmbeds(guild.id) });
   });
 
   app.post("/api/dashboard/:guildId/embeds/publish", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     const body = req.body || {};
     const channelId = String(body.channelId || "");
-    if (!snowflake(channelId)) return res.status(400).json({ error: "Select a valid text channel." });
+    if (!snowflake(channelId)) return res.status(400).json({ error: "Selecciona un canal de texto válido." });
     const channel = await guild.channels.fetch(channelId).catch(() => null);
     if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice || String(channel.guildId) !== String(guild.id)) {
-      return res.status(400).json({ error: "The channel must be a text channel in this server." });
+      return res.status(400).json({ error: "El canal debe ser un canal de texto de este servidor." });
     }
     const title = safeText(body.title, 256);
     const description = safeMultilineText(body.description, 4096);
@@ -1611,24 +1611,24 @@ export function mountWebPortal(app, client) {
     const thumbnail = safeText(body.thumbnail, 1000);
     const footer = safeText(body.footer, 2048);
     const rawButtons = Array.isArray(body.buttons) ? body.buttons : [];
-    if (getDiscordEmbedTextLength({ title, description, footer }) > 6000) return res.status(400).json({ error: "Discord allows up to 6,000 combined characters in embed text. Shorten a field before publishing." });
-    if (!/^[0-9a-f]{6}$/i.test(color)) return res.status(400).json({ error: "The colour must contain six hexadecimal characters." });
-    if ((image && !validHttps(image)) || (thumbnail && !validHttpsOrUserAvatar(thumbnail))) return res.status(400).json({ error: "The image must use HTTPS. The thumbnail must use HTTPS or {user}." });
+    if (getDiscordEmbedTextLength({ title, description, footer }) > 6000) return res.status(400).json({ error: "Discord permite hasta 6000 caracteres combinados en el texto del embed. Reduce algún campo antes de publicarlo." });
+    if (!/^[0-9a-f]{6}$/i.test(color)) return res.status(400).json({ error: "El color debe ser hexadecimal de seis caracteres." });
+    if ((image && !validHttps(image)) || (thumbnail && !validHttpsOrUserAvatar(thumbnail))) return res.status(400).json({ error: "La imagen debe usar HTTPS y la miniatura debe usar HTTPS o {user}." });
     if (rawButtons.length > 5) return res.status(400).json({ error: "Cada embed admite hasta cinco botones." });
     const bot = await guild.members.fetchMe();
     const botPermissions = channel.permissionsFor(bot);
     if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-      return res.status(403).json({ error: "Bixie needs View Channel, Send Messages and Embed Links in that channel." });
+      return res.status(403).json({ error: "Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en ese canal." });
     }
     const actor = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
     if (!actor || (!actor.permissions.has(PermissionFlagsBits.ManageMessages) && !actor.permissions.has(PermissionFlagsBits.Administrator) && guild.ownerId !== actor.id)) {
-      return res.status(403).json({ error: "You need Manage Messages to publish embeds." });
+      return res.status(403).json({ error: "Necesitas Administrar mensajes para publicar embeds." });
     }
     const renderedTitle = title ? applyCommunityPlaceholders(title, guild, channel).slice(0, 256) : "";
     const renderedDescription = description ? applyCommunityPlaceholders(description, guild, channel).slice(0, 4096) : "";
     const renderedFooter = footer ? applyCommunityPlaceholders(footer, guild, channel).slice(0, 2048) : "";
     if (getDiscordEmbedTextLength({ title:renderedTitle, description:renderedDescription, footer:renderedFooter }) > 6000) {
-      return res.status(400).json({ error: "The placeholders increased the text beyond the 6,000-character combined limit. Shorten one of the fields." });
+      return res.status(400).json({ error: "Los placeholders aumentaron el texto por encima de los 6000 caracteres combinados permitidos. Reduce algún campo." });
     }
     const embed = new EmbedBuilder().setColor(Number.parseInt(color, 16));
     if (renderedTitle) embed.setTitle(renderedTitle);
@@ -1637,27 +1637,27 @@ export function mountWebPortal(app, client) {
     if (thumbnail) embed.setThumbnail(fillUserAvatarUrl(thumbnail, actor));
     if (renderedFooter) embed.setFooter({ text: renderedFooter });
     if (!title && !description && !image && !thumbnail && !footer) {
-      return res.status(400).json({ error: "Add at least a title, description, image or footer before publishing." });
+      return res.status(400).json({ error: "Agrega al menos un título, descripción, imagen o pie antes de publicar." });
     }
     const row = new ActionRowBuilder();
     for (const item of rawButtons) {
       const action = String(item?.action || "url");
       const label = safeText(item?.label || "Abrir", 80);
-      if (!label) return res.status(400).json({ error: "One of the buttons has no text." });
+      if (!label) return res.status(400).json({ error: "Hay un botón sin texto." });
       const button = new ButtonBuilder().setLabel(label);
       if (action === "url") {
         const url = safeText(item?.url, 1000);
-        if (!validHttps(url)) return res.status(400).json({ error: "Link buttons need a valid HTTPS URL." });
+        if (!validHttps(url)) return res.status(400).json({ error: "Los botones de enlace necesitan una URL HTTPS válida." });
         button.setStyle(ButtonStyle.Link).setURL(url);
       } else if (action === "channel") {
         const targetId = String(item?.channelId || "");
         const target = snowflake(targetId) ? await guild.channels.fetch(targetId).catch(() => null) : null;
         if (!target?.isTextBased() || target.type === ChannelType.GuildVoice || String(target.guildId) !== String(guild.id)) {
-          return res.status(400).json({ error: "Each channel button must point to a text channel in this server." });
+          return res.status(400).json({ error: "Cada botón de canal debe apuntar a un canal de texto de este servidor." });
         }
         button.setStyle(ButtonStyle.Link).setURL("https://discord.com/channels/" + guild.id + "/" + target.id);
       } else {
-        return res.status(400).json({ error: "Interactive buttons require a saved template. To publish without saving, use link or channel buttons." });
+        return res.status(400).json({ error: "Los botones interactivos necesitan una plantilla guardada. Para publicar sin guardar, utiliza botones de enlace o de canal." });
       }
       row.addComponents(button);
     }
@@ -1668,22 +1668,22 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, channelId: channel.id, channelName: channel.name, messageId: message.id, saved: false, editable: false });
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][EMBEDS][PUBLISH]", { guildId: guild.id, channelId: channel.id, message: error.message });
-      return res.status(502).json({ error: "Discord did not allow the embed to be published. Check the channel permissions." });
+      return res.status(502).json({ error: "Discord no permitió publicar el embed. Comprueba los permisos del canal." });
     }
   });
 
   app.post("/api/dashboard/:guildId/embeds/:embedId/send", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     const saved = getSavedEmbeds(guild.id).find(item => item.id === req.params.embedId);
-    if (!saved) return res.status(404).json({ error: "I could not find that saved embed." });
+    if (!saved) return res.status(404).json({ error: "No encontré ese embed guardado." });
     const channelId = String(req.body?.channelId || "");
-    if (!snowflake(channelId)) return res.status(400).json({ error: "Enter a valid channel ID." });
+    if (!snowflake(channelId)) return res.status(400).json({ error: "Indicá un ID de canal válido." });
     const channel = await guild.channels.fetch(channelId).catch(() => null);
-    if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Choose a text channel from this server." });
+    if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." });
     const bot = await guild.members.fetchMe();
-    if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(403).json({ error: "Bixie does not have permission to publish embeds in that channel." });
+    if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(403).json({ error: "Bixie no tiene permisos para publicar embeds en ese canal." });
     const embed = new EmbedBuilder().setColor(Number.parseInt(saved.color || "E8A8D8", 16) || 0xE8A8D8);
     if (saved.title) embed.setTitle(applyCommunityPlaceholders(saved.title, guild, channel).slice(0, 256));
     if (saved.description) embed.setDescription(applyCommunityPlaceholders(saved.description, guild, channel).slice(0, 4096));
@@ -1712,47 +1712,47 @@ export function mountWebPortal(app, client) {
 
   app.get("/api/dashboard/:guildId/tickets", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     return res.json(getTicketDashboardSettings(guild.id));
   });
 
   app.put("/api/dashboard/:guildId/tickets", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     const body = req.body || {}, patch = {};
     for (const key of ["panelChannelId", "logsChannelId", "reportChannelId"]) {
       if (body[key] === undefined) continue;
       const id = String(body[key] || "");
-      if (id) { if (!snowflake(id)) return res.status(400).json({ error: "The channel ID is not valid." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Choose a text channel from this server." }); }
+      if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." }); }
       patch[key] = id;
     }
-    if (body.categoryId !== undefined) { const id = String(body.categoryId || ""); if (id) { if (!snowflake(id)) return res.status(400).json({ error: "The category ID is not valid." }); const ch = await guild.channels.fetch(id).catch(() => null); if (ch?.type !== ChannelType.GuildCategory) return res.status(400).json({ error: "Choose a category from this server." }); } patch.categoryId = id; }
+    if (body.categoryId !== undefined) { const id = String(body.categoryId || ""); if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID de categoría no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (ch?.type !== ChannelType.GuildCategory) return res.status(400).json({ error: "Elige una categoría de este servidor." }); } patch.categoryId = id; }
     if (body.supportRoleIds !== undefined) {
-      if (!Array.isArray(body.supportRoleIds) || body.supportRoleIds.length > 5 || body.supportRoleIds.some(id=>!snowflake(String(id)))) return res.status(400).json({ error: "You can choose up to five valid support roles." });
+      if (!Array.isArray(body.supportRoleIds) || body.supportRoleIds.length > 5 || body.supportRoleIds.some(id=>!snowflake(String(id)))) return res.status(400).json({ error: "Puedes elegir hasta 5 roles válidos de soporte." });
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,body.supportRoleIds);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
       patch.supportRoleIds=validation.ids;
     }
-    if (body.nameFormat !== undefined) { if (!["number", "username", "number_username", "ticket_de_username"].includes(body.nameFormat)) return res.status(400).json({ error: "The naming format is not valid." }); patch.nameFormat = body.nameFormat; }
-    for (const key of ["panelEmbedKey", "ticketEmbedKey"]) if (body[key] !== undefined) { const id = String(body[key] || ""); if (id && !getSavedEmbeds(guild.id).some(item => item.id === id)) return res.status(400).json({ error: "I could not find one of the selected embeds." }); patch[key] = id; }
+    if (body.nameFormat !== undefined) { if (!["number", "username", "number_username", "ticket_de_username"].includes(body.nameFormat)) return res.status(400).json({ error: "El formato de nombre no es válido." }); patch.nameFormat = body.nameFormat; }
+    for (const key of ["panelEmbedKey", "ticketEmbedKey"]) if (body[key] !== undefined) { const id = String(body[key] || ""); if (id && !getSavedEmbeds(guild.id).some(item => item.id === id)) return res.status(400).json({ error: "No encontré uno de los embeds seleccionados." }); patch[key] = id; }
     if (body.types !== undefined) {
       if (!body.types || typeof body.types !== "object" || Array.isArray(body.types) || Object.keys(body.types).length > 25) {
-        return res.status(400).json({ error: "The panel supports up to 25 request types." });
+        return res.status(400).json({ error: "El panel admite hasta 25 tipos de solicitud." });
       }
       for (const [key, value] of Object.entries(body.types)) {
         if (!/^[a-z0-9_-]{1,32}$/.test(key) || !value || typeof value !== "object" || Array.isArray(value)) {
-          return res.status(400).json({ error: "One request type has an invalid identifier." });
+          return res.status(400).json({ error: "Hay un tipo de solicitud con un identificador no válido." });
         }
         if (String(value.label || "").trim().length > 80 || String(value.description || "").length > 100 || String(value.emoji || "").length > 100) {
-          return res.status(400).json({ error: "Check the name, description and emoji for each request type." });
+          return res.status(400).json({ error: "Revisa el nombre, la descripción y el emoji de cada tipo de solicitud." });
         }
       }
       patch.types = body.types;
     }
     if (body.quickReport !== undefined) {
       const q=body.quickReport;
-      if (!q || typeof q !== "object" || Array.isArray(q)) return res.status(400).json({ error: "The quick report settings are not valid." });
+      if (!q || typeof q !== "object" || Array.isArray(q)) return res.status(400).json({ error: "La configuración de reportes rápidos no es válida." });
       const min=Math.max(10,Math.min(500,Number(q.minLength)||20));
       const max=Math.max(min,Math.min(1800,Number(q.maxLength)||1800));
       patch.quickReport = {
@@ -1763,23 +1763,23 @@ export function mountWebPortal(app, client) {
         maxAttachments:Math.max(0,Math.min(5,Number(q.maxAttachments)||0))
       };
       for (const [key,limit] of [["title",45],["intro",800],["fieldLabel",45],["fieldDescription",100],["placeholder",100],["successMessage",300]]) {
-        if (q[key] !== undefined && String(q[key]).length > limit) return res.status(400).json({ error: "The "+key+" field exceeds the permitted limit." });
+        if (q[key] !== undefined && String(q[key]).length > limit) return res.status(400).json({ error: "El campo "+key+" supera el límite permitido." });
       }
     }
     try { return res.json({ ok: true, settings: await updateTicketDashboardSettings(guild.id, patch) }); }
-    catch (error) { console.error("[BIXIE][DASHBOARD][TICKETS][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: error.message || "Could not save la configuración de tickets." }); }
+    catch (error) { console.error("[BIXIE][DASHBOARD][TICKETS][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: error.message || "No se pudo guardar la configuración de tickets." }); }
   });
 
   app.post("/api/dashboard/:guildId/tickets/publish", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     try { return res.json({ ok: true, panel: await publishTicketDashboardPanel(guild) }); }
-    catch (error) { return res.status(400).json({ error: error.message || "The ticket panel could not be published." }); }
+    catch (error) { return res.status(400).json({ error: error.message || "No se pudo publicar el panel de tickets." }); }
   });
   app.get("/api/dashboard/:guildId/welcome", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
     res.setHeader("Cache-Control", "no-store, private");
     return res.json(getWebGuildEventSettings(guild.id));
   });
@@ -1787,27 +1787,27 @@ export function mountWebPortal(app, client) {
   app.put("/api/dashboard/:guildId/welcome", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Bixie must be installed and you need administration permissions." });
-    if (!isDatabaseReady()) return res.status(503).json({ error: "The database is not available." });
+    if (!guild) return res.status(403).json({ error: "Bixie debe estar instalada y necesitas permisos de administración." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const body = req.body || {};
     const patch = {};
     if (body.welcomeMode !== undefined) {
-      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "The welcome mode is not valid." });
+      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "La modalidad de bienvenida no es válida." });
       patch.welcomeMode = body.welcomeMode;
     }
     if (body.welcomeChannelId !== undefined) {
       const id = String(body.welcomeChannelId || "");
       if (id) {
-        if (!snowflake(id)) return res.status(400).json({ error: "The channel ID is not valid." });
+        if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." });
         const channel = await guild.channels.fetch(id).catch(() => null);
-        if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Choose a text channel from this server." });
+        if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." });
       }
       patch.welcomeChannelId = id;
     }
     if (body.welcomeRoleId !== undefined) {
       const id = String(body.welcomeRoleId || "");
       if(id){
-        if(!snowflake(id))return res.status(400).json({error:"The role is not valid."});
+        if(!snowflake(id))return res.status(400).json({error:"El rol no es válido."});
         const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[id]);
         if(!validation.ok)return res.status(validation.status).json({error:validation.error});
       }
@@ -1818,21 +1818,21 @@ export function mountWebPortal(app, client) {
     }
     if (body.welcomeEmbedColor !== undefined) {
       const color = String(body.welcomeEmbedColor).replace(/^#/, "");
-      if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "The embed colour must be a hexadecimal value." });
+      if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color del embed debe ser hexadecimal." });
       patch.welcomeEmbedColor = color;
     }
-    if (patch.welcomeEmbedImage && !validHttps(patch.welcomeEmbedImage)) return res.status(400).json({ error: "The image must use an HTTPS link." });
+    if (patch.welcomeEmbedImage && !validHttps(patch.welcomeEmbedImage)) return res.status(400).json({ error: "La imagen debe utilizar un enlace HTTPS." });
     try {
       const settings = await updateWebGuildEventSettings(guild.id, patch);
       return res.json({ ok: true, settings });
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][WELCOME][ERROR]", { guildId: guild.id, message: error.message });
-      return res.status(500).json({ error: "Welcome settings could not be saved." });
+      return res.status(500).json({ error: "No se pudo guardar la configuración de bienvenida." });
     }
   });
   app.get("/api/dashboard/:guildId/community", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server at the moment." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor ahora." });
     res.setHeader("Cache-Control", "no-store, private");
     return res.json(getWebGuildEventSettings(guild.id));
   });
@@ -1840,8 +1840,8 @@ export function mountWebPortal(app, client) {
   app.put("/api/dashboard/:guildId/community", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server at the moment." });
-    if (!isDatabaseReady()) return res.status(503).json({ error: "We could not save your changes. Please try again shortly." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor ahora." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "No pudimos guardar los cambios. Intenta de nuevo en un momento." });
     const body = req.body || {}, patch = {};
     const channelKeys = ["welcomeChannelId", "goodbyeChannelId", "boostChannelId", "logChannelId"];
     const roleKeys = ["welcomeRoleId", "goodbyeRoleId", "boostRoleId"];
@@ -1849,9 +1849,9 @@ export function mountWebPortal(app, client) {
       if (body[key] === undefined) continue;
       const id = String(body[key] || "");
       if (id) {
-        if (!snowflake(id)) return res.status(400).json({ error: "Check the selected channel." });
+        if (!snowflake(id)) return res.status(400).json({ error: "Revisa el canal seleccionado." });
         const ch = await guild.channels.fetch(id).catch(() => null);
-        if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Choose a text channel from this server." });
+        if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elige un canal de texto de este servidor." });
       }
       patch[key] = id;
     }
@@ -1859,18 +1859,18 @@ export function mountWebPortal(app, client) {
       if (body[key] === undefined) continue;
       const id = String(body[key] || "");
       if(id){
-        if(!snowflake(id))return res.status(400).json({error:"One of the selected roles is not valid."});
+        if(!snowflake(id))return res.status(400).json({error:"Uno de los roles seleccionados no es válido."});
         const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[id]);
         if(!validation.ok)return res.status(validation.status).json({error:validation.error});
       }
       patch[key]=id;
     }
     if (body.welcomeMode !== undefined) {
-      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "Choose a valid welcome mode." });
+      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "Elige una modalidad de bienvenida válida." });
       patch.welcomeMode = body.welcomeMode;
     }
     if (body.goodbyeMode !== undefined) {
-      if (!["public", "private", "both"].includes(body.goodbyeMode)) return res.status(400).json({ error: "Choose a valid farewell mode." });
+      if (!["public", "private", "both"].includes(body.goodbyeMode)) return res.status(400).json({ error: "Elige una modalidad de despedida válida." });
       patch.goodbyeMode = body.goodbyeMode;
     }
     const textKeys = ["welcomeMessage","welcomeDmMessage","welcomeEmbedTitle","welcomeEmbedDescription","welcomeEmbedFooter","welcomeEmbedAuthor","welcomeDmEmbedTitle","welcomeDmEmbedDescription","welcomeDmEmbedFooter","welcomeDmEmbedAuthor","goodbyeMessage","goodbyeDmMessage","goodbyeEmbedTitle","goodbyeEmbedDescription","goodbyeEmbedFooter","goodbyeEmbedAuthor","goodbyeDmEmbedTitle","goodbyeDmEmbedDescription","goodbyeDmEmbedFooter","goodbyeDmEmbedAuthor","boostMessage","boostEmbedTitle","boostEmbedDescription","boostEmbedFooter","boostEmbedAuthor"];
@@ -1880,19 +1880,19 @@ export function mountWebPortal(app, client) {
       const value = safeText(body[key], 1000);
       const avatarField = /(?:Thumbnail|AuthorIcon)$/.test(key);
       const validImage = avatarField ? validHttpsOrUserAvatar(value) : validHttps(value);
-      if (value && !validImage) return res.status(400).json({ error: "Images must use HTTPS. Thumbnails and author icons also accept {user}." });
+      if (value && !validImage) return res.status(400).json({ error: "Las imágenes deben tener HTTPS; miniatura e icono del autor también aceptan {user}." });
       patch[key] = value;
     }
     const colorKeys = ["welcomeEmbedColor","welcomeDmEmbedColor","goodbyeEmbedColor","goodbyeDmEmbedColor","boostEmbedColor"];
     for (const key of colorKeys) if (body[key] !== undefined) {
       const value = String(body[key]).replace(/^#/, "");
-      if (!/^[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: "Check the embed colour." });
+      if (!/^[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: "Revisa el color del embed." });
       patch[key] = value;
     }
     const templateKeys = ["welcomeEmbedTemplateId","welcomeDmEmbedTemplateId","goodbyeEmbedTemplateId","goodbyeDmEmbedTemplateId","boostEmbedTemplateId"];
     for (const key of templateKeys) if (body[key] !== undefined) {
       const value = String(body[key] || "");
-      if (value && !getSavedEmbeds(guild.id).some(item => item.id === value)) return res.status(400).json({ error: "One of the selected templates could not be found." });
+      if (value && !getSavedEmbeds(guild.id).some(item => item.id === value)) return res.status(400).json({ error: "No encontramos una de las plantillas seleccionadas." });
       patch[key] = value;
     }
     try {
@@ -1900,14 +1900,14 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, settings });
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][COMMUNITY][ERROR]", { guildId: guild.id, message: error.message });
-      return res.status(500).json({ error: "Sorry, we could not save your changes. Please try again." });
+      return res.status(500).json({ error: "Oops, no pudimos guardar eeres cambios. Intenta de nuevo." });
     }
   });
 
 
   app.get("/api/dashboard/:guildId/entertainment", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server at the moment." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor ahora." });
     res.setHeader("Cache-Control", "no-store, private");
     return res.json(getWebMultiServerSettings(guild.id));
   });
@@ -1915,8 +1915,8 @@ export function mountWebPortal(app, client) {
   app.put("/api/dashboard/:guildId/entertainment", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server at the moment." });
-    if (!isDatabaseReady()) return res.status(503).json({ error: "We could not save your changes. Please try again shortly." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor ahora." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "No pudimos guardar los cambios. Intenta de nuevo en un momento." });
     const body = req.body || {};
     const patch = {};
     for (const [section, fields] of Object.entries({
@@ -1930,13 +1930,13 @@ export function mountWebPortal(app, client) {
     }
     if (body.autoReplies !== undefined) patch.autoReplies = body.autoReplies;
     if(body.roles!==undefined){
-      if(!body.roles||typeof body.roles!=="object"||Array.isArray(body.roles))return res.status(400).json({error:"Self-assignable role settings are not valid."});
+      if(!body.roles||typeof body.roles!=="object"||Array.isArray(body.roles))return res.status(400).json({error:"La configuración de roles voluntarios no es válida."});
       patch.roles={};
       const colorIds=body.roles.colorRoleIds===undefined?undefined:body.roles.colorRoleIds;
       const pingIds=body.roles.pingRoleIds===undefined?undefined:body.roles.pingRoleIds;
       for(const [key,ids] of [["colorRoleIds",colorIds],["pingRoleIds",pingIds]]){
         if(ids===undefined)continue;
-        if(!Array.isArray(ids)||ids.length>25||ids.some(id=>!snowflake(String(id))))return res.status(400).json({error:"The "+key+" list supports up to 25 roles from this server."});
+        if(!Array.isArray(ids)||ids.length>25||ids.some(id=>!snowflake(String(id))))return res.status(400).json({error:"La lista "+key+" admite hasta 25 roles de este servidor."});
         const unique=[...new Set(ids.map(String))];
         const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,unique);
         if(!validation.ok)return res.status(validation.status).json({error:validation.error});
@@ -1949,18 +1949,18 @@ export function mountWebPortal(app, client) {
         ];
         for(const id of unique){
           const role=await guild.roles.fetch(id).catch(()=>null);
-          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"You can only offer self-assignable roles without administrative or moderation permissions."});
+          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"Solo puedes ofrecer roles voluntarios sin permisos de administración o moderación."});
         }
         patch.roles[key]=unique;
       }
       if(patch.roles.colorRoleIds&&patch.roles.pingRoleIds){
         const overlap=patch.roles.colorRoleIds.filter(id=>patch.roles.pingRoleIds.includes(id));
-        if(overlap.length)return res.status(400).json({error:"Keep colour roles and notification roles separate so they cannot be assigned twice."});
+        if(overlap.length)return res.status(400).json({error:"Separa los roles de color y los de avisos para que no se asignen dos veces."});
       }
       if(body.roles.quietRoleId!==undefined){
         const id=String(body.roles.quietRoleId||"");
         if(id){
-          if(!snowflake(id))return res.status(400).json({error:"The fewer-notifications role is not valid."});
+          if(!snowflake(id))return res.status(400).json({error:"El rol de menos avisos no es válido."});
           const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,[id]);
           if(!validation.ok)return res.status(validation.status).json({error:validation.error});
           const role=await guild.roles.fetch(id).catch(()=>null);
@@ -1971,17 +1971,17 @@ export function mountWebPortal(app, client) {
             PermissionFlagsBits.MentionEveryone,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,
             PermissionFlagsBits.ManageNicknames
           ];
-          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"The fewer-notifications role must be a self-assignable role without administrative or moderation permissions."});
+          if(!role||role.managed||forbidden.some(permission=>role.permissions.has(permission)))return res.status(400).json({error:"El rol de menos avisos debe ser un rol voluntario sin permisos de administración ni moderación."});
         }
-        if(patch.roles.colorRoleIds?.includes(id)||patch.roles.pingRoleIds?.includes(id))return res.status(400).json({error:"The fewer-notifications role must be separate from colour and ping roles."});
+        if(patch.roles.colorRoleIds?.includes(id)||patch.roles.pingRoleIds?.includes(id))return res.status(400).json({error:"El rol de menos avisos debe ser independiente de los roles de color y ping."});
         patch.roles.quietRoleId=id;
       }
       if(body.roles.rolePanelChannelId!==undefined){
         const id=String(body.roles.rolePanelChannelId||"");
         if(id){
-          if(!snowflake(id))return res.status(400).json({error:"The panel channel is not valid."});
+          if(!snowflake(id))return res.status(400).json({error:"El canal del panel no es válido."});
           const channel=await guild.channels.fetch(id).catch(()=>null);
-          if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"The role panel must be posted in a text channel."});
+          if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"El panel de roles debe publicarse en un canal de texto."});
         }
         patch.roles.rolePanelChannelId=id;
       }
@@ -1995,10 +1995,10 @@ export function mountWebPortal(app, client) {
       if (patch[section]?.[key] === undefined) continue;
       const id = String(patch[section][key] || "");
       if (id) {
-        if (!snowflake(id)) return res.status(400).json({ error: "Check one of the selected channels." });
+        if (!snowflake(id)) return res.status(400).json({ error: "Revisa uno de los canales seleccionados." });
         const channel = await guild.channels.fetch(id).catch(() => null);
         if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) {
-          return res.status(400).json({ error: "Choose text channels from this server." });
+          return res.status(400).json({ error: "Elige canales de texto de este servidor." });
         }
       }
       patch[section][key] = id;
@@ -2007,69 +2007,69 @@ export function mountWebPortal(app, client) {
       const settings = await updateWebMultiServerSettings(guild.id, patch);
       return res.json({ ok: true, settings });
     } catch (error) {
-      return res.status(400).json({ error: safeText(error.message || "Settings could not be saved.", 500) });
+      return res.status(400).json({ error: safeText(error.message || "No se pudo guardar la configuración.", 500) });
     }
   });
 
   app.post("/api/dashboard/:guildId/entertainment/roles/publish",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server at the moment."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor ahora."});
     const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     if(!actor?.permissions.has(PermissionFlagsBits.ManageRoles)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&guild.ownerId!==actor?.id){
-      return res.status(403).json({error:"You need Manage Roles to publish the self-assignable role panel."});
+      return res.status(403).json({error:"Necesitas Gestionar roles para publicar el panel de roles voluntarios."});
     }
     try{
       const published=await publishWebSelfRolePanel(guild);
       return res.json({ok:true,...published});
-    }catch(error){return res.status(400).json({error:safeText(error.message||"The panel could not be published.",500)});}
+    }catch(error){return res.status(400).json({error:safeText(error.message||"No se pudo publicar el panel.",500)});}
   });
 
   app.get("/api/dashboard/:guildId/verifiers",requireSession,async(req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch(error) { console.error("[BIXIE][DASHBOARD][VERIFIERS][SYNC]",error.message); return res.status(503).json({error:"The verification-flow list could not be synchronised. Please try again."}); }
+    catch(error) { console.error("[BIXIE][DASHBOARD][VERIFIERS][SYNC]",error.message); return res.status(503).json({error:"No se pudo sincronizar la lista de verificadores. Inténtalo de nuevo."}); }
     res.setHeader("Cache-Control","no-store, private");
     return res.json({verifiers:getWebVerificationProfiles(guild.id)});
   });
   app.post("/api/dashboard/:guildId/verifiers",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch(error) { return res.status(503).json({error:"The settings could not be synchronised before creating the verification flow."}); }
+    catch(error) { return res.status(503).json({error:"No se pudo sincronizar la configuración antes de crear el verificador."}); }
     try{return res.status(201).json({ok:true,verifier:await createWebVerificationProfile(guild.id,req.body?.name)});}
-    catch(error){return res.status(400).json({error:error.message||"The verification flow could not be created."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo crear el verificador."});}
   });
   app.post("/api/dashboard/:guildId/verifiers/:verifierId/duplicate",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch(error) { return res.status(503).json({error:"The settings could not be synchronised before duplicating the verification flow."}); }
+    catch(error) { return res.status(503).json({error:"No se pudo sincronizar la configuración antes de duplicar el verificador."}); }
     try{
       const verifier=await duplicateWebVerificationProfile(guild.id,req.params.verifierId);
       return res.status(201).json({ok:true,verifier});
-    }catch(error){return res.status(400).json({error:error.message||"The verification flow could not be duplicated."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudo duplicar el verificador."});}
   });
   app.post("/api/dashboard/:guildId/verifiers/:verifierId/panels",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    try{await refreshCommunityConfig();}catch{return res.status(503).json({error:"The settings could not be synchronised before creating the embed."});}
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    try{await refreshCommunityConfig();}catch{return res.status(503).json({error:"No se pudo sincronizar la configuración antes de crear el embed."});}
     try{return res.status(201).json({ok:true,panel:await createWebVerificationPanel(guild.id,req.params.verifierId,req.body?.name)});}
-    catch(error){return res.status(400).json({error:error.message||"The CAPTCHA embed could not be created."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo crear el embed CAPTCHA."});}
   });
   app.delete("/api/dashboard/:guildId/verifiers/:verifierId/panels/:panelId",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    try{await refreshCommunityConfig();}catch{return res.status(503).json({error:"The settings could not be synchronised before deleting the embed."});}
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    try{await refreshCommunityConfig();}catch{return res.status(503).json({error:"No se pudo sincronizar la configuración antes de eliminar el embed."});}
     try{
       const settings=getWebVerificationSettings(guild.id,req.params.verifierId);
       const panel=settings.panels.find(item=>item.id===req.params.panelId);
-      if(!panel||panel.id==="main")return res.status(400).json({error:"The main panel cannot be deleted."});
+      if(!panel||panel.id==="main")return res.status(400).json({error:"El panel principal no se puede eliminar."});
       if(panel.messageId&&panel.messageChannelId){
         const channel=await guild.channels.fetch(panel.messageChannelId).catch(()=>null);
         const message=channel?.isTextBased()?await channel.messages.fetch(panel.messageId).catch(()=>null):null;
@@ -2077,14 +2077,14 @@ export function mountWebPortal(app, client) {
       }
       await deleteWebVerificationPanel(guild.id,req.params.verifierId,req.params.panelId);
       return res.json({ok:true});
-    }catch(error){return res.status(400).json({error:error.message||"The CAPTCHA embed could not be deleted."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudo eliminar el embed CAPTCHA."});}
   });
   app.delete("/api/dashboard/:guildId/verifiers/:verifierId",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch(error) { return res.status(503).json({error:"The settings could not be synchronised before deleting the verification flow."}); }
+    catch(error) { return res.status(503).json({error:"No se pudo sincronizar la configuración antes de eliminar el verificador."}); }
     try{
       const settings=getWebVerificationSettings(guild.id,req.params.verifierId);
       for(const panel of settings.panels||[]){
@@ -2095,12 +2095,12 @@ export function mountWebPortal(app, client) {
       }
       await deleteWebVerificationProfile(guild.id,req.params.verifierId);
       return res.json({ok:true});
-    }catch(error){return res.status(400).json({error:error.message||"The verification flow could not be deleted."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudo eliminar el verificador."});}
   });
 
   app.get("/api/dashboard/:guildId/verification", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
     catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); }
     res.setHeader("Cache-Control","no-store, private");return res.json({...getWebVerificationSettings(guild.id,String(req.query.verifierId||"default")),turnstileAvailable:isTurnstileConfigured()});
@@ -2108,47 +2108,47 @@ export function mountWebPortal(app, client) {
   app.put("/api/dashboard/:guildId/verification", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     try { await refreshCommunityConfig(); }
-    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"Settings could not be synchronised with PostgreSQL. Please try again."}); }
+    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"No se pudo sincronizar la configuración con PostgreSQL. Inténtalo de nuevo."}); }
     const body=req.body||{},patch={},verifierId=String(body.verifierId||"default");
     const actorMember=await guild.members.fetch({user:req.mollySession.user.id,force:true}).catch(()=>null);
     const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-    if(!actorMember)return res.status(403).json({error:"Your account could not be verified in this server."});
+    if(!actorMember)return res.status(403).json({error:"No se pudo confirmar tu cuenta en este servidor."});
     const roleFields=["roleId","temporaryRoleId","finalRoleId","removeOnVerifyRoleId"];
     const roleSelectionSubmitted=body.rewardRoles!==undefined||body.joinRoleIds!==undefined||body.removeOnVerifyRoleIds!==undefined||roleFields.some(key=>body[key]!==undefined);
     if(roleSelectionSubmitted){
       const actorCanManageRoles=guild.ownerId===actorMember.id||
         actorMember.permissions.has(PermissionFlagsBits.Administrator)||
         actorMember.permissions.has(PermissionFlagsBits.ManageRoles);
-      if(!actorCanManageRoles)return res.status(403).json({error:"You need Manage Roles to configure CAPTCHA roles."});
-      if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie needs the Manage Roles permission."});
+      if(!actorCanManageRoles)return res.status(403).json({error:"Necesitas Gestionar roles para configurar los roles del CAPTCHA."});
+      if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie necesita el permiso Gestionar roles."});
     }
     if(body.enabled!==undefined)patch.enabled=Boolean(body.enabled);
     if(body.challengeStyle!==undefined)patch.challengeStyle=String(body.challengeStyle);
-    if(patch.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"To enable Cloudflare Turnstile, add TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY to Bixie’s environment."});
+    if(patch.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"Para activar Cloudflare Turnstile faltan TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY en el entorno de Bixie."});
     for(const key of ["expiresSeconds","maxAttempts","temporaryMinutes","webWaitSeconds"])if(body[key]!==undefined)patch[key]=Number(body[key]);
     if(body.name!==undefined)patch.name=String(body.name||"").trim().slice(0,64);
     if(body.panelId!==undefined){
       const panelId=String(body.panelId||"");
       const currentPanel=getWebVerificationSettings(guild.id,verifierId).panels.find(item=>item.id===panelId);
-      if(!currentPanel)return res.status(400).json({error:"The selected CAPTCHA embed does not exist."});
+      if(!currentPanel)return res.status(400).json({error:"El embed CAPTCHA seleccionado no existe."});
       patch.panelId=panelId;
       if(body.panelName!==undefined){
         const value=String(body.panelName||"").trim();
-        if(!value||value.length>64)return res.status(400).json({error:"The embed name must be between 1 and 64 characters."});
+        if(!value||value.length>64)return res.status(400).json({error:"El nombre del embed debe tener entre 1 y 64 caracteres."});
         patch.panelName=value;
       }
       for(const [bodyKey,patchKey,max] of [["panelTitle","panelTitle",256],["panelDescription","panelDescription",4096]]){
         if(body[bodyKey]===undefined)continue;
         const value=String(body[bodyKey]??"");
-        if(value.length>max)return res.status(400).json({error:"The "+bodyKey+" field exceeds the "+max+"-character limit."});
+        if(value.length>max)return res.status(400).json({error:"El campo "+bodyKey+" supera el límite de "+max+" caracteres."});
         patch[patchKey]=safeMultilineText(value,max);
       }
       if(body.panelColor!==undefined){
         const color=String(body.panelColor||"").replace(/^#/,"");
-        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"The embed colour must contain six hexadecimal characters."});
+        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"El color del embed debe tener seis caracteres hexadecimales."});
         patch.panelColor=color.toUpperCase();
       }
     }else{
@@ -2156,12 +2156,12 @@ export function mountWebPortal(app, client) {
       for(const [key,max] of Object.entries(verificationPanelFields)){
         if(body[key]===undefined)continue;
         const value=String(body[key]??"");
-        if(value.length>max)return res.status(400).json({error:"The "+key+" field exceeds the "+max+"-character limit."});
+        if(value.length>max)return res.status(400).json({error:"El campo "+key+" supera el límite de "+max+" caracteres."});
         patch[key]=safeMultilineText(value,max);
       }
       if(body.verificationPanelColor!==undefined){
         const color=String(body.verificationPanelColor||"").replace(/^#/,"");
-        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"The embed colour must contain six hexadecimal characters."});
+        if(!/^[0-9a-f]{6}$/i.test(color))return res.status(400).json({error:"El color del embed debe tener seis caracteres hexadecimales."});
         patch.verificationPanelColor=color.toUpperCase();
       }
     }
@@ -2169,46 +2169,46 @@ export function mountWebPortal(app, client) {
     for(const key of verificationMessageFields){
       if(body[key]===undefined)continue;
       const value=String(body[key]??"");
-      if(value.length>1900)return res.status(400).json({error:"The "+key+" field exceeds the 1,900-character limit."});
+      if(value.length>1900)return res.status(400).json({error:"El campo "+key+" supera el límite de 1900 caracteres."});
       patch[key]=safeMultilineText(value,1900);
     }
     if(body.rewardRoles!==undefined){
-      if(!Array.isArray(body.rewardRoles)||body.rewardRoles.length>10)return res.status(400).json({error:"Select hasta diez roles de recompensa."});
+      if(!Array.isArray(body.rewardRoles)||body.rewardRoles.length>10)return res.status(400).json({error:"Selecciona hasta diez roles de recompensa."});
       const rewards=body.rewardRoles.map(item=>({
         roleId:String(item?.roleId||""),
         durationMinutes:Number(item?.durationMinutes)||0,
         replacementRoleId:String(item?.replacementRoleId||"")
       }));
-      if(rewards.some(item=>!snowflake(item.roleId)||!Number.isInteger(item.durationMinutes)||item.durationMinutes<0||item.durationMinutes>43200||(item.replacementRoleId&&!snowflake(item.replacementRoleId))))return res.status(400).json({error:"One of the roles or temporary periods is not valid."});
+      if(rewards.some(item=>!snowflake(item.roleId)||!Number.isInteger(item.durationMinutes)||item.durationMinutes<0||item.durationMinutes>43200||(item.replacementRoleId&&!snowflake(item.replacementRoleId))))return res.status(400).json({error:"Uno de los roles o períodos temporales no es válido."});
       const targetIds=rewards.flatMap(item=>[item.roleId,item.replacementRoleId].filter(Boolean));
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,targetIds);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
-      if(new Set(rewards.map(item=>item.roleId)).size!==rewards.length)return res.status(400).json({error:"Do not use the same role more than once in rewards."});
+      if(new Set(rewards.map(item=>item.roleId)).size!==rewards.length)return res.status(400).json({error:"No repitas un rol en las recompensas."});
       patch.rewardRoles=rewards;
       patch.roleId=rewards[0]?.roleId||"";
     }
     if(body.joinRoleIds!==undefined){
-      if(!Array.isArray(body.joinRoleIds)||body.joinRoleIds.length>5||body.joinRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Select up to five valid auto-roles."});
+      if(!Array.isArray(body.joinRoleIds)||body.joinRoleIds.length>5||body.joinRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Selecciona hasta cinco roles automáticos válidos."});
       const roleIds=[...new Set(body.joinRoleIds.map(String))];
       for(const id of roleIds){
         const role=await guild.roles.fetch(id).catch(()=>null);
-        if(!canDashboardAssignRole(guild,actorMember,botMember,role))return res.status(400).json({error:"One of the auto-roles does not exist or cannot be granted because of permissions or role hierarchy."});
+        if(!canDashboardAssignRole(guild,actorMember,botMember,role))return res.status(400).json({error:"Uno de los roles automáticos no existe o no puedes otorgarlo por permisos o jerarquía."});
       }
       patch.joinRoleIds=roleIds;
     }
     if(body.profileType!==undefined){
-      if(!["entry","special","temporary"].includes(String(body.profileType)))return res.status(400).json({error:"Select a valid verification-flow type."});
+      if(!["entry","special","temporary"].includes(String(body.profileType)))return res.status(400).json({error:"Selecciona un tipo de verificador válido."});
       patch.profileType=String(body.profileType);
     }
     if(body.requiredRoleIds!==undefined){
-      if(!Array.isArray(body.requiredRoleIds)||body.requiredRoleIds.length>10||body.requiredRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Select up to ten valid required roles."});
+      if(!Array.isArray(body.requiredRoleIds)||body.requiredRoleIds.length>10||body.requiredRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Selecciona hasta diez roles requeridos válidos."});
       const requiredRoleIds=[...new Set(body.requiredRoleIds.map(String))];
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,requiredRoleIds);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
       patch.requiredRoleIds=requiredRoleIds;
     }
     if(body.removeOnVerifyRoleIds!==undefined){
-      if(!Array.isArray(body.removeOnVerifyRoleIds)||body.removeOnVerifyRoleIds.length>10||body.removeOnVerifyRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Select up to ten valid roles to remove on verification."});
+      if(!Array.isArray(body.removeOnVerifyRoleIds)||body.removeOnVerifyRoleIds.length>10||body.removeOnVerifyRoleIds.some(id=>!snowflake(String(id))))return res.status(400).json({error:"Selecciona hasta diez roles válidos para retirar al verificar."});
       const roleIds=[...new Set(body.removeOnVerifyRoleIds.map(String))];
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,roleIds);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
@@ -2218,14 +2218,14 @@ export function mountWebPortal(app, client) {
     for(const key of ["channelId","roleId","temporaryRoleId","finalRoleId","removeOnVerifyRoleId"]){
       if(body[key]===undefined)continue;
       const id=String(body[key]||"");
-      if(id&&!snowflake(id))return res.status(400).json({error:"The selected ID is not valid."});
+      if(id&&!snowflake(id))return res.status(400).json({error:"El ID seleccionado no es válido."});
       if(key==="channelId"&&id){
         const channel=await guild.channels.fetch(id).catch(()=>null);
-        if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"The verification channel must be a text channel in this server."});
+        if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"El canal de verificación debe ser un canal de texto de este servidor."});
       }
       if(key!=="channelId"&&id){
         const role=await guild.roles.fetch(id).catch(()=>null);
-        if(!canDashboardAssignRole(guild,actorMember,botMember,role))return res.status(400).json({error:"One of the roles does not exist or cannot be granted because of permissions or role hierarchy."});
+        if(!canDashboardAssignRole(guild,actorMember,botMember,role))return res.status(400).json({error:"Uno de los roles no existe o no puedes otorgarlo por permisos o jerarquía."});
       }
       patch[key]=id;
     }
@@ -2235,42 +2235,42 @@ export function mountWebPortal(app, client) {
       .concat((nextVerificationSettings.removeOnVerifyRoleIds||[]).length
         ? nextVerificationSettings.removeOnVerifyRoleIds.map(String).filter(Boolean)
         : [String(nextVerificationSettings.removeOnVerifyRoleId||"")].filter(Boolean));
-    if(new Set(verificationRoleIds).size!==verificationRoleIds.length)return res.status(400).json({error:"Each CAPTCHA function needs a different role."});
+    if(new Set(verificationRoleIds).size!==verificationRoleIds.length)return res.status(400).json({error:"Cada función del CAPTCHA necesita un rol distinto."});
     try{return res.json({ok:true,settings:await updateWebVerificationSettings(guild.id,patch,verifierId)});}
-    catch(error){return res.status(400).json({error:error.message||"Could not save the verification settings."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo guardar la verificación."});}
   });
   app.post("/api/dashboard/:guildId/verifiers/publish-all", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch(error) { return res.status(503).json({error:"The settings could not be synchronised before publishing the verification flows."}); }
+    catch(error) { return res.status(503).json({error:"No se pudo sincronizar la configuración antes de publicar los verificadores."}); }
     try {
       const result=await publishAllWebVerificationPanels(guild);
       return res.json({ok:true,published:result.published,failed:result.failed});
     } catch(error) {
-      return res.status(400).json({error:error.message||"The CAPTCHA panels could not be published."});
+      return res.status(400).json({error:error.message||"No se pudieron publicar los paneles CAPTCHA."});
     }
   });
   app.post("/api/dashboard/:guildId/verification/publish", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try { await refreshCommunityConfig(); }
-    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"The settings could not be synchronised. Please try again."}); }
+    catch (error) { console.error("[BIXIE][DASHBOARD][VERIFICATION][SYNC]", error.message); return res.status(503).json({error:"No se pudo sincronizar la configuración. Inténtalo de nuevo."}); }
     try{return res.json({ok:true,...await publishWebVerificationPanel(guild,String(req.body?.verifierId||"default"),String(req.body?.panelId||"main"))});}
-    catch(error){return res.status(400).json({error:error.message||"The CAPTCHA panel could not be published."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo publicar el panel CAPTCHA."});}
   });
   app.get("/api/verification/:guildId", requireSession, async (req,res) => {
     const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You must be a member of this server, and Bixie must be installed." });
+    if (!guild) return res.status(403).json({ error: "Necesitas ser miembro de este servidor y Bixie debe estar instalada." });
     const verifierId=String(req.query.verifier||"default");
     const settings=getWebVerificationSettings(guild.id,verifierId);
-    if(!settings.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))return res.status(404).json({error:"Web verification is not enabled in this server."});
-    if(settings.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"Secure web verification has not been configured yet."});
-    if (!settings.roleId) return res.status(409).json({ error: "The server has not configured a verified role yet." });
+    if(!settings.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))return res.status(404).json({error:"La verificación web no está activa en este servidor."});
+    if(settings.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"La verificación web segura no está configurada todavía."});
+    if (!settings.roleId) return res.status(409).json({ error: "El servidor todavía no configuró el rol de verificado." });
     const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-    if(settings.requiredRoleIds?.length&&(!member||!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId))))return res.status(403).json({error:"This verification flow requires specific server roles."});
+    if(settings.requiredRoleIds?.length&&(!member||!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId))))return res.status(403).json({error:"Este verificador requiere roles específicos del servidor."});
     const key = guild.id + ":" + req.mollySession.user.id + ":" + verifierId;
     let activeChallenge = webVerificationChallenges.get(key) || null;
     if (activeChallenge && activeChallenge.expiresAt <= Date.now()) {
@@ -2298,14 +2298,14 @@ export function mountWebPortal(app, client) {
   app.post("/api/verification/:guildId/start", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You must be a member of this server, and Bixie must be installed." });
+    if (!guild) return res.status(403).json({ error: "Necesitas ser miembro de este servidor y Bixie debe estar instalada." });
     const verifierId=String(req.body?.verifierId||"default");
     const settings=getWebVerificationSettings(guild.id,verifierId);
-    if(!settings.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))return res.status(404).json({error:"Web verification is not enabled in this server."});
-    if(settings.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"Secure web verification has not been configured yet."});
+    if(!settings.enabled||!["web_wait","web_sequence","web_turnstile"].includes(settings.challengeStyle))return res.status(404).json({error:"La verificación web no está activa en este servidor."});
+    if(settings.challengeStyle==="web_turnstile"&&!isTurnstileConfigured())return res.status(503).json({error:"La verificación web segura no está configurada todavía."});
     const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-    if (!member) return res.status(403).json({ error: "We could not find your membership in this server." });
-    if(settings.requiredRoleIds?.length&&!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId)))return res.status(403).json({error:"This verification flow requires specific server roles."});
+    if (!member) return res.status(403).json({ error: "No encontramos tu membresía en este servidor." });
+    if(settings.requiredRoleIds?.length&&!settings.requiredRoleIds.every(roleId=>member.roles.cache.has(roleId)))return res.status(403).json({error:"Este verificador requiere roles específicos del servidor."});
     if(isWebVerificationCompleted(guild.id,req.mollySession.user.id,verifierId))return res.status(409).json({error:"already_verified"});
     if(verifierId==="default"&&settings.roleId&&member.roles.cache.has(settings.roleId)){
       recordWebVerificationCompletion(guild.id,req.mollySession.user.id,verifierId);
@@ -2337,7 +2337,7 @@ export function mountWebPortal(app, client) {
     const cooldownRemaining = getVerificationCooldownRemaining(guild.id, req.mollySession.user.id, verifierId);
     if (cooldownRemaining > 0) {
       return res.status(429).json({
-        error: "Wait " + Math.ceil(cooldownRemaining / 1000) + " seconds before starting another challenge.",
+        error: "Espera " + Math.ceil(cooldownRemaining / 1000) + " segundos antes de iniciar otro desafío.",
         retryAfterSeconds: Math.ceil(cooldownRemaining / 1000)
       });
     }
@@ -2346,7 +2346,7 @@ export function mountWebPortal(app, client) {
       if (Number(active?.expiresAt) <= now) webVerificationChallenges.delete(activeKey);
     }
     if (!webVerificationChallenges.has(key) && webVerificationChallenges.size >= MAX_ACTIVE_WEB_VERIFICATION_CHALLENGES) {
-      return res.status(503).json({error:"There are too many active verification attempts at the moment. Please try again later."});
+      return res.status(503).json({error:"Hay demasiadas verificaciones activas en este momento. Inténtalo de nuevo más tarde."});
     }
 
     const expiresAt=now+settings.expiresSeconds*1000;
@@ -2383,27 +2383,27 @@ export function mountWebPortal(app, client) {
   app.post("/api/verification/:guildId/complete", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You must be a member of this server, and Bixie must be installed." });
+    if (!guild) return res.status(403).json({ error: "Necesitas ser miembro de este servidor y Bixie debe estar instalada." });
     const verifierId = String(req.body?.verifierId || "default");
     const key = guild.id + ":" + req.mollySession.user.id + ":" + verifierId;
     const challenge = webVerificationChallenges.get(key);
     if (!challenge || challenge.guildId !== guild.id || challenge.userId !== req.mollySession.user.id || String(challenge.verifierId || "default") !== verifierId) {
-      return res.status(409).json({ error: "There is no active challenge. Start verification again." });
+      return res.status(409).json({ error: "No hay un desafío activo. Inicia la verificación nuevamente." });
     }
 
     const verificationSettings=getWebVerificationSettings(guild.id,challenge.verifierId||"default");
     const verificationMember=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     if(!verificationMember||(verificationSettings.requiredRoleIds?.length&&!verificationSettings.requiredRoleIds.every(roleId=>verificationMember.roles.cache.has(roleId)))){
       webVerificationChallenges.delete(key);
-      return res.status(403).json({error:"You no longer meet the role requirements for this verification flow."});
+      return res.status(403).json({error:"Ya no cumples los roles requeridos para este verificador."});
     }
     if (challenge.style !== verificationSettings.challengeStyle) {
       webVerificationChallenges.delete(key);
-      return res.status(409).json({ error: "The verification method has changed. Start a new challenge." });
+      return res.status(409).json({ error: "El método de verificación cambió. Inicia un desafío nuevo." });
     }
     if(["web_sequence","web_wait","web_turnstile"].includes(challenge.style)&&
         (!challenge.challengeId||String(req.body?.challengeId||"")!==challenge.challengeId)){
-      return res.status(409).json({error:"This challenge is no longer valid. Restart verification to generate a new one."});
+      return res.status(409).json({error:"Este desafío ya no es válido. Retomá la verificación para generar uno nuevo."});
     }
     const username = String(req.mollySession.user.globalName || req.mollySession.user.username || "");
     const messageValues = { mention: username, username, server: guild.name, attempts: 0 };
@@ -2418,8 +2418,8 @@ export function mountWebPortal(app, client) {
     if (["web_wait", "web_sequence"].includes(challenge.style) && now < challenge.readyAt) {
       return res.status(425).json({
         error: challenge.style === "web_wait"
-          ? "The security wait is not complete yet."
-          : "Wait for the image to disappear before checking your answer.",
+          ? "Todavía falta completar la espera de seguridad."
+          : "Espera a que la imagen desaparezca antes de comprobar la respuesta.",
         remainingMs: challenge.readyAt - now
       });
     }
@@ -2427,7 +2427,7 @@ export function mountWebPortal(app, client) {
     if(challenge.style==="web_turnstile"){
       try{
         const expectedHostname=getTurnstileHostname();
-        if(!expectedHostname)throw Object.assign(new Error("Cloudflare Turnstile is not configured correctly in Altare."),{status:503});
+        if(!expectedHostname)throw Object.assign(new Error("Cloudflare Turnstile no está configurado correctamente en Altare."),{status:503});
         await verifyTurnstileToken({
           token:req.body?.turnstileToken,
           secret:process.env.TURNSTILE_SECRET_KEY,
@@ -2445,7 +2445,7 @@ export function mountWebPortal(app, client) {
           }
         }
         return res.status(Number(error.status)||502).json({
-          error:error.message||"The external CAPTCHA could not be validated.",
+          error:error.message||"No se pudo validar el CAPTCHA externo.",
           ...(Number(error.status)===400?{attemptsLeft:challenge.attemptsLeft}:{} )
         });
       }
@@ -2503,8 +2503,7 @@ export function mountWebPortal(app, client) {
       const result=await completeWebVerification(client,guild.id,req.mollySession.user.id,challenge.verifierId||"default");
       return res.json({
         ok: true,
-        alreadyVerified: Boolean(result.alreadyVerified),
-        guildName: guild.name,
+        ...result,
         message: result.successMessage || formatVerificationMessage(verificationSettings, "verificationSuccessMessage", messageValues)
       });
     } catch (error) {
@@ -2521,111 +2520,111 @@ export function mountWebPortal(app, client) {
   });
   app.get("/api/dashboard/:guildId/honeypot", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     res.setHeader("Cache-Control","no-store, private");return res.json(getWebHoneypotSettings(guild.id));
   });
   app.put("/api/dashboard/:guildId/honeypot", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     const body=req.body||{},patch={};
     if(body.action!==undefined)patch.action=String(body.action);
     if(body.banDeleteDays!==undefined)patch.banDeleteDays=Number(body.banDeleteDays);
     if(body.timeoutMinutes!==undefined){
       const timeoutMinutes=Number(body.timeoutMinutes);
-      if(!Number.isInteger(timeoutMinutes)||timeoutMinutes<1||timeoutMinutes>40320)return res.status(400).json({error:"The timeout must be between 1 and 40,320 minutes."});
+      if(!Number.isInteger(timeoutMinutes)||timeoutMinutes<1||timeoutMinutes>40320)return res.status(400).json({error:"El timeout debe estar entre 1 y 40320 minutos."});
       patch.timeoutMinutes=timeoutMinutes;
     }
     for(const key of ["noticeMode","noticeMessage","embedTitle","embedDescription","embedColor","embedAuthor","embedAuthorIcon","embedThumbnail","embedImage","embedFooter"])if(body[key]!==undefined)patch[key]=String(body[key]||"");
     for(const [bodyKey,patchKey] of [["channelId","channelId"],["noticeChannelId","noticeChannelId"]]){
       if(body[bodyKey]===undefined)continue;
       const id=String(body[bodyKey]||"");
-      if(id&&!snowflake(id))return res.status(400).json({error:"The channel ID is not valid."});
-      if(id){const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||channel.type!==ChannelType.GuildText)return res.status(400).json({error:"Honeypot needs text channels from this server."});}
+      if(id&&!snowflake(id))return res.status(400).json({error:"El ID del canal no es válido."});
+      if(id){const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||channel.type!==ChannelType.GuildText)return res.status(400).json({error:"Honeypot necesita canales de texto de este servidor."});}
       patch[patchKey]=id;
     }
     try{
       const settings=await updateWebHoneypotSettings(guild.id,patch);
       return res.json({ok:true,settings});
-    }catch(error){return res.status(400).json({error:error.message||"Could not save Honeypot."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudo guardar Honeypot."});}
   });
   app.post("/api/dashboard/:guildId/honeypot/refresh", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     try{await refreshWebHoneypotNotice(guild);return res.json({ok:true});}
-    catch(error){return res.status(400).json({error:error.message||"Could not update the Honeypot notice."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo actualizar el aviso de Honeypot."});}
   });
   app.get("/api/dashboard/:guildId/activity-roles", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     res.setHeader("Cache-Control","no-store, private");return res.json(getWebActivityRoleRules(guild.id));
   });
   app.put("/api/dashboard/:guildId/activity-roles", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     const rules=Array.isArray(req.body?.rules)?req.body.rules:[];
-    if(rules.length>20)return res.status(400).json({error:"You can configure up to 20 rules."});
+    if(rules.length>20)return res.status(400).json({error:"Puedes configurar hasta 20 reglas."});
     for(const rule of rules){
       const requiredId=String(rule.requiredRoleId||"");
       if(requiredId){
-        if(!snowflake(requiredId)||!await guild.roles.fetch(requiredId).catch(()=>null))return res.status(400).json({error:"The starting role does not belong to this server."});
+        if(!snowflake(requiredId)||!await guild.roles.fetch(requiredId).catch(()=>null))return res.status(400).json({error:"El rol inicial no pertenece a este servidor."});
       }
       const grantIds=[String(rule.addRoleId||""),String(rule.removeRoleId||"")].filter(Boolean);
-      if(grantIds.some(id=>!snowflake(id)))return res.status(400).json({error:"One of the roles is not valid."});
+      if(grantIds.some(id=>!snowflake(id)))return res.status(400).json({error:"Uno de los roles no es válido."});
       const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,grantIds);
       if(!validation.ok)return res.status(validation.status).json({error:validation.error});
     }
     try{return res.json({ok:true,...await updateWebActivityRoleRules(guild.id,rules)});}
-    catch(error){return res.status(400).json({error:error.message||"The activity rules could not be saved."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudieron guardar las reglas de actividad."});}
   });
 
 
 
   app.get("/api/dashboard/:guildId/level-rewards", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     res.setHeader("Cache-Control","no-store, private");
     return res.json({rewards:getWebLevelRoleRewards(guild.id)});
   });
   app.put("/api/dashboard/:guildId/level-rewards", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     const rewards=Array.isArray(req.body?.rewards)?req.body.rewards:[];
     const allowedLevels=new Set([10,50,100,150,200,250,300]);
-    if(rewards.length>7||rewards.some(item=>!allowedLevels.has(Number(item?.level))))return res.status(400).json({error:"You can only configure the 10, 50, 100, 150, 200, 250 and 300 milestones."});
+    if(rewards.length>7||rewards.some(item=>!allowedLevels.has(Number(item?.level))))return res.status(400).json({error:"Solo puedes configurar los hitos 10, 50, 100, 150, 200, 250 y 300."});
     const roleIds=rewards.map(item=>String(item?.roleId||"")).filter(Boolean);
-    if(new Set(roleIds).size!==roleIds.length)return res.status(400).json({error:"Each level must have a different role."});
-    if(roleIds.some(id=>!snowflake(id)))return res.status(400).json({error:"One of the selected roles is not valid."});
+    if(new Set(roleIds).size!==roleIds.length)return res.status(400).json({error:"Cada nivel debe tener un rol diferente."});
+    if(roleIds.some(id=>!snowflake(id)))return res.status(400).json({error:"Uno de los roles seleccionados no es válido."});
     const validation=await validateDashboardRoleIds(guild,req.mollySession.user.id,roleIds);
     if(!validation.ok)return res.status(validation.status).json({error:validation.error});
     try{
       const saved=await updateWebLevelRoleRewards(guild.id,rewards);
       return res.json({ok:true,rewards:saved});
-    }catch(error){return res.status(400).json({error:error.message||"The level rewards could not be saved."});}
+    }catch(error){return res.status(400).json({error:error.message||"No se pudieron guardar las recompensas de nivel."});}
   });
 
   app.get("/api/dashboard/:guildId/roles", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try{
       const [actor,bot,roles]=await Promise.all([
         guild.members.fetch({user:req.mollySession.user.id,force:true}).catch(()=>null),
         guild.members.fetchMe().catch(()=>guild.members.me||null),
         guild.roles.fetch()
       ]);
-      if(!actor)return res.status(403).json({error:"Your account could not be verified in this server."});
+      if(!actor)return res.status(403).json({error:"No se pudo confirmar tu cuenta en este servidor."});
       const actorCanManageRoles=guild.ownerId===actor.id||
         actor.permissions.has(PermissionFlagsBits.Administrator)||
         actor.permissions.has(PermissionFlagsBits.ManageRoles);
-      if(!actorCanManageRoles)return res.status(403).json({error:"You need Manage Roles to choose roles you can grant."});
-      if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie needs the Manage Roles permission."});
+      if(!actorCanManageRoles)return res.status(403).json({error:"Necesitas Gestionar roles para elegir roles que puedas otorgar."});
+      if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(400).json({error:"Bixie necesita el permiso Gestionar roles."});
       const available=[...roles.values()]
         .filter(role=>canDashboardAssignRole(guild,actor,bot,role))
         .sort((a,b)=>b.position-a.position)
@@ -2634,13 +2633,13 @@ export function mountWebPortal(app, client) {
       return res.json({roles:available});
     }catch(error){
       console.error("[BIXIE][DASHBOARD][ROLES]",{guildId:guild.id,message:error.message});
-      return res.status(500).json({error:"The roles you can manage could not be loaded."});
+      return res.status(500).json({error:"No se pudieron cargar los roles que puedes gestionar."});
     }
   });
 
   app.get("/api/dashboard/:guildId/channels", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     try{
       const [fetchedChannels,botMember]=await Promise.all([
         guild.channels.fetch(),
@@ -2667,15 +2666,15 @@ export function mountWebPortal(app, client) {
       return res.json({channels,categories});
     }catch(error){
       console.error("[BIXIE][DASHBOARD][CHANNELS]",{guildId:guild.id,message:error.message});
-      return res.status(500).json({error:"The server channels could not be detected."});
+      return res.status(500).json({error:"No se pudieron detectar los canales del servidor."});
     }
   });
   app.get("/api/dashboard/:guildId/server-content",requireSession,async(req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     if(!actor?.permissions.has(PermissionFlagsBits.ManageGuild)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&guild.ownerId!==actor?.id){
-      return res.status(403).json({error:"You need Manage Server to edit the name and description."});
+      return res.status(403).json({error:"Necesitas Gestionar servidor para editar el nombre y la descripción."});
     }
     try{
       const [fresh,channels,screen]=await Promise.all([
@@ -2695,42 +2694,42 @@ export function mountWebPortal(app, client) {
       });
     }catch(error){
       console.error("[BIXIE][DASHBOARD][SERVER-CONTENT][READ]",{guildId:guild.id,message:error.message});
-      return res.status(500).json({error:"Server information could not be loaded."});
+      return res.status(500).json({error:"No se pudo cargar la información del servidor."});
     }
   });
   app.put("/api/dashboard/:guildId/server-content",requireSession,async(req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"You cannot manage this server."});
+    if(!guild)return res.status(403).json({error:"No puedes administrar este servidor."});
     const actor=await guild.members.fetch(req.mollySession.user.id).catch(()=>null);
     const bot=await guild.members.fetchMe().catch(()=>guild.members.me||null);
     const isOwner=guild.ownerId===actor?.id;
     if(!actor?.permissions.has(PermissionFlagsBits.ManageGuild)&&!actor?.permissions.has(PermissionFlagsBits.Administrator)&&!isOwner){
-      return res.status(403).json({error:"You need Manage Server to edit general information."});
+      return res.status(403).json({error:"Necesitas Gestionar servidor para editar la información general."});
     }
     const body=req.body||{};
     const updates={};
     const name=body.name===undefined?undefined:String(body.name).trim();
     const description=body.description===undefined?undefined:String(body.description).trim();
     const welcomeDescription=body.welcomeDescription===undefined?undefined:String(body.welcomeDescription).trim();
-    if(name!==undefined&&(name.length<2||name.length>100))return res.status(400).json({error:"The server name must be between 2 and 100 characters."});
-    if(description!==undefined&&description.length>120)return res.status(400).json({error:"The server description can be up to 120 characters."});
-    if(welcomeDescription!==undefined&&welcomeDescription.length>140)return res.status(400).json({error:"The welcome screen description can be up to 140 characters."});
+    if(name!==undefined&&(name.length<2||name.length>100))return res.status(400).json({error:"El nombre del servidor debe tener entre 2 y 100 caracteres."});
+    if(description!==undefined&&description.length>120)return res.status(400).json({error:"La descripción del servidor admite hasta 120 caracteres."});
+    if(welcomeDescription!==undefined&&welcomeDescription.length>140)return res.status(400).json({error:"La descripción de la pantalla de bienvenida admite hasta 140 caracteres."});
     try{
       const guildPatch={};
       if(name!==undefined&&name!==guild.name)guildPatch.name=name;
       if(description!==undefined&&description!==(guild.description||"")){
-        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"The native server description requires Community to be enabled in Discord. In the meantime, you can edit the welcome message and channel topics."});
+        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"La descripción nativa del servidor requiere que Comunidad esté activada en Discord. Puedes editar la bienvenida y los temas de canales mientras tanto."});
         guildPatch.description=description||null;
       }
       if(Object.keys(guildPatch).length){
-        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie also needs Manage Server to change the name or description."});
-        await guild.edit(guildPatch,{reason:"Bixie Dashboard · update server information"});
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie también necesita Gestionar servidor para cambiar el nombre o la descripción."});
+        await guild.edit(guildPatch,{reason:"Bixie Dashboard · actualizar información del servidor"});
         updates.guild=true;
       }
       if(welcomeDescription!==undefined){
-        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"The native welcome screen requires a server with Community enabled."});
-        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie needs Manage Server to edit the welcome screen."});
+        if(!guild.features?.includes("COMMUNITY"))return res.status(400).json({error:"La pantalla de bienvenida nativa requiere un servidor con Comunidad activada."});
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageGuild))return res.status(403).json({error:"Bixie necesita Gestionar servidor para editar la pantalla de bienvenida."});
         const screen=typeof guild.fetchWelcomeScreen==="function"?await guild.fetchWelcomeScreen().catch(()=>guild.welcomeScreen||null):guild.welcomeScreen||null;
         const welcomeChannels=(screen?.welcomeChannels||[]).map(item=>({
           channel:item.channel?.id||item.channelId||String(item.channel||""),
@@ -2743,80 +2742,80 @@ export function mountWebPortal(app, client) {
       }
       if(body.channelId!==undefined){
         const channelId=String(body.channelId||"");
-        if(!snowflake(channelId))return res.status(400).json({error:"Select a valid channel."});
+        if(!snowflake(channelId))return res.status(400).json({error:"Selecciona un canal válido."});
         const topic=body.topic===undefined?undefined:String(body.topic);
         const channelName=body.channelName===undefined?undefined:String(body.channelName).trim();
-        if(topic!==undefined&&topic.length>1024)return res.status(400).json({error:"A channel topic can contain up to 1,024 characters."});
-        if(channelName!==undefined&&(channelName.length<1||channelName.length>100))return res.status(400).json({error:"A channel name must be between 1 and 100 characters."});
+        if(topic!==undefined&&topic.length>1024)return res.status(400).json({error:"El tema de un canal admite hasta 1024 caracteres."});
+        if(channelName!==undefined&&(channelName.length<1||channelName.length>100))return res.status(400).json({error:"El nombre del canal debe tener entre 1 y 100 caracteres."});
         const channel=await guild.channels.fetch(channelId).catch(()=>null);
         const editableTypes=[ChannelType.GuildText,ChannelType.GuildAnnouncement,ChannelType.GuildForum,ChannelType.GuildMedia].filter(value=>value!==undefined);
-        if(!channel||channel.guildId!==guild.id||!editableTypes.includes(channel.type))return res.status(400).json({error:"The selected channel is not a supported channel in this server."});
-        if(!actor.permissions.has(PermissionFlagsBits.ManageChannels)&&!actor.permissions.has(PermissionFlagsBits.Administrator)&&!isOwner)return res.status(403).json({error:"You need Manage Channels to edit a channel’s topic or name."});
-        if(!bot?.permissions.has(PermissionFlagsBits.ManageChannels))return res.status(403).json({error:"Bixie needs Manage Channels to edit a channel’s topic or name."});
+        if(!channel||channel.guildId!==guild.id||!editableTypes.includes(channel.type))return res.status(400).json({error:"El canal seleccionado no es un canal compatible de este servidor."});
+        if(!actor.permissions.has(PermissionFlagsBits.ManageChannels)&&!actor.permissions.has(PermissionFlagsBits.Administrator)&&!isOwner)return res.status(403).json({error:"Necesitas Gestionar canales para editar el tema o nombre del canal."});
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageChannels))return res.status(403).json({error:"Bixie necesita Gestionar canales para editar el tema o nombre del canal."});
         const channelPatch={};
         if(topic!==undefined&&topic!==String(channel.topic||""))channelPatch.topic=topic||null;
         if(channelName!==undefined&&channelName!==channel.name)channelPatch.name=channelName;
         if(Object.keys(channelPatch).length){
-          await channel.edit(channelPatch,{reason:"Bixie Dashboard · edit channel name or description"});
+          await channel.edit(channelPatch,{reason:"Bixie Dashboard · editar nombre o descripción del canal"});
           updates.channelId=channel.id;
         }
       }
-      return res.json({ok:true,updates,message:"Server information updated."});
+      return res.json({ok:true,updates,message:"Información del servidor actualizada."});
     }catch(error){
       console.error("[BIXIE][DASHBOARD][SERVER-CONTENT][WRITE]",{guildId:guild.id,message:error.message});
-      return res.status(400).json({error:safeText(error.message||"Could not update the server.",500)});
+      return res.status(400).json({error:safeText(error.message||"No se pudo actualizar el servidor.",500)});
     }
   });
 
   app.get("/api/dashboard/:guildId/autoreactions", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     res.setHeader("Cache-Control","no-store, private");return res.json(getWebAutoReactionSettings(guild.id));
   });
   app.put("/api/dashboard/:guildId/autoreactions", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     const rules=Array.isArray(req.body?.rules)?req.body.rules:[];
     for(const rule of rules){
-      if(!["all","images","files"].includes(String(rule.mode||"")))return res.status(400).json({error:"Select a valid message type."});
-      if(!String(rule.emoji||"").trim()||String(rule.emoji).length>100)return res.status(400).json({error:"Enter a valid emoji."});
-      if(!Array.isArray(rule.channelIds)||!rule.channelIds.length)return res.status(400).json({error:"Select at least one channel."});
-      for(const id of rule.channelIds){if(!snowflake(String(id)))return res.status(400).json({error:"One of the channels is not valid."});const channel=await guild.channels.fetch(String(id)).catch(()=>null);if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"All channels must be text channels in this server."});}
+      if(!["all","images","files"].includes(String(rule.mode||"")))return res.status(400).json({error:"Selecciona un tipo de mensaje válido."});
+      if(!String(rule.emoji||"").trim()||String(rule.emoji).length>100)return res.status(400).json({error:"Escribe un emoji válido."});
+      if(!Array.isArray(rule.channelIds)||!rule.channelIds.length)return res.status(400).json({error:"Selecciona al menos un canal."});
+      for(const id of rule.channelIds){if(!snowflake(String(id)))return res.status(400).json({error:"Uno de los canales no es válido."});const channel=await guild.channels.fetch(String(id)).catch(()=>null);if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"Todos los canales deben ser canales de texto de este servidor."});}
     }
     try{return res.json({ok:true,...await updateWebAutoReactionSettings(guild.id,rules)});}
-    catch(error){return res.status(400).json({error:error.message||"The auto-reaction rules could not be saved."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudieron guardar las autorreacciones."});}
   });
   app.get("/api/dashboard/:guildId/alliances", requireSession, async (req,res)=>{
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
     res.setHeader("Cache-Control","no-store, private");return res.json(getWebAllianceSettings(guild.id));
   });
   app.put("/api/dashboard/:guildId/alliances", requireSession, async (req,res)=>{
     if(!requireCsrf(req,res,req.mollySession))return;
     const guild=await authorizeGuild(client,req.mollySession,req.params.guildId);
-    if(!guild)return res.status(403).json({error:"Bixie must be installed and you need administration permissions."});
-    if(!isDatabaseReady())return res.status(503).json({error:"The database is not available."});
+    if(!guild)return res.status(403).json({error:"Bixie debe estar instalada y necesitas permisos de administración."});
+    if(!isDatabaseReady())return res.status(503).json({error:"La base de datos no está disponible."});
     const patch={};
-    for(const key of ["intakeChannelId","publishChannelId"]){if(req.body?.[key]===undefined)continue;const id=String(req.body[key]||"");if(id){if(!snowflake(id))return res.status(400).json({error:"The selected channel is not valid."});const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"Choose a text channel from this server."});}patch[key]=id;}
+    for(const key of ["intakeChannelId","publishChannelId"]){if(req.body?.[key]===undefined)continue;const id=String(req.body[key]||"");if(id){if(!snowflake(id))return res.status(400).json({error:"El canal seleccionado no es válido."});const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)return res.status(400).json({error:"Elige un canal de texto de este servidor."});}patch[key]=id;}
     if(req.body?.enabled!==undefined)patch.enabled=Boolean(req.body.enabled);
     for(const key of ["messageTemplate","embedTitle","embedDescription","embedFooter","embedColor"])if(req.body?.[key]!==undefined)patch[key]=String(req.body[key]);
     try{return res.json({ok:true,settings:await updateWebAllianceSettings(guild.id,patch)});}
-    catch(error){return res.status(400).json({error:error.message||"Could not save the alliance system."});}
+    catch(error){return res.status(400).json({error:error.message||"No se pudo guardar el sistema de alianzas."});}
   });
 
   app.post("/api/dashboard/:guildId/community/test", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You cannot manage this server at the moment." });
+    if (!guild) return res.status(403).json({ error: "No puedes administrar este servidor ahora." });
     const event = String(req.body?.event || "");
-    if (!["welcome", "welcomeDm", "goodbye", "goodbyeDm", "boost", "logs"].includes(event)) return res.status(400).json({ error: "Select a valid event." });
+    if (!["welcome", "welcomeDm", "goodbye", "goodbyeDm", "boost", "logs"].includes(event)) return res.status(400).json({ error: "Selecciona un evento válido." });
     try {
       const message = await sendCommunityEventTest(client, guild.id, event, req.mollySession.user.id);
       return res.json({ ok: true, message });
     } catch (error) {
-      return res.status(400).json({ error: safeText(error.message || "The test could not be sent.", 500) });
+      return res.status(400).json({ error: safeText(error.message || "No se pudo enviar la prueba.", 500) });
     }
   });
 
@@ -2835,7 +2834,7 @@ export function mountWebPortal(app, client) {
     return communityCache;
   }
   async function saveCommunity() {
-    if (!isDatabaseReady()) throw new Error("The database is not available.");
+    if (!isDatabaseReady()) throw new Error("La base de datos no está disponible.");
     const snapshot = structuredClone(communityCache || { posts: {} });
     communityWrite = communityWrite.catch(() => {}).then(() => setStoredJson(COMMUNITY_KEY, snapshot));
     await communityWrite;
@@ -2860,17 +2859,17 @@ export function mountWebPortal(app, client) {
   }
   function socialAttachments(raw) {
     if (!Array.isArray(raw)) return [];
-    if (raw.length > 5) throw new Error("You can attach up to five files per post.");
+    if (raw.length > 5) throw new Error("Puedes adjuntar hasta 5 archivos por publicación.");
     let total = 0;
     return raw.map(item => {
-      const name = safeText(item?.name || "file", 100);
+      const name = safeText(item?.name || "archivo", 100);
       const type = String(item?.type || "").toLowerCase();
       const data = String(item?.data || "");
-      if (!/^(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp4|ogg|wav|webm)|video\/(mp4|webm)|application\/pdf|text\/plain)$/.test(type)) throw new Error("Unsupported file type.");
+      if (!/^(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp4|ogg|wav|webm)|video\/(mp4|webm)|application\/pdf|text\/plain)$/.test(type)) throw new Error("Tipo de archivo no compatible.");
       const match = data.match(/^data:([a-z0-9.+/-]+);base64,([a-z0-9+/=]+)$/i);
-      if (!match || match[1].toLowerCase() !== type) throw new Error("One of the attachments is not valid.");
+      if (!match || match[1].toLowerCase() !== type) throw new Error("Uno de los archivos adjuntos no es válido.");
       total += match[2].length;
-      if (total > 7 * 1024 * 1024) throw new Error("Attachments cannot exceed 5 MB in total.");
+      if (total > 7 * 1024 * 1024) throw new Error("El total de archivos no puede superar 5 MB.");
       return { name, type, data, size: Math.floor(match[2].length * 0.75) };
     });
   }
@@ -2914,23 +2913,23 @@ export function mountWebPortal(app, client) {
       return res.json({ posts, authenticated: Boolean(viewerId), viewerId, canModerate: await isCommunityModerator(viewerId), canManageModerators: isMollyDeveloper(viewerId), restriction: restriction ? { type: restriction.type, reason: restriction.reason, until: restriction.until || null } : null });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][READ]", error.message);
-      return res.status(503).json({ error: "Could not load Community. Please try again." });
+      return res.status(503).json({ error: "No se pudo cargar Comunidad. Intenta nuevamente." });
     }
   });
   app.post("/api/community/posts", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!isDatabaseReady()) return res.status(503).json({ error: "The database is not available." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const text = safeText(req.body?.text, 1200);
     const category = String(req.body?.category || "general");
     let attachments = [];
     try { attachments = socialAttachments(req.body?.attachments); } catch (error) { return res.status(400).json({ error: error.message }); }
-    if (text.length < 2 && !attachments.length) return res.status(400).json({ error: "Write a message or attach a file." });
-    if (!["general","updates","help","ideas"].includes(category)) return res.status(400).json({ error: "Choose a valid category." });
+    if (text.length < 2 && !attachments.length) return res.status(400).json({ error: "Escribe un mensaje o adjuntá un archivo." });
+    if (!["general","updates","help","ideas"].includes(category)) return res.status(400).json({ error: "Elige una categoría válida." });
     const userId = req.mollySession.user.id;
     const communityState = await loadCommunity();
     const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "You are not allowed to use Social at the moment." : "Your access to Social is suspended until " + new Date(restriction.until).toLocaleString("en-GB") + "." });
-    if (!communityLimit(userId, "post", 8, 60 * 60 * 1000)) return res.status(429).json({ error: "You have reached the temporary post limit. Try again later." });
+    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tienes permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
+    if (!communityLimit(userId, "post", 8, 60 * 60 * 1000)) return res.status(429).json({ error: "Llegaste al límite temporal de publicaciones. Prueba más tarde." });
     try {
       const data = await loadCommunity();
       const id = crypto.randomUUID();
@@ -2943,84 +2942,84 @@ export function mountWebPortal(app, client) {
       return res.status(201).json({ ok: true, post: publicCommunityPost(data.posts[id], userId) });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][POST]", error.message);
-      return res.status(503).json({ error: "Could not publish. Please try again." });
+      return res.status(503).json({ error: "No se pudo publicar. Intenta nuevamente." });
     }
   });
   app.post("/api/community/posts/:id/comments", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const text = safeText(req.body?.text, 500);
-    if (text.length < 1) return res.status(400).json({ error: "Write a comment." });
+    if (text.length < 1) return res.status(400).json({ error: "Escribe un comentario." });
     const userId = req.mollySession.user.id;
     const communityState = await loadCommunity();
     const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "You are not allowed to use Social at the moment." : "Your access to Social is suspended until " + new Date(restriction.until).toLocaleString("en-GB") + "." });
-    if (!communityLimit(userId, "comment", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "You are commenting too quickly. Please try again later." });
+    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tienes permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
+    if (!communityLimit(userId, "comment", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "Estás comentando muy rápido. Prueba más tarde." });
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "This post is no longer available." });
+      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.comments ||= [];
-      if (post.comments.length >= 300) return res.status(400).json({ error: "This post has reached its comment limit." });
+      if (post.comments.length >= 300) return res.status(400).json({ error: "Esta publicación alcanzó el límite de comentarios." });
       const comment = { id: crypto.randomUUID(), text, expiresAt: Date.now() + 86400000, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
       post.comments.push(comment);
       await saveCommunity();
       return res.status(201).json({ ok: true, comment: { ...comment } });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][COMMENT]", error.message);
-      return res.status(503).json({ error: "Could not save the comment." });
+      return res.status(503).json({ error: "No se pudo guardar el comentario." });
     }
   });
   app.post("/api/community/posts/:id/report", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId = String(req.mollySession.user.id);
     const reason = safeText(req.body?.reason, 240);
-    if (reason.length < 3) return res.status(400).json({ error: "Briefly explain what the team should review." });
-    if (!communityLimit(userId, "report", 5, 60 * 60 * 1000)) return res.status(429).json({ error: "You have reached the temporary report limit." });
+    if (reason.length < 3) return res.status(400).json({ error: "Contanos brevemente qué debería revisar el equipo." });
+    if (!communityLimit(userId, "report", 5, 60 * 60 * 1000)) return res.status(429).json({ error: "Alcanzaste el límite temporal de reportes." });
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "This post is no longer available." });
-      if (String(post.authorId) === userId) return res.status(400).json({ error: "You cannot report your own post." });
+      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (String(post.authorId) === userId) return res.status(400).json({ error: "No puedes reportar tu propia publicación." });
       data.reports ||= [];
-      if (data.reports.some(item => item.postId === post.id && item.reporterId === userId && !item.resolvedAt)) return res.status(409).json({ error: "You have already reported this post." });
+      if (data.reports.some(item => item.postId === post.id && item.reporterId === userId && !item.resolvedAt)) return res.status(409).json({ error: "Ya enviaste un reporte sobre esta publicación." });
       const report = { id: crypto.randomUUID(), postId: post.id, reporterId: userId, reason, status: "open", createdAt: Date.now() };
       data.reports.push(report);
       await saveCommunity();
-      return res.status(201).json({ ok: true, message: "Report sent to the moderation team." });
+      return res.status(201).json({ ok: true, message: "Reporte enviado al equipo de moderación." });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][REPORT]", error.message);
-      return res.status(503).json({ error: "The report could not be submitted." });
+      return res.status(503).json({ error: "No se pudo enviar el reporte." });
     }
   });
   app.post("/api/community/posts/:id/comments/:commentId/report", requireSession, async (req,res) => {
     if(!requireCsrf(req,res,req.mollySession))return;
     const reporterId=String(req.mollySession.user.id),reason=safeText(req.body?.reason,240);
-    if(reason.length<3)return res.status(400).json({error:"Briefly explain what the team should review."});
-    if(!communityLimit(reporterId,"report",5,60*60*1000))return res.status(429).json({error:"You have reached the temporary report limit."});
+    if(reason.length<3)return res.status(400).json({error:"Contanos brevemente qué debería revisar el equipo."});
+    if(!communityLimit(reporterId,"report",5,60*60*1000))return res.status(429).json({error:"Alcanzaste el límite temporal de reportes."});
     const data=await loadCommunity(),post=data.posts[String(req.params.id)],comment=post?.comments?.find(item=>item.id===String(req.params.commentId));
-    if(!post||!comment||comment.deletedAt)return res.status(404).json({error:"The comment is no longer available."});
-    if(String(comment.authorId)===reporterId)return res.status(400).json({error:"You cannot report your own comment."});
+    if(!post||!comment||comment.deletedAt)return res.status(404).json({error:"El comentario ya no está disponible."});
+    if(String(comment.authorId)===reporterId)return res.status(400).json({error:"No puedes denunciar tu propio comentario."});
     data.reports||=[];
     if(data.reports.some(item=>item.commentId===comment.id&&item.reporterId===reporterId&&!item.resolvedAt))return res.status(409).json({error:"Ya enviaste un reporte sobre este comentario."});
     data.reports.push({id:crypto.randomUUID(),postId:post.id,commentId:comment.id,reporterId,reason,status:"open",createdAt:Date.now()});
-    await saveCommunity();return res.status(201).json({ok:true,message:"Report sent to the moderation team."});
+    await saveCommunity();return res.status(201).json({ok:true,message:"Denuncia enviada al equipo de moderación."});
   });
   app.get("/api/community/moderation/reports", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "You do not have moderation permissions." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tienes permisos de moderación." });
     try {
       const data = await loadCommunity();
       const reports = (data.reports || []).filter(item => !item.resolvedAt).sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,100).map(item => {
         const post = data.posts[item.postId];
-        return { ...item, postText: post?.text || "Post deleted", postAuthorId: post?.authorId || "", postDeleted: Boolean(post?.deletedAt), commentText: post?.comments?.find(comment=>comment.id===item.commentId)?.text || "", reportType: item.commentId ? "comment" : "post" };
+        return { ...item, postText: post?.text || "Publicación eliminada", postAuthorId: post?.authorId || "", postDeleted: Boolean(post?.deletedAt), commentText: post?.comments?.find(comment=>comment.id===item.commentId)?.text || "", reportType: item.commentId ? "comment" : "post" };
       });
       return res.json({ reports, moderationLog: (data.moderationLog || []).slice(-50).reverse() });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][MODERATION][READ]", error.message);
-      return res.status(503).json({ error: "Reports could not be loaded." });
+      return res.status(503).json({ error: "No se pudieron cargar los reportes." });
     }
   });
   app.get("/api/community/moderation/moderators", requireSession, async (req, res) => {
-    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Only Bixie developers can manage moderators." });
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo los desarrolladores de Bixie pueden administrar los moderadores." });
     try {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
       const data = await loadCommunity();
@@ -3032,37 +3031,37 @@ export function mountWebPortal(app, client) {
           if (force) moderatorAvatarRefreshAt.set(id, Date.now());
           const extension = user.avatar?.startsWith("a_") ? "gif" : "png";
           return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: avatarUrl(user) };
-        } catch { return { id, username: "Discord user", globalName: "Discord user", avatarUrl: null }; }
+        } catch { return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: null }; }
       }));
       return res.json({ moderators });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][MODERATORS][READ]", error.message);
-      return res.status(503).json({ error: "Could not load the moderator list." });
+      return res.status(503).json({ error: "No se pudo cargar la lista de moderadores." });
     }
   });
   app.post("/api/community/moderation/moderators", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const developerId = String(req.mollySession.user.id);
-    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Only Bixie developers can assign moderator badges." });
+    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Solo los desarrolladores de Bixie pueden asignar insignias de moderador." });
     const targetId = String(req.body?.userId || "").trim();
     const action = String(req.body?.action || "");
-    if (!snowflake(targetId)) return res.status(400).json({ error: "Enter a valid Discord user ID." });
-    if (!["add", "remove"].includes(action)) return res.status(400).json({ error: "The moderation action is not valid." });
+    if (!snowflake(targetId)) return res.status(400).json({ error: "Introduce un ID de usuario de Discord válido." });
+    if (!["add", "remove"].includes(action)) return res.status(400).json({ error: "La acción de moderación no es válida." });
     if (isMollyDeveloper(targetId) || targetId === String(process.env.OWNER_ID || "")) {
-      return res.status(400).json({ error: "This account already has higher permissions and does not need the moderator badge." });
+      return res.status(400).json({ error: "Esta cuenta ya tiene permisos superiores y no necesita la insignia de moderador." });
     }
     if (action === "add" && !await client.users.fetch(targetId).catch(() => null)) {
-      return res.status(404).json({ error: "We could not find that Discord account. Check the ID." });
+      return res.status(404).json({ error: "No encontramos esa cuenta de Discord. Revisa el ID." });
     }
     try {
       const data = await loadCommunity();
       const current = new Set(data.moderatorIds);
       if (action === "add") {
-        if (current.has(targetId)) return res.status(409).json({ error: "That person already has the moderator badge." });
-        if (current.size >= 100) return res.status(400).json({ error: "The limit of 100 moderators has been reached." });
+        if (current.has(targetId)) return res.status(409).json({ error: "Esa persona ya tiene la insignia de moderador." });
+        if (current.size >= 100) return res.status(400).json({ error: "Se alcanzó el máximo de 100 moderadores." });
         current.add(targetId);
       } else {
-        if (!current.has(targetId)) return res.status(404).json({ error: "That user does not have the moderator badge." });
+        if (!current.has(targetId)) return res.status(404).json({ error: "Ese usuario no tiene la insignia de moderador." });
         current.delete(targetId);
       }
       data.moderatorIds = [...current];
@@ -3071,20 +3070,20 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, action, moderatorIds: data.moderatorIds });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][MODERATORS][WRITE]", error.message);
-      return res.status(503).json({ error: "Could not update the moderation team." });
+      return res.status(503).json({ error: "No se pudo actualizar el equipo de moderación." });
     }
   });
   app.get("/api/community/moderation/announcements", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "You do not have administration permissions." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tienes permisos de administración." });
     const data = await loadCommunity();
     return res.json({ announcements: (data.socialAnnouncements || []).slice().sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,50) });
   });
   app.post("/api/community/moderation/announcements", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const authorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(authorId)) return res.status(403).json({ error: "Only administrators can publish internal updates." });
+    if (!await isCommunityModerator(authorId)) return res.status(403).json({ error: "Solo administradores pueden publicar novedades internas." });
     const title = safeText(req.body?.title, 100), text = safeMultilineText(req.body?.text, 1200);
-    if (!title || !text) return res.status(400).json({ error: "Complete the update title and content." });
+    if (!title || !text) return res.status(400).json({ error: "Completa el título y el contenido de la novedad." });
     const data = await loadCommunity(); data.socialAnnouncements ||= [];
     data.socialAnnouncements.push({ id: crypto.randomUUID(), title, text, authorId, author: safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80), createdAt: Date.now() });
     data.socialAnnouncements = data.socialAnnouncements.slice(-100);
@@ -3093,41 +3092,41 @@ export function mountWebPortal(app, client) {
     return res.status(201).json({ ok: true });
   });
   app.get("/api/community/moderation/users", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "You do not have moderation permissions." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tienes permisos de moderación." });
     const data = await loadCommunity();
     const restrictions = (data.socialRestrictions || []).slice().sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,200);
     const users = await Promise.all(restrictions.map(async item => {
       try { const user = await client.users.fetch(item.userId); return { ...item, username: user.username, globalName: user.globalName || user.username, avatarUrl: avatarUrl(user) }; }
-      catch { return { ...item, username: "Discord user", globalName: "Discord user", avatarUrl: null }; }
+      catch { return { ...item, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: null }; }
     }));
     return res.json({ restrictions: users });
   });
   app.post("/api/community/moderation/users", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const moderatorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "You do not have moderation permissions." });
+    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tienes permisos de moderación." });
     const userId = String(req.body?.userId || "").trim(), action = String(req.body?.action || "");
     const reason = safeText(req.body?.reason || "Sin motivo indicado", 240);
-    if (!snowflake(userId) || userId === moderatorId) return res.status(400).json({ error: "Invalid user ID." });
-    if (!["ban", "suspend", "unsuspend", "unban"].includes(action)) return res.status(400).json({ error: "Invalid action." });
+    if (!snowflake(userId) || userId === moderatorId) return res.status(400).json({ error: "ID de usuario no válido." });
+    if (!["ban", "suspend", "unsuspend", "unban"].includes(action)) return res.status(400).json({ error: "Acción no válida." });
     const durationHours = Number(req.body?.durationHours || 24);
-    if (action === "suspend" && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 8760)) return res.status(400).json({ error: "Suspensions must last between one hour and one year." });
+    if (action === "suspend" && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 8760)) return res.status(400).json({ error: "La suspensión debe durar entre 1 hora y 1 año." });
     try {
       const data = await loadCommunity(); data.socialRestrictions ||= [];
       data.socialRestrictions = data.socialRestrictions.filter(item => item.userId !== userId);
       if (action === "ban" || action === "suspend") data.socialRestrictions.push({ userId, type: action, reason, until: action === "suspend" ? Date.now() + durationHours * 3600000 : null, moderatorId, createdAt: Date.now() });
       recordCommunityModeration(data, moderatorId, "social_" + action, userId, { reason, durationHours: action === "suspend" ? durationHours : null });
       await saveCommunity(); return res.json({ ok: true, action });
-    } catch { return res.status(503).json({ error: "The moderation action could not be saved." }); }
+    } catch { return res.status(503).json({ error: "No se pudo guardar la medida de moderación." }); }
   });
   app.post("/api/community/moderation/reports/:id/resolve", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const moderatorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "You do not have moderation permissions." });
+    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tienes permisos de moderación." });
     try {
       const data = await loadCommunity();
       const report = (data.reports || []).find(item => item.id === String(req.params.id) && !item.resolvedAt);
-      if (!report) return res.status(404).json({ error: "This report is no longer available." });
+      if (!report) return res.status(404).json({ error: "El reporte ya no está disponible." });
       const action = req.body?.action === "remove_post" ? "remove_post" : "dismiss";
       if (action === "remove_post") {
         const post = data.posts[report.postId];
@@ -3141,7 +3140,7 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, resolution: action });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][MODERATION][RESOLVE]", error.message);
-      return res.status(503).json({ error: "The moderation action could not be completed." });
+      return res.status(503).json({ error: "No se pudo completar la acción de moderación." });
     }
   });
   app.delete("/api/community/posts/:id/comments/:commentId", requireSession, async (req, res) => {
@@ -3150,10 +3149,10 @@ export function mountWebPortal(app, client) {
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "This post is unavailable." });
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no está disponible." });
       const comment = (post.comments || []).find(item => item.id === String(req.params.commentId));
-      if (!comment) return res.status(404).json({ error: "The comment does not exist." });
-      if (String(comment.authorId) !== moderatorId && !(await isCommunityModerator(moderatorId))) return res.status(403).json({ error: "Only the comment author or the moderation team can delete it." });
+      if (!comment) return res.status(404).json({ error: "El comentario no existe." });
+      if (String(comment.authorId) !== moderatorId && !(await isCommunityModerator(moderatorId))) return res.status(403).json({ error: "Solo quien escribió el comentario o el equipo de moderación puede eliminarlo." });
       comment.deletedAt = Date.now();
       comment.deletedBy = moderatorId;
       recordCommunityModeration(data, moderatorId, "delete_comment", comment.id, { postId: post.id });
@@ -3161,7 +3160,7 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][COMMENT][DELETE]", error.message);
-      return res.status(503).json({ error: "Could not delete the comment." });
+      return res.status(503).json({ error: "No se pudo eliminar el comentario." });
     }
   });
   app.post("/api/community/posts/:id/react", requireSession, async (req, res) => {
@@ -3169,7 +3168,7 @@ export function mountWebPortal(app, client) {
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "This post is no longer available." });
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.reactions ||= {};
       const userId = req.mollySession.user.id;
       if (post.reactions[userId]) delete post.reactions[userId]; else post.reactions[userId] = "like";
@@ -3177,17 +3176,17 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, reacted: Boolean(post.reactions[userId]), reactionCount: Object.keys(post.reactions).length });
     } catch (error) {
       console.error("[BIXIE][COMMUNITY][REACTION]", error.message);
-      return res.status(503).json({ error: "The reaction could not be saved." });
+      return res.status(503).json({ error: "No se pudo guardar la reacción." });
     }
   });
   app.put("/api/community/posts/:id", requireSession, async (req,res) => {
     if (!requireCsrf(req,res,req.mollySession)) return;
     const data=await loadCommunity(), post=data.posts[String(req.params.id)];
-    if(!post||post.deletedAt||Date.now()>=(Number(post.expiresAt)||Number(post.createdAt)+86400000))return res.status(404).json({error:"This post is no longer available."});
-    if(String(post.authorId)!==String(req.mollySession.user.id))return res.status(403).json({error:"Only the author can edit this message."});
+    if(!post||post.deletedAt||Date.now()>=(Number(post.expiresAt)||Number(post.createdAt)+86400000))return res.status(404).json({error:"La publicación ya no está disponible."});
+    if(String(post.authorId)!==String(req.mollySession.user.id))return res.status(403).json({error:"Solo quien publicó puede editar este mensaje."});
     const text=safeText(req.body?.text,1200);
     let attachments;try{attachments=socialAttachments(req.body?.attachments); }catch(error){return res.status(400).json({error:error.message});}
-    if(text.length<2&&!attachments.length)return res.status(400).json({error:"Write a message or attach a file."});
+    if(text.length<2&&!attachments.length)return res.status(400).json({error:"Escribe un mensaje o adjuntá un archivo."});
     post.text=text;post.attachments=attachments;post.editedAt=Date.now();await saveCommunity();
     return res.json({ok:true,post:publicCommunityPost(post,req.mollySession.user.id)});
   });
@@ -3195,9 +3194,9 @@ export function mountWebPortal(app, client) {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
-    if (!post || post.deletedAt) return res.status(404).json({ error: "The post does not exist." });
+    if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
     const moderator = await isCommunityModerator(req.mollySession.user.id);
-    if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Only the author or the Bixie team can delete this." });
+    if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Bixie puede eliminar esto." });
     post.deletedAt = Date.now();
     post.deletedBy = req.mollySession.user.id;
     recordCommunityModeration(data, req.mollySession.user.id, "delete_post", post.id, { authorId: post.authorId });
@@ -3206,10 +3205,10 @@ export function mountWebPortal(app, client) {
   });
   app.post("/api/community/posts/:id/pin", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Only the moderation team can feature announcements." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de moderación puede destacar anuncios." });
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
-    if (!post || post.deletedAt) return res.status(404).json({ error: "The post does not exist." });
+    if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
     post.pinned = !post.pinned;
     post.pinnedAt = post.pinned ? Date.now() : null;
     recordCommunityModeration(data, req.mollySession.user.id, post.pinned ? "pin_post" : "unpin_post", post.id);
@@ -3228,48 +3227,48 @@ export function mountWebPortal(app, client) {
 
   app.post("/api/fanarts", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    const title = safeText(req.body?.title || "Bixie fan art", 80);
+    const title = safeText(req.body?.title || "Fanart de Bixie", 80);
     const mime = String(req.body?.mime || "").toLowerCase();
     const raw = String(req.body?.imageData || "");
     const match = raw.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=]+)$/i);
-    if (!match || match[1].toLowerCase() !== mime || raw.length > 8_500_000) return res.status(400).json({ error: "Upload a PNG, JPG, WEBP or GIF image up to 6 MB." });
+    if (!match || match[1].toLowerCase() !== mime || raw.length > 8_500_000) return res.status(400).json({ error: "Subí una imagen PNG, JPG, WEBP o GIF de hasta 6 MB." });
     const buffer = Buffer.from(match[2], "base64");
-    if (!buffer.length || buffer.length > 6 * 1024 * 1024) return res.status(400).json({ error: "The image exceeds the 6 MB limit." });
+    if (!buffer.length || buffer.length > 6 * 1024 * 1024) return res.status(400).json({ error: "La imagen supera el límite de 6 MB." });
     const existingFanarts = await loadFanarts();
     const recentUploads = Object.values(existingFanarts.items).filter(item => item.authorId === req.mollySession.user.id && Date.now() - Number(item.createdAt || 0) < 24 * 60 * 60 * 1000).length;
-    if (recentUploads >= 3) return res.status(429).json({ error: "You can submit up to three fan artworks every 24 hours." });
+    if (recentUploads >= 3) return res.status(429).json({ error: "Puedes enviar hasta 3 fanarts cada 24 horas." });
     const storageId = process.env.BIXIE_IMAGE_CHANNEL_ID;
-    if (!storageId) return res.status(503).json({ error: "Image storage has not been configured yet." });
+    if (!storageId) return res.status(503).json({ error: "El almacenamiento de imágenes todavía no está configurado." });
     try {
       const channel = await client.channels.fetch(storageId);
-      if (!channel?.isTextBased?.()) return res.status(503).json({ error: "The storage channel is unavailable." });
+      if (!channel?.isTextBased?.()) return res.status(503).json({ error: "El canal de almacenamiento no está disponible." });
       const ext = { "image/png":"png", "image/jpeg":"jpg", "image/webp":"webp", "image/gif":"gif" }[mime];
       const fileName = "fanart-" + Date.now() + "-" + req.mollySession.user.id.slice(-5) + "." + ext;
       const message = await channel.send({ content: "🎨 Fanart enviado para revisión · " + req.mollySession.user.id, files: [{ attachment: buffer, name: fileName }] });
       const attachment = message.attachments.first();
-      if (!attachment?.url) throw new Error("Discord did not return the file.");
+      if (!attachment?.url) throw new Error("Discord no devolvió el archivo.");
       const data = await loadFanarts();
       const id = crypto.randomUUID();
       data.items[id] = { id, title, image: attachment.url.split("?")[0], authorId: req.mollySession.user.id, authorName: safeText(req.mollySession.user.globalName || req.mollySession.user.username, 64), likes: 0, dislikes: 0, votes: {}, status: "pending", createdAt: Date.now(), storageMessageId: message.id };
       await saveFanarts();
-      return res.status(201).json({ ok: true, message: "Artwork submitted! It will appear publicly after review." });
+      return res.status(201).json({ ok: true, message: "¡Fanart enviado! Aparecerá públicamente después de la revisión." });
     } catch (error) {
       console.error("[BIXIE][FANART][UPLOAD][ERROR]", { message: error.message });
-      return res.status(503).json({ error: "Artwork could not be saved. Check image storage." });
+      return res.status(503).json({ error: "No se pudo guardar el fanart. Revisa el almacenamiento de imágenes." });
     }
   });
 
   app.post("/api/fanarts/:id/vote", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const type = String(req.body?.type || "");
-    if (!["like","dislike"].includes(type)) return res.status(400).json({ error: "Invalid vote." });
+    if (!["like","dislike"].includes(type)) return res.status(400).json({ error: "Voto no válido." });
     const data = await loadFanarts();
     const item = data.items[String(req.params.id)];
-    if (!item || item.status !== "approved") return res.status(404).json({ error: "That artwork is unavailable." });
+    if (!item || item.status !== "approved") return res.status(404).json({ error: "Ese fanart no está disponible." });
     const userId = req.mollySession.user.id;
-    if (item.authorId === userId) return res.status(403).json({ error: "You cannot vote for your own artwork." });
+    if (item.authorId === userId) return res.status(403).json({ error: "No puedes votar tu propio fanart." });
     const previous = item.votes?.[userId];
-    if (previous) return res.status(409).json({ error: "You can only vote once per artwork." });
+    if (previous) return res.status(409).json({ error: "Solo puedes votar una vez cada fanart." });
     item.votes ||= {};
     item.votes[userId] = type;
     if (type === "like") item.likes = (Number(item.likes)||0)+1;
@@ -3279,18 +3278,18 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/fanarts/moderation", requireSession, async (req, res) => {
-    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Only the Bixie team can moderate fan art." });
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Bixie puede moderar fanarts." });
     const data = await loadFanarts();
     return res.json({ pending: Object.values(data.items).filter(item => item.status === "pending") });
   });
   app.post("/api/fanarts/:id/moderate", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Only the Bixie team can moderate fan art." });
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Bixie puede moderar fanarts." });
     const status = String(req.body?.status || "");
-    if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Invalid status." });
+    if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
     const data = await loadFanarts();
     const item = data.items[String(req.params.id)];
-    if (!item) return res.status(404).json({ error: "Artwork not found." });
+    if (!item) return res.status(404).json({ error: "No se encontró el fanart." });
     item.status = status;
     item.moderatedAt = Date.now();
     item.moderatedBy = req.mollySession.user.id;
@@ -3300,11 +3299,11 @@ export function mountWebPortal(app, client) {
 
   app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {
     const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You must be a member of this server to check its bump." });
+    if (!guild) return res.status(403).json({ error: "Para consultar el bump tienes que pertenecer a este servidor." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
     if (!item?.verifiedAt || String(item.guildId || "") !== guild.id) {
-      return res.status(404).json({ registered: false, error: "This server is not listed on Bixie Servers." });
+      return res.status(404).json({ registered: false, error: "Este servidor no está publicado en Bixie Servers." });
     }
     const lastBumpAt = Number(item.lastBumpAt) || 0;
     const remainingMs = lastBumpAt ? Math.max(0, BUMP_COOLDOWN - (Date.now() - lastBumpAt)) : 0;
@@ -3313,11 +3312,11 @@ export function mountWebPortal(app, client) {
 
   app.get("/api/servers/:guildId", async (req, res) => {
     const guildId = String(req.params.guildId);
-    if (!snowflake(guildId)) return res.status(404).json({ error: "Server not found." });
+    if (!snowflake(guildId)) return res.status(404).json({ error: "Servidor no encontrado." });
     const directory = await loadDirectory();
     const item = directory.servers[guildId];
     const guild = client.guilds.cache.get(guildId);
-    if (!item?.verifiedAt || !guild) return res.status(404).json({ error: "This server does not have a public listing." });
+    if (!item?.verifiedAt || !guild) return res.status(404).json({ error: "Este servidor no tiene una ficha pública disponible." });
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 256 }) || "https://cdn.discordapp.com/embed/avatars/" + (Number(guild.id.slice(-1)) % 6) + ".png", discordBanner: guild.bannerURL?.({ size: 1024, extension: "png" }) || null, memberCount: guild.memberCount, description: item.description || "", invite: item.invite || "", website: item.website || "", banner: item.banner || item.bannerUrl || item.bannerURL || "", bannerType: mediaKind(item.banner || item.bannerUrl || item.bannerURL || ""), tags: item.tags || [], category: item.category || "community", language: item.language || "es", bumpCount: Math.max(0,Number(item.bumpCount)||0), lastBumpAt: item.lastBumpAt || null, verifiedAt: item.verifiedAt || null });
   });
@@ -3361,18 +3360,18 @@ export function mountWebPortal(app, client) {
     const website = safeText(req.body?.website, 250);
     const avatar = safeText(req.body?.avatar, 500);
     const banner = safeText(req.body?.banner, 500);
-    if (!snowflake(applicationId)) return res.status(400).json({ error: "Enter a valid Discord application ID." });
-    if (!/^[a-f0-9]{64}$/.test(publicKey)) return res.status(400).json({ error: "The public key must contain exactly 64 hexadecimal characters." });
-    if (!name) return res.status(400).json({ error: "A bot name is required." });
-    if (invite && !validHttps(invite)) return res.status(400).json({ error: "The invite link must use HTTPS." });
-    if (!validHttps(website) || !validHttps(avatar) || !validHttps(banner)) return res.status(400).json({ error: "Links must use HTTPS." });
+    if (!snowflake(applicationId)) return res.status(400).json({ error: "Introduce un ID de aplicación de Discord válido." });
+    if (!/^[a-f0-9]{64}$/.test(publicKey)) return res.status(400).json({ error: "La clave pública debe contener exactamente 64 caracteres hexadecimales." });
+    if (!name) return res.status(400).json({ error: "El nombre del bot es obligatorio." });
+    if (invite && !validHttps(invite)) return res.status(400).json({ error: "El enlace de invitación debe usar HTTPS." });
+    if (!validHttps(website) || !validHttps(avatar) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
     const directory = await loadBotDirectory();
     const current = directory.bots[applicationId];
-    if (current?.verifiedAt && String(current.registeredBy) !== userId) return res.status(409).json({ error: "This bot is already listed by another account." });
+    if (current?.verifiedAt && String(current.registeredBy) !== userId) return res.status(409).json({ error: "Este bot ya está publicado por otra cuenta." });
     const duplicate = Object.values(directory.bots).find(item => item?.verifiedAt && (String(item.applicationId) === applicationId || String(item.publicKey).toLowerCase() === publicKey) && String(item.applicationId) !== applicationId);
-    if (duplicate) return res.status(409).json({ error: "This bot or its public key is already registered." });
+    if (duplicate) return res.status(409).json({ error: "Este bot o su clave pública ya están registrados." });
     const userBot = Object.values(directory.bots).find(item => item?.verifiedAt && String(item.registeredBy) === userId && String(item.applicationId) !== applicationId);
-    if (userBot) return res.status(409).json({ error: "Each account can list only one bot on Bixie Bots." });
+    if (userBot) return res.status(409).json({ error: "Cada cuenta puede publicar un solo bot en Bixie Bots." });
     directory.bots[applicationId] = {
       ...(current || {}), applicationId, publicKey, name, description, invite, website, avatar, banner,
       registeredBy: current?.registeredBy || userId, verifiedAt: current?.verifiedAt || Date.now()
@@ -3384,20 +3383,20 @@ export function mountWebPortal(app, client) {
   app.post("/api/servers/register", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, String(req.body?.guildId || ""));
-    if (!guild) return res.status(403).json({ error: "You do not have permission to list that server, or Bixie is not installed there." });
+    if (!guild) return res.status(403).json({ error: "No tienes permisos para registrar ese servidor, o Bixie no está allí." });
     const directory = await loadDirectory();
     const userId = String(req.mollySession.user.id);
     const current = directory.servers[guild.id] || {};
     const alreadyRegistered = Boolean(current.verifiedAt);
     if (alreadyRegistered && String(current.registeredBy || current.ownerId || "") !== userId) {
-      return res.status(409).json({ error: "This server is already listed by another account." });
+      return res.status(409).json({ error: "Este servidor ya está publicado por otra cuenta." });
     }
     const otherListing = Object.values(directory.servers).find(item => item?.verifiedAt && String(item.registeredBy || item.ownerId || "") === userId && String(item.guildId || "") !== guild.id);
-    if (otherListing) return res.status(409).json({ error: "Each account can list only one server on Bixie Servers." });
+    if (otherListing) return res.status(409).json({ error: "Cada cuenta puede publicar un solo servidor en Bixie Servers." });
     directory.servers[guild.id] = {
       ...current,
       guildId: guild.id, ownerId: guild.ownerId, registeredBy: current.registeredBy || userId,
-      description: current.description || "Welcome to our community!",
+      description: current.description || "¡Bienvenidos a nuestra comunidad!",
       invite: current.invite || "", tags: current.tags || [], category: current.category || "community", language: current.language || "es",
       website: current.website || "", banner: current.banner || current.bannerUrl || current.bannerURL || "",
       bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,
@@ -3409,22 +3408,22 @@ export function mountWebPortal(app, client) {
 
   app.get("/api/servers/:guildId/manage", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You do not have permission to manage this server." });
+    if (!guild) return res.status(403).json({ error: "No tienes permisos para administrar este servidor." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
-    if (!item) return res.status(404).json({ error: "The server has not been listed yet." });
-    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "The public listing is managed by another account." });
+    if (!item) return res.status(404).json({ error: "El servidor todavía no está registrado." });
+    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "La ficha pública está administrada por otra cuenta." });
     res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner || item.bannerUrl || item.bannerURL || "", tags: item.tags || [], category: item.category || "community", language: item.language || "es" });
   });
 
   app.put("/api/servers/:guildId", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "You do not have permission to edit this server." });
+    if (!guild) return res.status(403).json({ error: "No tienes permisos para editar este servidor." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
-    if (!item) return res.status(404).json({ error: "List this server in the directory first." });
-    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "The public listing is managed by another account." });
+    if (!item) return res.status(404).json({ error: "Primero registrá este servidor en el directorio." });
+    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "La ficha pública está administrada por otra cuenta." });
     const body = req.body || {};
     const description = safeText(body.description, 500);
     const invite = safeText(body.invite, 250);
@@ -3434,11 +3433,11 @@ export function mountWebPortal(app, client) {
     const category = safeText(body.category || "community", 32).toLowerCase();
     const language = safeText(body.language || "es", 12).toLowerCase();
     const allowedCategories = ["community","gaming","anime","art","music","education","technology","roleplay","social","support","other"];
-    if (!allowedCategories.includes(category)) return res.status(400).json({ error: "Choose a valid category." });
-    if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(language)) return res.status(400).json({ error: "Language must be a short code, for example es or en." });
-    if (invite && !validInvite(invite)) return res.status(400).json({ error: "The invite must be an official Discord link." });
-    if (!validHttps(website) || !validHttps(banner)) return res.status(400).json({ error: "Links must use HTTPS." });
-    if (banner && !/^https:\/\//i.test(banner)) return res.status(400).json({ error: "The banner must use HTTPS." });
+    if (!allowedCategories.includes(category)) return res.status(400).json({ error: "Elige una categoría válida." });
+    if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(language)) return res.status(400).json({ error: "El idioma debe ser un código corto, por ejemplo es o en." });
+    if (invite && !validInvite(invite)) return res.status(400).json({ error: "La invitación debe ser un enlace oficial de Discord." });
+    if (!validHttps(website) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
+    if (banner && !/^https:\/\//i.test(banner)) return res.status(400).json({ error: "El banner debe usar HTTPS." });
     item.description = description;
     item.invite = invite;
     item.website = website;
@@ -3453,16 +3452,16 @@ export function mountWebPortal(app, client) {
   app.post("/api/servers/:guildId/bump", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Only members of this server can bump it using Bixie." });
+    if (!guild) return res.status(403).json({ error: "Solo los miembros de este servidor pueden hacerle bump desde Bixie." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
     if (!item?.verifiedAt || String(item.guildId || "") !== guild.id) {
-      return res.status(404).json({ error: "This server is not listed on Bixie Servers yet." });
+      return res.status(404).json({ error: "Este servidor todavía no está publicado en Bixie Servers." });
     }
     const result = await recordServerBump(guild.id, req.mollySession.user.id, "web");
-    if (!result.ok && result.remainingMs) return res.status(429).json({ error: "This server has already received a bump. You can promote it again in " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
-    if (!result.ok && result.error === "not_registered") return res.status(404).json({ error: "This server is not listed on Bixie Servers." });
-    if (!result.ok) return res.status(503).json({ error: "We could not record the bump. Please try again." });
+    if (!result.ok && result.remainingMs) return res.status(429).json({ error: "Este servidor ya recibió un bump. Puedes volver a destacarlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
+    if (!result.ok && result.error === "not_registered") return res.status(404).json({ error: "Este servidor no está publicado en Bixie Servers." });
+    if (!result.ok) return res.status(503).json({ error: "Oops, no pudimos registrar el bump. Intenta de nuevo." });
     return res.json({ ok: true, bumpCount: result.bumpCount, lastBumpAt: result.lastBumpAt, nextBumpAt: result.nextBumpAt });
   });
 }
@@ -3482,7 +3481,7 @@ export async function recordServerRegistration(guildId, userId) {
   directory.servers[guild.id] = {
     ...current,
     guildId: guild.id, ownerId: guild.ownerId,
-    description: current.description || "Welcome to our community!",
+    description: current.description || "¡Bienvenidos a nuestra comunidad!",
     invite: current.invite || "", tags: current.tags || [], category: current.category || "community", language: current.language || "es",
     website: current.website || "", banner: current.banner || current.bannerUrl || current.bannerURL || "",
     bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,

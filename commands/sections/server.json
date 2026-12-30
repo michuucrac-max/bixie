@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "server",
-  "title": "Server",
-  "description": "Server information, per-server Bixie settings, the community directory, bot profile and temporary voice-room controls.",
+  "title": "Servidor",
+  "description": "Identidad de Bixie por servidor, directorio de comunidades y panel público para crear salas de voz temporales.",
   "controllers": [
     "multiServerFeatures.js",
     "communityFeatures.js",
@@ -18,8 +18,7 @@
       "server",
       "bump-reminder",
       "botprofile",
-      "voice-rooms",
-      "server-info"
+      "voice-rooms"
     ],
     "personalModules": []
   }

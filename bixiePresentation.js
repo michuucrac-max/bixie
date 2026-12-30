@@ -1,5 +1,5 @@
 import { EmbedBuilder } from "discord.js";
-import { translateBixieCopy } from "./bixieCopy.js";
+import { getBixieSystemEmoji, resolveBixieEmojiText } from "./emojiLibrary.js";
 
 export const BIXIE_COLORS = Object.freeze({
   brand: 0x8962D4,
@@ -25,18 +25,23 @@ const CUSTOM_EMOJI_TAG_GLOBAL = /<a?:[a-z0-9_]{2,32}:\d{17,20}>/gi;
  * Discord does not render custom emoji markup reliably in embed footers.
  * Use the same emoji as the footer's image icon and keep only readable text.
  */
-export function buildBixieFooterPayload(value, _emojiKey = "general") {
-  const text = String(value ?? "")
-    .replace(CUSTOM_EMOJI_TAG_GLOBAL, " ")
-    .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, " ")
-    .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "")
+export function buildBixieFooterPayload(value, emojiKey = "general") {
+  const source = String(value ?? "").trim();
+  const safeKey = String(emojiKey || "general").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  const hasEmoji = /\{emoji:[a-z0-9_]{2,32}\}|<a?:[a-z0-9_]{2,32}:\d{17,20}>|\p{Extended_Pictographic}/u.test(source);
+  const prepared = source && !hasEmoji ? `{emoji:${safeKey}} ${source}` : (source || `{emoji:${safeKey}} Bixie`);
+  const resolved = resolveBixieEmojiText(prepared);
+  const match = resolved.match(CUSTOM_EMOJI_TAG);
+  if (!match) return { text: resolved.slice(0, 2048) || "Bixie" };
+
+  const [, animation, , emojiId] = match;
+  const extension = animation === "a" ? "gif" : "png";
+  const iconURL = `https://cdn.discordapp.com/emojis/${emojiId}.${extension}?size=64&quality=lossless`;
+  const text = resolved.replace(CUSTOM_EMOJI_TAG_GLOBAL, " ")
+    .replace(/^[\s·•|—–:]+/, "")
     .replace(/[ \t]{2,}/g, " ")
-    .replace(/^[\s·•|—–:]+|[\s·•|—–:]+$/g, "")
-    .trim()
-    .split(" · ")
-    .map(part => translateBixieCopy(part.trim()))
-    .join(" · ");
-  return { text: (text || "Bixie").slice(0, 2048) };
+    .trim();
+  return { text: (text || "Bixie").slice(0, 2048), iconURL };
 }
 
 export function setBixieFooter(embed, value, emojiKey = "general") {
@@ -62,35 +67,35 @@ export function getBixieAnimatedMediaUrls(user, { avatarSize = 128, bannerSize =
 }
 
 const PROCESS_LABELS = Object.freeze({
-  "verification setup": "Setting up verification",
-  "verification disable": "Updating verification settings",
-  "verification status": "Checking verification settings",
-  "verification": "Checking verification",
-  "mod": "Preparing moderation",
-  "voice": "Preparing voice connection",
-  "birthday": "Preparing birthdays",
-  "giveaway": "Preparing giveaway",
-  "avatar": "Opening profile picture",
-  "profile": "Opening profile",
-  "rank": "Checking rank",
-  "leaderboard": "Loading the leaderboard",
-  "social": "Opening social features",
-  "experience": "Preparing experience settings",
-  "prefix": "Updating the command prefix",
-  "automod": "Checking AutoMod",
-  "mod purge": "Clearing the channel",
-  "mod purgeall": "Clearing the channel",
-  "embed": "Opening the embed editor",
-  "dashboard": "Opening the dashboard",
-  "economy": "Loading economy settings",
-  "tts": "Preparing text-to-speech",
-  "tickets": "Opening support tools",
-  "race": "Checking collection",
-  "roles": "Updating roles",
-  "community": "Loading community settings",
-  "security": "Checking server security",
-  "server": "Loading server details",
-  "register": "Registering the server"
+  "verification setup": "Preparando la verificación",
+  "verification disable": "Actualizando la verificación",
+  "verification status": "Consultando la verificación",
+  "verification": "Revisando la verificación",
+  "mod": "Preparando la moderación",
+  "voice": "Preparando la conexión de voz",
+  "birthday": "Preparando los cumpleaños",
+  "giveaway": "Preparando el sorteo",
+  "avatar": "Preparando tu avatar",
+  "profile": "Abriendo tu perfil",
+  "rank": "Consultando tu rango",
+  "leaderboard": "Preparando la clasificación",
+  "social": "Abriendo el espacio social",
+  "experience": "Preparando la experiencia",
+  "prefix": "Actualizando el prefijo",
+  "automod": "Revisando la protección automática",
+  "mod purge": "Ordenando el canal",
+  "mod purgeall": "Ordenando el canal",
+  "embed": "Abriendo tu editor de mensajes",
+  "dashboard": "Abriendo tu panel",
+  "economy": "Preparando la economía",
+  "tts": "Preparando el lector de voz",
+  "tickets": "Preparando el espacio de soporte",
+  "race": "Consultando tus razas",
+  "roles": "Actualizando los roles",
+  "community": "Preparando las herramientas de comunidad",
+  "security": "Revisando la seguridad del servidor",
+  "server": "Consultando la información del servidor",
+  "register": "Añadiendo tu servidor"
 });
 
 function getInteractionPath(interaction) {
@@ -109,12 +114,12 @@ function getInteractionPath(interaction) {
 
 function getProcessTitle(interaction) {
   const path = getInteractionPath(interaction);
-  if (path.startsWith("molly_verify_")) return "Preparing verification";
-  if (path.startsWith("molly_dash_") || path.startsWith("molly_dashboard_")) return "Updating the dashboard";
-  if (path.startsWith("molly:embed:")) return "Updating the embed";
+  if (path.startsWith("molly_verify_")) return "Preparando tu verificación";
+  if (path.startsWith("molly_dash_") || path.startsWith("molly_dashboard_")) return "Actualizando tu panel";
+  if (path.startsWith("molly:embed:")) return "Actualizando tu embed";
   if (PROCESS_LABELS[path]) return PROCESS_LABELS[path];
   const root = path.split(" ")[0];
-  return PROCESS_LABELS[root] || "Processing request";
+  return PROCESS_LABELS[root] || "Bixie está en ello";
 }
 
 /** Creates a friendly, consistent embed for Bixie's own messages. */
@@ -123,48 +128,55 @@ export function buildBixieEmbed({
   description = "",
   color = BIXIE_COLORS.brand,
   category = "general",
-  footer = "Bixie",
+  footer = "Bixie · Hecho con cariño",
   fields = [],
   thumbnail = null,
   image = null
 } = {}) {
   const embed = new EmbedBuilder().setColor(color);
-  const resolvedTitle = translateBixieCopy(String(title || ""));
-  const resolvedDescription = translateBixieCopy(String(description || ""));
-  if (resolvedTitle) embed.setTitle(resolvedTitle);
+  const emojiKey = FOOTER_EMOJI_KEYS[String(category || "general").toLowerCase()] || "general";
+  const resolvedTitle = resolveBixieEmojiText(String(title || ""));
+  const resolvedDescription = resolveBixieEmojiText(String(description || ""));
+  const titleStartsWithEmoji = /^(?:\s*<a?:[a-z0-9_]{2,32}:\d{17,20}>|\s*\p{Extended_Pictographic})/u.test(resolvedTitle);
+  if (resolvedTitle) embed.setTitle(titleStartsWithEmoji ? resolvedTitle : getBixieSystemEmoji(emojiKey, "✨") + " " + resolvedTitle);
   if (resolvedDescription) embed.setDescription(resolvedDescription);
   if (Array.isArray(fields) && fields.length) {
     embed.addFields(fields.map(field => ({
       ...field,
-      name: translateBixieCopy(String(field.name || "")),
-      value: translateBixieCopy(String(field.value || ""))
+      name: resolveBixieEmojiText(String(field.name || "")),
+      value: resolveBixieEmojiText(String(field.value || ""))
     })));
   }
   if (thumbnail) embed.setThumbnail(thumbnail);
   if (image) embed.setImage(image);
-  if (footer) setBixieFooter(embed, translateBixieCopy(String(footer)), category);
+  if (footer) setBixieFooter(embed, footer, emojiKey);
   return embed;
 }
 
 /** Shows real stages without inventing percentages or pretending work is complete. */
 export function buildBixieProgressEmbed({
-  title = "Processing request",
-  description = "The request is being processed.",
+  title = "Bixie está en ello",
+  description = "Estoy haciendo unas comprobaciones para que todo salga bien.",
   steps = [],
   currentStep = 0,
   color = BIXIE_COLORS.loading,
-  footer = "Bixie"
+  footer = "Puedes dejar que Bixie termine; no hace falta repetir el comando."
 } = {}) {
   const lines = steps.slice(0, 6).map((rawStep, index) => {
     const step = typeof rawStep === "string" ? { label: rawStep } : rawStep || {};
     const status = step.status || (index < currentStep ? "done" : index === currentStep ? "active" : "pending");
-    const label = status === "done" ? "Complete" : status === "active" ? "In progress" : "Pending";
-    return "[" + label + "] **" + translateBixieCopy(String(step.label || "Preparing")).slice(0, 100) + "**";
+    const icon = status === "done"
+      ? getBixieSystemEmoji("success", "✅")
+      : status === "active"
+        ? getBixieSystemEmoji("loading", "⏳")
+        : getBixieSystemEmoji("general", "▫️");
+    const suffix = status === "active" ? " · ahora" : "";
+    return icon + " **" + String(step.label || "Preparando").slice(0, 100) + "**" + suffix;
   });
   const body = [description, lines.length ? lines.join("\n") : ""].filter(Boolean).join("\n\n");
   return buildBixieEmbed({
-    title,
-    description: translateBixieCopy(body),
+    title: getBixieSystemEmoji("loading", "⏳") + " " + title,
+    description: body,
     color,
     category: "loading",
     footer
@@ -175,11 +187,14 @@ export function buildBixieProgressEmbed({
 export function buildBixieLoadingEmbed(interaction) {
   const title = getProcessTitle(interaction);
   return buildBixieEmbed({
-    title,
-    description: "Your request has been received. This message will update when the operation is complete.",
+    title: getBixieSystemEmoji("loading", "⏳") + " " + title,
+    description:
+      getBixieSystemEmoji("general", "✨") +
+      " Ya recibí tu solicitud. Estoy preparando lo necesario y comprobando que todo esté en orden.\n\n" +
+      "En cuanto termine, te dejaré el resultado aquí mismo.",
     color: BIXIE_COLORS.loading,
     category: "loading",
-    footer: "Bixie"
+    footer: "Un momentito · No necesitas repetir el comando"
   });
 }
 

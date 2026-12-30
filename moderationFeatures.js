@@ -102,10 +102,6 @@ const requiredPerm={
  modlog:PermissionFlagsBits.ManageGuild,panel:PermissionFlagsBits.ManageGuild,automod:PermissionFlagsBits.ManageGuild,case:PermissionFlagsBits.ModerateMembers
 };
 const has=(interaction,p)=>Boolean(interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)||interaction.memberPermissions?.has(p));
-const hasStaffModerationAccess = interaction => has(interaction, PermissionFlagsBits.ManageGuild) || [
- PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ModerateMembers,
- PermissionFlagsBits.KickMembers, PermissionFlagsBits.BanMembers, PermissionFlagsBits.ManageRoles
-].some(permission => has(interaction, permission));
 function createCase(d,action,targetId,moderatorId,reason,extra={}){const entry={id:d.nextCase++,action,targetId:String(targetId),moderatorId:String(moderatorId),reason:String(reason||"Sin motivo indicado").slice(0,500),createdAt:new Date().toISOString(),...extra};d.cases.push(entry);if(d.cases.length>1000)d.cases.splice(0,d.cases.length-1000);return entry;}
 async function log(guild,d,entry){if(!d.logChannelId)return;const ch=await guild.channels.fetch(d.logChannelId).catch(()=>null);if(!ch?.isTextBased?.()||!ch.send)return;const e=new EmbedBuilder().setColor(BIXIE_COLORS.brand).setTitle(getBixieSystemEmoji("moderation","📋")+" Registro de moderación · Caso #"+entry.id).setThumbnail("https://bixie.go.altare.global/assets/molly-companion.webp").addFields({name:"Acción",value:entry.action,inline:true},{name:"Usuario / recurso",value:String(entry.targetId),inline:true},{name:"Moderador",value:"<@"+entry.moderatorId+">",inline:true},{name:"Motivo",value:entry.reason}).setTimestamp(new Date(entry.createdAt)).setFooter(buildBixieFooterPayload("Bixie · Registro de moderación", "moderation"));await ch.send({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});}
 async function record(guild,d,action,targetId,moderatorId,reason,extra={}){const entry=createCase(d,action,targetId,moderatorId,reason,extra);await save();await log(guild,d,entry);return entry;}
@@ -233,7 +229,7 @@ function securityPanelRows(guildId,userId,view="actions",auto=null){
 }
 export async function openModerationPanel(interaction){
  if(!interaction.guild){await interaction.reply({content:"Este panel solo funciona dentro de un servidor.",flags: MessageFlags.Ephemeral});return true;}
- if(!hasStaffModerationAccess(interaction)){await interaction.reply({content:"Necesitas un permiso de moderación (moderar miembros, gestionar mensajes, expulsar, banear o gestionar roles) para abrir este panel.",flags: MessageFlags.Ephemeral});return true;}
+ if(!has(interaction,PermissionFlagsBits.ManageGuild)){await interaction.reply({content:"Necesitas Gestionar servidor para abrir el panel de moderación.",flags: MessageFlags.Ephemeral});return true;}
  await ensureModerationStore();const d=dataFor(interaction.guild.id);
  const auto=getAutoModerationDashboardSettings(interaction.guild.id);await interaction.reply({embeds:[securityPanelEmbed(interaction.guild,d,"actions",auto)],components:securityPanelRows(interaction.guild.id,interaction.user.id,"actions",auto),flags: MessageFlags.Ephemeral});return true;
 }
@@ -248,11 +244,7 @@ export async function handleModerationComponent(i){
  if(i.isStringSelectMenu()&&i.customId.startsWith("molly_security_view:")){
   const [,guildId,ownerId]=i.customId.split(":");
   if(i.guildId!==guildId||i.user.id!==ownerId){await i.reply({content:"Este centro pertenece a otra persona o servidor.",flags: MessageFlags.Ephemeral});return true;}
-  const requestedView = ["actions","automod","logs"].includes(i.values[0]) ? i.values[0] : "actions";
-  if (requestedView === "actions" ? !hasStaffModerationAccess(i) : !has(i, PermissionFlagsBits.ManageGuild)) {
-   await i.reply({content: requestedView === "actions" ? "Necesitas un permiso de moderación para abrir las acciones." : "Necesitas Gestionar servidor para cambiar la configuración de seguridad o consultar estos registros.",flags: MessageFlags.Ephemeral});
-   return true;
-  }
+  if(!has(i,PermissionFlagsBits.ManageGuild)){await i.reply({content:"Necesitas Gestionar servidor.",flags: MessageFlags.Ephemeral});return true;}
   await ensureModerationStore();
   if(i.values[0]==="toggle_no_staff_protection"){
    const current=getAutoModerationDashboardSettings(guildId);
@@ -260,7 +252,7 @@ export async function handleModerationComponent(i){
    const d=dataFor(guildId),updated=getAutoModerationDashboardSettings(guildId);
    await i.update({embeds:[securityPanelEmbed(i.guild,d,"automod",updated)],components:securityPanelRows(guildId,ownerId,"automod",updated)});return true;
   }
-  const view=requestedView;
+  const view=["actions","automod","logs"].includes(i.values[0])?i.values[0]:"actions";
   const d=dataFor(guildId),auto=getAutoModerationDashboardSettings(guildId);
   await i.update({embeds:[securityPanelEmbed(i.guild,d,view,auto)],components:securityPanelRows(guildId,ownerId,view,auto)});return true;
  }
@@ -523,7 +515,7 @@ export async function handleModerationSlash(i){
    const id=i.options.getString("user_id",true).trim();if(!/^\d{17,20}$/.test(id)){await reply("El ID de Discord no parece válido.");return true;}await i.guild.members.unban(id,reason);const e=await record(i.guild,d,"Retirar baneo",id,i.user.id,reason);await reply("Baneo retirado · Caso #"+e.id+".");
   }else if(sub==="purge"||sub==="purgeall"){
    const channel=i.channel,botPermissions=bot&&channel?.permissionsFor?.(bot);
-   if(!channel?.isTextBased?.()||!channel.messages||(!botPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]))){
+   if(!channel?.isTextBased?.()||!channel.messages||!botPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages])){
     await reply("No puedo limpiar este canal. Comprueba que Bixie tenga Ver canal, Leer el historial y Gestionar mensajes.");return true;
    }
    const amount=sub==="purgeall"?Number.POSITIVE_INFINITY:(standalonePurge?i.options.getInteger("cantidad",true):i.options.getInteger("amount",true));

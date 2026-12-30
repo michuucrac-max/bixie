@@ -101,7 +101,7 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "La cuenta de Discord no es válida. Inicia sesión de nuevo."
+      reason: "La cuenta de Discord no es válida. Vuelve a iniciar sesión."
     };
   }
   if (PAGE_BUILDER_REQUIRED_INVITES <= 0) {
@@ -122,7 +122,7 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl: "",
-      reason: "Bixie todavía no puede verificar invitaciones. Inténtalo de nuevo cuando el bot esté conectado."
+      reason: "Bixie todavía no puede verificar las invitaciones. Inténtalo de nuevo cuando el bot esté conectado."
     };
   }
   if (!validSnowflake(homeGuildId)) {
@@ -139,7 +139,7 @@ async function getPageBuilderInviteStatus(userId) {
     return {
       enabled: true, unlocked: false, invitedCount: 0,
       requiredInvites: PAGE_BUILDER_REQUIRED_INVITES, homeGuildId, inviteUrl,
-      reason: "Bixie no puede consultar el servidor oficial en este momento. Inténtalo de nuevo más tarde."
+      reason: "Bixie no puede comprobar el servidor oficial en este momento. Vuelve a intentarlo más tarde."
     };
   }
   if (!inviteUrl) inviteUrl = await getPageBuilderHomeInvite(homeGuild);
@@ -148,14 +148,14 @@ async function getPageBuilderInviteStatus(userId) {
   const requiredInvites = PAGE_BUILDER_REQUIRED_INVITES;
   const unlocked = Boolean(member && invitedCount >= requiredInvites);
   let reason = "";
-  if (!member) reason = "Primero, únete al servidor oficial de Bixie.";
-  else if (invitedCount < requiredInvites) reason = "Invita a " + requiredInvites + " personas al servidor oficial usando un enlace creado por ti. Has invitado a " + invitedCount + " de " + requiredInvites + ".";
+  if (!member) reason = "Primero debes entrar en el servidor oficial de Bixie.";
+  else if (invitedCount < requiredInvites) reason = "Invita a " + requiredInvites + " personas al servidor oficial desde un enlace de invitación creado por ti. Llevas " + invitedCount + " de " + requiredInvites + ".";
   return { enabled: true, unlocked, invitedCount, requiredInvites, homeGuildId, inviteUrl, reason };
 }
 async function assertPageBuilderInviteAccess(userId) {
   const access = await getPageBuilderInviteStatus(userId);
   if (access.enabled && !access.unlocked) {
-    throw Object.assign(new Error(access.reason || "Cumple los requisitos de invitación para utilizar Bixie Studio."), {
+    throw Object.assign(new Error(access.reason || "Completa los requisitos de invitación para usar Bixie Studio."), {
       status: 403, access
     });
   }
@@ -176,7 +176,7 @@ export function configurePageBuilder(discord) {
 function encryptionSecret() {
   const secret = String(process.env.BIXIE_STORAGE_SECRET || "");
   if (secret.length < 32) {
-    throw new Error("BIXIE_STORAGE_SECRET is missing (at least 32 characters are required) to protect projects stored on Discord.");
+    throw new Error("Falta BIXIE_STORAGE_SECRET (mínimo 32 caracteres) para proteger los proyectos almacenados en Discord.");
   }
   return secret;
 }

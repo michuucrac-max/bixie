@@ -12,7 +12,7 @@ const DEFAULT_ASSETS = Object.freeze({
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 
 export function getBixieBrandingSource(name, env = process.env) {
-  if (!Object.hasOwn(DEFAULT_ASSETS, name)) throw new Error("Unknown branding asset.");
+  if (!Object.hasOwn(DEFAULT_ASSETS, name)) throw new Error("Recurso de identidad desconocido.");
   const key = name === "avatar" ? "BIXIE_PROFILE_AVATAR_URL" : "BIXIE_PROFILE_BANNER_URL";
   return String(env[key] || DEFAULT_ASSETS[name]).trim();
 }
@@ -25,12 +25,12 @@ export function readGifDimensions(value) {
   return { width: buffer.readUInt16LE(6), height: buffer.readUInt16LE(8) };
 }
 
-export function validateBixieGif(value, name = "image") {
+export function validateBixieGif(value, name = "imagen") {
   const buffer = Buffer.isBuffer(value) ? value : Buffer.from(value || []);
   if (!buffer.length) throw new Error("El GIF de " + name + " está vacío.");
   if (buffer.length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
   const dimensions = readGifDimensions(buffer);
-  if (!dimensions) throw new Error("El archivo de " + name + " no es un GIF válido.");
+  if (!dimensions) throw new Error("El recurso de " + name + " no es un GIF válido.");
   if (dimensions.width < 1 || dimensions.height < 1) {
     throw new Error("El GIF de " + name + " tiene dimensiones inválidas.");
   }
@@ -82,7 +82,7 @@ export async function refreshBixieAttachmentUrl(client, value) {
   }
   const refreshed = validateDiscordCdnUrl(refreshedEntry.refreshed);
   if (refreshed.pathname !== source.pathname) {
-    throw new Error("Discord devolvió un adjunto distinto del GIF solicitado.");
+    throw new Error("Discord devolvió un adjunto distinto al GIF solicitado.");
   }
   return refreshed.href;
 }
@@ -92,7 +92,7 @@ async function downloadBixieGif(client, url, name) {
   try {
     refreshedUrl = await refreshBixieAttachmentUrl(client, url);
   } catch (error) {
-    console.warn("[BIXIE][BRANDING] Could not refresh the signed GIF URL for " + name + ":", error?.message || error);
+    console.warn("[BIXIE][BRANDING] No se pudo renovar la URL firmada del GIF de " + name + ":", error?.message || error);
   }
   const candidates = [...new Set([
     ...(refreshedUrl ? [refreshedUrl] : []),
@@ -108,7 +108,7 @@ async function downloadBixieGif(client, url, name) {
         headers: { "User-Agent": "Bixie/Discord-Branding" }
       });
       if (!response.ok) {
-        const error = new Error("El CDN de Discord devolvió HTTP " + response.status + " al descargar el GIF de " + name + ".");
+        const error = new Error("Discord CDN respondió HTTP " + response.status + " al descargar el GIF de " + name + ".");
         if ([401, 403, 404].includes(response.status) && index < candidates.length - 1) {
           lastError = error;
           continue;
@@ -118,7 +118,7 @@ async function downloadBixieGif(client, url, name) {
       const finalUrl = validateDiscordCdnUrl(response.url || candidate.href);
       if (finalUrl.hostname !== candidate.hostname) throw new Error("La descarga del GIF de " + name + " salió del CDN permitido.");
       const length = Number(response.headers.get("content-length") || 0);
-      if (length > MAX_GIF_BYTES) throw new Error("The GIF for " + name + " exceeds the 10 MB limit.");
+      if (length > MAX_GIF_BYTES) throw new Error("El GIF de " + name + " supera el límite de 10 MB.");
       const buffer = Buffer.from(await response.arrayBuffer());
       return validateBixieGif(buffer, name);
     } catch (error) {
@@ -141,7 +141,7 @@ async function loadAppliedState() {
 async function persistAppliedState(state) {
   try { await setStoredJson(BRANDING_STORAGE_KEY, state); }
   catch (error) {
-    console.warn("[BIXIE][BRANDING] No se pudo guardar el estado de branding:", error.message);
+    console.warn("[BIXIE][BRANDING] No se pudo guardar el estado de identidad:", error.message);
   }
 }
 
@@ -152,7 +152,7 @@ async function persistAppliedState(state) {
  */
 export async function applyGlobalBixieBranding(client) {
   console.info("[BIXIE][BRANDING] Iniciando comprobación del avatar y banner globales.");
-  if (!client?.user) return { skipped: true, reason: "Discord aún no está conectado." };
+  if (!client?.user) return { skipped: true, reason: "Discord todavía no está conectado." };
   if (typeof client.user.setAvatar !== "function" || typeof client.user.setBanner !== "function") {
     return { skipped: true, reason: "La versión actual de Discord.js no admite actualizar avatar y banner globales." };
   }

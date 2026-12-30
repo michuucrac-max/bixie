@@ -111,19 +111,19 @@ function domainAllowed(url,allow){try{const host=new URL(url).hostname.toLowerCa
 function pruneMap(map,now,maxAge){for(const [key,entries] of map){const fresh=entries.filter(x=>now-Number(typeof x==="object"?x.time:x)<maxAge);if(fresh.length)map.set(key,fresh);else map.delete(key);}}
 function violation(message,s){
  const text=message.content||"",mentions=message.mentions.users.size+message.mentions.roles.size;
- if(s.invites&&invitePattern.test(text))return "Discord invite link";
+ if(s.invites&&invitePattern.test(text))return "Enlace de invitación";
  if(s.blockedWords.some(word=>word&&text.toLowerCase().includes(word.toLowerCase())))return "Palabra bloqueada";
- if(s.links&&/https?:\/\//i.test(text)){const urls=text.match(/https?:\/\/[^\s<>]+/gi)||[];if(urls.some(url=>!domainAllowed(url,s.allowedDomains)))return "Disallowed link";}
+ if(s.links&&/https?:\/\//i.test(text)){const urls=text.match(/https?:\/\/[^\s<>]+/gi)||[];if(urls.some(url=>!domainAllowed(url,s.allowedDomains)))return "Enlace no permitido";}
  if(s.mentions&&mentions>s.maxMentions)return "Exceso de menciones";
  const letters=text.replace(/[^a-záéíóúüñ]/gi,"");
- if(s.caps&&letters.length>=12){const upper=(letters.match(/[A-ZÁÉÍÓÚÜÑ]/g)||[]).length;if(upper/letters.length*100>=s.capsPercent)return "Excessive capitalisation";}
+ if(s.caps&&letters.length>=12){const upper=(letters.match(/[A-ZÁÉÍÓÚÜÑ]/g)||[]).length;if(upper/letters.length*100>=s.capsPercent)return "Mayúsculas excesivas";}
  if(s.spam){
   const key=message.guild.id+":"+message.author.id,now=Date.now(),items=(recent.get(key)||[]).filter(x=>now-x.time<s.windowSeconds*1000);
   const normalized=text.toLowerCase().normalize("NFKC").replace(/\s+/g," ").trim().slice(0,300);
   items.push({time:now,text:normalized,hasAttachment:message.attachments?.size>0});recent.set(key,items);
   const identical=items.filter(x=>x.text===normalized&&normalized.length>=8).length;
   const attachmentFlood=items.filter(x=>x.hasAttachment).length>=Math.max(3,s.spamMessages-2);
-  if(items.length>=s.spamMessages||identical>=3||attachmentFlood)return "Spam, repeated messages or attachment flooding";
+  if(items.length>=s.spamMessages||identical>=3||attachmentFlood)return "Spam, mensajes repetidos o flood de archivos";
  }
  return null;
 }
@@ -141,7 +141,7 @@ async function applyStrike(message,reason,s){
    if(timeoutApplied)strikes.set(key,0);
   }
  }
- const notice=await message.channel.send({content:"<@"+message.author.id+"> message removed for **"+reason+"**."+(timeoutApplied?" A temporary timeout was applied after repeated violations.":" Warning "+count+"/3."),allowedMentions:{users:[message.author.id]}}).catch(()=>null);
+ const notice=await message.channel.send({content:"<@"+message.author.id+"> mensaje retirado por **"+reason+"**."+(timeoutApplied?" Se aplicó una pausa temporal por infracciones repetidas.":" Advertencia "+count+"/3."),allowedMentions:{users:[message.author.id]}}).catch(()=>null);
  if(notice)setTimeout(()=>notice.delete().catch(()=>{}),8000).unref?.();
  await recordAutomaticModeration(message.guild,message.author.id,timeoutApplied?"AutoMod · Timeout":"AutoMod · Mensaje retirado",reason+" · Infracción "+count+"/3"+(timeoutApplied?" · Timeout de "+s.timeoutMinutes+" minutos":""),message.client.user.id).catch(error=>console.error("[BIXIE][AUTOMOD] No se pudo registrar el caso:",error));
 

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en-GB" data-animation="seasonal" data-button-animation="glow" data-background="solid" data-particles="subtle">
+<html lang="es" data-animation="seasonal" data-button-animation="glow" data-background="solid" data-particles="subtle">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Bixie · Questionnaire</title>
+<title>Bixie · Cuestionario</title>
 <style>
 :root{color-scheme:dark;--bg:#140d20;--panel:#21152f;--ink:#fff5ff;--muted:#c7b4d2;--line:#ffffff20;--accent:#ff9ed2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
@@ -16,28 +16,28 @@ header{padding:18px 0;border-bottom:1px solid var(--line);background:#170f22d9}.
 .message{min-height:24px;margin-top:14px;color:var(--accent)}.progress{height:7px;background:#ffffff14;border-radius:99px;overflow:hidden;margin:18px 0}.progress span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
 .success{text-align:center;padding:38px 16px}.success strong{font-size:1.35rem}.hidden{display:none!important}.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 </style>
-<script defer src="/site-effects.js?v=0.60.4"></script>
+<script defer src="/site-effects.js?v=0.55.0"></script>
 
-<link rel="stylesheet" href="/seasonal.css?v=0.60.4">
-  <link rel="stylesheet" href="/site-minimal.css?v=0.61.0">
+<link rel="stylesheet" href="/seasonal.css?v=0.55.0">
+  <link rel="stylesheet" href="/site-minimal.css?v=0.55.0">
 </head>
 <body>
-<header><div class="top"><a class="brand" href="/">♡ Bixie</a><a href="/">Back a Bixie ↗</a></div></header>
+<header><div class="top"><a class="brand" href="/">♡ Bixie</a><a href="/">Volver a Bixie ↗</a></div></header>
 <main class="wrap">
-<section class="panel" id="loading"><p class="muted">Preparing your questionnaire…</p></section>
+<section class="panel" id="loading"><p class="muted">Preparando el cuestionario…</p></section>
 <section class="panel hidden" id="form-panel">
-<div class="eyebrow">A QUESTION FROM YOUR COMMUNITY</div><h1 id="form-title">Questionnaire</h1><p class="muted" id="form-description"></p>
+<div class="eyebrow">UNA PREGUNTA DE TU COMUNIDAD</div><h1 id="form-title">Cuestionario</h1><p class="muted" id="form-description"></p>
 <div class="progress"><span id="progress-fill"></span></div>
 <form id="public-form">
-<div class="field"><label for="respondent-name">Your name (optional)</label><input id="respondent-name" maxlength="64" autocomplete="name" placeholder="What should we call you?"></div>
+<div class="field"><label for="respondent-name">Tu nombre (opcional)</label><input id="respondent-name" maxlength="64" autocomplete="name" placeholder="¿Cómo te llamás?"></div>
 <div id="questions"></div>
 <div class="trap" aria-hidden="true"><label for="website">No completar</label><input id="website" tabindex="-1" autocomplete="off"></div>
-<button class="btn" id="submit" type="submit">Submit answers</button>
+<button class="btn" id="submit" type="submit">Enviar respuestas</button>
 <div class="message" id="form-message" role="status"></div>
 </form>
-<p class="muted" style="font-size:.82rem;margin-top:24px">Your answers are sent to the server team for review. Do not share sensitive information.</p>
+<p class="muted" style="font-size:.82rem;margin-top:24px">Tus respuestas se envían al equipo del servidor para su revisión. No compartas información sensible.</p>
 </section>
-<section class="panel hidden success" id="success"><div class="eyebrow">BIXIE · FORMS</div><strong>Response submitted!</strong><p class="muted">Your response has been delivered. The server team can review it and follow up.</p><a href="/">Back to Bixie</a></section>
+<section class="panel hidden success" id="success"><div class="eyebrow">BIXIE · FORMULARIOS</div><strong>¡Respuesta enviada!</strong><p class="muted">Tu respuesta llegó a destino. El equipo del servidor podrá revisarla y continuar desde allí.</p><a href="/">Volver a Bixie</a></section>
 </main>
 <script>
 const pathParts=location.pathname.split("/").filter(Boolean);const guildId=pathParts[1]||"";const formId=pathParts[2]||"";
@@ -49,8 +49,8 @@ async function init(){
  try{
   const formApi="/api/public-forms/"+encodeURIComponent(guildId)+(formId?"/"+encodeURIComponent(formId):"");
   const r=await fetch(formApi,{cache:"no-store"});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"This questionnaire is unavailable.");
-  formData=d.form;$("form-title").textContent=formData.title;$("form-description").textContent=formData.description||"Complete the questions and submit your answers.";
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Este cuestionario no está disponible.");
+  formData=d.form;$("form-title").textContent=formData.title;$("form-description").textContent=formData.description||"Completá las preguntas y enviá tus respuestas.";
   const host=$("questions");host.replaceChildren();
   formData.questions.forEach((question,index)=>{
    const card=document.createElement("section");card.className="question";
@@ -65,19 +65,18 @@ function updateProgress(){if(!formData)return;const filled=formData.questions.fi
 $("public-form").addEventListener("submit",async event=>{
  event.preventDefault();if($("website").value)return;
  const answers=formData.questions.map((_,i)=>$("answer-"+i).value.trim());
- if(answers.some(x=>!x)){ $("form-message").textContent="Complete all questions before submitting.";return; }
+ if(answers.some(x=>!x)){ $("form-message").textContent="Completá todas las preguntas antes de enviar.";return; }
  $("submit").disabled=true;$("form-message").textContent="Enviando respuestas…";
  try{
   const responseApi="/api/public-forms/"+encodeURIComponent(guildId)+(formId?"/"+encodeURIComponent(formId):"")+"/responses";
   const r=await fetch(responseApi,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentId:respondentToken(),name:$("respondent-name").value,answers})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"The form could not be submitted.");
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo enviar el formulario.");
   $("form-panel").classList.add("hidden");$("success").classList.remove("hidden");
  }catch(e){$("form-message").textContent=e.message;$("submit").disabled=false;}
 });
 init();
 </script>
-<script src="/seasonal.js?v=0.60.4" defer></script>
-<script defer src="/global-nav.js?v=0.60.4"></script>
+<script src="/seasonal.js?v=0.55.0" defer></script>
+<script defer src="/global-nav.js?v=0.55.0"></script>
 
-<script defer src="/language-preferences.js?v=0.60.4"></script>
 </body></html>

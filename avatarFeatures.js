@@ -4,10 +4,10 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, SlashComman
 export const avatarSlashCommands = [
   new SlashCommandBuilder()
     .setName("avatar")
-    .setDescription("View your account avatar or another member's avatar.")
+    .setDescription("Muestra el avatar de tu cuenta o el de otra persona.")
     .addUserOption(option =>
       option.setName("user")
-        .setDescription("Member whose avatar you want to view.")
+        .setDescription("Usuario cuyo avatar quieres consultar.")
         .setRequired(false)
     )
     .toJSON()
@@ -23,7 +23,7 @@ function avatarPayload(target) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle("Avatar de " + name)
-    .setDescription("Full-size Discord profile image.")
+    .setDescription("Imagen de perfil de Discord en tamaño completo.")
     .setImage(url)
     .setFooter(buildBixieFooterPayload(animated ? "Bixie · Avatar animado" : "Bixie · Avatar", "avatar"));
   const link = new ActionRowBuilder().addComponents(
@@ -50,12 +50,12 @@ export async function handleAvatarPrefix(message, commandName, args = []) {
     const match = raw.match(/^(?:<@!?(\d{17,20})>|(\d{17,20}))$/);
     const userId = match?.[1] || match?.[2];
     if (!userId) {
-      await message.reply("Provide a valid user mention or ID. Run b;avatar without arguments to view your own avatar.");
+      await message.reply("Indica una mención o un ID de usuario válido. Usa b;avatar sin argumentos para ver tu propio avatar.");
       return true;
     }
     target = await message.client.users.fetch(userId).catch(() => null);
     if (!target) {
-      await message.reply("That Discord account could not be found. Check the mention or ID.");
+      await message.reply("No encontré esa cuenta de Discord. Comprueba la mención o el ID.");
       return true;
     }
   }

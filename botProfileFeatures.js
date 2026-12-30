@@ -89,7 +89,7 @@ function validateImageBuffer(value, label = "imagen", maxBytes = MAX_IMAGE_BYTES
 export function decodeBotProfileImageData(value, label = "imagen") {
   const raw = String(value || "");
   const match = raw.match(/^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
-  if (!match) throw new Error("Select a valid PNG, JPG, GIF or WebP image for " + label + ".");
+  if (!match) throw new Error("Selecciona una imagen PNG, JPG, GIF o WebP válida para " + label + ".");
   return validateImageBuffer(Buffer.from(match[2], "base64"), label, WEB_IMAGE_BYTES);
 }
 
@@ -101,13 +101,13 @@ async function attachmentBuffer(attachment, label) {
     throw new Error("Discord no proporcionó un enlace válido para la imagen de " + label + ".");
   }
   const response = await fetch(url);
-  if (!response.ok) throw new Error("The attached image for " + label + " could not be downloaded.");
+  if (!response.ok) throw new Error("No se pudo descargar la imagen adjunta de " + label + ".");
   const buffer = validateImageBuffer(Buffer.from(await response.arrayBuffer()), label);
   return buffer;
 }
 
 export async function getGuildBotProfile(guild) {
-  if (!guild?.id) throw new Error("This feature is only available inside a server.");
+  if (!guild?.id) throw new Error("Esta función solo está disponible dentro de un servidor.");
   const [member, store] = await Promise.all([guild.members.fetchMe(), getStore()]);
   const record = guildRecord(store, guild.id);
   return {
@@ -125,7 +125,7 @@ export async function getGuildBotProfile(guild) {
 }
 
 export async function updateGuildBotProfile(guild, patch = {}) {
-  if (!guild?.id) throw new Error("This feature is only available inside a server.");
+  if (!guild?.id) throw new Error("Esta función solo está disponible dentro de un servidor.");
   const options = {};
   let nextBio;
   if (Object.hasOwn(patch, "nickname")) {
@@ -174,36 +174,36 @@ function canManageProfile(interaction) {
 }
 
 function requireGuild(interaction) {
-  if (!interaction.guild || !interaction.guildId) throw new Error("Use this command inside a server.");
-  if (!canManageProfile(interaction)) throw new Error("You need the Manage Server permission to change Bixie’s profile.");
+  if (!interaction.guild || !interaction.guildId) throw new Error("Usa este comando dentro de un servidor.");
+  if (!canManageProfile(interaction)) throw new Error("Necesitas el permiso Gestionar servidor para cambiar el perfil de Bixie.");
 }
 
 function errorText(error) {
   const message = String(error?.message || "");
   if (/50013|Missing Permissions|Missing Access/i.test(message)) {
-    return "Discord rejected the change. Check that Bixie can edit its nickname and that the file is valid.";
+    return "Discord rechazó el cambio. Comprueba que Bixie tenga permiso para cambiar su apodo y que el archivo sea válido.";
   }
-  return message.slice(0, 500) || "Bixie’s profile could not be updated.";
+  return message.slice(0, 500) || "No se pudo actualizar el perfil de Bixie.";
 }
 
 async function panelPayload(guild) {
   const profile = await getGuildBotProfile(guild);
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Bixie profile · " + profile.guildName)
-    .setDescription("This identity is only shown in this server. Bixie global profile remains unchanged.")
+    .setTitle("Perfil de Bixie · " + profile.guildName)
+    .setDescription("Esta identidad solo se muestra en este servidor. El perfil global de Bixie no cambia.")
     .setThumbnail(profile.avatarUrl)
     .addFields(
-      { name: "Nickname", value: profile.nickname || "Bixie’s original name", inline: true },
-      { name: "Avatar", value: profile.avatarIsCustom ? "Custom in this server" : "Global avatar", inline: true },
-      { name: "Biography", value: resolveBixieEmojiText(profile.bio || "No custom biography"), inline: false },
-      { name: "Banner", value: profile.bannerIsCustom ? "Custom in this server" : "No server-specific banner", inline: true }
+      { name: "Apodo", value: profile.nickname || "Nombre original de Bixie", inline: true },
+      { name: "Avatar", value: profile.avatarIsCustom ? "Personalizado en este servidor" : "Avatar global", inline: true },
+      { name: "Biografía", value: resolveBixieEmojiText(profile.bio || "Sin biografía personalizada"), inline: false },
+      { name: "Banner", value: profile.bannerIsCustom ? "Personalizado en este servidor" : "Sin banner específico", inline: true }
     );
   if (profile.bannerUrl) embed.setImage(profile.bannerUrl);
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Edit name and biography").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Reset profile").setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setLabel("Open web dashboard").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
+    new ButtonBuilder().setCustomId("molly_botprofile:edit:" + guild.id).setLabel("Editar nombre y biografía").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_botprofile:reset:" + guild.id).setLabel("Restablecer perfil").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setLabel("Abrir dashboard web").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/dashboard?server=" + guild.id + "&view=bot-profile")
   );
   return { embeds: [embed], components: [row] };
 }
@@ -212,23 +212,23 @@ async function showEditModal(interaction) {
   const profile = await getGuildBotProfile(interaction.guild);
   const nickname = new TextInputBuilder()
     .setCustomId("nickname")
-    .setLabel("Bixie nickname in this server")
+    .setLabel("Apodo de Bixie en este servidor")
     .setStyle(TextInputStyle.Short)
     .setMaxLength(32)
     .setRequired(false)
-    .setPlaceholder("Leave empty to use the original name");
+    .setPlaceholder("Vacío para usar el nombre original");
   if (profile.nickname) nickname.setValue(profile.nickname);
   const bio = new TextInputBuilder()
     .setCustomId("bio")
-    .setLabel("Bixie biography · 190 characters maximum")
+    .setLabel("Biografía de Bixie · máximo 190 caracteres")
     .setStyle(TextInputStyle.Paragraph)
     .setMaxLength(190)
     .setRequired(false)
-    .setPlaceholder("Leave empty to clear the biography");
+    .setPlaceholder("Vacío para borrar la biografía");
   if (profile.bio) bio.setValue(profile.bio);
   const modal = new ModalBuilder()
     .setCustomId("molly_botprofile:save:" + interaction.guild.id)
-    .setTitle("Edit Bixie profile")
+    .setTitle("Editar perfil de Bixie")
     .addComponents(
       new ActionRowBuilder().addComponents(nickname),
       new ActionRowBuilder().addComponents(bio)
@@ -239,29 +239,29 @@ async function showEditModal(interaction) {
 export const botProfileSlashCommands = [
   {
     name: "botprofile",
-    description: "Customise how Bixie appears in this server.",
+    description: "Personaliza cómo aparece Bixie dentro de este servidor.",
     default_member_permissions: String(PermissionFlagsBits.ManageGuild),
     options: [
       {
         type: 1,
         name: "panel",
-        description: "Open the Bixie profile editor."
+        description: "Abre el editor del perfil de Bixie."
       },
       {
         type: 1,
         name: "edit",
-        description: "Change Bixie nickname, biography, avatar or banner.",
+        description: "Cambia el apodo, la biografía, el avatar o el banner de Bixie.",
         options: [
-          { type: 3, name: "nickname", description: "Bixie nickname in this server (up to 32 characters).", required: false, max_length: 32 },
-          { type: 3, name: "bio", description: "Biography shown in this server (up to 190 characters).", required: false, max_length: 190 },
-          { type: 11, name: "avatar", description: "PNG, JPG, GIF or WebP image for Bixie’s avatar.", required: false },
-          { type: 11, name: "banner", description: "PNG, JPG, GIF or WebP image for Bixie’s banner.", required: false }
+          { type: 3, name: "nickname", description: "Apodo de Bixie en este servidor (máximo 32 caracteres).", required: false, max_length: 32 },
+          { type: 3, name: "bio", description: "Biografía visible en este servidor (máximo 190 caracteres).", required: false, max_length: 190 },
+          { type: 11, name: "avatar", description: "Imagen PNG, JPG, GIF o WebP para el avatar de Bixie.", required: false },
+          { type: 11, name: "banner", description: "Imagen PNG, JPG, GIF o WebP para el banner de Bixie.", required: false }
         ]
       },
       {
         type: 1,
         name: "reset",
-        description: "Reset Bixie nickname, biography, avatar and banner."
+        description: "Restablece el apodo, biografía, avatar y banner de Bixie."
       }
     ]
   }
@@ -279,7 +279,7 @@ export async function handleBotProfileSlash(interaction) {
     if (subcommand === "reset") {
       await interaction.deferReply({ ephemeral: true });
       await resetGuildBotProfile(interaction.guild);
-      await interaction.editReply({ content: "Bixie profile reset in this server." });
+      await interaction.editReply({ content: "Perfil de Bixie restablecido en este servidor." });
       return true;
     }
     if (subcommand === "edit") {
@@ -293,12 +293,12 @@ export async function handleBotProfileSlash(interaction) {
       if (avatar) patch.avatar = await attachmentBuffer(avatar, "avatar");
       if (banner) patch.banner = await attachmentBuffer(banner, "banner");
       if (!Object.keys(patch).length) {
-        await interaction.reply({ content: "Provide at least one field. To edit the profile visually, use /botprofile panel.", ephemeral: true });
+        await interaction.reply({ content: "Indica al menos un campo. Para editar visualmente el perfil, usa /botprofile panel.", ephemeral: true });
         return true;
       }
       await interaction.deferReply({ ephemeral: true });
       await updateGuildBotProfile(interaction.guild, patch);
-      await interaction.editReply({ content: "Bixie profile updated in this server. Use /botprofile panel to review the changes." });
+      await interaction.editReply({ content: "Perfil de Bixie actualizado en este servidor. Usa /botprofile panel para revisar los cambios." });
       return true;
     }
     await interaction.reply({ content: "Subcomando no reconocido.", ephemeral: true });
@@ -325,7 +325,7 @@ export async function handleBotProfileInteraction(interaction) {
       return true;
     }
     const [namespace, action, guildId] = customId.split(":");
-    if (String(guildId || interaction.guild.id) !== String(interaction.guild.id)) throw new Error("This panel belongs to another server.");
+    if (String(guildId || interaction.guild.id) !== String(interaction.guild.id)) throw new Error("Este panel pertenece a otro servidor.");
     if (interaction.isButton() && action === "edit") {
       await showEditModal(interaction);
       return true;
@@ -341,10 +341,10 @@ export async function handleBotProfileInteraction(interaction) {
       const nickname = interaction.fields.getTextInputValue("nickname").trim();
       const bio = interaction.fields.getTextInputValue("bio").trim();
       await updateGuildBotProfile(interaction.guild, { nickname, bio });
-      await interaction.editReply({ content: "Name and biography updated. You can also upload an avatar or banner with /botprofile edit or from the web dashboard." });
+      await interaction.editReply({ content: "Nombre y biografía actualizados. También puedes cargar un avatar o banner con /botprofile edit o desde el dashboard web." });
       return true;
     }
-    await interaction.reply({ content: "Unrecognised profile action.", ephemeral: true });
+    await interaction.reply({ content: "Acción de perfil no reconocida.", ephemeral: true });
     return true;
   } catch (error) {
     const message = errorText(error);

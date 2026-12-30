@@ -1022,7 +1022,7 @@ export async function handleServerToolsDashboardInteraction(i){
   await i.deferUpdate();
   const actor=await i.guild.members.fetch(i.user.id).catch(()=>null);
   const bot=i.guild.members.me||await i.guild.members.fetchMe().catch(()=>null);
-  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)||(i.!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))){
+  if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)||!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)){
    pendingEmojiRemovals.delete(token);await i.message.edit({content:"No se realizó la eliminación. Tú y Bixie necesitáis conservar el permiso Gestionar expresiones.",components:[]}).catch(()=>{});return true;
   }
   pendingEmojiRemovals.delete(token);
@@ -1194,7 +1194,7 @@ export async function handleServerToolsSlash(i){
  if(!i.isChatInputCommand()||!["counter","counting","server-info","serverstatus","channel-template","role-template","emoji"].includes(i.commandName))return false;if(!i.guild){await i.reply({content:"Usa este comando dentro de un servidor.",flags: MessageFlags.Ephemeral});return true;}const c=cfg(i.guild.id),n=i.commandName;if(!["server-info","serverstatus","channel-template","role-template"].includes(n)&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){await i.reply({content:"Necesitas Administrar servidor.",flags: MessageFlags.Ephemeral});return true;}
 if(n==="channel-template"){
  const botMember=i.guild.members.me;
- if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)||(!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels))){
+ if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)||!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels)){
   await i.reply({content:"Tanto tú como Bixie necesitáis el permiso **Administrar canales**.",flags: MessageFlags.Ephemeral});return true;
  }
  await i.deferReply({flags: MessageFlags.Ephemeral});
@@ -1233,7 +1233,7 @@ if(n==="channel-template"){
 }
 if(n==="role-template"){
  const botMember=await i.guild.members.fetchMe().catch(()=>null);
- if(!i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)||(!botMember?.permissions?.has(PermissionFlagsBits.ManageRoles))){
+ if(!i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)||!botMember?.permissions?.has(PermissionFlagsBits.ManageRoles)){
   await i.reply({content:"Tanto tú como Bixie necesitáis el permiso **Administrar roles**.",flags: MessageFlags.Ephemeral});return true;
  }
  await i.deferReply({flags: MessageFlags.Ephemeral});
@@ -1241,7 +1241,7 @@ if(n==="role-template"){
   await i.guild.roles.fetch();
   const actor=await i.guild.members.fetch(i.user.id).catch(()=>null);
   const bot=await i.guild.members.fetchMe().catch(()=>null);
-  if(!actor||!bot||!actor.permissions.has(PermissionFlagsBits.ManageRoles)||(!bot.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("No pude comprobar los permieres de Administrar roles.");
+  if(!actor||!bot||!actor.permissions.has(PermissionFlagsBits.ManageRoles)||!bot.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("No pude comprobar los permieres de Administrar roles.");
   const allRoles=[...i.guild.roles.cache.values()]
    .filter(role=>role.id!==i.guild.id&&!role.managed)
    .sort((a,b)=>b.position-a.position||a.id.localeCompare(b.id));
@@ -1497,7 +1497,7 @@ async function handleEmojiTemplateReply(message,key,session,content){
  catch(error){await fail(error.message||"No pude leer la plantilla. No se creó ningún emoji.");return true;}
  const actor=await message.guild.members.fetch(message.author.id).catch(()=>null);
  const bot=message.guild.members.me||await message.guild.members.fetchMe().catch(()=>null);
- if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)||(message.!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))){
+ if(!actor?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)||!bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)){
   await fail("Necesitas Gestionar expresiones y Bixie también debe tener ese permiso.");return true;
  }
  const existing=await message.guild.emojis.fetch().catch(()=>null);
@@ -1772,7 +1772,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         return true;
       }
       const botMember=message.guild.members.me;
-      if(!message.member?.permissions?.has(PermissionFlagsBits.ManageChannels)||(message.!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels))){
+      if(!message.member?.permissions?.has(PermissionFlagsBits.ManageChannels)||!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels)){
         await fail("Necesitas el permiso Administrar canales y Bixie también debe tenerlo. La plantilla sigue disponible.");
         return true;
       }

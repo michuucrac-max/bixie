@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-animation="seasonal" data-button-animation="glow" data-background="solid" data-particles="subtle">
+<html lang="es" data-animation="seasonal" data-button-animation="glow" data-background="solid" data-particles="subtle">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Bixie Bots — Directorio de bots</title>
 <style>
@@ -91,34 +91,34 @@ main.wrap{padding:0 0 76px}
 }
 </style>
 
-<link rel="stylesheet" href="/seasonal.css?v=0.61.0">
-  <link rel="stylesheet" href="/site-minimal.css?v=0.61.0">
+<link rel="stylesheet" href="/seasonal.css?v=0.55.0">
+  <link rel="stylesheet" href="/site-minimal.css?v=0.55.0">
 </head>
 <body>
 <header><nav class="wrap nav"><a class="brand" href="/">♡ Bixie</a><div class="links"><a class="btn secondary" href="/servers">Bixie Servers</a><a class="btn" href="/bots">Bixie Bots</a></div></nav></header>
 <main class="wrap">
-<section class="head"><p style="color:var(--pink);font-weight:800;letter-spacing:.15em">DISCOVER NEW SIGNALS</p><h1>Bixie Bots</h1><p>A directory of community-built tools. Browse Discord bots and find tools for your server. Each account may list one bot.</p></section>
+<section class="head"><p style="color:var(--pink);font-weight:800;letter-spacing:.15em">DESCUBRÍ NUEVAS SEÑALES</p><h1>Bixie Bots</h1><p>Un mapa de herramientas creadas por la comunidad. Explorá bots de Discord y encontrá nuevas formas de darle vida a tu servidor. Cada cuenta puede publicar un solo bot.</p></section>
 <div class="layout">
-<section class="panel"><h2>List my bot</h2><p class="muted">List your bot so other communities can discover it. Sign in with Discord and enter your application details.</p>
-<div class="field"><label for="app-id">Application ID</label><input id="app-id" inputmode="numeric" maxlength="20" placeholder="Discord application ID"></div>
-<div class="field"><label for="public-key">Public key</label><input id="public-key" maxlength="64" autocomplete="off" placeholder="64 hexadecimal characters"><div class="hint">Find this in Discord Developer Portal → General Information → Public Key. This is a public key; never enter your bot’s private token. Bixie checks its format and for duplicates, but the key alone does not prove that you own the application.</div></div>
-<div class="field"><label for="name">Bot name</label><input id="name" maxlength="80" placeholder="Public name"></div>
-<div class="field"><label for="description">Description</label><textarea id="description" maxlength="500" placeholder="What can your bot do?"></textarea></div>
-<div class="field"><label for="invite">Invite link (optional)</label><input id="invite" type="url" placeholder="https://discord.com/oauth2/authorize?..."></div>
-<div class="field"><label for="website">Website (optional)</label><input id="website" type="url" placeholder="https://..."></div>
-<div class="field"><label for="avatar">Avatar URL (optional)</label><input id="avatar" type="url" placeholder="https://..."></div>
-<div class="field"><label for="banner">Banner URL (optional)</label><input id="banner" type="url" placeholder="https://..."></div>
-<button class="btn" id="publish" type="button">List bot</button><div class="status" id="status" role="status"></div>
+<section class="panel"><h2>Publicar mi bot</h2><p class="muted">Presentá tu bot para que otras comunidades puedan descubrirlo. Inicia sesión con Discord y completa los datos de tu aplicación.</p>
+<div class="field"><label for="app-id">ID de aplicación</label><input id="app-id" inputmode="numeric" maxlength="20" placeholder="ID de aplicación de Discord"></div>
+<div class="field"><label for="public-key">Clave pública</label><input id="public-key" maxlength="64" autocomplete="off" placeholder="64 hexadecimal characters"><div class="hint">La encontrás en Discord Developer Portal → General Information → Public Key. Es una clave pública; nunca ingreses el token privado del bot. Bixie comprueba el formato y los duplicados, pero la clave por sí sola no demuestra que seas propietario de la aplicación.</div></div>
+<div class="field"><label for="name">Nombre del bot</label><input id="name" maxlength="80" placeholder="Nombre público"></div>
+<div class="field"><label for="description">Descripción</label><textarea id="description" maxlength="500" placeholder="¿Qué puede hacer tu bot?"></textarea></div>
+<div class="field"><label for="invite">Enlace para añadirlo (opcional)</label><input id="invite" type="url" placeholder="https://discord.com/oauth2/authorize?..."></div>
+<div class="field"><label for="website">Sitio web (opcional)</label><input id="website" type="url" placeholder="https://..."></div>
+<div class="field"><label for="avatar">URL del avatar (opcional)</label><input id="avatar" type="url" placeholder="https://..."></div>
+<div class="field"><label for="banner">URL del banner (opcional)</label><input id="banner" type="url" placeholder="https://..."></div>
+<button class="btn" id="publish" type="button">Publicar bot</button><div class="status" id="status" role="status"></div>
 </section>
-<section class="directory"><h2 class="directory-title">Listed bots</h2><div class="list" id="bots"><div class="empty">Loading bots…</div></div></section>
+<section class="directory"><h2 class="directory-title">Bots publicados</h2><div class="list" id="bots"><div class="empty">Cargando bots…</div></div></section>
 </div></main>
-<div id="bot-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="bot-modal-title" tabindex="-1"><section id="bot-modal-card" tabindex="-1"><button id="bot-modal-close" type="button" aria-label="Close details">Close ×</button><div id="bot-modal-banner"></div><div id="bot-modal-content"><div id="bot-modal-heading"><img id="bot-modal-avatar" alt=""><div><h2 id="bot-modal-title"></h2><div id="bot-modal-meta"></div></div></div><p id="bot-modal-description"></p><div id="bot-modal-actions" class="bot-actions"></div></div></section></div>
+<div id="bot-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="bot-modal-title" tabindex="-1"><section id="bot-modal-card" tabindex="-1"><button id="bot-modal-close" type="button" aria-label="Cerrar detalles">Cerrar ×</button><div id="bot-modal-banner"></div><div id="bot-modal-content"><div id="bot-modal-heading"><img id="bot-modal-avatar" alt=""><div><h2 id="bot-modal-title"></h2><div id="bot-modal-meta"></div></div></div><p id="bot-modal-description"></p><div id="bot-modal-actions" class="bot-actions"></div></div></section></div>
 <script>
 let csrf="";
 const $=id=>document.getElementById(id);
 async function boot(){try{const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(me.authenticated)csrf=me.csrfToken||"";}catch{}load();}
-async function load(){try{const data=await fetch("/api/bots",{cache:"no-store"}).then(r=>r.json());const root=$("bots");root.replaceChildren();if(!(data.bots||[]).length){root.innerHTML='<div class="empty">Todavía no hay bots publicados. ¡Puedes ser el primero!</div>';return;}for(const bot of data.bots){const card=document.createElement("article");card.className="card";if(bot.banner){const banner=document.createElement("div");banner.className="bot-banner";const path=(()=>{try{return new URL(bot.banner).pathname.toLowerCase()}catch{return ""}})();const isVideo=/\.(mp4|webm|mov|m4v)$/.test(path);const media=document.createElement(isVideo?"video":"img");media.src=bot.banner;media.alt=isVideo?"Video for  "+bot.name:"Banner for  "+bot.name;if(isVideo){media.muted=true;media.autoplay=true;media.loop=true;media.playsInline=true;media.preload="metadata";}media.loading="lazy";banner.append(media);card.append(banner);}const row=document.createElement("div");row.className="bot";if(bot.avatar){const img=document.createElement("img");img.className="avatar";img.src=bot.avatar;img.alt="Avatar for  "+bot.name;row.append(img);}const body=document.createElement("div");body.style.minWidth="0";const title=document.createElement("h3");title.textContent=bot.name;const desc=document.createElement("p");desc.textContent=bot.description||"Discord bot";body.append(title,desc);const meta=document.createElement("div");meta.className="meta";meta.textContent="ID: "+bot.id;body.append(meta);const actions=document.createElement("div");actions.className="bot-actions";if(bot.invite){const a=document.createElement("a");a.className="btn";a.href=bot.invite;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Add bot ↗";actions.append(a);}if(bot.website){const a=document.createElement("a");a.className="btn secondary";a.href=bot.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Website ↗";actions.append(a);}const details=document.createElement("button");details.type="button";details.className="btn secondary";details.textContent="View details";details.addEventListener("click",()=>openBotModal(bot,details));actions.append(details);body.append(actions);row.append(body);card.append(row);root.append(card);}}catch{$("bots").textContent="Could not load el directorio.";}}
-$("publish").addEventListener("click",async()=>{const button=$("publish");button.disabled=true;button.textContent="Publishing…";$("status").textContent="";try{if(!csrf){const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(!me.authenticated){location.href="/auth/discord?next=bots";return;}csrf=me.csrfToken||"";}const body={applicationId:$("app-id").value.trim(),publicKey:$("public-key").value.trim(),name:$("name").value.trim(),description:$("description").value,invite:$("invite").value.trim(),website:$("website").value.trim(),avatar:$("avatar").value.trim(),banner:$("banner").value.trim()};const response=await fetch("/api/bots/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":csrf},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error||"The bot could not be listed.");$("status").textContent="✓ Bot listed on Bixie Bots.";await load();}catch(error){$("status").textContent=error.message||"The bot could not be listed.";}finally{button.disabled=false;button.textContent="Publish bot";}});
+async function load(){try{const data=await fetch("/api/bots",{cache:"no-store"}).then(r=>r.json());const root=$("bots");root.replaceChildren();if(!(data.bots||[]).length){root.innerHTML='<div class="empty">Todavía no hay bots publicados. ¡Puedes ser el primero!</div>';return;}for(const bot of data.bots){const card=document.createElement("article");card.className="card";if(bot.banner){const banner=document.createElement("div");banner.className="bot-banner";const path=(()=>{try{return new URL(bot.banner).pathname.toLowerCase()}catch{return ""}})();const isVideo=/\.(mp4|webm|mov|m4v)$/.test(path);const media=document.createElement(isVideo?"video":"img");media.src=bot.banner;media.alt=isVideo?"Vídeo de "+bot.name:"Banner de "+bot.name;if(isVideo){media.muted=true;media.autoplay=true;media.loop=true;media.playsInline=true;media.preload="metadata";}media.loading="lazy";banner.append(media);card.append(banner);}const row=document.createElement("div");row.className="bot";if(bot.avatar){const img=document.createElement("img");img.className="avatar";img.src=bot.avatar;img.alt="Avatar de "+bot.name;row.append(img);}const body=document.createElement("div");body.style.minWidth="0";const title=document.createElement("h3");title.textContent=bot.name;const desc=document.createElement("p");desc.textContent=bot.description||"Bot de Discord";body.append(title,desc);const meta=document.createElement("div");meta.className="meta";meta.textContent="ID: "+bot.id;body.append(meta);const actions=document.createElement("div");actions.className="bot-actions";if(bot.invite){const a=document.createElement("a");a.className="btn";a.href=bot.invite;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Añadir bot ↗";actions.append(a);}if(bot.website){const a=document.createElement("a");a.className="btn secondary";a.href=bot.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Sitio web ↗";actions.append(a);}const details=document.createElement("button");details.type="button";details.className="btn secondary";details.textContent="Ver detalles";details.addEventListener("click",()=>openBotModal(bot,details));actions.append(details);body.append(actions);row.append(body);card.append(row);root.append(card);}}catch{$("bots").textContent="No se pudo cargar el directorio.";}}
+$("publish").addEventListener("click",async()=>{const button=$("publish");button.disabled=true;button.textContent="Publicando…";$("status").textContent="";try{if(!csrf){const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(!me.authenticated){location.href="/auth/discord?next=bots";return;}csrf=me.csrfToken||"";}const body={applicationId:$("app-id").value.trim(),publicKey:$("public-key").value.trim(),name:$("name").value.trim(),description:$("description").value,invite:$("invite").value.trim(),website:$("website").value.trim(),avatar:$("avatar").value.trim(),banner:$("banner").value.trim()};const response=await fetch("/api/bots/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":csrf},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error||"No se pudo publicar el bot.");$("status").textContent="✓ Bot publicado en Bixie Bots.";await load();}catch(error){$("status").textContent=error.message||"No se pudo publicar el bot.";}finally{button.disabled=false;button.textContent="Publicar bot";}});
 let botModalPreviousOverflow="",botModalPreviousFocus=null;
 function createBotModalMedia(url){
  if(!url)return null;
@@ -131,14 +131,14 @@ function createBotModalMedia(url){
 function openBotModal(bot,trigger){
  const modal=$("bot-modal"),card=$("bot-modal-card"),banner=$("bot-modal-banner");
  botModalPreviousOverflow=document.body.style.overflow;botModalPreviousFocus=trigger||document.activeElement;
- $("bot-modal-title").textContent=bot.name||"Discord bot";
+ $("bot-modal-title").textContent=bot.name||"Bot de Discord";
  $("bot-modal-meta").textContent="ID: "+String(bot.id||"");
- $("bot-modal-description").textContent=bot.description||"Discord bot";
- const avatar=$("bot-modal-avatar");avatar.src=bot.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";avatar.alt="Avatar for "+(bot.name||"bot");
+ $("bot-modal-description").textContent=bot.description||"Bot de Discord";
+ const avatar=$("bot-modal-avatar");avatar.src=bot.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";avatar.alt="Avatar de "+(bot.name||"bot");
  banner.replaceChildren();const media=createBotModalMedia(bot.banner);if(media)banner.append(media);
  const actions=$("bot-modal-actions");actions.replaceChildren();
- if(bot.invite){const link=document.createElement("a");link.className="btn";link.href=bot.invite;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Add bot ↗";actions.append(link);}
- if(bot.website){const link=document.createElement("a");link.className="btn secondary";link.href=bot.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Website ↗";actions.append(link);}
+ if(bot.invite){const link=document.createElement("a");link.className="btn";link.href=bot.invite;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Añadir bot ↗";actions.append(link);}
+ if(bot.website){const link=document.createElement("a");link.className="btn secondary";link.href=bot.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Sitio web ↗";actions.append(link);}
  if(card)card.scrollTop=0;modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
  $("bot-modal-close").focus({preventScroll:true});
 }
@@ -152,8 +152,7 @@ $("bot-modal").addEventListener("click",event=>{if(event.target===$("bot-modal")
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeBotModal();});
 boot();
 </script>
-<script defer src="/global-nav.js?v=0.61.0"></script>
-<script src="/site-effects.js?v=0.61.0" defer></script><script src="/seasonal.js?v=0.61.0" defer></script>
+<script defer src="/global-nav.js?v=0.55.0"></script>
+<script src="/site-effects.js?v=0.55.0" defer></script><script src="/seasonal.js?v=0.55.0" defer></script>
 
-<script defer src="/language-preferences.js?v=0.61.0"></script>
 </body></html>

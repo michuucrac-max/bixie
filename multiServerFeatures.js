@@ -249,7 +249,7 @@ async function handleSelfServiceRoleSelection(interaction) {
     interaction.guild.members.fetch(interaction.user.id).catch(()=>null),
     interaction.guild.members.fetchMe().catch(()=>interaction.guild.members.me||null)
   ]);
-  if(!member||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))){
+  if(!member||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
     await interaction.reply({content:"Bixie no puede administrar los roles de esta selección. Avisa al equipo.",ephemeral:true});
     return true;
   }
@@ -641,7 +641,7 @@ async function handleRoleManagementCommand(interaction) {
   const isOwner = guild.ownerId === interaction.user.id;
   const isAdminUser = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
-  if ((!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) ||
+  if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles) ||
       role.managed || role.id === guild.id || role.position >= botMember.roles.highest.position) {
     await interaction.reply({
       content: "No puedo gestionar ese rol. Comprueba que Bixie tenga Gestionar roles y que el rol esté por debajo de su rol más alto.",
@@ -719,7 +719,7 @@ async function publishAnonymous(interaction) {
     return;
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
-  if ((!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
+  if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
     await interaction.reply({ content: "Bixie no tiene permieres para publicar en el canal anónimo configurado.", ephemeral: true });
     return;
   }
@@ -754,7 +754,7 @@ async function publishConfession(interaction) {
     return;
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
-  if ((!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
+  if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
     await interaction.reply({ content: "Bixie no tiene permieres para publicar confesiones en el canal configurado.", ephemeral: true });
     return;
   }
@@ -1053,7 +1053,7 @@ export async function handleMuseumReactionRemove(reaction, user) {
 
 async function addConfiguredRoles(member, roleIds, reason) {
   const botMember = member.guild.members.me;
-  if (member.!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) return;
+  if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) return;
   for (const roleId of [...new Set(roleIds || [])]) {
     const role = await member.guild.roles.fetch(roleId).catch(() => null);
     if (!role || role.managed || role.id === member.guild.id || role.position >= botMember.roles.highest.position) continue;

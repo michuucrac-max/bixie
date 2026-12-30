@@ -4,17 +4,11 @@ import assert from "node:assert/strict";
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const releases = JSON.parse(fs.readFileSync("release-notes.json", "utf8"));
 const portal = fs.readFileSync("web/portal.js", "utf8");
-const launcher = fs.readFileSync("index.js", "utf8");
-const index = fs.readFileSync("platforms/discord/index.js", "utf8");
+const index = fs.readFileSync("index.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
 const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
-const languagePreferences = fs.readFileSync("web/public/language-preferences.js", "utf8");
-const matadorDocs = fs.readFileSync("web/public/matador-docs.html", "utf8");
-const matadorDocsScript = fs.readFileSync("web/public/matador-docs.js", "utf8");
-const matadorDocsStyle = fs.readFileSync("web/public/matador-docs.css", "utf8");
-const sitemap = fs.readFileSync("web/public/sitemap.xml", "utf8");
 const nav = fs.readFileSync("web/public/global-nav.js", "utf8");
 const home = fs.readFileSync("web/public/index.html", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
@@ -41,12 +35,6 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
   }
 }
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
-assert.ok(launcher.includes("./platforms/discord/index.js") && !/matador/i.test(launcher), "El lanzador de producción debe iniciar solo Discord.");
-assert.ok(!/matador|MATADOR_TOKEN|getMatadorRuntime/i.test(index), "La entrada de Discord no debe importar ni iniciar una integración Matador.");
-assert.ok(pkg.scripts["start:discord"] === "node platforms/discord/index.js" &&
-  !pkg.scripts["start:matador"] && !pkg.scripts["test:matador"] &&
-  !fs.existsSync("platforms/matador"),
-  "Bixie must not ship a Matador runtime, starter or integration test suite.");
 assert.ok(portal.includes("WEB_PUBLIC_DIR"), "El servidor debe servir los recursos desde web/public.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
 assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
@@ -75,24 +63,24 @@ assert.ok(portal.includes('scope: "identify guilds guilds.join"'), "OAuth debe p
 assert.ok(portal.includes("guilds: guilds.map(g =>"), "La sesión debe conservar todos los servidores del usuario.");
 assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir permisos para invitar bots.");
 assert.ok(portal.includes("canManage,") && portal.includes("canInvite,"), "La API debe exponer ambos estados de permiso.");
-assert.ok(portal.includes('["servers","bots","dashboard","matador"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate","/matador"].includes(savedNext)'), "OAuth debe permitir solo páginas existentes y conservar el retorno del portal Matador.");
+assert.ok(portal.includes('["servers","bots","dashboard"].includes(requestedNext)') && portal.includes('["/servers","/bots","/dashboard","/babel","/donate"].includes(savedNext)'), "OAuth debe permitir solo páginas existentes y conservar el retorno de donaciones.");
 for (const id of ["guilds-installed","guilds-missing","guild-search","guild-filter","guild-sort"]) assert.ok(dashboard.includes(id), "Falta control del selector: "+id);
-assert.ok(dashboard.includes("Refresh list from Discord") && languagePreferences.includes("Actualizar lista desde Discord"), "The user must be able to refresh Discord permissions through the translated OAuth link.");
+assert.ok(dashboard.includes("Actualizar lista desde Discord"), "El usuario debe poder renovar los permisos de Discord.");
 assert.ok(dashboard.includes("dashboard-tool-search") && dashboard.includes("recent-dashboard-tools"), "Falta el buscador global o accesos recientes.");
 assert.ok(dashboard.includes('id="bot-profile"') && dashboard.includes('id="bot-profile-avatar"') && dashboard.includes('id="bot-profile-banner"') && dashboard.includes('id="bot-profile-save"'), "El dashboard web debe exponer el editor de identidad de Bixie por servidor.");
 assert.ok(dashboard.includes('data-view="bot-profile"') && dashboard.includes('get("view")==="bot-profile"'), "La categoría Servidor y el enlace directo deben abrir el editor de perfil local.");
 assert.ok(portal.includes('app.post("/api/dashboard/:guildId/embeds/publish"'), "The web dashboard must expose non-persistent direct embed publishing.");
-assert.ok(dashboard.includes("Publish without saving") && dashboard.includes("Save template") && languagePreferences.includes("Publicar sin guardar") && languagePreferences.includes("Guardar plantilla") && dashboard.includes("/embeds/publish"), "The web embed editor must clearly separate publishing from template saving in English source and Spanish display copy.");
+assert.ok(dashboard.includes("Publicar sin guardar") && dashboard.includes('/embeds/publish'), "The web embed editor must clearly separate publishing from template saving.");
 assert.ok(dashboard.includes('id="captcha-panel-title"') && dashboard.includes('id="captcha-panel-description"') && dashboard.includes('id="captcha-panel-color"'), "The CAPTCHA web editor must expose panel embed title, description and color.");
 for (const id of ["captcha-wrong-message","captcha-exhausted-message","captcha-expired-message","captcha-success-message","captcha-system-error-message"]) assert.ok(dashboard.includes('id="' + id + '"'), "The CAPTCHA web editor must expose " + id);
 assert.ok(dashboard.includes("verificationPanelTitle") && dashboard.includes("verificationSystemErrorMessage"), "The CAPTCHA form must load and save custom panel and result messages.");
-assert.ok(help.includes("if you publish a design without saving it, Bixie sends the message and discards the draft") && help.includes("responses for incorrect answers, exhausted attempts, expired challenges") && help.includes("{attempts}") && languagePreferences.includes("si publicas un diseño sin guardarlo") && languagePreferences.includes("intentos agotados") && languagePreferences.includes("intentos restantes"), "The web help must explain explicit embed saves and CAPTCHA message placeholders in its English source and Spanish display copy.");
+assert.ok(help.includes("Publicar no guarda una copia adicional") && help.includes("mensajes de respuesta incorrecta") && help.includes("{attempts}"), "The web help must explain explicit embed saves and CAPTCHA message placeholders.");
 assert.ok(portal.includes("decodeBotProfileImageData") && portal.includes("resetGuildBotProfile"), "La API de perfil debe validar imágenes y permitir restablecer la identidad local.");
 assert.ok(portal.includes('app.put("/api/dashboard/:guildId/bot-profile"') && portal.includes('app.post("/api/dashboard/:guildId/bot-profile/reset"'), "La API debe exponer operaciones protegidas para guardar y restablecer el perfil.");
 assert.ok(dashboard.includes("molly_recent_guilds_v1"), "El selector debe recordar los servidores recientes.");
 assert.ok(!dashboard.includes("guilds-restricted") && !dashboard.includes("guild-group-restricted"), "El selector no debe mostrar servidores sin permisos de administración.");
 assert.ok(dashboard.includes('visibleGuilds=(d.guilds||[]).filter(g=>g?.canManage===true)'), "El cliente debe filtrar cualquier servidor no administrable recibido por API.");
-assert.ok(dashboard.includes("All servers you manage") && dashboard.includes("Only servers you own or manage are shown") && languagePreferences.includes("Todos los que administras") && languagePreferences.includes("Solo aparecen los servidores que administras"), "The selector must describe only servers the user can manage in both source and translated copy.");
+assert.ok(dashboard.includes('Todos los que administras') && dashboard.includes('Puedes administrar este servidor'), "El selector debe describir solo servidores que el usuario puede administrar.");
 const styleOpenCount = dashboard.split("<style").length - 1;
 const styleCloseCount = dashboard.split("</style>").length - 1;
 assert.equal(styleOpenCount, styleCloseCount, "Los bloques CSS del dashboard deben estar correctamente cerrados.");
@@ -105,53 +93,17 @@ assert.ok(portal.includes("snowflake(String(item.id)) && userCanManageGuild(item
 const guildDiscoveryRoute = portal.slice(portal.indexOf('app.get("/api/dashboard/guilds"'), portal.indexOf('app.get("/api/dashboard/:guildId/overview"'));
 assert.ok(guildDiscoveryRoute.includes("guild.members.fetch({ user: userId, force: true })") && guildDiscoveryRoute.includes("currentManageable.push(...batch.filter(Boolean))"), "Los servidores instalados deben revalidar en Discord los permisos actuales del usuario.");
 assert.ok(help.includes('href="/dashboard"'), "La documentación debe enlazar a la ruta web existente.");
-assert.ok(portal.includes('app.get("/matador"') && portal.includes('res.sendFile("matador-docs.html", { root: WEB_PUBLIC_DIR })'), "The /matador route must serve the independent documentation page.");
-assert.ok(!portal.includes('res.sendFile("matador.html"') && !portal.includes("/api/matador/status"), "No Matador connection-status page or runtime endpoint should remain.");
-assert.ok(portal.includes('app.get("/matador-docs"') && portal.includes('res.redirect(301, "/matador")'), "The old docs route should redirect to the single /matador documentation URL.");
-assert.ok(portal.includes('app.get("/matador-docs/source/:document"') && portal.includes('guide: new URL("../MATADOR_DEVELOPERS.md", import.meta.url)') && portal.includes('sdk: new URL("../MATADOR_SDK_REFERENCE.md", import.meta.url)') && portal.includes('node: new URL("../examples/matador/node-bot.mjs", import.meta.url)') && portal.includes('python: new URL("../examples/matador/python-bot.py", import.meta.url)'), "La página Matador debe servir únicamente las fuentes permitidas.");
-assert.ok(portal.includes('X-Content-Type-Options') && portal.includes('readFileSync(source, "utf8")'), "Las rutas de fuentes deben entregar texto con tipo seguro y sin aceptar rutas arbitrarias.");
-assert.ok(nav.includes('href="/matador" data-section="matador-docs"') && nav.includes('currentPath.startsWith("/matador") ? "matador-docs"') && !nav.includes('href="/matador-docs"'), "Global navigation should contain one link to the standalone Matador documentation.");
-assert.ok(matadorDocs.includes('<title>Matador developer documentation</title>') &&
-  matadorDocs.includes('Independent developer reference') &&
-  !/Bixie|michuucrac-max\/molly/i.test(matadorDocs) &&
-  matadorDocs.includes('id="matador-doc-content"') && matadorDocs.includes('id="matador-doc-toc"') &&
-  matadorDocs.includes('data-doc="sdk"') && matadorDocs.includes('data-doc="node"') &&
-  matadorDocs.includes('data-doc="python"'), "The standalone Matador documentation page should not be branded as a Bixie project.");
-for (const [asset, version] of [
-  ["/seasonal.css", "0.60.4"],
-  ["/site-minimal.css", "0.61.0"],
-  ["/matador-docs.css", "0.60.4"],
-  ["/site-effects.js", "0.60.4"],
-  ["/seasonal.js", "0.60.4"],
-  ["/global-nav.js", "0.60.4"],
-  ["/matador-docs.js", "0.60.4"]
-]) {
-  assert.ok(matadorDocs.includes(asset + "?v=" + version), "The Matador guide must load " + asset + " at cache version " + version + ".");
-}
-assert.ok(matadorDocsScript.includes("escapeHtml") && matadorDocsScript.includes("buildToc") && matadorDocsScript.includes("data-copy-code") && matadorDocsScript.includes("fetch(item.url"), "El visor debe escapar HTML, generar un índice, copiar ejemplos y cargar las fuentes.");
-assert.ok(matadorDocsStyle.includes(".matador-doc-layout") && matadorDocsStyle.includes("@media(max-width:650px)") && matadorDocsStyle.includes(".doc-code"), "La página técnica debe tener diseño adaptable y bloques de código.");
-assert.ok(sitemap.includes("https://bixie.go.altare.global/matador") && !sitemap.includes("/matador-docs"), "The standalone Matador documentation route should appear in the sitemap.");
 assert.ok(!help.includes('href="/panel"'), "La documentación no debe usar la antigua ruta /panel.");
-assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)') && seasonalCss.includes("background:#111214!important"), "Las páginas normales deben usar el nuevo fondo minimalista plano.");
-assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)::before') && seasonalCss.includes("display:none!important"), "Los fondos de imagen y capas antiguas deben ocultarse en páginas normales sin alterar la Torre de Babel.");
-assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"') && seasonalJs.includes('root.dataset.background = "solid"') && seasonalJs.includes('root.style.setProperty("--molly-season-accent", "#a5afff")'), "Las páginas generales deben usar el canvas minimalista y mantener apagadas las partículas y escenas animadas.");
-assert.ok(nav.includes("background:#111214!important") && nav.includes("body:not(.babel-page)::before"), "La navegación global debe anular los fondos antiguos y mantener el fondo minimalista en todas las páginas.");
-assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos antiguos de escenas pueden permanecer archivados, pero no deben mostrarse en páginas normales.");
-assert.ok(seasonalCss.includes("body:not(.babel-page) .home-primary") && seasonalCss.includes("body:not(.babel-page) a.action"), "Los botones-enlace de la portada y las páginas públicas deben recibir el acento violeta.");
+assert.ok(seasonalCss.includes("linear-gradient(132deg,#10132c 0%,#17284b 52%,#2b1947 100%)"), "Las páginas deben usar un fondo fijo de tonos violetas, azules y morados.");
+assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("body::before,body::after") && seasonalCss.includes("display:none!important"), "El fondo global debe evitar imágenes y partículas y excluir la Torre de Babel.");
+assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"'), "Las páginas generales deben desactivar los fondos estacionales y partículas sin retirar el código del sistema.");
 assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.contains("babel-page") === true;') && seasonalJs.includes("if (!isBabelPage)"), "La Torre de Babel debe conservar sus atributos de escena originales.");
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
-assert.ok(!seasonalJs.includes("scheduleOceanEvent") && !seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "Las páginas generales no deben activar ni programar eventos estacionales.");
+assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "El catálogo original de eventos estacionales debe permanecer disponible aunque esté desactivado visualmente.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && !home.includes('href="/seasonal.css'), "The homepage must use the minimal site stylesheet without seasonal backgrounds.");
-assert.ok(home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4"') &&
-  home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
-  home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"') &&
-  home.includes('id="contributors"'), "The homepage must use the redesigned service, feature, resource and contributor sections.");
-assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && home.includes('href="/homepage-structure.css?v=0.60.4"') && !home.includes('src="/seasonal.js') && !home.includes('href="/seasonal.css'), "The homepage must load the minimal layout and omit seasonal effects.");
-assert.ok(home.includes('href="/matador"') && home.includes("Documentación de Matador") &&
-  !/matador-status|matador-refresh|matador-latency|matador-server-count|refreshMatadorStatus|api\/matador\/status/i.test(home),
-  "The redesigned homepage should retain a Matador documentation link but no live Matador service panel.");
-assert.ok(home.includes('id="bot-avatar"') && (home.match(/id="bot-avatar"/g) || []).length === 1, "El panel clásico de Discord debe tener un único avatar de Bixie.");
+assert.ok(home.includes('rel="stylesheet" href="/seasonal.css'), "La portada debe conservar la hoja global de fondo.");
+assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.54.0"') && home.includes("home-hero-grid") && home.includes('class="home-status-layout"') && home.includes('class="home-feature-grid"'), "La portada debe usar la nueva estructura minimalista de presentación, estado y herramientas.");
+assert.ok(home.includes('src="/seasonal.js'), "La portada debe cargar el controlador minimalista de fondo.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
@@ -161,11 +113,11 @@ assert.ok(dashboard.includes('location.href="/auth/discord?next=dashboard"') && 
 assert.ok(dashboard.includes('className="guild-empty-state"') && dashboard.includes("guild-empty-action") && dashboard.includes("window.scrollTo(0,0)"), "El estado vacío del dashboard debe mostrar su acción dentro del panel y regresar arriba tras OAuth.");
 assert.ok(serversPage.includes("#server-modal-card::-webkit-scrollbar") && serversPage.includes("scrollbar-width:thin") && serversPage.includes("overflow-y:auto") && serversPage.includes("max-height:calc(100dvh - 32px)"), "El modal de Bixie Servers debe limitar su altura y mostrar desplazamiento vertical.");
 assert.ok(serversPage.includes('aria-hidden="true"') && serversPage.includes('modal.setAttribute("aria-hidden","false")') && serversPage.includes("serverModalPreviousOverflow"), "El modal de Bixie Servers debe gestionar su estado accesible y restaurar el scroll.");
-assert.ok(botsPage.includes('id="bot-modal"') && botsPage.includes('id="bot-modal-description"') && botsPage.includes("View details") && languagePreferences.includes("Ver detalles"), "Bixie Bots must expose a full-description modal in its English source and Spanish display copy.");
+assert.ok(botsPage.includes('id="bot-modal"') && botsPage.includes('id="bot-modal-description"') && botsPage.includes("Ver detalles"), "Bixie Bots debe exponer un modal para leer las descripciones completas.");
 assert.ok(botsPage.includes("#bot-modal-card::-webkit-scrollbar") && botsPage.includes("scrollbar-width:thin") && botsPage.includes("overflow-y:auto") && botsPage.includes("max-height:calc(100dvh - 32px)"), "El modal de Bixie Bots debe limitar su altura y mostrar desplazamiento vertical.");
 assert.ok(botsPage.includes('modal.setAttribute("aria-hidden","false")') && botsPage.includes("botModalPreviousOverflow"), "El modal de Bixie Bots debe gestionar su estado accesible y restaurar el scroll.");
 assert.ok(botsPage.includes("const video=/\\.(mp4|webm|mov|m4v)$/i"), "El modal de bots debe reconocer las extensiones de vídeo de los banners.");
-console.log("Dashboard, OAuth guild discovery, minimalist site theme and diary removal checks passed for Bixie " + pkg.version);
+console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal checks passed for Bixie " + pkg.version);
 
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const name of publicHtmlPages) {

@@ -789,18 +789,26 @@ test("Discord REST diagnostics report emoji HTTP responses and rate limits witho
   rest.emit("restDebug", "[REST safe-hash:123] Waiting 662ms for rate limit to pass");
   rest.emit("restDebug", "Rate limit queue retry request with hidden-token-value");
 
-  // Emoji HTTP responses and actual global limits remain visible. Routine
-  // per-route 429 retries and queue waits are intentionally quiet.
-  assert.equal(logs.length, 4);
+  assert.equal(logs.length, 7);
   assert.equal(logs[0].details.status, 429);
   assert.equal(logs[0].details.retryAfterMs, 500);
   assert.equal(logs[0].details.elapsedSinceDiagnosticsStartMs, 0);
   assert.equal(logs[1].details.status, 429);
   assert.equal(logs[1].details.retryAfterMs, 161000);
   assert.equal(logs[2].details.retryAfterMs, 1250);
-  assert.equal(logs[3].level, "warn");
   assert.equal(logs[3].details.global, true);
-  assert.equal(logs.some(entry => entry.message.includes("[QUEUE]")), false);
+  assert.equal(logs[4].message, "[BIXIE][REST][429] Discord devolvió un límite inesperado; discord.js gestionará el reintento.");
+  assert.deepEqual(logs[4].details, {
+    global: false,
+    method: "POST",
+    route: "/guilds/:id/emojis",
+    retryAfterMs: 662,
+    sublimitTimeoutMs: 662,
+    scope: "shared"
+  });
+  assert.equal(logs[5].message, "[BIXIE][REST][QUEUE] Solicitud esperando que se libere su límite de ruta.");
+  assert.equal(logs[5].details.waitMs, 662);
+  assert.equal(logs[6].details.category, "rate-limit");
   assert.equal(JSON.stringify(logs).includes("hidden-token-value"), false);
   assert.equal(JSON.stringify(logs).includes("must-not-be-logged"), false);
   assert.equal(JSON.stringify(logs).includes("never-log-this"), false);

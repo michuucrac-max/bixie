@@ -2,16 +2,12 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const packageData = JSON.parse(fs.readFileSync("package.json", "utf8"));
-const index = fs.readFileSync("platforms/discord/index.js", "utf8");
+const index = fs.readFileSync("index.js", "utf8");
 const prefixConfig = fs.readFileSync("prefixConfig.js", "utf8");
 const statusConfig = JSON.parse(fs.readFileSync("status.json", "utf8"));
 const economy = fs.readFileSync("economyFeatures.js", "utf8");
 const races = fs.readFileSync("raceFeatures.js", "utf8");
 const community = fs.readFileSync("communityFeatures.js", "utf8");
-const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
-const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
-const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
-const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
 const birthday = fs.readFileSync("birthdayFeatures.js", "utf8");
 const birthdayParser = fs.readFileSync("birthdayDateParser.js", "utf8");
 const { parseBirthdayDate } = await import("../birthdayDateParser.js");
@@ -40,7 +36,6 @@ const database = fs.readFileSync("database.js", "utf8");
 const socialSection = fs.readFileSync("commands/sections/social.json", "utf8");
 const socialFeatures = fs.readFileSync("socialFeatures.js", "utf8");
 const helpPage = fs.readFileSync("web/public/help.html", "utf8");
-const languagePreferences = fs.readFileSync("web/public/language-preferences.js", "utf8");
 const seasonal = fs.readFileSync("web/public/seasonal.js", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
 const siteEffects = fs.readFileSync("web/public/site-effects.js", "utf8");
@@ -72,16 +67,16 @@ assert.ok(index.includes("const economyPrefixInput = resolveBixiePrefix(message)
 assert.ok(!index.includes("message.content.startsWith(getGuildPrefix(message.guild.id))"), "Command routing and engagement tracking must not be limited to the custom server prefix.");
 assert.ok(index.includes("handleAvatarPrefix(message, commandName, args)"), "Avatar prefix handler must be routed.");
 assert.ok(index.includes('["avatar", handleAvatarCommand]'), "Avatar slash handler must be routed.");
-assert.ok(discordCommandSources.includes('import { avatarSlashCommands } from "../../avatarFeatures.js";'), "Avatar slash definitions must be imported for registration.");
-assert.ok(discordCommandSources.includes("avatarSlashCommands"), "Avatar slash command must be part of the published catalogue.");
-assert.ok(discordCommandSources.includes('import { botProfileSlashCommands } from "../../botProfileFeatures.js";') && discordCommandSources.includes("botProfileSlashCommands"), "Per-server Bixie profile must be included in the published Slash catalog.");
+assert.ok(community.includes('import { avatarSlashCommands } from "./avatarFeatures.js";'), "Avatar slash definitions must be imported for registration.");
+assert.ok(community.includes("...avatarSlashCommands"), "Avatar slash command must be part of the published catalogue.");
+assert.ok(community.includes('import { botProfileSlashCommands } from "./botProfileFeatures.js";') && community.includes("...botProfileSlashCommands"), "Per-server Bixie profile must be included in the published Slash catalog.");
 assert.ok(/name:\s*"botprofile"/.test(botProfile) && /name:\s*"panel"/.test(botProfile) && /name:\s*"edit"/.test(botProfile) && /name:\s*"reset"/.test(botProfile), "The per-server bot profile command must expose panel, edit and reset in its JSON slash-command schema.");
 assert.ok(botProfile.includes("guild.members.editMe(options)") && botProfile.includes("options.nick") && botProfile.includes('for (const key of ["avatar", "banner"])') && botProfile.includes("options[key]") && botProfile.includes("options.bio"), "The editor must use Discord per-guild member profile fields, not global user edits.");
 assert.ok(botProfile.includes("molly_dash_open_bot_profile") && botProfile.includes("molly_botprofile:save:"), "Discord dashboard buttons and the profile modal must route to the feature handler.");
 assert.ok(index.includes("handleBotProfileSlash") && index.includes("handleBotProfileInteraction"), "Both Slash commands and Discord dashboard interactions must reach the bot-profile handler.");
 assert.ok(socialSection.includes('"profile"') && socialSection.includes('"avatar"') && socialSection.includes('"social"'), "Profile, avatar and social must remain independent commands in their section JSON.");
 assert.ok(!socialSection.includes('"molly-customize"') && !socialFeatures.includes('.setName("molly-customize")') && socialFeatures.includes('.setName("bixie-customize")'), "The old Molly customization command must be replaced with the Bixie name.");
-assert.ok(discordCommandSources.includes("socialSlashCommands") && socialSection.includes('"bixie-customize"') && !socialSection.includes('"molly-customize"'), "Social slash commands must be registered with the Bixie customization name.");
+assert.ok(community.includes("...socialSlashCommands") && socialSection.includes('"bixie-customize"') && !socialSection.includes('"molly-customize"'), "Social slash commands must be registered with the Bixie customization name.");
 assert.ok(community.includes('from "./commands/registry.js"'), "Dashboard routing must use the JSON command registry.");
 assert.ok(avatar.includes('.setName("avatar")') && avatar.includes("displayAvatarURL"), "Avatar command must expose Discord profile imagery.");
 assert.ok(avatar.includes('.setName("user")'), "Avatar slash command must accept an optional target user.");
@@ -117,7 +112,7 @@ const embedPublishEnd = logic.indexOf('    return false;\n\n}', embedPublishStar
 const embedPublish = logic.slice(embedPublishStart, embedPublishEnd);
 assert.ok(embedPublish.includes("await targetChannel.send(payload)"), "Publishing must send the embed directly to the selected channel.");
 assert.ok(!logic.includes("action:add_button") && !logic.includes('action === "linkbutton"') && !logic.includes("publishedEmbedComponents"), "The embed editor must not add or publish buttons; standalone buttons have their own tools manager.");
-assert.ok(index.includes('import { handleInteractiveButtons, initializeInteractiveButtons, openInteractiveButtonManager, flushInteractiveButtonStorage } from "../../interactiveButtons.js";') && index.includes('action === "buttons"') && index.includes('["interactive-buttons", handleInteractiveButtons]') && index.includes('["botones independientes", initializeInteractiveButtons]'), "The independent button manager must be initialized, opened from Tools and routed as a component handler.");
+assert.ok(index.includes('import { handleInteractiveButtons, initializeInteractiveButtons, openInteractiveButtonManager, flushInteractiveButtonStorage } from "./interactiveButtons.js";') && index.includes('action === "buttons"') && index.includes('["interactive-buttons", handleInteractiveButtons]') && index.includes('["botones independientes", initializeInteractiveButtons]'), "The independent button manager must be initialized, opened from Tools and routed as a component handler.");
 assert.ok(community.includes('value:"buttons"') && community.includes("cuestionarios nativos"), "The Tools dashboard must expose the independent button manager and native questionnaires.");
 assert.ok(interactiveButtons.includes('["add_roles", "remove_roles", "channel", "url", "form"]') && interactiveButtons.includes("validateSelfRoleSelection") && interactiveButtons.includes("FileUploadBuilder") && interactiveButtons.includes('getUploadedFiles("uploaded_image"'), "Independent buttons must support role changes, channels, HTTPS URLs and native questionnaires with optional images.");
 assert.ok(interactiveButtons.includes("resultChannelId") && interactiveButtons.includes("publishPanel") && interactiveButtons.includes("buildPublishedButtonRows"), "Questionnaire results must have a configurable destination and independent panels must be publishable.");
@@ -133,15 +128,15 @@ assert.ok(!logic.includes("backfillPublishedEmbedHistory") && !logic.includes("R
 assert.ok(embedStorageSource.includes("export function getSavedEmbed(") && embedStorageSource.includes("export function saveEmbedTemplate(") && embedStorageSource.includes("export function removeSavedEmbed("), "The embed library must expose only explicit template CRUD.");
 assert.ok(embedStorageSource.includes("delete data.published") && embedStorageSource.includes('delete data.migrations.publishedEmbedHistory') && embedStorageSource.includes("normalized.cleaned"), "Initialization must purge old published-message indexes and snapshots while retaining saved templates.");
 assert.ok(!embedStorageSource.includes("getPublishedEmbeds") && !embedStorageSource.includes("savePublishedEmbedsBatch"), "Published Discord messages must not remain in the persistent embed library.");
-assert.ok(/await initializeEmbedStorage\((?:readyClient)?\)/.test(index) && !index.includes("startPublishedEmbedsHistoryMigration"), "Startup must clean the embed library and refresh existing image links without starting historical message imports.");
+assert.ok(index.includes("await initializeEmbedStorage()") && !index.includes("startPublishedEmbedsHistoryMigration"), "Startup must clean the embed library without starting historical message imports.");
 assert.ok(logic.includes('["url", "Enlace del título", "URL HTTPS opcional"]') && embedStorageSource.includes("if (draft.url) embed.setURL(String(draft.url)") && logic.includes("draft.url = url.toString()"), "The embed editor must preserve and allow changing the embed title URL in an unsaved draft through the shared template renderer.");
 assert.ok(logic.includes("embedDeleteConfirmationRows(ownerId)") && logic.includes("Confirmar eliminación de plantilla"), "Deleting a saved template must require confirmation.");
 assert.ok(!logic.includes("findManagedEmbedMessage") && !logic.includes("Escribe el ID del mensaje que contiene el embed"), "The editor must not ask users to find managed messages by ID.");
 assert.ok(logic.includes("Biblioteca de plantillas:") && logic.includes("Guardar plantilla") && logic.includes("Publicar embed"), "The Discord editor must distinguish saving a template from publishing a message.");
-assert.ok(helpPage.includes("Save template") && helpPage.includes("Publish embed") && helpPage.includes("Publishing does not save an additional copy") && helpPage.includes("cannot be edited from Bixie") && languagePreferences.includes("Guardar plantilla") && languagePreferences.includes("Publicar sin guardar"), "Public help must explain template saving and non-editable publications in English source and Spanish display copy.");
-assert.ok(helpPage.includes("CAPTCHA") && helpPage.includes("{mention}") && helpPage.includes("responses for incorrect answers, exhausted attempts") && languagePreferences.includes("respuestas incorrectas") && languagePreferences.includes("Los mensajes admiten"), "Public help must document CAPTCHA messages in English source with Spanish display translations and placeholders.");
+assert.ok(helpPage.includes("Guardar plantilla") && helpPage.includes("Publicar no guarda") && helpPage.includes("no podrá editarse desde Bixie"), "Public help must describe explicit template saving and non-editable publications.");
+assert.ok(helpPage.includes("CAPTCHA") && helpPage.includes("{mention}") && helpPage.includes("mensajes de respuesta incorrecta"), "Public help must document configurable CAPTCHA messages and placeholders.");
 assert.ok(index.includes("initializeBirthdayStorage") && index.includes("startBirthdayEvents") && index.includes("stopBirthdayEvents"), "Birthday storage and daily announcements must initialize and stop with the bot lifecycle.");
-assert.ok(discordCommandSources.includes("birthdaySlashCommands"), "Birthday Slash commands must be registered with the community catalog.");
+assert.ok(community.includes("...birthdaySlashCommands") && community.includes('import { birthdaySlashCommands } from "./birthdayFeatures.js";'), "Birthday Slash commands must be registered with the community catalog.");
 assert.ok(birthday.includes('.setName("birthday")') && birthday.includes('.setName("set")') && birthday.includes('.setName("panel")') && birthday.includes('.setName("date")') && !birthday.includes('.setName("configure")'), "Birthday must expose personal free-text registration and an interactive admin panel.");
 assert.ok(index.includes("handleBirthdayInteraction") && birthday.includes("export async function handleBirthdayInteraction"), "Birthday panel controls and modals must be routed through the main interaction handler.");
 assert.ok(birthdayParser.includes("export function parseBirthdayDate") && birthdayParser.includes("SPANISH_MONTHS") && birthdayParser.includes("SPANISH_NUMBERS") && birthdayParser.includes("validParsedBirthday"), "Birthday date parser must recognize Spanish written and numeric date components.");
@@ -191,7 +186,7 @@ assert.ok(!dashboard.includes("Administración rápida de verificadores"), "CAPT
 
 assert.ok(portal.includes("formatVerificationMessage") && portal.includes('app.put("/api/dashboard/:guildId/verification"'), "The web API must save and use CAPTCHA text templates.");
 assert.ok(portal.includes('app.post("/api/dashboard/:guildId/embeds/publish"') && portal.includes("saved: false") && portal.includes("editable: false"), "The web API must publish current drafts without storing a template or editable message record.");
-assert.ok(dashboard.includes('id="send-embed"') && dashboard.includes("Publish without saving") && dashboard.includes("/embeds/publish") && languagePreferences.includes("Publicar sin guardar"), "The web dashboard must publish the current draft without requiring a saved template, with English source copy and Spanish display translation.");
+assert.ok(dashboard.includes('id="send-embed"') && dashboard.includes("Publicar sin guardar") && dashboard.includes('/embeds/publish'), "The web dashboard must publish the current draft without requiring a saved template.");
 assert.ok(dashboard.includes('id="captcha-panel-title"') && dashboard.includes('id="captcha-panel-description"') && dashboard.includes('id="captcha-panel-color"'), "The web CAPTCHA dashboard must expose panel title, description and color.");
 for (const id of ["captcha-wrong-message","captcha-exhausted-message","captcha-expired-message","captcha-success-message","captcha-system-error-message"]) assert.ok(dashboard.includes('id="' + id + '"'), "The CAPTCHA dashboard must expose " + id);
 assert.ok(dashboard.includes("verificationAttemptsExhaustedMessage") && dashboard.includes("verificationSystemErrorMessage"), "The web CAPTCHA form must save the complete customizable message set.");
@@ -222,22 +217,22 @@ assert.ok(embedButtonController.slice(0, embedButtonControllerEnd).includes("col
 assert.ok(index.includes('["embed-modal", handleEmbedModalSubmit]'), "Legacy modal handler must remain safely routed.");
 assert.ok(!index.includes("dashboardEntryCommands"), "Grouped dashboard commands must not be intercepted before their feature handlers.");
 assert.ok(community.includes("DASHBOARD_ROUTED_COMMANDS"), "Grouped configuration commands must keep the dashboard route registry.");
-assert.ok(discordCommandCatalogue.includes("CORE_STANDALONE_COMMAND_NAMES"), "Frequently used commands must remain individually available.");
-assert.ok(discordCommandCatalogue.includes("RETIRED_DISCORD_COMMAND_NAMES") && discordCommandCatalogue.includes("CORE_STANDALONE_COMMAND_NAMES.has(name)"), "The canonical retired-command filter must block old roots even when another module still defines them.");
-assert.ok(discordRetiredCommands.retiredRoots.includes("economy-dashboard") && discordRetiredCommands.retiredRoots.includes("counter") && discordRetiredCommands.retiredRoots.includes("security-config"), "Guild sync must explicitly reject old dashboard shortcut names.");
+assert.ok(community.includes("coreStandaloneCommandNames"), "Frequently used commands must remain individually available.");
+assert.ok(community.includes('const retiredCommands = new Set([') && community.includes('coreStandaloneCommandNames.has(name) && !retiredCommands.has(name)'), "The canonical retired-command filter must block legacy roots even when another module still defines them.");
+assert.ok(community.includes("const removedDuplicateCommands = [") && community.includes('"economy-dashboard"') && community.includes('"counter"') && community.includes('"security-config"'), "Guild sync must explicitly reject old dashboard shortcut names.");
 for (const shortcut of ["setwelcome","setbye","setboost","apply","alliances","automation","security-config","verification","tag-role","interactionrole","automod","counter","counting","autoreact","prefix","economy-dashboard","configure","set"]) {
-  assert.ok(discordRetiredCommands.retiredRoots.includes(shortcut), "The retired-command registry must include /" + shortcut + ".");
+  assert.ok(community.includes('"'+shortcut+'"'), "The retired-command registry must include /" + shortcut + ".");
 }
 assert.ok(community.includes('"dashboard", "security", "experience", "tickets", "server", "tools", "economy"'), "Dashboard entry routing must use category names.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('roles: ["panel"]'), "Community and Roles category commands must open their unified category panels.");
 assert.ok(community.includes('security: ["security", "security_center"]') && community.includes('experience: ["xp", "rankup"]') && community.includes('tickets: ["tickets", "panel"]'), "Security, Experience and Tickets category commands must resolve to their own dashboards.");
-assert.ok(discordCommandRegistration.includes("async function syncSlashCommandScope"), "Every Discord command scope must be reconciled against the canonical catalogue.");
-assert.ok(discordCommandRegistration.includes('await rest.delete(route + "/" + command.id)'), "The sync must explicitly delete stale Discord command registrations before publishing.");
-assert.ok(discordCommandRegistration.includes('syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global")'), "The global Discord command registry must be cleaned and verified.");
-assert.ok(discordCommandRegistration.includes('syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId)'), "Every connected server command registry must be cleaned and verified.");
-assert.ok(discordCommandRegistration.includes("const guildSyncFailures = []") && discordCommandRegistration.includes("se continuará con los demás"), "A server returning Missing Access must not interrupt cleanup for other connected servers.");
-assert.ok(discordCommandRegistration.includes("const unexpected = [...publishedNames].filter(name => !expectedNames.has(name))"), "Command sync must verify that no obsolete names remain after publication.");
-assert.ok(discordCommandRegistration.includes('publishedEmbedCommand.options') && discordCommandRegistration.includes('=== "embed"'), "Discord guild command sync must reject any stale /embed schema with options.");
+assert.ok(community.includes("async function syncSlashCommandScope"), "Every Discord command scope must be reconciled against the canonical catalogue.");
+assert.ok(community.includes('await rest.delete(route + "/" + command.id)'), "The sync must explicitly delete stale Discord command registrations before publishing.");
+assert.ok(community.includes('syncSlashCommandScope(rest, globalRoute, globalCommands, "el registro global")'), "The global Discord command registry must be cleaned and verified.");
+assert.ok(community.includes('syncSlashCommandScope(rest, guildRoute, guildCommands, "el servidor " + guildId)'), "Every connected server command registry must be cleaned and verified.");
+assert.ok(community.includes("const guildSyncFailures = []") && community.includes("se continuará con los demás"), "A server returning Missing Access must not interrupt cleanup for other connected servers.");
+assert.ok(community.includes("const unexpected = [...publishedNames].filter(name => !expectedNames.has(name))"), "Command sync must verify that no obsolete names remain after publication.");
+assert.ok(community.includes('publishedEmbedCommand.options') && community.includes('=== "embed"'), "Discord guild command sync must reject any stale /embed schema with options.");
 assert.ok(community.includes('security: ["security", "security_center"]'), "The /security entry must open the security dashboard.");
 assert.ok(community.includes('community: ["panel"]') && community.includes('DASHBOARD_ENTRY_SUBCOMMANDS'), "The community panel remains the canonical community configuration entry.");
 assert.ok(!community.includes('setName("panel").setDescription("Abre el panel visual de Chat Revival y recordatorios de bump.")'), "Automation must not expose two subcommands that open the same revival panel.");
@@ -305,8 +300,8 @@ for (const category of ["community","security","roles","experience","tickets","s
 }
 assert.ok(index.includes("isDashboardEntryCommand(interaction)"), "Dashboard panel shortcuts must be routed before feature action handlers.");
 assert.ok(!index.includes("!isDashboardEntryCommand(interaction) && interaction.commandName !== \"embed\""), "Per-server command toggles must also apply to standalone panel commands.");
-assert.ok(discordCommandCatalogue.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
-assert.ok(discordCommandCatalogue.includes("missingStandaloneDefinitions"), "The catalogue builder must reject standalone entries without a Slash definition.");
+assert.ok(community.includes("function findSlashOptionOrderIssues(commands)"), "Slash schemas must be validated before any Discord sync request.");
+assert.ok(community.includes("missingStandaloneDefinitions"), "The startup sync must reject standalone entries without a Slash definition.");
 assert.ok(community.includes("fitDashboardRows(dashboardRowsBase"), "All dashboard screens must pass through the Discord five-row limit normalizer.");
 assert.ok(community.includes("const components=row?.components||[]"), "Dashboard row merging must safely handle the first row.");
 assert.ok(community.includes('["commands","commands2","commands3"].includes(category)'), "The dashboard must expose three editable command catalog pages.");
@@ -378,7 +373,7 @@ const verificationSourceEnd = community.indexOf("export async function handleVer
 const verificationSource = community.slice(verificationSourceStart, verificationSourceEnd);
 assert.ok(verificationSourceStart >= 0 && verificationSourceEnd > verificationSourceStart, "CAPTCHA verification source range must be detectable.");
 assert.ok(!verificationSource.includes("role.name") && !verificationSource.includes("Ya tienes el rol **"), "CAPTCHA success messages must not name or mention the granted role.");
-assert.ok(verificationPage.includes("¡Verificación completada! Ya tienes acceso al servidor.") && !verificationPage.includes("result.roleName") && !portal.includes("grantedRoles: result.grantedRoles") && !portal.includes("...result,"), "Web verification must not reveal granted role names or role details to the client.");
+assert.ok(verificationPage.includes("¡Verificación completada! Ya tienes acceso al servidor.") && !verificationPage.includes("result.roleName"), "Web verification must not reveal the granted role name.");
 assert.ok(community.includes("await message.delete().catch(() => {});") && !community.includes('if (challenge.challengeStyle === "code" && !/^\\\\d{6}$/.test(submitted)) return;'), "All submitted answers must be removed before being evaluated, including malformed input.");
 
 assert.ok(community.includes('const DEFAULT_INVITE_MESSAGE = "{member} entró al servidor gracias a la invitación de {inviter}. {inviter} ha invitado a {inviteCount} personas en total."'), "The legacy invite template must remain recognizable so existing default settings can be upgraded safely.");
@@ -392,17 +387,18 @@ assert.ok(community.includes('"invites":["') || community.includes('"invites",')
 assert.ok(community.includes('setCustomId("molly_dash_toggle:invites")') && community.includes("settings.invitesEnabled"), "Invite tracking must be explicitly enabled from its dashboard panel.");
 assert.ok(community.includes("syncGuildInviteSnapshot(interaction.guild, { forJoin: false })"), "Enabling invite notifications must initialize historical counters before the first attributed join.");
 assert.ok(logic.includes("{inviter}") && logic.includes("{inviteUrl}") && logic.includes("{inviteCount}") && logic.includes("Invitaciones"), "Both prefix and Slash placeholder help must document invite variables.");
-assert.ok(helpPage.toLowerCase().includes("invite tracking") && helpPage.includes("{inviterInviteCount}") && languagePreferences.includes("Seguimiento de invitaciones"), "Public documentation must explain invite tracking, its supported placeholders and Spanish display translation.");
+assert.ok(helpPage.includes("Seguimiento de invitaciones") && helpPage.includes("{inviterInviteCount}"), "Public documentation must explain invite tracking and its placeholders.");
 
-assert.ok(!seasonal.includes("scheduleOceanEvent") && !seasonal.includes("addRandomOceanEvent") && !seasonal.includes("molly-underwater-fish"), "Regular Bixie pages must not schedule ocean scenes or creatures.");
-assert.ok(seasonal.includes('root.dataset.animation = "none"') && seasonal.includes('root.dataset.particles = "none"') && seasonal.includes('root.dataset.oceanEvents = "false"') && seasonal.includes('root.dataset.background = "solid"'), "Regular Bixie pages must explicitly disable seasonal animation and effects.");
-assert.ok(seasonal.includes('const isBabelPage = document.body?.classList.contains("babel-page") === true;') && seasonal.includes("if (!isBabelPage)"), "The Babel Tower must keep its own independent page presentation.");
-assert.ok(seasonalCss.includes('html[data-background="solid"],html[data-background="solid"] body:not(.babel-page)') && seasonalCss.includes("background-image:none!important"), "Regular Bixie pages must use a flat background without image layers.");
-assert.ok(seasonalCss.includes('html[data-background="solid"] body:not(.babel-page)::before') && seasonalCss.includes("display:none!important") && seasonalCss.includes("molly-underwater-creature"), "Old seasonal layers must remain hidden on regular pages.");
-assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The background must not track pointer movement.");
-assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp"), "The old Molly companion must not be loaded.");
-assert.ok(seasonal.includes(".tower-block") && seasonal.includes(".babel-block") && seasonal.includes(".user-content"), "Static text cleanup must protect Babel Tower and user-generated content.");
-assert.ok(!seasonal.includes("emojiSegmenter") && !seasonal.includes("bixie-theme-icon") && !seasonal.includes("bixie-action-label"), "The seasonal script must not replace interface copy with generated emoji icons.");
+assert.ok(seasonal.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]') && seasonal.includes("window.setTimeout(addRandomOceanEvent") && seasonal.includes("random(28_000, optimized ? 62_000 : 48_000)") && seasonalCss.includes(".molly-ocean-event") && seasonalCss.includes(".molly-ocean-event-dolphins") && seasonalCss.includes(".molly-ocean-event-turtle") && seasonalCss.includes("@keyframes bixie-ocean-event-drift"), "Random ocean events must preserve whale, fish school and deep-ray appearances while adding dolphins and sea turtles.");
+assert.ok(seasonal.includes('item.classList.add("molly-underwater-fish")') && seasonalCss.includes('.molly-underwater-creature[data-direction="right"] svg{\n  transform:scaleX(-1)!important;') && seasonalCss.includes('.molly-underwater-creature[data-direction="left"] svg{\n  transform:scaleX(1)!important;') && seasonal.includes('leftToRight ? "1" : "-1"'), "Fish and events must face the direction in which they swim.");
+const oceanSceneStart = seasonalCss.lastIndexOf("/* Bixie · mar abierto por franjas de profundidad");
+const oceanSceneCss = seasonalCss.slice(oceanSceneStart);
+assert.ok(oceanSceneStart >= 0 && oceanSceneCss.includes("position:absolute!important") && oceanSceneCss.includes("background-attachment:scroll,scroll,scroll,scroll!important") && oceanSceneCss.includes("body::before,body::after") && oceanSceneCss.includes("display:none!important") && !oceanSceneCss.includes("position:fixed") && !seasonalCss.includes("molly-observatory-background.svg") && oceanSceneCss.includes("#123a50 18%") && oceanSceneCss.includes("#010711 100%") && oceanSceneCss.includes("background-blend-mode:screen,screen,screen,normal") && oceanSceneCss.includes("z-index:0!important") && oceanSceneCss.includes("z-index:1!important"), "The ocean-only background must use document-bound depth bands and fauna layers; no observatory image or viewport-fixed scenery is allowed.");
+assert.ok(seasonal.includes('kind === "fish" ? random(12, 30)') && seasonal.includes('kind === "surface-fish" ? random(5, 12)') && seasonal.includes('kind === "glow-fish" ? random(76, 92)') && seasonal.includes('kind === "ray" ? random(72, 90)') && seasonal.includes('addCreature("glow-fish"') && seasonal.includes("eventDepth") && seasonal.includes("event.dataset.depth") && seasonalCss.includes('.molly-underwater-fish[data-depth="abyss"]') && seasonalCss.includes('.molly-underwater-fish[data-depth="upper-water"]'), "Common fish must stay near the surface while bioluminescent fish remain in the abyss.");
+assert.ok(!seasonal.includes("addMarineFlora") && !seasonal.includes("floraCounts") && !seasonalCss.includes(".molly-marine-flora") && !seasonalCss.includes("bixie-flora-"), "The public website must not generate or style marine plants.");
+assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The ocean background must not follow pointer movement.");
+assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") && homePage.includes('<img class="bot-art bixie-main-portrait"') && seasonalCss.includes(".bixie-main-portrait") && seasonalCss.includes("@keyframes bixie-portrait-breathe") && seasonalCss.includes("translate3d(0,-3px,0)"), "The homepage must animate Bixie's own portrait subtly without loading Molly's sprite.");
+assert.ok(seasonal.includes("emojiSegmenter") && seasonal.includes("bixie-theme-icon") && seasonal.includes("bixie-action-label") && seasonalCss.includes(".bixie-action-button") && !seasonalCss.includes(".molly-icon-action"), "Page emoji must become transparent themed SVG icons without hiding action labels.");
 assert.ok(!/(?:font-size|letter-spacing)\s*:[^;}]*\b(?:reb|eb)\b/i.test(helpPage), "The help page must not contain malformed rem/em typography units.");
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
@@ -412,10 +408,6 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
     const cssVersion = assetVersion(/\/builder-studio\.css\?v=([A-Za-z0-9._-]+)/);
     const jsVersion = assetVersion(/\/builder-studio\.js\?v=([A-Za-z0-9._-]+)/);
     return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
-  }
-  if (name === "index.html" || name === "matador.html") {
-    const minimalVersion = assetVersion(/\/site-minimal\.css\?v=([A-Za-z0-9._-]+)/);
-    return Boolean(minimalVersion) && !html.includes("/seasonal.css") && !html.includes("/seasonal.js");
   }
   const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
   const jsVersion = assetVersion(/\/seasonal\.js\?v=([A-Za-z0-9._-]+)/);
@@ -483,7 +475,7 @@ assert.ok(portal.includes('app.get("/babel"') &&
   portal.includes('app.get("/api/babel/events"') &&
   portal.includes('app.post("/api/babel/blocks"') &&
   portal.includes('requestedNext==="babel"?"/babel"') &&
-  portal.includes('"/babel","/donate","/matador"].includes(savedNext)'),
+  portal.includes('"/babel","/donate"].includes(savedNext)'),
   "The Babel web page must be public, use Discord OAuth and expose live status, events and protected block submission.");
 assert.ok(babelPage.includes('id="tower-stack"') &&
   babelPage.includes('id="tower-height"') &&
@@ -573,6 +565,8 @@ assert.ok(babelTower.includes("rebaseBabelNumberingState(state)") &&
   portal.includes("shape: req.body?.shape") && portal.includes("color: req.body?.color") &&
   babelCss.includes(".letter-preview[data-shape=\"heart\"]") &&
   babelCss.includes("--letter-paper-color") &&
+  fs.readFileSync("web/public/site-effects.js", "utf8").includes("bixie-dialog-arrive") &&
+  fs.readFileSync("web/public/site-effects.js", "utf8").includes("new MutationObserver") &&
   babelPage.includes('site-effects.js?v=' + (babelPage.match(/\/seasonal\.css\?v=([^"]+)/)?.[1] || "__missing__")),
   "Babel must migrate the sequence exactly once, give every legacy entry a white paper default, and let authors choose each new letter shape and color.");
 

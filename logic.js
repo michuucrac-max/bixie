@@ -2580,11 +2580,7 @@ export async function handleButton(
                 }
                 const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
                 const actorPermissions = actor ? targetChannel.permissionsFor(actor) : null;
-                const actorCanManage = actorPermissions?.has(PermissionFlagsBits.ManageMessages) ||
-                    interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages) ||
-                    actorPermissions?.has(PermissionFlagsBits.Administrator) ||
-                    interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-                if (!actorCanManage) {
+                if (!actorPermissions?.has(PermissionFlagsBits.ManageMessages) && !actorPermissions?.has(PermissionFlagsBits.Administrator)) {
                     throw new Error("Necesitas Administrar mensajes en <#" + targetChannel.id + "> para publicar embeds allí.");
                 }
                 await targetChannel.send(payload);

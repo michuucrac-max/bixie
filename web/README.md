@@ -34,6 +34,6 @@ La escena se genera desde `public/seasonal.js` y `public/seasonal.css`. El fondo
 ## Biblioteca de emojis privados
 La gestión vigente se realiza desde `/emoji` o `b;emoji`, con opciones para agregar, editar y eliminar emojis del servidor actual. La antigua biblioteca de emojis privados y sus comandos de consulta y administración están retirados. Al iniciar, el módulo de compatibilidad elimina los emojis cuyos IDs quedaron registrados en esa biblioteca; también busca elementos huérfanos solo cuando puede verificar su nombre de catálogo y que Bixie fue su autor. Los emojis creados con el gestor manual no se almacenan en esa biblioteca y se conservan.
 
-## Documentación de Matador
+## Independent Matador reference
 
-La referencia técnica independiente de Matador se publica en `/matador`. Esta página contiene información general sobre el SDK, la API, las interacciones y los permisos. No existe un runtime de Matador integrado en Bixie ni un endpoint de estado de conexión.
+The standalone technical reference for Matador is served at `/matador`. It documents the Python SDK, HTTP API, Gateway, commands, interactions and permissions. It is documentation only: the Bixie bot does not connect to Matador or load a Matador runtime.

@@ -29,7 +29,7 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
       <article class="babel-letter-paper">
         <div class="babel-letter-top">
           <span id="babel-letter-kicker">TORRE DE BABEL · MENSAJE</span>
-          <button class="babel-letter-close" type="button" aria-label="Close letter">×</button>
+          <button class="babel-letter-close" type="button" aria-label="Cerrar carta">×</button>
         </div>
         <div class="babel-letter-number"><span class="babel-letter-seal">✦</span><span id="babel-letter-number">BLOQUE #0</span></div>
         <div class="babel-letter-divider"></div>
@@ -66,9 +66,9 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     letterCloseTimer = null;
     activeBlockTrigger = trigger || null;
     const blockNumber = Number(block.number) || 0;
-    byId("babel-letter-number").textContent = "BLOCK #" + formatNumber(block.number);
+    byId("babel-letter-number").textContent = "BLOQUE #" + formatNumber(block.number);
     byId("babel-letter-message").textContent = String(block.message || "").slice(0, 180);
-    byId("babel-letter-author").textContent = String(block.username || "Member").slice(0, 80);
+    byId("babel-letter-author").textContent = String(block.username || "Usuario").slice(0, 80);
     byId("babel-letter-date").textContent = formatFullDate(block.createdAt);
     applyLetterAppearance(letterPaper, block.shape, block.color);
     letterOverlay.hidden = false;
@@ -127,11 +127,11 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
 
   const LETTER_SHAPES = new Set(["sheet", "heart", "circle", "puppy", "flower"]);
   const LETTER_SHAPE_LABELS = {
-    sheet: "Sheet of paper",
-    heart: "Heart",
+    sheet: "Hoja de papel",
+    heart: "Corazón",
     circle: "Círculo",
-    puppy: "Puppy",
-    flower: "Flower"
+    puppy: "Perrito",
+    flower: "Flor"
   };
 
   function normalizeLetterShape(value) {
@@ -165,7 +165,7 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     if (!letterShapeInput || !letterColorInput || !letterPreview) return;
     const appearance = applyLetterAppearance(letterPreview, letterShapeInput.value, letterColorInput.value);
     letterPreview.setAttribute("aria-label", appearance.shape === "sheet"
-      ? "Sheet of paper in colour " + appearance.color
+      ? "Hoja de papel de color " + appearance.color
       : LETTER_SHAPE_LABELS[appearance.shape] + " de color " + appearance.color);
   }
 
@@ -173,7 +173,7 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
   letterColorInput?.addEventListener("input", updateLetterPreview);
   updateLetterPreview();
 
-  function formatNumber(value) { return Math.max(0, Number(value) || 0).toLocaleString("en-GB"); }
+  function formatNumber(value) { return Math.max(0, Number(value) || 0).toLocaleString("es-CO"); }
   function formatAgo(timestamp) {
     return new Intl.DateTimeFormat("es-CO", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" })
       .format(new Date(Number(timestamp) || Date.now()));
@@ -203,11 +203,11 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     const percentage = Math.min(100, stageProgress / PROGRESS_BLOCKS_PER_STAGE * 100);
     if (progressBar) {
       progressBar.setAttribute("aria-valuenow", String(stageProgress));
-      progressBar.setAttribute("aria-valuetext", formatNumber(stageProgress) + " of " + PROGRESS_BLOCKS_PER_STAGE + " blocks");
+      progressBar.setAttribute("aria-valuetext", formatNumber(stageProgress) + " de " + PROGRESS_BLOCKS_PER_STAGE + " bloques");
     }
     if (progressFill) progressFill.style.width = percentage.toFixed(2) + "%";
     if (progressLabel) progressLabel.textContent = formatNumber(stageProgress) + " / " + PROGRESS_BLOCKS_PER_STAGE;
-    if (progressStage) progressStage.textContent = "Section " + formatNumber(stage);
+    if (progressStage) progressStage.textContent = "Tramo " + formatNumber(stage);
   }
 
   function makeBlock(block, index, animate = false, layout = {}) {
@@ -224,8 +224,8 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     article.tabIndex = 0;
     article.setAttribute("role", "button");
     article.setAttribute("aria-haspopup", "dialog");
-    article.setAttribute("aria-label", "Open the message in block " + formatNumber(block.number) + ", publicado por " + String(block.username || "Member"));
-    article.title = "Open block #" + formatNumber(block.number);
+    article.setAttribute("aria-label", "Abrir el mensaje del bloque " + formatNumber(block.number) + ", publicado por " + String(block.username || "Usuario"));
+    article.title = "Abrir bloque #" + formatNumber(block.number);
     article.addEventListener("click", () => openBlockCard(block, article));
     article.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
@@ -238,7 +238,7 @@ import { buildBabelMasonryCourses, getBabelMasonryUnitCount } from "./babelMason
     marker.textContent = "#" + formatNumber(block.number);
     const author = document.createElement("span");
     author.className = "block-author";
-    author.textContent = String(block.username || "Community").slice(0, 28);
+    author.textContent = String(block.username || "Comunidad").slice(0, 28);
     const preview = document.createElement("span");
     preview.className = "block-message";
     preview.textContent = String(block.message || "").slice(0, 72);

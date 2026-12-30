@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "economy",
-  "title": "Economy",
-  "description": "Global balance, shop, bank, jobs, missions, items, marketplace and collections.",
+  "title": "Economía",
+  "description": "Saldo global, tienda, banco, trabajos, misiones, objetos, mercado y colecciones.",
   "controllers": [
     "economyFeatures.js"
   ],

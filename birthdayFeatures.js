@@ -19,7 +19,7 @@ let checking = false;
 
 const DEFAULT_TEMPLATE = Object.freeze({
   title: "¡Feliz cumpleaños, {username}!",
-  description: "Hoy celebramos a {mention}. Te deseamos un día lleno de buenos momentos, sorpresas bonitas y mucha tarta. {emoji:birthday}\n\n¡Hoy cumple **{age} años**! {emoji:birthday}\n\n{birthday_date}",
+  description: "Hoy celebramos a {mention}. Que tu día venga con buenos momentos, sorpresas bonitas y mucha torta. {emoji:birthday}\n\n¡Hoy cumples **{age} años**! {emoji:birthday}\n\n{birthday_date}",
   color: "E8A8D8",
   author: "Bixie · Celebraciones",
   footer: "Bixie · Haz que cada cumpleaños cuente {emoji:birthday}",
@@ -30,12 +30,12 @@ const DEFAULT_TEMPLATE = Object.freeze({
 export const birthdaySlashCommands = [
   new SlashCommandBuilder()
     .setName("birthday")
-    .setDescription("Set your birthday or configure server celebrations.")
-    .addSubcommand(sub => sub.setName("set").setDescription("Enter your date of birth so Bixie can announce your age on your birthday.")
+    .setDescription("Registra tu cumpleaños o configura las celebraciones del servidor.")
+    .addSubcommand(sub => sub.setName("set").setDescription("Escribe tu fecha de nacimiento para anunciar cuántos años cumples.")
       .addStringOption(option => option.setName("date").setDescription("Ej.: 25/12/2008, 2008/12/25 o veinticinco de diciembre de dos mil ocho.").setMaxLength(100).setRequired(true)))
-    .addSubcommand(sub => sub.setName("show").setDescription("View your saved birthday privately."))
-    .addSubcommand(sub => sub.setName("remove").setDescription("Delete your saved date of birth."))
-    .addSubcommand(sub => sub.setName("panel").setDescription("Open the birthday celebrations administration panel."))
+    .addSubcommand(sub => sub.setName("show").setDescription("Consulta tu fecha guardada de forma privada."))
+    .addSubcommand(sub => sub.setName("remove").setDescription("Elimina tu fecha de nacimiento guardada."))
+    .addSubcommand(sub => sub.setName("panel").setDescription("Abre el panel administrativo de celebraciones de cumpleaños."))
 ].map(command => command.toJSON());
 
 function persistSnapshot() {
@@ -165,16 +165,16 @@ function birthdayPanelEmbed(guild, config) {
   const template = templateFor(config);
   return new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
-    .setTitle("Birthdays · Administration panel")
-    .setDescription("Choose where and how Bixie announces birthdays. Each member records their own date using **/birthday set**; this panel cannot view or change personal dates.")
+    .setTitle("Cumpleaños · Panel de administración")
+    .setDescription("Configura dónde y cómo Bixie celebrará los cumpleaños. Cada persona registra su propia fecha mediante **/birthday set**; el panel no permite consultar ni modificar fechas personales.")
     .addFields(
-      { name: "Announcement channel", value: config.channelId ? "<#" + config.channelId + ">" : "Not configured", inline: true },
-      { name: "Time zone", value: config.timeZone || "UTC", inline: true },
-      { name: "Template", value: template.title || "Untitled", inline: false },
-      { name: "Age", value: "Calculated automatically and displayed using {age}.", inline: false },
-      { name: "Birth year", value: "It always remains private and is not included in the announcement.", inline: false }
+      { name: "Canal de anuncios", value: config.channelId ? "<#" + config.channelId + ">" : "Sin configurar", inline: true },
+      { name: "Zona horaria", value: config.timeZone || "UTC", inline: true },
+      { name: "Plantilla", value: template.title || "Sin título", inline: false },
+      { name: "Edad", value: "Se calcula automáticamente y se muestra mediante {age}.", inline: false },
+      { name: "Año de nacimiento", value: "Siempre permanece privado y no se incluye en el anuncio.", inline: false }
     )
-    .setFooter(buildBixieFooterPayload(guild.name + " · Only server administrators can use this panel", "birthday"));
+    .setFooter(buildBixieFooterPayload(guild.name + " · Solo el equipo administrador puede usar este panel", "birthday"));
 }
 function birthdayPanelPayload(guild, userId, config) {
   const channel = new ChannelSelectMenuBuilder()
@@ -182,14 +182,14 @@ function birthdayPanelPayload(guild, userId, config) {
     .setChannelTypes(ChannelType.GuildText)
     .setMinValues(1)
     .setMaxValues(1)
-    .setPlaceholder(config.channelId ? "Change birthday channel" : "Select birthday channel");
+    .setPlaceholder(config.channelId ? "Cambiar canal de cumpleaños" : "Seleccionar canal de cumpleaños");
   const channelRow = new ActionRowBuilder().addComponents(channel);
   const buttons = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_birthday:timezone:" + guild.id + ":" + userId).setLabel("Time zone").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_birthday:template:" + guild.id + ":" + userId).setLabel("Edit template").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("molly_birthday:images:" + guild.id + ":" + userId).setLabel("Images").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_birthday:test:" + guild.id + ":" + userId).setLabel("Publish test").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_birthday:refresh:" + guild.id + ":" + userId).setLabel("Refresh").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_birthday:timezone:" + guild.id + ":" + userId).setLabel("Zona horaria").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_birthday:template:" + guild.id + ":" + userId).setLabel("Editar plantilla").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_birthday:images:" + guild.id + ":" + userId).setLabel("Imágenes").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_birthday:test:" + guild.id + ":" + userId).setLabel("Publicar prueba").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("molly_birthday:refresh:" + guild.id + ":" + userId).setLabel("Actualizar").setStyle(ButtonStyle.Secondary)
   );
   return { embeds: [birthdayPanelEmbed(guild, config)], components: [channelRow, buttons] };
 }
@@ -217,12 +217,12 @@ async function refreshBirthdayPanel(interaction, userId, config) {
 }
 async function publishBirthdayPreview(interaction, config) {
   if (!config.channelId) {
-    await replyBirthdayPanelError(interaction, "Select the channel where birthdays will be announced first.");
+    await replyBirthdayPanelError(interaction, "Primero selecciona el canal donde se publicarán los cumpleaños.");
     return;
   }
   const channel = await interaction.guild.channels.fetch(config.channelId).catch(() => null);
   if (!channel?.isTextBased()) {
-    await replyBirthdayPanelError(interaction, "The configured channel is no longer available. Select another one from the panel.");
+    await replyBirthdayPanelError(interaction, "El canal configurado ya no está disponible. Selecciona otro desde el panel.");
     return;
   }
   const now = localParts(new Date(), config.timeZone || "UTC");
@@ -231,10 +231,10 @@ async function publishBirthdayPreview(interaction, config) {
   const embed = buildBirthdayEmbed(interaction.guild, channel, member, sample, now, templateFor(config));
   const sent = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
   if (!sent) {
-    await replyBirthdayPanelError(interaction, "The preview could not be posted. Check that Bixie can view the channel, send messages and embed links.");
+    await replyBirthdayPanelError(interaction, "No pude publicar la vista previa. Comprueba que Bixie pueda ver el canal, enviar mensajes e insertar enlaces.");
     return;
   }
-  await replyBirthdayPanelError(interaction, "The preview was posted in " + channel + ". It does not change or announce your actual birthday.");
+  await replyBirthdayPanelError(interaction, "La vista previa se publicó en " + channel + ". No modifica ni anuncia tu fecha real.");
 }
 
 export async function handleBirthdaySlash(interaction) {
@@ -245,7 +245,7 @@ export async function handleBirthdaySlash(interaction) {
     const rawDate = interaction.options.getString("date", true);
     const parsed = parseBirthdayDate(rawDate);
     if (!parsed) {
-      await replyPrivate(interaction, "That date could not be recognised. Try **25/12/2008**, **2008/12/25**, or write the day, month and year in words.");
+      await replyPrivate(interaction, "No pude reconocer esa fecha. Prueba con **25/12/2008**, **2008/12/25**, **25 de diciembre de 2008** o **veinticinco de diciembre de dos mil ocho**. También puedes escribir el día, mes y año con palabras.");
       return true;
     }
     data.users[userId] = {
@@ -257,16 +257,16 @@ export async function handleBirthdaySlash(interaction) {
     await save();
     const formatted = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)));
-    await replyPrivate(interaction, "Your date **" + formatted + "** has been saved privately. When your birthday arrives, Bixie will announce your age in servers where birthday celebrations are enabled. Your birth year will not be shown.");
+    await replyPrivate(interaction, "Tu fecha **" + formatted + "** quedó guardada de forma privada. Cuando llegue tu cumpleaños, Bixie anunciará públicamente cuántos años cumples en los servidores que tengan las celebraciones activadas. El año de nacimiento no se mostrará.");
     return true;
   }
   if (sub === "show") {
     const record = data.users[userId];
-    if (!record) await replyPrivate(interaction, "You have not recorded your date of birth yet. Use /birthday set.");
+    if (!record) await replyPrivate(interaction, "Todavía no has registrado tu fecha de nacimiento. Usa /birthday set.");
     else {
       const formatted = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
         .format(new Date(Date.UTC(record.year, record.month - 1, record.day)));
-      await replyPrivate(interaction, "Your saved date is **" + formatted + "**. Your age will be calculated automatically and shown in the public birthday message.");
+      await replyPrivate(interaction, "Tu fecha guardada es **" + formatted + "**. Tu edad se calculará automáticamente y se mostrará en la felicitación pública.");
     }
     return true;
   }
@@ -382,20 +382,20 @@ export async function handleBirthdayInteraction(interaction) {
     }
     if (action === "template") {
       const template = templateFor(config);
-      await interaction.showModal(birthdayModal("molly_birthday_modal:template:" + guildId + ":" + ownerId, "Edit template", [
-        { id: "title", label: "Title", value: template.title, max: 256 },
-        { id: "description", label: "Description", value: template.description, max: 3500, paragraph: true },
-        { id: "color", label: "Hexadecimal colour", value: template.color, max: 7 },
-        { id: "author", label: "Author", value: template.author, max: 256 },
-        { id: "footer", label: "Embed footer", value: template.footer, max: 2048 }
+      await interaction.showModal(birthdayModal("molly_birthday_modal:template:" + guildId + ":" + ownerId, "Editar plantilla", [
+        { id: "title", label: "Título", value: template.title, max: 256 },
+        { id: "description", label: "Descripción", value: template.description, max: 3500, paragraph: true },
+        { id: "color", label: "Color hexadecimal", value: template.color, max: 7 },
+        { id: "author", label: "Autor", value: template.author, max: 256 },
+        { id: "footer", label: "Pie del embed", value: template.footer, max: 2048 }
       ]));
       return true;
     }
     if (action === "images") {
       const template = templateFor(config);
-      await interaction.showModal(birthdayModal("molly_birthday_modal:images:" + guildId + ":" + ownerId, "Birthday images", [
-        { id: "image", label: "Main image (HTTPS)", value: template.image, max: 500, placeholder: "https://... or type clear" },
-        { id: "thumbnail", label: "Thumbnail (HTTPS or {user})", value: template.thumbnail, max: 500, placeholder: "https://..., {user} or type clear" }
+      await interaction.showModal(birthdayModal("molly_birthday_modal:images:" + guildId + ":" + ownerId, "Imágenes de cumpleaños", [
+        { id: "image", label: "Imagen principal (HTTPS)", value: template.image, max: 500, placeholder: "https://... o limpiar" },
+        { id: "thumbnail", label: "Miniatura (HTTPS o {user})", value: template.thumbnail, max: 500, placeholder: "https://..., {user} o limpiar" }
       ]));
       return true;
     }
@@ -441,7 +441,7 @@ async function checkBirthdays(client) {
         if (!channel?.isTextBased()) continue;
         const embed = buildBirthdayEmbed(guild, channel, member, record, parts, templateFor(config));
         const sent = await channel.send({ embeds: [embed], allowedMentions: { parse: [], users: [userId] } }).catch(error => {
-          console.warn("[BIXIE][BIRTHDAY] Could not publish a birthday message in " + guildId + ":", error.message);
+          console.warn("[BIXIE][BIRTHDAY] No se pudo publicar una felicitación en " + guildId + ":", error.message);
           return null;
         });
         if (sent) {

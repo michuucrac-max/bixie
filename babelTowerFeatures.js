@@ -187,10 +187,10 @@ function publishUpdate(block) {
 export const babelTowerSlashCommands = [
   new SlashCommandBuilder()
     .setName("babel")
-    .setDescription("Open Babel Tower or add a block with your message.")
+    .setDescription("Abre la Torre de Babel o añade un bloque con tu mensaje.")
     .addStringOption(option => option
       .setName("message")
-      .setDescription("Custom message to add as a block (up to 180 characters).")
+      .setDescription("Mensaje personalizado para añadir como bloque (máximo 180 caracteres).")
       .setMaxLength(180)
       .setRequired(false))
     .addStringOption(option => option
@@ -309,7 +309,7 @@ async function retireLegacyPanels() {
     const message = await channel?.messages?.fetch(panel.messageId).catch(() => null);
     if (!message) continue;
     await message.edit({
-      content: "🗼 Babel Tower is now on the web: " + baseUrl + "/babel",
+      content: "🗼 La Torre de Babel ahora vive en la web: " + baseUrl + "/babel",
       embeds: [],
       components: [],
       allowedMentions: { parse: [] }
@@ -354,9 +354,9 @@ export async function handleBabelTowerSlash(interaction) {
 
   if (!message) {
     await interaction.reply({
-      content: "🗼 **Babel Tower** is a global structure built from messages shared by the community. View it and add blocks on the website, or use /babel message to contribute directly from Discord.",
+      content: "🗼 **La Torre de Babel** es una construcción global que crece con los mensajes de toda la comunidad. Puedes verla y añadir bloques desde la web, o usar /babel mensaje para aportar directamente desde Discord.",
       components: [new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Open Babel Tower").setEmoji("🗼").setURL(pageUrl)
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Abrir la Torre de Babel").setEmoji("🗼").setURL(pageUrl)
       )],
       ephemeral: true
     });
@@ -364,7 +364,7 @@ export async function handleBabelTowerSlash(interaction) {
   }
 
   if (interaction.user?.bot) {
-    await interaction.reply({ content: "Bot accounts cannot add blocks to the tower.", ephemeral: true });
+    await interaction.reply({ content: "Las cuentas de bot no pueden añadir bloques a la torre.", ephemeral: true });
     return true;
   }
   await interaction.deferReply({ ephemeral: true });
@@ -377,20 +377,20 @@ export async function handleBabelTowerSlash(interaction) {
       color
     });
     if (!result.ok && result.error === "cooldown") {
-      await interaction.editReply("You have already added a block. You can add another <t:" +
+      await interaction.editReply("Ya aportaste un bloque. Podrás añadir otro <t:" +
         Math.ceil((Date.now() + result.remainingMs) / 1000) + ":R>.");
       return true;
     }
     if (!result.ok) {
-      await interaction.editReply("The block could not be added. Make sure the message is not empty and is no longer than 180 characters.");
+      await interaction.editReply("No pude añadir ese bloque. Comprueba que el mensaje no esté vacío y tenga hasta 180 caracteres.");
       return true;
     }
-    await interaction.editReply("✨ Your block **#" + result.block.number +
-      "** is now on the Tower of Babel. The global tower has been updated: " + pageUrl);
+    await interaction.editReply("✨ Tu bloque **#" + result.block.number +
+      "** ya está en la Torre de Babel. La torre global se actualizó: " + pageUrl);
     console.info("[BIXIE][BABEL] Bloque global añadido desde Discord:", result.block.number);
   } catch (error) {
     console.error("[BIXIE][BABEL] No se pudo añadir el bloque desde Discord:", error);
-    await interaction.editReply("Your block could not be saved, so it has not been added to the tower. Please try again.").catch(() => {});
+    await interaction.editReply("No pude guardar tu bloque. No se ha añadido a la torre; inténtalo de nuevo.").catch(() => {});
   }
   return true;
 }

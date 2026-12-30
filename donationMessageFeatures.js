@@ -30,7 +30,7 @@ function normalizeState(value = {}) {
     .map(item => ({
       id: cleanText(item.id, 80) || randomUUID(),
       userId: String(item.userId),
-      username: cleanText(item.username, 80) || "Community",
+      username: cleanText(item.username, 80) || "Comunidad",
       message: cleanText(item.message, 180),
       createdAt: Math.max(0, Number(item.createdAt) || 0)
     }))
@@ -118,7 +118,7 @@ export async function addDonationMessage({ userId, username, message, now = Date
     const item = {
       id: randomUUID(),
       userId: id,
-      username: cleanText(username, 80) || "Community",
+      username: cleanText(username, 80) || "Comunidad",
       message: cleanMessage,
       createdAt: timestamp
     };

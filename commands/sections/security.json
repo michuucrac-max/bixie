@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "security",
-  "title": "Security",
-  "description": "Verification, CAPTCHA, AutoMod, Honeypot, server protection and moderation tools.",
+  "title": "Seguridad",
+  "description": "Verificación, CAPTCHA, AutoMod, Honeypot, protección y herramientas de moderación.",
   "controllers": [
     "communityFeatures.js",
     "automodFeatures.js",

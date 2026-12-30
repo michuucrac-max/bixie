@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "roles",
   "title": "Roles",
-  "description": "Auto-roles, server tags, activity and reaction roles, manual assignment, persistent roles and scheduled role changes.",
+  "description": "Autorroles, roles por etiqueta, actividad, reacción, asignación manual, roles persistentes y entregas programadas.",
   "controllers": [
     "communityFeatures.js",
     "multiServerFeatures.js",

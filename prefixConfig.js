@@ -49,7 +49,7 @@ export async function loadPrefixConfig() {
         source=JSON.parse(Buffer.from(file.content.replace(/\\n/g,""),"base64").toString("utf8"));
       } else if (response.status===404) {
         source=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{};
-      } else throw new Error(`GitHub returned ${response.status}`);
+      } else throw new Error(`GitHub respondió ${response.status}`);
     } else {
       source=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{};
       console.warn("[BIXIE] GITHUB_TOKEN no configurado; usando respaldo local para prefijos.");
@@ -76,8 +76,8 @@ export async function saveGuildPrefix(guildId, requestedValue) {
   const requested = String(requestedValue || "").trim();
   const previous = config.guilds[guildId];
   const reset = ["reset", "default", "predeterminado"].includes(requested.toLowerCase());
-  if (!reset && requested.toLowerCase() === "m;") throw new Error("The former m; prefix is no longer available. Use b; or choose another one.");
-  if (!reset && (!requested || requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested))) throw new Error("The prefix must contain between 1 and 5 characters, with no spaces or mentions.");
+  if (!reset && requested.toLowerCase() === "m;") throw new Error("El prefijo anterior m; ya no está disponible. Usa b; o elige otro.");
+  if (!reset && (!requested || requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested))) throw new Error("El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.");
   if (reset) delete config.guilds[guildId]; else config.guilds[guildId] = { prefix: requested };
   try { const cloud = await persist(); return { prefix: getGuildPrefix(guildId), cloud }; }
   catch (error) { if (previous) config.guilds[guildId] = previous; else delete config.guilds[guildId]; throw error; }
@@ -99,14 +99,14 @@ async function persist() {
     // a successful database save fail because GitHub is temporarily unavailable.
     if (!TOKEN) return false;
     try {
-      const body={message:"Bixie: update per-server prefixes",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
+      const body={message:"Bixie: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
       if(sha) body.sha=sha;
       let response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!response.ok && [409,422].includes(response.status)) {
         const latest=await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
         if(latest.ok){const file=await latest.json();sha=file.sha;body.sha=sha;response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});}
       }
-      if(!response.ok) throw new Error(`GitHub returned ${response.status}`);
+      if(!response.ok) throw new Error(`GitHub respondió ${response.status}`);
       const result=await response.json();sha=result.content?.sha||sha;return true;
     } catch(error) {
       console.warn("[BIXIE] Prefijos guardados en PostgreSQL; falló la copia de GitHub:",error.message);
@@ -117,52 +117,52 @@ async function persist() {
   // Legacy fallback while PostgreSQL is not configured.
   fs.writeFileSync(FILE,JSON.stringify(config,null,2));
   if(!TOKEN) return false;
-  const body={message:"Bixie: update per-server prefixes",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
+  const body={message:"Bixie: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
   if(sha) body.sha=sha;
   let response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!response.ok && [409,422].includes(response.status)) {
     const latest=await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
     if(latest.ok){const file=await latest.json();sha=file.sha;body.sha=sha;response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});}
   }
-  if(!response.ok) throw new Error(`GitHub did not save the prefix (${response.status})`);
+  if(!response.ok) throw new Error(`GitHub no guardó el prefijo (${response.status})`);
   const result=await response.json();sha=result.content?.sha||sha;return true;
 }
 
 export async function handlePrefixCommand(message,args=[]) {
-  if(!message.guild)return message.reply("This command only works inside a server.");
-  if(!message.memberPermissions?.has("ManageGuild"))return message.reply("🔒 You need the **Manage Server** permission to change the prefix.");
+  if(!message.guild)return message.reply("Este comando solo funciona dentro de un servidor.");
+  if(!message.memberPermissions?.has("ManageGuild"))return message.reply("🔒 Necesitas el permiso **Administrar servidor** para cambiar el prefijo.");
   const current=getGuildPrefix(message.guild.id), requested=String(args[0]||"").trim();
-  if(!requested)return message.reply(`🐾 This server’s prefix is **${current}**. Use ${current}prefix <new> or ${current}prefix reset.`);
+  if(!requested)return message.reply(`🐾 El prefijo de este servidor es **${current}**. Usa ${current}prefix <nuevo> o ${current}prefix reset.`);
   if(["reset","default","predeterminado"].includes(requested.toLowerCase())) {
     const previous=config.guilds[message.guild.id];delete config.guilds[message.guild.id];
-    try { const cloud=await persist();return message.reply("✅ Prefix reset to **b;**."+ (cloud?" Saved to GitHub.":" Saved locally.")); }
-    catch(error){if(previous)config.guilds[message.guild.id]=previous;console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ The change could not be saved to GitHub; the previous prefix has been kept.");}
+    try { const cloud=await persist();return message.reply("✅ Prefijo restablecido a **b;**."+ (cloud?" Guardado en GitHub.":" Guardado localmente.")); }
+    catch(error){if(previous)config.guilds[message.guild.id]=previous;console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ No pude guardar el cambio en GitHub; el prefijo anterior se mantiene.");}
   }
-  if(requested.toLowerCase()==="m;")return message.reply("❌ The former m; prefix is no longer available. Use b; or choose another.");
-  if(requested.length>5||/\s/.test(requested)||/[<>@]/.test(requested))return message.reply("❌ The prefix must contain between 1 and 5 characters, with no spaces or mentions.");
+  if(requested.toLowerCase()==="m;")return message.reply("❌ El prefijo anterior m; ya no está disponible. Usa b; o elige otro.");
+  if(requested.length>5||/\s/.test(requested)||/[<>@]/.test(requested))return message.reply("❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.");
   const previous=config.guilds[message.guild.id];config.guilds[message.guild.id]={prefix:requested};
-  try {const cloud=await persist();return message.reply(`✅ Done! This server’s prefix is now **${requested}**.${cloud?" Saved to GitHub.":" Saved locally; without GITHUB_TOKEN it will not persist after a restart."}`);}
-  catch(error){if(previous)config.guilds[message.guild.id]=previous;else delete config.guilds[message.guild.id];console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ The prefix could not be saved to GitHub; the previous prefix has been kept.");}
+  try {const cloud=await persist();return message.reply(`✅ ¡Listo! El prefijo ahora es **${requested}** en este servidor.${cloud?" Guardado en GitHub.":" Guardado localmente; sin GITHUB_TOKEN no se conservará tras reinicios."}`);}
+  catch(error){if(previous)config.guilds[message.guild.id]=previous;else delete config.guilds[message.guild.id];console.error("[BIXIE] Error guardando prefijo:",error);return message.reply("❌ No pude guardar el prefijo en GitHub; dejé el anterior sin cambios.");}
 }
 
 
 export async function handlePrefixSlash(interaction) {
   if (!interaction.isChatInputCommand() || interaction.commandName !== "prefix") return false;
-  if (!interaction.guild) { await interaction.reply({ content: "This command only works inside a server.", ephemeral: true }); return true; }
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "You need the Manage Server permission.", ephemeral: true }); return true; }
+  if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Administrar servidor.", ephemeral: true }); return true; }
   const current = getGuildPrefix(interaction.guild.id);
   const requested = String(interaction.options.getString("new_prefix") || "").trim();
-  if (!requested) { await interaction.reply({ content: "The command prefix for this server is **" + current + "**.", ephemeral: true }); return true; }
+  if (!requested) { await interaction.reply({ content: "🐾 El prefijo de este servidor es **" + current + "**.", ephemeral: true }); return true; }
   if (["reset","default","predeterminado"].includes(requested.toLowerCase())) {
     const previous = config.guilds[interaction.guild.id]; delete config.guilds[interaction.guild.id];
-    try { const cloud = await persist(); await interaction.reply({ content: "✅ Prefix reset to **b;**." + (cloud ? " Saved to GitHub." : " Saved locally."), ephemeral: true }); }
-    catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; console.error("[BIXIE] Error guardando prefijo:", error); await interaction.reply({ content: "❌ The change could not be saved. The previous prefix has been kept.", ephemeral: true }); }
+    try { const cloud = await persist(); await interaction.reply({ content: "✅ Prefijo restablecido a **b;**." + (cloud ? " Guardado en GitHub." : " Guardado localmente."), ephemeral: true }); }
+    catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; console.error("[BIXIE] Error guardando prefijo:", error); await interaction.reply({ content: "❌ No pude guardar el cambio; el prefijo anterior se mantiene.", ephemeral: true }); }
     return true;
   }
-  if (requested.toLowerCase() === "m;") { await interaction.reply({ content: "❌ The former m; prefix is no longer available. Use b; or choose another.", ephemeral: true }); return true; }
-  if (requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested)) { await interaction.reply({ content: "❌ The prefix must contain between 1 and 5 characters, with no spaces or mentions.", ephemeral: true }); return true; }
+  if (requested.toLowerCase() === "m;") { await interaction.reply({ content: "❌ El prefijo anterior m; ya no está disponible. Usa b; o elige otro.", ephemeral: true }); return true; }
+  if (requested.length > 5 || /\s/.test(requested) || /[<>@]/.test(requested)) { await interaction.reply({ content: "❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.", ephemeral: true }); return true; }
   const previous = config.guilds[interaction.guild.id]; config.guilds[interaction.guild.id] = { prefix: requested };
-  try { const cloud = await persist(); await interaction.reply({ content: "✅ The prefix is now **" + requested + "**." + (cloud ? " Saved to GitHub." : " Saved locally."), ephemeral: true }); }
-  catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; else delete config.guilds[interaction.guild.id]; console.error("[BIXIE] Error guardando prefijo:", error); await interaction.reply({ content: "❌ The change could not be saved. The previous prefix has been kept.", ephemeral: true }); }
+  try { const cloud = await persist(); await interaction.reply({ content: "✅ El prefijo ahora es **" + requested + "**." + (cloud ? " Guardado en GitHub." : " Guardado localmente."), ephemeral: true }); }
+  catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; else delete config.guilds[interaction.guild.id]; console.error("[BIXIE] Error guardando prefijo:", error); await interaction.reply({ content: "❌ No pude guardar el cambio; el prefijo anterior se mantiene.", ephemeral: true }); }
   return true;
 }

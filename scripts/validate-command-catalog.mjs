@@ -7,80 +7,9 @@ import {
   PERSONAL_COMMAND_MODULES
 } from "../commands/registry.js";
 import { localizeSlashCommand } from "../spanishCommands.js";
-import { buildDiscordCommandCatalogue } from "../platforms/discord/command-catalogue.js";
 
-const discordRetiredCommands = JSON.parse(fs.readFileSync("platforms/discord/retired-commands.json", "utf8"));
-const retiredRoots = new Set(discordRetiredCommands.retiredRoots.map(name => String(name).toLowerCase()));
-const personalInteractionRoots = COMMAND_SECTIONS.find(section => section.id === "personal")?.commands.standalone || [];
-const coreBaseForFixture = JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8"));
-const coreNames = new Set(Object.values(coreBaseForFixture.sections).flat().map(command => String(command.name).toLowerCase()));
-const commandSourceFixture = Object.fromEntries(COMMAND_SECTIONS.map(section => {
-  if (section.id === "personal") {
-    return [section.id, {
-      interactions: [...personalInteractionRoots.map(name => ({ name, description: "Fixture interaction description." })), { name: "interactions", description: "Open your personal interactions catalogue." }],
-      tts: [{ name: "tts", description: "Fixture TTS description." }]
-    }];
-  }
-  return [section.id, section.commands.standalone
-    .filter(name => !coreNames.has(String(name).toLowerCase()))
-    .map(name => ({ name, description: "Fixture command description." }))];
-}));
-commandSourceFixture.community.push({ name: "apply", description: "Retired fixture command." });
-commandSourceFixture.tools.push(
-  { name: "prefix", description: "Retired fixture command." },
-  { name: "counter", description: "Retired fixture command." }
-);
-const builtDiscordCatalogue = buildDiscordCommandCatalogue(commandSourceFixture);
-const builtGlobalNames = builtDiscordCatalogue.globalCommands.map(command => String(command.name || "").toLowerCase());
-const builtGuildNames = builtDiscordCatalogue.guildCommands.map(command => String(command.name || "").toLowerCase());
-assert.ok(builtDiscordCatalogue.globalCommands.length <= 100 && builtDiscordCatalogue.guildCommands.length <= 100, "Both Discord publication scopes must remain within the platform limit.");
-assert.equal(new Set(builtGlobalNames).size, builtGlobalNames.length, "The Discord global catalogue must not contain duplicate names.");
-assert.equal(new Set(builtGuildNames).size, builtGuildNames.length, "The Discord server catalogue must not contain duplicate names.");
-assert.ok(builtDiscordCatalogue.interactionCommandNames.size > 0 && builtDiscordCatalogue.ttsCount > 0, "Personal interactions and TTS must remain in the global scope.");
-assert.ok(builtGlobalNames.includes("interactions") && builtGlobalNames.includes("tts"), "The personal interaction catalogue and TTS entry points must both remain global.");
-assert.ok([...builtDiscordCatalogue.interactionCommandNames].every(name => builtGlobalNames.includes(name)), "Personal interactions must remain global.");
-assert.ok(builtGuildNames.every(name => !builtDiscordCatalogue.globalCommandNames.has(name)), "Personal global commands must not be duplicated in server scope.");
-assert.ok([...CORE_STANDALONE_COMMAND_NAMES].every(name => builtGlobalNames.includes(name) || builtGuildNames.includes(name)), "Every active Discord standalone command must appear in one publication scope.");
-assert.ok(discordRetiredCommands.retiredRoots.every(name => !builtGlobalNames.includes(name) && !builtGuildNames.includes(name)), "Retired Discord roots must not reappear in either publication scope.");
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-const discordManifest = JSON.parse(fs.readFileSync("commands/manifest.json", "utf8"));
-assert.equal(discordManifest.platform, "discord", "The root command catalogue must remain Discord-owned.");
-const discordBaseCatalogue = JSON.parse(fs.readFileSync("platforms/discord/command-base.json", "utf8"));
-assert.equal(discordBaseCatalogue.platform, "discord", "The core command definitions must remain Discord-owned.");
-assert.equal(discordBaseCatalogue.counts.sections, COMMAND_SECTIONS.length, "The core catalogue must have one group per manifest section.");
-assert.equal(discordBaseCatalogue.counts.commands, 24, "The sectioned Discord core catalogue must contain 24 definitions.");
-assert.deepEqual(Object.keys(discordBaseCatalogue.sections).sort(), COMMAND_SECTIONS.map(section => section.id).sort(), "The core JSON must use exactly the ten canonical section keys.");
-const discordBaseNames = COMMAND_SECTIONS.flatMap(section => {
-  const definitions = discordBaseCatalogue.sections[section.id];
-  assert.ok(Array.isArray(definitions), "Core definitions for " + section.id + " must be an array.");
-  const allowed = new Set(section.commands.standalone.map(name => String(name).toLowerCase()));
-  const names = definitions.map(command => String(command.name || "").toLowerCase());
-  assert.deepEqual(names.filter(name => !allowed.has(name)), [], "Core commands in " + section.id + " must belong to that manifest section.");
-  return names;
-});
-assert.equal(new Set(discordBaseNames).size, discordBaseNames.length, "The Discord core catalogue must not contain duplicate root commands.");
-assert.deepEqual(discordBaseNames.filter(name => !CORE_STANDALONE_COMMAND_NAMES.has(name)), [], "The Discord core JSON must not retain commands outside the canonical active standalone manifest.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
-const discordCommandRegistration = fs.readFileSync("platforms/discord/command-registration.js", "utf8");
-const discordCommandCatalogue = fs.readFileSync("platforms/discord/command-catalogue.js", "utf8");
-const discordCommandSources = fs.readFileSync("platforms/discord/command-sources.js", "utf8");
-assert.ok(!communityFeatures.includes("registerDiscordCommandCatalogue") && !communityFeatures.includes("registerDashboard") && discordCommandRegistration.includes("export async function registerDiscordCommandCatalogue") && discordCommandRegistration.includes("syncSlashCommandScope"), "Discord command publication must live in its own platform module and be invoked directly by the Discord adapter.");
-assert.ok(!discordCommandCatalogue.includes("DISCORD_COMMAND_SOURCES") && discordCommandRegistration.includes("DISCORD_COMMAND_SOURCES") && discordCommandSources.includes("export const DISCORD_COMMAND_SOURCES"), "The pure catalogue builder must receive feature definitions from the Discord registrar and source aggregator.");
-for (const featureSource of ["economySlashCommands","birthdaySlashCommands","raceSlashCommands","socialSlashCommands","avatarSlashCommands","serverToolSlashCommands","moderationSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","babelTowerSlashCommands","scheduledRoleSlashCommands","prefixSlashCommands","engagementSlashCommands","multiServerSlashCommands","botProfileSlashCommands","communityAutomationSlashCommands","ticketsSlashCommand"]) {
-  assert.ok(discordCommandSources.includes(featureSource), "Discord platform source aggregator must include " + featureSource + ".");
-for (const section of COMMAND_SECTIONS) {
-  assert.ok(discordCommandSources.includes(section.id + ": Object.freeze("), "Discord feature sources must be grouped under section " + section.id + ".");
-}
-assert.ok(discordCommandSources.includes('byName(multiServerSlashCommands, roleCommands)') && discordCommandSources.includes('byName(multiServerSlashCommands, communityMemberCommands)'), "Multi-server commands must be split between Roles and Community.");
-assert.ok(discordCommandSources.includes('byName(serverToolSlashCommands, serverInfoCommands)'), "Server information must be grouped under Server, separately from utility tools.");
-}
-assert.ok(discordCommandRegistration.includes("buildDiscordCommandCatalogue(DISCORD_COMMAND_SOURCES)") && discordCommandCatalogue.includes("export function buildDiscordCommandCatalogue"), "REST registration must consume a separately built Discord command catalogue using the Discord-owned sources.");
-assert.ok(discordRetiredCommands.platform === "discord" && discordRetiredCommands.retiredRoots.length === 57, "Retired Discord roots must be maintained in a dedicated platform-owned list.");
-assert.ok(discordBaseNames.every(name => !discordRetiredCommands.retiredRoots.includes(name)), "Retired command definitions must not remain in the active base catalogue.");
-for (const legacySource of ["economySlashCommands","birthdaySlashCommands","avatarSlashCommands","moderationSlashCommands","purgeSlashCommands","interactionSlashCommands","ttsSlashCommands","temporaryVoiceSlashCommands","ticketsSlashCommand","botProfileSlashCommands"]) {
-  assert.ok(!communityFeatures.includes(legacySource), "Community feature code must not aggregate Discord command sources: " + legacySource);
-}
-assert.ok(!discordCommandRegistration.includes("platforms/matador") && !discordCommandRegistration.includes("MATADOR_") && !discordCommandCatalogue.includes("platforms/matador") && !discordCommandCatalogue.includes("MATADOR_"), "Discord registration and composition must not depend on Matador command sources or identifiers.");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
 const dashboardCategories = ["community","security","roles","experience","tickets","server","tools","economy"];
@@ -157,7 +86,7 @@ for (const section of COMMAND_SECTIONS) {
 assert.ok(fs.existsSync("web/portal.js") && fs.existsSync("web/public/index.html"), "El portal debe estar aislado dentro de web/.");
 assert.ok(!fs.existsSync("webPortal.js") && !fs.existsSync("public"), "No deben quedar las ubicaciones antiguas del portal.");
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/, "La versión actual debe seguir el formato semántico de tres partes.");
-const router = fs.readFileSync("platforms/discord/index.js", "utf8");
+const router = fs.readFileSync("index.js", "utf8");
 const prefixConfig = fs.readFileSync("prefixConfig.js", "utf8");
 assert.ok(router.includes("function resolveBixiePrefix(message)"), "Debe existir el resolver de prefijos de Bixie.");
 assert.ok(router.includes('raw.match(/^(?:bixie|bix)(?:\\s+|$)/i)'), "Debe aceptar «bix» y «bixie» con límite de palabra.");

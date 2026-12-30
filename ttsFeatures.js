@@ -52,7 +52,7 @@ const monitoredConnections = new WeakSet();
 
 const ttsCommand = new SlashCommandBuilder()
   .setName("tts")
-  .setDescription("Open your personal panel to configure text-to-speech.")
+  .setDescription("Abre tu panel personal para configurar la lectura en voz alta.")
   .setIntegrationTypes(0)
   .setContexts(0);
 
@@ -94,7 +94,7 @@ async function save() {
   fs.renameSync(tmp, FILE);
 
   if (!isDatabaseReady()) {
-    throw new Error("Discord’s primary storage is not available yet; the local copy has been retained.");
+    throw new Error("El almacenamiento principal de Discord todavía no está disponible; la copia local quedó conservada.");
   }
   await setStoredJson(KEY, snapshot);
 }
@@ -258,7 +258,7 @@ function describeTtsError(error) {
     current = current.cause;
     depth += 1;
   }
-  return parts.join(" <- ") || "Unknown error.";
+  return parts.join(" <- ") || "Error desconocido.";
 }
 
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -293,11 +293,11 @@ function monitorVoiceConnection(connection, guildId) {
 async function connect(client, guildId, voiceChannelId) {
   const id = String(guildId);
   const guild = client.guilds.cache.get(id);
-  if (!guild) throw new Error("Bixie is not available in this server.");
+  if (!guild) throw new Error("Bixie no está disponible en este servidor.");
 
   const voice = await guild.channels.fetch(String(voiceChannelId)).catch(() => null);
   if (!voice || voice.type !== ChannelType.GuildVoice) {
-    throw new Error("I cannot find the voice channel you are connected to.");
+    throw new Error("No encuentro el canal de voz al que estás conectado.");
   }
 
   const me = guild.members.me || await guild.members.fetchMe();
@@ -305,7 +305,7 @@ async function connect(client, guildId, voiceChannelId) {
   if (!permissions?.has(PermissionFlagsBits.ViewChannel) ||
       !permissions?.has(PermissionFlagsBits.Connect) ||
       !permissions?.has(PermissionFlagsBits.Speak)) {
-    throw new Error("Bixie needs permission to view, connect to and speak in that channel.");
+    throw new Error("Bixie necesita permisos para ver, conectar y hablar en ese canal.");
   }
 
   const current = sessions.get(id);
@@ -412,7 +412,7 @@ async function getAudio(text, prefs) {
       }
 
       const audio = Buffer.concat(chunks);
-      if (audio.length < 100) throw new Error("The voice service returned empty audio.");
+      if (audio.length < 100) throw new Error("El servicio de voz devolvió audio vacío.");
 
       console.info(
         "[BIXIE][TTS][SYNTH] Audio generado en memoria:",
@@ -441,7 +441,7 @@ async function getAudio(text, prefs) {
     }
   }
 
-  throw new Error("Edge TTS could not generate speech: " + describeTtsError(lastError), {
+  throw new Error("No se pudo generar la voz con Edge TTS: " + describeTtsError(lastError), {
     cause: lastError
   });
 }
@@ -449,7 +449,7 @@ async function getAudio(text, prefs) {
 export async function buildTtsAudioBuffer(value, prefs, synthesize = getAudio) {
   const text = cleanText(value);
   if (!text) throw new Error("Escribe un texto para generar el audio.");
-  if (text.length > 3500) throw new Error("El texto no puede superar los 3500 caracteres para generar el archivo.");
+  if (text.length > 3500) throw new Error("El texto debe tener como máximo 3500 caracteres para crear el archivo.");
   // Un único flujo MP3 evita concatenar cabeceras/fragmentos de varios archivos independientes.
   const audio = await synthesize(text, prefs);
   if (!Buffer.isBuffer(audio) || audio.length < 100) throw new Error("El servicio no generó un archivo de audio válido.");
@@ -551,7 +551,7 @@ async function speakText(client, guildId, voiceChannelId, text, prefs, userId) {
         try { session.player.stop(true); } catch {}
         try { session.connection.destroy(); } catch {}
         if (sessions.get(String(guildId)) === session) sessions.delete(String(guildId));
-        throw new Error("Playback failed for segment " + (index + 1) + "/" + parts.length + ": " + describeTtsError(error), {
+        throw new Error("Falló la reproducción del fragmento " + (index + 1) + "/" + parts.length + ": " + describeTtsError(error), {
           cause: error
         });
       }
@@ -668,7 +668,7 @@ function notifyTtsFailure(message, error) {
   if (!userId || now - (lastFailureNoticeAt.get(userId) || 0) < 15000) return;
   lastFailureNoticeAt.set(userId, now);
   // Los detalles técnicos quedan en los registros; el canal solo recibe un aviso claro.
-  message.reply("I could not read this message after several attempts. You can send it again shortly; the next reading will retry automatically.").catch(() => {});
+  message.reply("No pude leer este mensaje después de varios intentos. Puedes volver a enviarlo dentro de un momento; la próxima lectura volverá a intentarlo automáticamente.").catch(() => {});
 }
 
 export async function handleTtsMessage(message, prefix = "b;") {
@@ -710,21 +710,21 @@ export async function handleTtsMessage(message, prefix = "b;") {
 
 function ttsPanelEmbed(prefs) {
   const asSetting = value => (value > 0 ? "+" : "") + value + "%";
-  return embed("Personal TTS panel", [
-    "**Speech:** " + (prefs.enabled ? "Enabled" : "Disabled"),
-    "**Language:** " + languageLabel(prefs.language) + " (`" + prefs.language + "`)",
-    "**Voice:** " + voiceLabel(prefs.voice),
+  return embed("Panel personal de TTS", [
+    "**Lectura:** " + (prefs.enabled ? "Activada" : "Desactivada"),
+    "**Idioma:** " + languageLabel(prefs.language) + " (`" + prefs.language + "`)",
+    "**Voz:** " + voiceLabel(prefs.voice),
     "",
-    "**Speed:** " + asSetting(prefs.rate),
-    "**Custom pitch:** " + asSetting(prefs.pitch),
-    "**Volume:** " + asSetting(prefs.volume),
+    "**Velocidad:** " + asSetting(prefs.rate),
+    "**Tono personalizado:** " + asSetting(prefs.pitch),
+    "**Volumen:** " + asSetting(prefs.volume),
     "",
     "**Emociones:** `[feliz]`, `[triste]`, `[enojado]`, `[susurro]`, `[emocionado]`, `[calmado]`.",
     "**Reacciones:** `[risa]` / `[risa_moderada]`, `[risa_exagerada]`, `[llanto]`, `[llanto_suave]`.",
-    "Each tag remains active until the next one; `[normal]` restores the usual tone.",
+    "Cada etiqueta se mantiene hasta la siguiente; `[normal]` restaura el tono habitual.",
     "",
-    "Choose your preferences using the menus. Changes are saved to your account and apply across all servers.",
-    "The test uses the voice channel you are connected to."
+    "Selecciona tus preferencias con los menús. Los cambios se guardan en tu cuenta y se aplican en todos los servidores.",
+    "La prueba utiliza el canal de voz al que estás conectado."
   ].join("\n"));
 }
 
@@ -743,36 +743,36 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowState = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(panelId("toggle"))
-      .setLabel(prefs.enabled ? "Disable speech" : "Enable speech")
+      .setLabel(prefs.enabled ? "Desactivar lectura" : "Activar lectura")
       .setStyle(prefs.enabled ? ButtonStyle.Secondary : ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(panelId("test"))
-      .setLabel("Test voice")
+      .setLabel("Probar voz")
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(panelId("file"))
-      .setLabel("Create audio file")
+      .setLabel("Crear archivo de audio")
       .setStyle(ButtonStyle.Secondary)
   );
   const rowGroup = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("category"))
-      .setPlaceholder("Language category")
+      .setPlaceholder("Categoría de idiomas")
       .addOptions(
-        { label: "Spanish variants", value: "es", default: group === "es" },
-        { label: "Other languages", value: "other", default: group === "other" }
+        { label: "Variantes de español", value: "es", default: group === "es" },
+        { label: "Otros idiomas", value: "other", default: group === "other" }
       )
   );
   const rowLanguage = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("language:" + group))
-      .setPlaceholder(group === "es" ? "Select a Spanish variant" : "Select another language")
+      .setPlaceholder(group === "es" ? "Selecciona una variante de español" : "Selecciona otro idioma")
       .addOptions(options)
   );
   const rowVoice = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(panelId("voice"))
-      .setPlaceholder("Voice type")
+      .setPlaceholder("Tipo de voz")
       .addOptions(voiceTypes.map(option => ({
         label: option.name,
         value: option.value,
@@ -782,11 +782,11 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
   const rowAdvanced = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(panelId("advanced"))
-      .setLabel("Advanced settings")
+      .setLabel("Ajustes avanzados")
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(panelId("reset"))
-      .setLabel("Reset")
+      .setLabel("Restablecer")
       .setStyle(ButtonStyle.Danger)
   );
 
@@ -799,11 +799,11 @@ function ttsPanelPayload(userId, prefs, languageGroup = "es", guildId = null) {
 function ttsAdvancedModal(userId, prefs, guildId = null) {
   const modal = new ModalBuilder()
     .setCustomId("bixie:tts:" + userId + ":" + (guildId || "none") + ":advanced")
-    .setTitle("Advanced voice settings");
+    .setTitle("Ajustes avanzados de voz");
   const fields = [
-    ["speed", "Speed (-50 to +50)", prefs.rate],
-    ["pitch", "Pitch (-50 to +50)", prefs.pitch],
-    ["volume", "Volume (-50 to +50)", prefs.volume]
+    ["speed", "Velocidad (-50 a +50)", prefs.rate],
+    ["pitch", "Tono (-50 a +50)", prefs.pitch],
+    ["volume", "Volumen (-50 a +50)", prefs.volume]
   ];
   for (const [id, label, value] of fields) {
     modal.addComponents(
@@ -826,17 +826,17 @@ function ttsAdvancedModal(userId, prefs, guildId = null) {
 function ttsFileModal(userId, guildId = null) {
   const modal = new ModalBuilder()
     .setCustomId("bixie:tts:" + userId + ":" + (guildId || "none") + ":file_modal")
-    .setTitle("Create audio file");
+    .setTitle("Crear archivo de audio");
   modal.addComponents(
     new ActionRowBuilder().addComponents(
       new TextInputBuilder()
         .setCustomId("text")
-        .setLabel("Text to convert to audio")
+        .setLabel("Texto que se convertirá en audio")
         .setStyle(TextInputStyle.Paragraph)
         .setRequired(true)
         .setMinLength(1)
         .setMaxLength(3500)
-        .setPlaceholder("Enter the text you want to hear.")
+        .setPlaceholder("Escribe aquí el texto que quieres escuchar.")
     )
   );
   return modal;
@@ -845,11 +845,11 @@ function ttsFileModal(userId, guildId = null) {
 function parseProsodyField(interaction, key) {
   const raw = String(interaction.fields.getTextInputValue(key) || "").trim();
   if (!/^[+-]?\d{1,2}$/.test(raw)) {
-    throw new Error("Advanced settings must be whole numbers between -50 and +50.");
+    throw new Error("Los ajustes avanzados deben ser números enteros entre -50 y +50.");
   }
   const value = Number(raw);
   if (value < -50 || value > 50) {
-    throw new Error("Each setting must be between -50 and +50.");
+    throw new Error("Cada ajuste debe estar entre -50 y +50.");
   }
   return value;
 }
@@ -873,38 +873,38 @@ export async function handleTtsPrefix(message, command, args = []) {
 
   if (voiceJoinCommands.has(name) || voiceLeaveCommands.has(name)) {
     if (!message.guild) {
-      await message.reply("This command only works inside a server.");
+      await message.reply("Este comando solo funciona dentro de un servidor.");
       return true;
     }
     if (voiceLeaveCommands.has(name)) {
       const session = sessions.get(message.guild.id);
       const connection = session?.connection || getVoiceConnection(message.guild.id);
       if (!connection) {
-        await message.reply("Bixie is not connected to a voice channel in this server.");
+        await message.reply("Bixie no está conectada a ningún canal de voz en este servidor.");
         return true;
       }
       const member = message.member || await message.guild.members.fetch(message.author.id).catch(() => null);
       const activeVoiceId = session?.voiceId || connection.joinConfig.channelId;
       const canManageVoice = member?.permissions?.has(PermissionFlagsBits.ManageGuild);
       if (member?.voice?.channelId !== activeVoiceId && !canManageVoice) {
-        await message.reply("Only someone in the same voice channel, or someone with Manage Server, can disconnect Bixie.");
+        await message.reply("Solo alguien conectado al mismo canal de voz o con permiso de Gestionar servidor puede desconectar a Bixie.");
         return true;
       }
       try { session?.player?.stop(true); } catch {}
       try { connection.destroy(); } catch {}
       sessions.delete(message.guild.id);
-      await message.reply("I have disconnected from the voice channel.");
+      await message.reply("Me desconecté del canal de voz.");
       return true;
     }
 
     const member = message.member || await message.guild.members.fetch(message.author.id).catch(() => null);
     const voiceChannelId = member?.voice?.channelId;
     if (!voiceChannelId) {
-      await message.reply("Join the voice channel where you want Bixie to connect first.");
+      await message.reply("Primero entra al canal de voz al que quieres invitar a Bixie.");
       return true;
     }
     const session = await connect(message.client, message.guild.id, voiceChannelId);
-    await message.reply("I’m already in <#" + session.connection.joinConfig.channelId + ">. You can use TTS here or speak normally.");
+    await message.reply("Ya estoy en <#" + session.connection.joinConfig.channelId + ">. Puedes usar TTS aquí o hablar normalmente.");
     return true;
   }
 
@@ -913,11 +913,11 @@ export async function handleTtsPrefix(message, command, args = []) {
   if (subcommand === "generate" || subcommand === "generar") {
     const text = cleanText((args || []).slice(1).join(" "));
     if (!text) {
-      await message.reply("Enter the text you want to convert. Example: b;tts generate Hello, world.");
+      await message.reply("Escribe el texto que quieres convertir. Ejemplo: b;tts generate Hola, mundo.");
       return true;
     }
     if (text.length > 1200) {
-      await message.reply("To generate an audio file, the text must be no longer than 1,200 characters. To read longer messages aloud, use the channel’s usual TTS.");
+      await message.reply("Para generar un archivo de audio, el texto debe tener como máximo 1200 caracteres. Para leer mensajes largos en voz, usa el TTS habitual del canal.");
       return true;
     }
     await message.reply("Estoy generando el audio TTS…");
@@ -925,13 +925,13 @@ export async function handleTtsPrefix(message, command, args = []) {
       const audio = await getAudio(text, { ...prefs });
       const attachment = new AttachmentBuilder(audio, { name: "bixie-tts.mp3", description: "Audio TTS temporal generado por Bixie" });
       await message.reply({
-        content: "Audio generated. Bixie does not keep a copy in its files or database; the audio remains attached to this Discord message.",
+        content: "Audio generado. Bixie no guarda una copia en archivos ni en su base de datos; el audio queda adjunto a este mensaje de Discord.",
         files: [attachment],
         allowedMentions: { parse: [] }
       });
     } catch (error) {
       console.warn("[BIXIE][TTS][GENERATE] No se pudo generar el archivo:", describeTtsError(error));
-      await message.reply("I could not generate the audio this time. Please try again.");
+      await message.reply("No pude generar el audio esta vez. Inténtalo nuevamente.");
     }
     return true;
   }
@@ -944,9 +944,9 @@ export async function handleTtsPrefix(message, command, args = []) {
 
   try {
     await message.author.send(payload);
-    await message.reply("Te he enviado el panel privado de TTS por mensaje directo. Puedes editar tus preferencias allí.");
+    await message.reply("Te envié tu panel privado de TTS por mensaje directo. Desde allí puedes editar tus preferencias.");
   } catch {
-    await message.reply("I could not send your panel by direct message. Open **/tts** to configure it privately inside the server.");
+    await message.reply("No pude enviarte el panel por mensaje directo. Abre **/tts** para configurarlo de forma privada dentro del servidor.");
   }
   return true;
 }
@@ -962,7 +962,7 @@ export async function handleTtsInteraction(interaction) {
   const action = parts[4];
   const actionGroup = parts[5] === "other" ? "other" : "es";
   if (interaction.user.id !== ownerId) {
-    await interaction.reply({ content: "Solo puede editarlo la persona que abrió este panel.", ephemeral: true });
+    await interaction.reply({ content: "Este panel solo puede editarlo la persona que lo abrió.", ephemeral: true });
     return true;
   }
 
@@ -979,15 +979,15 @@ export async function handleTtsInteraction(interaction) {
       const result = await buildTtsAudioBuffer(text, { ...prefs });
       const attachment = new AttachmentBuilder(result.audio, {
         name: "bixie-tts.mp3",
-        description: "Audio generated temporarily using Bixie’s TTS preferences."
+        description: "Audio generado temporalmente con las preferencias de TTS de Bixie."
       });
       await interaction.editReply({
-        content: "File generated using your current settings. Bixie processes it in memory and does not keep it in its files or database. The attachment remains in this private Discord message.",
+        content: "Archivo generado con tu configuración actual. Bixie lo procesa en memoria y no lo conserva en sus archivos ni en su base de datos. El adjunto queda en este mensaje privado de Discord.",
         files: [attachment]
       });
     } catch (error) {
-      console.warn("[BIXIE][TTS] Could not create the audio file:", describeTtsError(error));
-      await interaction.editReply({ content: "I could not create the audio file: " + String(error?.message || "unknown error").slice(0, 1200) }).catch(() => {});
+      console.warn("[BIXIE][TTS] No se pudo crear el archivo:", describeTtsError(error));
+      await interaction.editReply({ content: "No pude crear el archivo de audio: " + String(error?.message || "error desconocido").slice(0, 1200) }).catch(() => {});
     }
     return true;
   }
@@ -1012,7 +1012,7 @@ export async function handleTtsInteraction(interaction) {
   if (action === "language") {
     const selected = languages.find(language => language.value === interaction.values?.[0]);
     if (!selected) {
-      await interaction.reply({ content: "That language is not available in the catalogue.", ephemeral: true });
+      await interaction.reply({ content: "Ese idioma no está disponible en el catálogo.", ephemeral: true });
       return true;
     }
     prefs.language = selected.value;
@@ -1024,7 +1024,7 @@ export async function handleTtsInteraction(interaction) {
   if (action === "voice") {
     const selected = voiceTypes.find(option => option.value === interaction.values?.[0]);
     if (!selected) {
-      await interaction.reply({ content: "That voice type is not available.", ephemeral: true });
+      await interaction.reply({ content: "Ese tipo de voz no está disponible.", ephemeral: true });
       return true;
     }
     prefs.voice = selected.value;
@@ -1047,7 +1047,7 @@ export async function handleTtsInteraction(interaction) {
       : interaction.guild;
     if (!guild) {
       await interaction.reply({
-        content: "Open the panel from a server to test audio in a voice channel.",
+        content: "Abre el panel desde un servidor para poder probar el audio en un canal de voz.",
         ephemeral: true
       });
       return true;
@@ -1055,21 +1055,21 @@ export async function handleTtsInteraction(interaction) {
     const member = await guild.members.fetch(ownerId).catch(() => null);
     const voiceChannelId = member?.voice?.channelId;
     if (!voiceChannelId) {
-      await interaction.reply({ content: "Join a voice channel before testing the settings.", ephemeral: true });
+      await interaction.reply({ content: "Entra a un canal de voz antes de probar la configuración.", ephemeral: true });
       return true;
     }
     await interaction.reply({
-      content: "Playing a test using your current settings in <#" + voiceChannelId + ">.",
+      content: "Reproduciendo una prueba con tus ajustes actuales en <#" + voiceChannelId + ">.",
       ephemeral: true
     });
     void enqueueSpeech(interaction.client, guild.id, {
       userId: ownerId,
       voiceChannelId,
-      text: "This is a voice test using your current Bixie settings.",
+      text: "Esta es una prueba de voz con tu configuración actual de Bixie.",
       prefs: { ...prefs }
     }).catch(error => {
-      console.warn("[BIXIE][TTS] Voice test failed:", describeTtsError(error));
-      interaction.followUp({ content: "I could not play the test: " + error.message, ephemeral: true }).catch(() => {});
+      console.warn("[BIXIE][TTS] Falló la prueba de voz:", describeTtsError(error));
+      interaction.followUp({ content: "No pude reproducir la prueba: " + error.message, ephemeral: true }).catch(() => {});
     });
     return true;
   }

@@ -155,33 +155,33 @@ function canManageRoles(interaction) {
 export const scheduledRoleSlashCommands = [
   new SlashCommandBuilder()
     .setName("role-schedule")
-    .setDescription("Schedule a role for a specific date, for the whole server or an individual member.")
+    .setDescription("Programa un rol para una fecha concreta, para todo el servidor o una persona.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand(sub => sub
       .setName("add")
-      .setDescription("Schedule a role assignment for a date.")
+      .setDescription("Programa la entrega de un rol en una fecha.")
       .addRoleOption(option => option
         .setName("role")
-        .setDescription("Role to assign.")
+        .setDescription("Rol que se entregará.")
         .setRequired(true))
       .addStringOption(option => option
         .setName("date")
-        .setDescription("DD-MM to repeat every year, or YYYY-MM-DD for a one-off assignment.")
+        .setDescription("DD-MM para repetir cada año o YYYY-MM-DD para una sola vez.")
         .setRequired(true)
         .setMaxLength(10))
       .addUserOption(option => option
         .setName("member")
-        .setDescription("Specific member; leave empty to schedule this for the whole server.")
+        .setDescription("Miembro concreto; déjalo vacío para todo el servidor.")
         .setRequired(false)))
     .addSubcommand(sub => sub
       .setName("list")
-      .setDescription("Show the scheduled role assignments in this server."))
+      .setDescription("Muestra las entregas programadas en este servidor."))
     .addSubcommand(sub => sub
       .setName("remove")
-      .setDescription("Delete a scheduled role assignment.")
+      .setDescription("Elimina una entrega programada.")
       .addStringOption(option => option
         .setName("id")
-        .setDescription("ID of the scheduled assignment to delete.")
+        .setDescription("ID de la programación que quieres eliminar.")
         .setRequired(true)
         .setMaxLength(40)))
     .toJSON()
@@ -348,7 +348,7 @@ export function stopScheduledRoleEvents() {
 export async function handleScheduledRoleSlash(interaction) {
   if (!interaction.isChatInputCommand?.() || interaction.commandName !== "role-schedule") return false;
   if (!interaction.guild || !canManageRoles(interaction)) {
-    await interaction.reply({ content: "You need Manage Roles to schedule role assignments.", ephemeral: true });
+    await interaction.reply({ content: "Necesitas Gestionar roles para programar entregas.", ephemeral: true });
     return true;
   }
   await interaction.deferReply({ ephemeral: true });
@@ -367,12 +367,12 @@ export async function handleScheduledRoleSlash(interaction) {
     const id = interaction.options.getString("id", true).trim();
     const index = schedules.findIndex(schedule => schedule.id === id);
     if (index < 0) {
-      await interaction.editReply("No schedule with that ID could be found.");
+      await interaction.editReply("No encontré una programación con ese ID.");
       return true;
     }
     schedules.splice(index, 1);
     await saveStore();
-    await interaction.editReply("Schedule **" + id + "** was removed.");
+    await interaction.editReply("Se eliminó la programación **" + id + "**.");
     return true;
   }
 
@@ -382,21 +382,21 @@ export async function handleScheduledRoleSlash(interaction) {
     const target = interaction.options.getUser("member");
     const parsed = parseScheduledRoleDate(inputDate);
     if (!parsed) {
-      await interaction.editReply("Invalid date. Use **DD-MM** to repeat every year or **YYYY-MM-DD** for a one-off assignment.");
+      await interaction.editReply("Fecha no válida. Usa **DD-MM** para repetir cada año o **YYYY-MM-DD** para una sola entrega.");
       return true;
     }
     if (!parsed.repeatYearly && parsed.date < bogotaDate()) {
-      await interaction.editReply("A one-off assignment date cannot be in the past. Use DD-MM to repeat it annually.");
+      await interaction.editReply("La fecha de una entrega única no puede estar en el pasado. Usa DD-MM si quieres repetirla anualmente.");
       return true;
     }
     if (target?.bot) {
-      await interaction.editReply("Choose a member account, not a bot.");
+      await interaction.editReply("Elige una cuenta de miembro, no un bot.");
       return true;
     }
     if (target) {
       const targetMember = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!targetMember) {
-        await interaction.editReply("That user is not currently a member of this server.");
+        await interaction.editReply("Ese usuario no pertenece actualmente a este servidor.");
         return true;
       }
     }
@@ -409,7 +409,7 @@ export async function handleScheduledRoleSlash(interaction) {
     if (target) {
       const targetMember = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!targetMember || targetMember.roles.highest.position >= validated.bot.roles.highest.position) {
-        await interaction.editReply("Bixie cannot change that member’s roles because their highest role is at or above Bixie’s.");
+        await interaction.editReply("Bixie no puede modificar los roles de ese miembro porque su rol más alto está al mismo nivel o por encima del de Bixie.");
         return true;
       }
     }
@@ -453,6 +453,6 @@ export async function handleScheduledRoleSlash(interaction) {
     return true;
   }
 
-  await interaction.editReply("Use /role-schedule add, /role-schedule list or /role-schedule remove.");
+  await interaction.editReply("Usa /role-schedule add, /role-schedule list o /role-schedule remove.");
   return true;
 }

@@ -240,13 +240,13 @@ function requireGuild(interaction) {
 }
 
 function actionLabel(button) {
-  if (!button?.action) return "No action";
-  if (button.action === "add_roles") return "Assign roles";
-  if (button.action === "remove_roles") return "Remove roles";
-  if (button.action === "channel") return "Open channel";
-  if (button.action === "url") return "Open website";
-  if (button.action === "form") return "Questionnaire";
-  return "No action";
+  if (!button?.action) return "Sin acción";
+  if (button.action === "add_roles") return "Asignar roles";
+  if (button.action === "remove_roles") return "Retirar roles";
+  if (button.action === "channel") return "Abrir canal";
+  if (button.action === "url") return "Abrir página web";
+  if (button.action === "form") return "Cuestionario";
+  return "Sin acción";
 }
 
 function buttonDetails(button) {
@@ -254,16 +254,16 @@ function buttonDetails(button) {
   if (button.action === "add_roles" || button.action === "remove_roles") {
     return button.roleIds.length
       ? button.roleIds.map(id => "<@&" + id + ">").join(", ")
-      : "The roles to be assigned are missing.";
+      : "Faltan los roles que se aplicarán.";
   }
-  if (button.action === "channel") return button.channelId ? "<#" + button.channelId + ">" : "A channel has not been selected.";
-  if (button.action === "url") return button.url || "An HTTPS URL is missing.";
+  if (button.action === "channel") return button.channelId ? "<#" + button.channelId + ">" : "Falta seleccionar un canal.";
+  if (button.action === "url") return button.url || "Falta una URL HTTPS.";
   if (button.action === "form") {
-    return "Questions: " + button.form.questions.length +
-      " · Imagen: " + (button.form.allowImage ? "Allowed" : "Disabled") +
-      " · Results: " + (button.form.resultChannelId ? "<#" + button.form.resultChannelId + ">" : "No channel");
+    return "Preguntas: " + button.form.questions.length +
+      " · Imagen: " + (button.form.allowImage ? "permitida" : "desactivada") +
+      " · Resultados: " + (button.form.resultChannelId ? "<#" + button.form.resultChannelId + ">" : "sin canal");
   }
-  return "Select an action to configure this button.";
+  return "Selecciona una acción para configurar este botón.";
 }
 
 function isPublishable(button) {
@@ -279,24 +279,24 @@ function managerEmbed(guildId, selectedId) {
   const buttons = getGuildButtons(guildId);
   const selected = buttons.find(item => item.id === selectedId) || null;
   const lines = [
-    "Create buttons here and use them in a new message, or link them to an existing message by its ID, including messages with embeds. The embed editor does not have its own button-creation feature.",
+    "Crea botones aquí y úsalos en un mensaje nuevo o vincúlalos mediante el ID de un mensaje existente, incluidos embeds. El editor de embeds no tiene una función propia para añadir botones.",
     "",
-    "**Configured buttons:** " + buttons.length + "/" + MAX_BUTTONS_PER_GUILD,
-    "Published panels retain their actions even when Bixie restarts."
+    "**Botones configurados:** " + buttons.length + "/" + MAX_BUTTONS_PER_GUILD,
+    "Los paneles publicados conservan sus acciones aunque Bixie se reinicie."
   ];
   if (selected) {
     lines.push("", "**Seleccionado:** " + selected.label, "**Acción:** " + actionLabel(selected), "**Configuración:** " + buttonDetails(selected));
   } else if (buttons.length) {
-    lines.push("", "Select a button to edit its action, appearance or questionnaire.");
+    lines.push("", "Selecciona un botón para editar su acción, apariencia o cuestionario.");
   } else {
-    lines.push("", "There are no buttons yet. Create the first one to get started.");
+    lines.push("", "Todavía no hay botones. Crea el primero para empezar.");
   }
   return buildBixieEmbed({
-    title: "Tools · Standalone buttons",
+    title: "Herramientas · Botones independientes",
     description: lines.join("\n"),
     color: BIXIE_COLORS.brand,
     category: "tools",
-    footer: "Bixie · Buttons are published separately from embeds"
+    footer: "Bixie · Los botones se publican por separado de los embeds"
   });
 }
 
@@ -308,62 +308,62 @@ function makeManagerPayload(guildId, userId, selectedId = null) {
     components.push(new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId("bixie_buttons_pick")
-        .setPlaceholder(selected ? "Botón: " + selected.label.slice(0, 70) : "Select a configured button")
+        .setPlaceholder(selected ? "Botón: " + selected.label.slice(0, 70) : "Selecciona un botón configurado")
         .addOptions(buttons.slice(0, 25).map(button => ({
           label: button.label.slice(0, 100),
           value: button.id,
-          description: (actionLabel(button) + " · " + (isPublishable(button) ? "Listo para publicar" : "Not configured")).slice(0, 100),
+          description: (actionLabel(button) + " · " + (isPublishable(button) ? "Listo para publicar" : "Pendiente de configurar")).slice(0, 100),
           default: button.id === selectedId
         })))
     ));
   }
   components.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("bixie_buttons_create").setLabel("Create button").setStyle(ButtonStyle.Success)
+    new ButtonBuilder().setCustomId("bixie_buttons_create").setLabel("Crear botón").setStyle(ButtonStyle.Success)
       .setDisabled(buttons.length >= MAX_BUTTONS_PER_GUILD),
-    new ButtonBuilder().setCustomId("bixie_buttons_publish").setLabel("Publish / link").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("bixie_buttons_publish").setLabel("Publicar / vincular").setStyle(ButtonStyle.Primary)
       .setDisabled(!buttons.some(isPublishable))
   ));
   if (selected) {
     components.push(new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId("bixie_buttons_action:" + selected.id)
-        .setPlaceholder("Configure the button action")
+        .setPlaceholder("Configurar qué hace el botón")
         .addOptions([
-          { label: "Assign one or more roles", value: "add_roles", description: "Grant up to ten roles when pressed" },
-          { label: "Remove one or more roles", value: "remove_roles", description: "Remove up to ten roles when pressed" },
-          { label: "Open a server channel", value: "channel", description: "Open the selected channel in Discord" },
-          { label: "Open a website", value: "url", description: "Open an HTTPS address" },
-          { label: "Open a questionnaire", value: "form", description: "Native Discord form with results sent to a channel" }
+          { label: "Asignar uno o varios roles", value: "add_roles", description: "Entrega hasta diez roles al pulsarlo" },
+          { label: "Retirar uno o varios roles", value: "remove_roles", description: "Retira hasta diez roles al pulsarlo" },
+          { label: "Abrir un canal del servidor", value: "channel", description: "Abre el canal seleccionado en Discord" },
+          { label: "Abrir una página web", value: "url", description: "Abre una dirección HTTPS" },
+          { label: "Abrir un cuestionario", value: "form", description: "Formulario nativo de Discord con resultados en un canal" }
         ])
     ));
     if (selected.action === "form") {
       components.push(new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
           .setCustomId("bixie_buttons_form_channel:" + selected.id)
-          .setPlaceholder("Channel where responses will be received")
+          .setPlaceholder("Canal donde se recibirán las respuestas")
           .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setMinValues(1)
           .setMaxValues(1)
       ));
     }
     const controls = [
-      new ButtonBuilder().setCustomId("bixie_buttons_appearance:" + selected.id).setLabel("Edit text and style").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("bixie_buttons_appearance:" + selected.id).setLabel("Editar texto y estilo").setStyle(ButtonStyle.Secondary),
       ...(selected.action === "form" ? [
         new ButtonBuilder().setCustomId("bixie_buttons_image_toggle:" + selected.id)
-          .setLabel(selected.form.allowImage ? "Disable image uploads" : "Allow image uploads")
+          .setLabel(selected.form.allowImage ? "Desactivar imagen" : "Permitir imagen")
           .setStyle(selected.form.allowImage ? ButtonStyle.Danger : ButtonStyle.Success)
       ] : []),
-      new ButtonBuilder().setCustomId("bixie_buttons_delete:" + selected.id).setLabel("Delete").setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to Tools").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("bixie_buttons_delete:" + selected.id).setLabel("Eliminar").setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver a Herramientas").setStyle(ButtonStyle.Secondary)
     ];
     components.push(new ActionRowBuilder().addComponents(...controls));
   } else {
     components.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Back to Tools").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("molly_dashboard_return:tools:welcome").setLabel("Volver a Herramientas").setStyle(ButtonStyle.Secondary)
     ));
   }
   return {
-    content: "Manage this server’s buttons here.",
+    content: "Gestiona los botones de este servidor desde aquí.",
     embeds: [managerEmbed(guildId, selectedId)],
     components
   };
@@ -385,15 +385,15 @@ async function showManager(interaction, selectedId = null) {
 
 async function showConfigurationPane(interaction, button, action) {
   const description = action === "add_roles"
-    ? "Select up to ten roles to assign to anyone who presses the button."
+    ? "Selecciona hasta diez roles que se asignarán a quien pulse el botón."
     : action === "remove_roles"
-      ? "Select up to ten roles to remove from anyone who presses the button."
-      : "Select the text channel the button will open.";
+      ? "Selecciona hasta diez roles que se retirarán a quien pulse el botón."
+      : "Selecciona el canal de texto que abrirá el botón.";
   const row = action === "channel"
     ? new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
           .setCustomId("bixie_buttons_channel:" + button.id)
-          .setPlaceholder("Select a channel from this server")
+          .setPlaceholder("Selecciona un canal de este servidor")
           .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setMinValues(1)
           .setMaxValues(1)
@@ -401,23 +401,23 @@ async function showConfigurationPane(interaction, button, action) {
     : new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder()
           .setCustomId("bixie_buttons_roles:" + button.id + ":" + action)
-          .setPlaceholder(action === "add_roles" ? "Roles to assign" : "Roles to remove")
+          .setPlaceholder(action === "add_roles" ? "Roles que se asignarán" : "Roles que se retirarán")
           .setMinValues(1)
           .setMaxValues(MAX_ROLES_PER_BUTTON)
       );
   return interaction.update({
-    content: "Configure the action for **" + button.label + "**.",
+    content: "Configura la acción de **" + button.label + "**.",
     embeds: [buildBixieEmbed({
-      title: "Bixie · Button settings",
+      title: "Bixie · Configuración del botón",
       description,
       color: BIXIE_COLORS.brand,
       category: "tools",
-      footer: "Bixie · Role permissions and hierarchy are always respected"
+      footer: "Bixie · Los roles siempre respetan los permisos y la jerarquía del bot"
     })],
     components: [
       row,
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("bixie_buttons_back:" + button.id).setLabel("Back to manager").setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("bixie_buttons_back:" + button.id).setLabel("Volver al gestor").setStyle(ButtonStyle.Secondary)
       )
     ]
   });
@@ -437,30 +437,30 @@ function makeTextLabel(label, id, style, value = "", required = false, maxLength
 function createButtonModal() {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_create_modal")
-    .setTitle("Create a button")
+    .setTitle("Crear un botón")
     .addLabelComponents(
-      makeTextLabel("Button text", "label", TextInputStyle.Short, "", true, 80, "Example: Get a role"),
-      makeTextLabel("Emoji (optional)", "emoji", TextInputStyle.Short, "", false, 80, "Unicode or custom emoji")
+      makeTextLabel("Texto del botón", "label", TextInputStyle.Short, "", true, 80, "Ejemplo: Obtener rol"),
+      makeTextLabel("Emoji (opcional)", "emoji", TextInputStyle.Short, "", false, 80, "Emoji Unicode o personalizado")
     );
 }
 
 function appearanceModal(button) {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_appearance_modal:" + button.id)
-    .setTitle("Edit appearance")
+    .setTitle("Editar apariencia")
     .addLabelComponents(
-      makeTextLabel("Button text", "label", TextInputStyle.Short, button.label, true, 80),
+      makeTextLabel("Texto del botón", "label", TextInputStyle.Short, button.label, true, 80),
       makeTextLabel("Emoji (opcional)", "emoji", TextInputStyle.Short, button.emoji, false, 80),
-      makeTextLabel("Style", "style", TextInputStyle.Short, button.style, true, 20, "primary, secondary, success or danger")
+      makeTextLabel("Estilo", "style", TextInputStyle.Short, button.style, true, 20, "primary, secondary, success o danger")
     );
 }
 
 function urlModal(button) {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_url_modal:" + button.id)
-    .setTitle("Configure website link")
+    .setTitle("Configurar enlace web")
     .addLabelComponents(
-      makeTextLabel("HTTPS address", "url", TextInputStyle.Short, button.url, true, 1000, "https://ejemplo.com")
+      makeTextLabel("Dirección HTTPS", "url", TextInputStyle.Short, button.url, true, 1000, "https://ejemplo.com")
     );
 }
 
@@ -472,52 +472,52 @@ function questionnaireModal(button) {
   const q3 = questions[2]?.prompt || "";
   return new ModalBuilder()
     .setCustomId("bixie_buttons_form_modal:" + button.id)
-    .setTitle("Edit questionnaire")
+    .setTitle("Editar cuestionario")
     .addLabelComponents(
-      makeTextLabel("Questionnaire title", "form_title", TextInputStyle.Short, form.title || button.label, true, 45),
-      makeTextLabel("Description", "form_description", TextInputStyle.Paragraph, form.description || "", false, 1000),
-      makeTextLabel("Question 1", "form_q1", TextInputStyle.Paragraph, q1, true, 45, "First question"),
-      makeTextLabel("Question 2 (optional)", "form_q2", TextInputStyle.Paragraph, q2, false, 45),
-      makeTextLabel("Question 3 (optional)", "form_q3", TextInputStyle.Paragraph, q3, false, 45)
+      makeTextLabel("Título del cuestionario", "form_title", TextInputStyle.Short, form.title || button.label, true, 45),
+      makeTextLabel("Descripción", "form_description", TextInputStyle.Paragraph, form.description || "", false, 1000),
+      makeTextLabel("Pregunta 1", "form_q1", TextInputStyle.Paragraph, q1, true, 45, "Primera pregunta"),
+      makeTextLabel("Pregunta 2 (opcional)", "form_q2", TextInputStyle.Paragraph, q2, false, 45),
+      makeTextLabel("Pregunta 3 (opcional)", "form_q3", TextInputStyle.Paragraph, q3, false, 45)
     );
 }
 
 function publishModal() {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_publish_modal")
-    .setTitle("Publish new panel")
+    .setTitle("Publicar panel nuevo")
     .addLabelComponents(
-      makeTextLabel("Message to accompany the buttons", "content", TextInputStyle.Paragraph, "", false, 1900, "Leave blank to use the default message.")
+      makeTextLabel("Mensaje que acompañará los botones", "content", TextInputStyle.Paragraph, "", false, 1900, "Puedes dejarlo vacío para usar el mensaje predeterminado.")
     );
 }
 
 function existingMessageModal() {
   return new ModalBuilder()
     .setCustomId("bixie_buttons_existing_message_modal")
-    .setTitle("Link buttons by ID")
+    .setTitle("Vincular botones mediante ID")
     .addLabelComponents(
-      makeTextLabel("Message ID", "message_id", TextInputStyle.Short, "", true, 20, "Paste the Discord message ID"),
-      makeTextLabel("Reply panel text (if needed)", "reply_content", TextInputStyle.Paragraph, "", false, 500, "This is only used when Discord does not allow the original message to be edited.")
+      makeTextLabel("ID del mensaje", "message_id", TextInputStyle.Short, "", true, 20, "Pega el ID del mensaje de Discord"),
+      makeTextLabel("Texto del panel de respuesta (si hace falta)", "reply_content", TextInputStyle.Paragraph, "", false, 500, "Solo se usará si Discord no permite editar el mensaje original.")
     );
 }
 
 async function validateSelfRoleSelection(guild, roleIds) {
   const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    throw new Error("Bixie needs the Manage Roles permission to perform these actions.");
+    throw new Error("Bixie necesita el permiso Gestionar roles para ejecutar estas acciones.");
   }
   const unique = [...new Set(roleIds.map(String))].slice(0, MAX_ROLES_PER_BUTTON);
-  if (!unique.length) throw new Error("Select at least one role.");
+  if (!unique.length) throw new Error("Selecciona al menos un rol.");
   for (const roleId of unique) {
     const role = guild.roles.cache.get(roleId) || await guild.roles.fetch(roleId).catch(() => null);
     if (!role || role.id === guild.id || role.managed) {
-      throw new Error("One of the roles no longer exists or is managed by an integration.");
+      throw new Error("Uno de los roles ya no existe o está administrado por una integración.");
     }
     if (role.position >= botMember.roles.highest.position) {
-      throw new Error("Bixie cannot manage **" + role.name + "** because it is above its highest role.");
+      throw new Error("Bixie no puede gestionar **" + role.name + "** porque está por encima de su rol más alto.");
     }
     if (PROTECTED_ROLE_PERMISSIONS.some(permission => role.permissions.has(permission))) {
-      throw new Error("The **" + role.name + "** role has administrative or moderation permissions and cannot be used on public buttons.");
+      throw new Error("El rol **" + role.name + "** tiene permisos administrativos o de moderación y no puede usarse en botones públicos.");
     }
   }
   return unique;
@@ -558,17 +558,17 @@ async function checkBotCanSend(channel, guild, requireFiles = false, requireEmbe
   if (requireFiles) required.push(PermissionFlagsBits.AttachFiles);
   if (requireEmbed) required.push(PermissionFlagsBits.EmbedLinks);
   if (requireHistory) required.push(PermissionFlagsBits.ReadMessageHistory);
-  if (!permissions?.has(required)) throw new Error("Bixie does not have all the required permissions in that channel.");
+  if (!permissions?.has(required)) throw new Error("Bixie no tiene todos los permisos necesarios en ese canal.");
 }
 
 async function sendQuestionnaireResult(interaction, button) {
   const form = button.form;
   if (!form?.resultChannelId || !form.questions?.length) {
-    throw new Error("The questionnaire has no questions or results channel configured.");
+    throw new Error("El cuestionario no tiene preguntas o canal de resultados configurado.");
   }
   const channel = await interaction.guild.channels.fetch(form.resultChannelId).catch(() => null);
   if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-    throw new Error("The results channel no longer exists or is not a text channel.");
+    throw new Error("El canal de resultados ya no existe o no es un canal de texto.");
   }
   await checkBotCanSend(channel, interaction.guild, Boolean(form.allowImage), true);
   const answers = form.questions.map(question => ({
@@ -578,13 +578,13 @@ async function sendQuestionnaireResult(interaction, button) {
   const embed = new EmbedBuilder()
     .setColor(BIXIE_COLORS.brand)
     .setTitle(form.title.slice(0, 256))
-    .setDescription("New response from **" + String(interaction.user.username || "member").slice(0, 80) + "**.")
+    .setDescription("Nueva respuesta de **" + String(interaction.user.username || "miembro").slice(0, 80) + "**.")
     .addFields(
-      { name: "Member", value: String(interaction.user.tag || interaction.user.username || interaction.user.id).slice(0, 256), inline: true },
+      { name: "Usuario", value: String(interaction.user.tag || interaction.user.username || interaction.user.id).slice(0, 256), inline: true },
       { name: "ID", value: String(interaction.user.id), inline: true },
       ...answers
     )
-    .setFooter({ text: "Bixie · Questionnaire response" })
+    .setFooter({ text: "Bixie · Respuesta de cuestionario" })
     .setTimestamp();
 
   const uploaded = form.allowImage
@@ -593,20 +593,20 @@ async function sendQuestionnaireResult(interaction, button) {
   const payload = { embeds: [embed], allowedMentions: { parse: [] } };
   if (uploaded) {
     if (!ALLOWED_IMAGE_TYPES.has(String(uploaded.contentType || "").toLowerCase())) {
-      throw new Error("The attachment must be a PNG, JPEG, GIF or WebP image.");
+      throw new Error("El archivo adjunto debe ser PNG, JPEG, GIF o WebP.");
     }
     if (Number(uploaded.size) > MAX_FORM_IMAGE_BYTES) {
-      throw new Error("The image exceeds the 8 MB limit for this questionnaire.");
+      throw new Error("La imagen supera el límite de 8 MB para este cuestionario.");
     }
     const url = new URL(uploaded.url);
     if (url.protocol !== "https:" || !["cdn.discordapp.com", "media.discordapp.net"].includes(url.hostname.toLowerCase()) ||
         !(/^\/(?:attachments|ephemeral-attachments)\//.test(url.pathname))) {
-      throw new Error("Discord did not return a valid link for the attached image.");
+      throw new Error("Discord no devolvió un enlace válido para la imagen adjunta.");
     }
     const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (!response.ok) throw new Error("The attached image could not be retrieved from Discord.");
+    if (!response.ok) throw new Error("No se pudo recuperar la imagen adjunta desde Discord.");
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (!bytes.length || bytes.length > MAX_FORM_IMAGE_BYTES) throw new Error("The attached image has an invalid file size.");
+    if (!bytes.length || bytes.length > MAX_FORM_IMAGE_BYTES) throw new Error("La imagen adjunta no tiene un tamaño válido.");
     const extension = String(uploaded.name || "").match(/\.(png|jpe?g|gif|webp)$/i)?.[0]?.toLowerCase() || ".png";
     const fileName = "bixie-respuesta-" + button.id + "-" + Date.now() + extension;
     embed.setImage("attachment://" + fileName);
@@ -619,7 +619,7 @@ async function publishPanel(interaction, channelId, contentText) {
   const guildId = interaction.guild.id;
   const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
   if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-    throw new Error("Select a text channel from the current server.");
+    throw new Error("Selecciona un canal de texto del servidor actual.");
   }
   const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const actorPermissions = actor ? channel.permissionsFor(actor) : null;
@@ -627,14 +627,14 @@ async function publishPanel(interaction, channelId, contentText) {
       !actorPermissions?.has(PermissionFlagsBits.ManageGuild) &&
       !actorPermissions?.has(PermissionFlagsBits.Administrator) &&
       interaction.guild.ownerId !== interaction.user.id) {
-    throw new Error("You need Manage Messages or Manage Server in the selected channel.");
+    throw new Error("Necesitas Administrar mensajes o Administrar servidor en el canal seleccionado.");
   }
   await checkBotCanSend(channel, interaction.guild);
   const buttons = getValidButtons(guildId);
-  if (!buttons.length) throw new Error("There are no configured buttons ready to publish.");
+  if (!buttons.length) throw new Error("No hay botones configurados y listos para publicar.");
   const components = buildPublishedButtonRows(guildId, buttons);
   await channel.send({
-    content: String(contentText || "").trim().slice(0, 1900) || "Select an option:",
+    content: String(contentText || "").trim().slice(0, 1900) || "Selecciona una opción:",
     components,
     allowedMentions: { parse: [] }
   });
@@ -665,7 +665,7 @@ export function mergePublishedButtonRows(existingComponents, generatedRows, conf
     .map(row => row?.toJSON?.() || row)
     .filter(Boolean);
   if (kept.length + additions.length > 5) {
-    throw new Error("Ese mensaje ya utiliza demasiadas filas de componentes. Discord permite un máximo de cinco; elimina una fila existente o publica el panel como respuesta.");
+    throw new Error("Ese mensaje ya utiliza demasiadas filas de componentes. Discord permite un máximo de cinco; retira alguna fila existente o publica el panel como respuesta.");
   }
   return [...kept, ...additions];
 }
@@ -677,27 +677,27 @@ async function validateTargetChannelPermissions(interaction, channel) {
       !actorPermissions?.has(PermissionFlagsBits.ManageGuild) &&
       !actorPermissions?.has(PermissionFlagsBits.Administrator) &&
       interaction.guild.ownerId !== interaction.user.id) {
-    throw new Error("You need Manage Messages or Manage Server in the selected channel.");
+    throw new Error("Necesitas Administrar mensajes o Administrar servidor en el canal seleccionado.");
   }
 }
 
 async function publishToExistingMessage(interaction, channelId, messageId, replyContent = "") {
   if (!/^\\d{17,20}$/.test(String(messageId || ""))) {
-    throw new Error("The message ID must contain between 17 and 20 digits.");
+    throw new Error("El ID del mensaje debe tener entre 17 y 20 dígitos.");
   }
   const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
   if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type) ||
       typeof channel.messages?.fetch !== "function") {
-    throw new Error("The selected channel does not support message lookup.");
+    throw new Error("El canal seleccionado no admite la búsqueda de mensajes.");
   }
   await validateTargetChannelPermissions(interaction, channel);
   await checkBotCanSend(channel, interaction.guild, false, false, true);
   const message = await channel.messages.fetch(String(messageId)).catch(() => null);
   if (!message || message.guildId !== interaction.guildId || message.channelId !== channel.id) {
-    throw new Error("I could not find that message in the selected channel. Check the ID and channel.");
+    throw new Error("No encontré ese mensaje en el canal seleccionado. Comprueba el ID y el canal.");
   }
   const buttons = getValidButtons(interaction.guildId);
-  if (!buttons.length) throw new Error("There are no configured buttons ready to link.");
+  if (!buttons.length) throw new Error("No hay botones configurados y listos para vincular.");
   const generatedRows = buildPublishedButtonRows(interaction.guildId, buttons);
   const isComponentsV2 = Boolean(
     message.flags?.has?.(32768) ||
@@ -711,7 +711,7 @@ async function publishToExistingMessage(interaction, channelId, messageId, reply
   }
 
   const content = String(replyContent || "").trim().slice(0, 500) ||
-    "Button panel linked to this message by Bixie:";
+    "Panel de botones vinculado a este mensaje mediante Bixie:";
   const reply = await message.reply({
     content,
     components: generatedRows,
@@ -736,12 +736,12 @@ async function handleRoleButton(interaction, button) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const botMember = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    await interaction.editReply({ content: "Bixie needs Manage Roles to complete this action." });
+    await interaction.editReply({ content: "Bixie necesita Gestionar roles para completar esta acción." });
     return true;
   }
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   if (!member) {
-    await interaction.editReply({ content: "I could not retrieve your server membership." });
+    await interaction.editReply({ content: "No pude recuperar tu miembro del servidor." });
     return true;
   }
   const roles = [];
@@ -750,23 +750,23 @@ async function handleRoleButton(interaction, button) {
     if (!role || role.id === interaction.guild.id || role.managed ||
         role.position >= botMember.roles.highest.position ||
         PROTECTED_ROLE_PERMISSIONS.some(permission => role.permissions.has(permission))) {
-      await interaction.editReply({ content: "One of the configured roles can no longer be managed. Ask an administrator to review the button." });
+      await interaction.editReply({ content: "Uno de los roles configurados ya no se puede gestionar. Avísale a un administrador para revisar el botón." });
       return true;
     }
     roles.push(role);
   }
   if (!roles.length) {
-    await interaction.editReply({ content: "This button has no roles configured." });
+    await interaction.editReply({ content: "Este botón no tiene roles configurados." });
     return true;
   }
   if (button.action === "add_roles") {
     const missing = roles.filter(role => !member.roles.cache.has(role.id));
     if (missing.length) await member.roles.add(missing.map(role => role.id), "Botón independiente de Bixie");
-    await interaction.editReply({ content: missing.length ? "Done. The configured roles have been assigned." : "You already have all the roles assigned by this button." });
+    await interaction.editReply({ content: missing.length ? "Listo, se asignaron los roles configurados." : "Ya tienes todos los roles de este botón." });
   } else {
     const present = roles.filter(role => member.roles.cache.has(role.id));
     if (present.length) await member.roles.remove(present.map(role => role.id), "Botón independiente de Bixie");
-    await interaction.editReply({ content: present.length ? "Done. The configured roles have been removed." : "You did not have any of this button’s roles." });
+    await interaction.editReply({ content: present.length ? "Listo, se retiraron los roles configurados." : "No tenías ninguno de los roles de este botón." });
   }
   return true;
 }
@@ -780,10 +780,10 @@ export function questionnaireModalForMember(button) {
       .setStyle(TextInputStyle.Paragraph)
       .setRequired(true)
       .setMaxLength(1000)
-      .setPlaceholder("Enter your answer here.");
+      .setPlaceholder("Escribe tu respuesta aquí.");
     const label = new LabelBuilder().setLabel(question.prompt);
     if (index === 0) {
-      const intro = ["Responses are sent to the channel configured by the server team.", String(form.description || "").trim()].filter(Boolean).join(" ");
+      const intro = ["Las respuestas se envían al canal configurado por la administración.", String(form.description || "").trim()].filter(Boolean).join(" ");
       label.setDescription(intro.slice(0, 100));
     }
     components.push(label.setTextInputComponent(input));
@@ -797,8 +797,8 @@ export function questionnaireModalForMember(button) {
       file_types: ["image"]
     });
     components.push(new LabelBuilder()
-      .setLabel("Optional image")
-      .setDescription("Attach a PNG, JPEG, GIF or WebP image if it helps explain your answer.")
+      .setLabel("Imagen opcional")
+      .setDescription("Adjunta una imagen PNG, JPEG, GIF o WebP si ayuda a explicar tu respuesta.")
       .setFileUploadComponent(upload));
   }
   return new ModalBuilder()
@@ -809,11 +809,11 @@ export function questionnaireModalForMember(button) {
 
 async function showDeleteConfirmation(interaction, button) {
   return interaction.update({
-    content: "Delete the **" + button.label + "** button? Messages already published will retain the component, but it will no longer perform its action.",
+    content: "¿Eliminar el botón **" + button.label + "**? Los mensajes que ya fueron publicados conservarán el componente, pero dejará de ejecutar su acción.",
     embeds: [],
     components: [new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("bixie_buttons_delete_confirm:" + button.id).setLabel("Confirm deletion").setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId("bixie_buttons_back:" + button.id).setLabel("Cancel").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("bixie_buttons_delete_confirm:" + button.id).setLabel("Confirmar eliminación").setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId("bixie_buttons_back:" + button.id).setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
     )]
   });
 }
@@ -822,13 +822,13 @@ async function handleModal(interaction) {
   const customId = String(interaction.customId || "");
   if (customId === "bixie_buttons_create_modal") {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You need Manage Messages to create buttons.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Necesitas Administrar mensajes para crear botones.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const label = String(interaction.fields.getTextInputValue("label") || "").replace(/[\r\n]/g, " ").trim().slice(0, 80);
     const emoji = String(interaction.fields.getTextInputValue("emoji") || "").trim().slice(0, 80);
     if (!label) {
-      await interaction.reply({ content: "Enter the text for the button.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Escribe el texto que tendrá el botón.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const button = {
@@ -848,27 +848,27 @@ async function handleModal(interaction) {
       saveButton(interaction.guild.id, button);
       await showManager(interaction, button.id);
     } catch (error) {
-      await interaction.reply({ content: String(error.message || "The button could not be created.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
+      await interaction.reply({ content: String(error.message || "No se pudo crear el botón.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
     }
     return true;
   }
 
   if (customId.startsWith("bixie_buttons_appearance_modal:")) {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You do not have permission to edit these buttons.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "No tienes permiso para editar estos botones.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const id = customId.split(":")[1];
     const button = getButton(interaction.guildId, id);
     if (!button) {
-      await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const label = String(interaction.fields.getTextInputValue("label") || "").replace(/[\r\n]/g, " ").trim().slice(0, 80);
     const emoji = String(interaction.fields.getTextInputValue("emoji") || "").trim().slice(0, 80);
     const style = String(interaction.fields.getTextInputValue("style") || "primary").trim().toLowerCase();
     if (!label || !Object.hasOwn(STYLE_MAP, style)) {
-      await interaction.reply({ content: "Enter text and use one of these styles: primary, secondary, success or danger.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Usa un texto y uno de estos estilos: primary, secondary, success o danger.", flags: MessageFlags.Ephemeral });
       return true;
     }
     try {
@@ -882,14 +882,14 @@ async function handleModal(interaction) {
 
   if (customId.startsWith("bixie_buttons_url_modal:")) {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You do not have permission to edit these buttons.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "No tienes permiso para editar estos botones.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const id = customId.split(":")[1];
     const button = getButton(interaction.guildId, id);
     const url = normalizeUrl(interaction.fields.getTextInputValue("url"));
     if (!button || !url) {
-      await interaction.reply({ content: "Enter a valid HTTPS URL and try again.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Introduce una URL HTTPS válida y vuelve a intentarlo.", flags: MessageFlags.Ephemeral });
       return true;
     }
     saveButton(interaction.guildId, { ...button, action: "url", url, roleIds: [], channelId: "" });
@@ -899,13 +899,13 @@ async function handleModal(interaction) {
 
   if (customId.startsWith("bixie_buttons_form_modal:")) {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You do not have permission to edit these buttons.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "No tienes permiso para editar estos botones.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const id = customId.split(":")[1];
     const button = getButton(interaction.guildId, id);
     if (!button) {
-      await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const title = String(interaction.fields.getTextInputValue("form_title") || "").trim().slice(0, 45);
@@ -916,7 +916,7 @@ async function handleModal(interaction) {
       interaction.fields.getTextInputValue("form_q3")
     ].map(value => String(value || "").trim().slice(0, 45)).filter(Boolean);
     if (!title || !prompts.length) {
-      await interaction.reply({ content: "The questionnaire needs a title and at least one question.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "El cuestionario necesita un título y al menos una pregunta.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const questions = prompts.slice(0, MAX_FORM_QUESTIONS).map((prompt, index) => ({ id: "q" + (index + 1), prompt }));
@@ -940,13 +940,13 @@ async function handleModal(interaction) {
 
   if (customId === "bixie_buttons_publish_modal") {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You do not have permission to publish panels.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const key = managerKey(interaction.guildId, interaction.user.id);
     const pending = pendingPublishes.get(key);
     if (!pending?.channelId || pending.mode !== "new" || pending.expiresAt < Date.now()) {
-      await interaction.reply({ content: "The channel selection has expired. Select Publish / link again.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar / vincular.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -954,22 +954,22 @@ async function handleModal(interaction) {
       const content = String(interaction.fields.getTextInputValue("content") || "");
       const result = await publishPanel(interaction, pending.channelId, content);
       pendingPublishes.delete(key);
-      await interaction.editReply({ content: "Panel published in <#" + result.channelId + "> with " + result.count + " buttons." });
+      await interaction.editReply({ content: "Panel publicado en <#" + result.channelId + "> con " + result.count + " botones." });
     } catch (error) {
-      await interaction.editReply({ content: String(error.message || "The panel could not be published.").slice(0, 1800) });
+      await interaction.editReply({ content: String(error.message || "No se pudo publicar el panel.").slice(0, 1800) });
     }
     return true;
   }
 
   if (customId === "bixie_buttons_existing_message_modal") {
     if (!canManageButtons(interaction)) {
-      await interaction.reply({ content: "You do not have permission to link buttons to messages.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "No tienes permiso para vincular botones a mensajes.", flags: MessageFlags.Ephemeral });
       return true;
     }
     const key = managerKey(interaction.guildId, interaction.user.id);
     const pending = pendingPublishes.get(key);
     if (!pending?.channelId || pending.mode !== "existing" || pending.expiresAt < Date.now()) {
-      await interaction.reply({ content: "The channel selection has expired. Select Publish / link again.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "La selección del canal venció. Vuelve a pulsar Publicar / vincular.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -980,17 +980,17 @@ async function handleModal(interaction) {
       pendingPublishes.delete(key);
       if (result.mode === "attached") {
         await interaction.editReply({
-          content:  "Added " + result.count + " buttons directly to the message [ID " + result.messageId + "](https://discord.com/channels/" +
+          content: "Se añadieron " + result.count + " botones directamente al mensaje [ID " + result.messageId + "](https://discord.com/channels/" +
             interaction.guildId + "/" + result.channelId + "/" + result.messageId + "). Su texto y sus embeds se conservaron."
         });
       } else {
         await interaction.editReply({
-          content: "Discord does not allow components on messages sent by another account to be edited. To keep the link to the original message, I published a panel as a reply to [that message](https://discord.com/channels/" +
+          content: "Discord no permite editar los componentes de mensajes enviados por otra cuenta. Para mantener la relación con el mensaje original, publiqué un panel como respuesta a [ese mensaje](https://discord.com/channels/" +
             interaction.guildId + "/" + result.channelId + "/" + result.messageId + ")."
         });
       }
     } catch (error) {
-      await interaction.editReply({ content: String(error.message || "The buttons could not be linked.").slice(0, 1800) });
+      await interaction.editReply({ content: String(error.message || "No se pudieron vincular los botones.").slice(0, 1800) });
     }
     return true;
   }
@@ -999,16 +999,16 @@ async function handleModal(interaction) {
     const id = customId.split(":")[1];
     const button = getButton(interaction.guildId, id);
     if (!button || button.action !== "form") {
-      await interaction.reply({ content: "This questionnaire is no longer available. Contact a server administrator.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Este cuestionario ya no está disponible. Avísale a un administrador.", flags: MessageFlags.Ephemeral });
       return true;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
       await sendQuestionnaireResult(interaction, button);
-      await interaction.editReply({ content: "Your response has been submitted successfully. Thank you for taking part." });
+      await interaction.editReply({ content: "Tu respuesta se envió correctamente. Gracias por participar." });
     } catch (error) {
-      console.error("[BIXIE][BUTTONS][FORM] Could not submit a response:", error.message);
-      await interaction.editReply({ content: String(error.message || "The response could not be submitted.").slice(0, 1800) }).catch(() => {});
+      console.error("[BIXIE][BUTTONS][FORM] No se pudo enviar una respuesta:", error.message);
+      await interaction.editReply({ content: String(error.message || "No se pudo enviar la respuesta.").slice(0, 1800) }).catch(() => {});
     }
     return true;
   }
@@ -1017,13 +1017,13 @@ async function handleModal(interaction) {
 
 export async function openInteractiveButtonManager(interaction) {
   if (!requireGuild(interaction)) {
-    const payload = { content: "The button manager only works inside a server.", flags: MessageFlags.Ephemeral };
+    const payload = { content: "El gestor de botones solo funciona dentro de un servidor.", flags: MessageFlags.Ephemeral };
     if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
     else await interaction.reply(payload).catch(() => {});
     return true;
   }
   if (!canManageButtons(interaction)) {
-    const payload = { content: "You need Manage Messages or Manage Server to configure buttons.", flags: MessageFlags.Ephemeral };
+    const payload = { content: "Necesitas Administrar mensajes o Administrar servidor para configurar botones.", flags: MessageFlags.Ephemeral };
     if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
     else await interaction.reply(payload).catch(() => {});
     return true;
@@ -1039,12 +1039,12 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isStringSelectMenu?.() && customId === "bixie_buttons_pick") {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to edit these buttons.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para editar estos botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = String(interaction.values?.[0] || "");
       if (!getButton(interaction.guildId, id)) {
-        await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.update(makeManagerPayload(interaction.guildId, interaction.user.id, id));
@@ -1053,7 +1053,7 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId === "bixie_buttons_create") {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to create buttons.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para crear botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.showModal(createButtonModal());
@@ -1062,18 +1062,18 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId === "bixie_buttons_publish") {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to publish panels.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
         return true;
       }
       if (!getValidButtons(interaction.guildId).length) {
-        await interaction.reply({ content: "Configure at least one valid button before publishing or linking it.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Configura al menos un botón válido antes de publicar o vincular.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.update({
-        content: "Choose how you want to use the configured buttons.",
+        content: "Elige cómo quieres utilizar los botones configurados.",
         embeds: [buildBixieEmbed({
-          title: "Bixie · Publish or link buttons",
-          description: "You can create a new message or select an existing message by its ID. If the message belongs to Bixie, buttons are added directly without changing its text or embeds. If it belongs to another account, Discord only allows the panel to be published as a reply.",
+          title: "Bixie · Publicar o vincular botones",
+          description: "Puedes crear un mensaje nuevo o seleccionar un mensaje existente mediante su ID. Si el mensaje pertenece a Bixie, los botones se añadirán directamente sin cambiar el texto ni los embeds. Si pertenece a otra cuenta, Discord solo permite publicar el panel como respuesta.",
           color: BIXIE_COLORS.brand,
           category: "tools"
         })],
@@ -1081,14 +1081,14 @@ export async function handleInteractiveButtons(interaction) {
           new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
               .setCustomId("bixie_buttons_publish_mode")
-              .setPlaceholder("Choose where to place the buttons")
+              .setPlaceholder("Elige dónde colocar los botones")
               .addOptions([
-                { label: "Publish a new message", value: "new", description: "Create a Bixie message with the buttons" },
-                { label: "Link to a message by ID", value: "existing", description: "Add buttons to a Bixie message, or reply to a message from another account" }
+                { label: "Publicar un mensaje nuevo", value: "new", description: "Crea un mensaje de Bixie con los botones" },
+                { label: "Vincular a un mensaje mediante ID", value: "existing", description: "Añade los botones a un mensaje de Bixie o responde al mensaje si es de otra cuenta" }
               ])
           ),
           new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("bixie_buttons_back:").setLabel("Back to manager").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("bixie_buttons_back:").setLabel("Volver al gestor").setStyle(ButtonStyle.Secondary)
           )
         ]
       });
@@ -1097,23 +1097,23 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isStringSelectMenu?.() && customId === "bixie_buttons_publish_mode") {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to publish panels.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const mode = String(interaction.values?.[0] || "");
       if (!["new", "existing"].includes(mode)) {
-        await interaction.reply({ content: "Select a valid publishing mode.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Selecciona un modo de publicación válido.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.update({
         content: mode === "new"
-          ? "Select the channel where the new message will be published."
-          : "Select the channel containing the message whose ID you want to use.",
+          ? "Selecciona el canal donde se publicará el mensaje nuevo."
+          : "Selecciona el canal que contiene el mensaje cuyo ID quieres utilizar.",
         embeds: [buildBixieEmbed({
-          title: mode === "new" ? "Bixie · New panel" : "Bixie · Link by ID",
+          title: mode === "new" ? "Bixie · Nuevo panel" : "Bixie · Vincular mediante ID",
           description: mode === "new"
-            ? "Bixie will publish a separate message containing the configured buttons."
-            : "Choose the channel first, then paste the message ID. The original embeds and text will be preserved.",
+            ? "Bixie publicará un mensaje independiente con los botones configurados."
+            : "Elige primero el canal y después pega el ID del mensaje. Los embeds y el texto originales se conservan.",
           color: BIXIE_COLORS.brand,
           category: "tools"
         })],
@@ -1121,13 +1121,13 @@ export async function handleInteractiveButtons(interaction) {
           new ActionRowBuilder().addComponents(
             new ChannelSelectMenuBuilder()
               .setCustomId("bixie_buttons_publish_channel:" + mode)
-              .setPlaceholder("Select a text channel")
+              .setPlaceholder("Selecciona un canal de texto")
               .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
               .setMinValues(1)
               .setMaxValues(1)
           ),
           new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId("bixie_buttons_back:").setLabel("Back to manager").setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("bixie_buttons_back:").setLabel("Volver al gestor").setStyle(ButtonStyle.Secondary)
           )
         ]
       });
@@ -1136,13 +1136,13 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isStringSelectMenu?.() && customId.startsWith("bixie_buttons_action:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to change button actions.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para cambiar las acciones de los botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
       if (!button) {
-        await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const action = String(interaction.values?.[0] || "");
@@ -1158,19 +1158,19 @@ export async function handleInteractiveButtons(interaction) {
         await interaction.showModal(questionnaireModal(button));
         return true;
       }
-      await interaction.reply({ content: "Select a valid action.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Selecciona una acción válida.", flags: MessageFlags.Ephemeral });
       return true;
     }
 
     if (interaction.isRoleSelectMenu?.() && customId.startsWith("bixie_buttons_roles:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to configure these roles.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para configurar estos roles.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const [, id, action] = customId.split(":");
       const button = getButton(interaction.guildId, id);
       if (!button || !["add_roles", "remove_roles"].includes(action)) {
-        await interaction.reply({ content: "The role configuration is no longer available.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "La configuración de roles ya no está disponible.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.deferUpdate();
@@ -1179,7 +1179,7 @@ export async function handleInteractiveButtons(interaction) {
         saveButton(interaction.guildId, { ...button, action, roleIds, channelId: "", url: "" });
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id));
       } catch (error) {
-        await interaction.followUp({ content: String(error.message || "The roles could not be saved.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.followUp({ content: String(error.message || "No se pudieron guardar los roles.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id)).catch(() => {});
       }
       return true;
@@ -1187,7 +1187,7 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isChannelSelectMenu?.() && customId.startsWith("bixie_buttons_channel:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to configure this channel.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para configurar este canal.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
@@ -1198,7 +1198,7 @@ export async function handleInteractiveButtons(interaction) {
         interaction.guild.channels.cache.get(channelId) ||
         await interaction.guild.channels.fetch(channelId).catch(() => null);
       if (!button || !channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.followUp({ content: "Select a valid text channel from this server.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.followUp({ content: "Selecciona un canal de texto válido del servidor.", flags: MessageFlags.Ephemeral }).catch(() => {});
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id || null)).catch(() => {});
         return true;
       }
@@ -1209,7 +1209,7 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isChannelSelectMenu?.() && customId.startsWith("bixie_buttons_form_channel:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to change the results channel.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para cambiar el canal de resultados.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
@@ -1221,7 +1221,7 @@ export async function handleInteractiveButtons(interaction) {
         await interaction.guild.channels.fetch(channelId).catch(() => null);
       if (!button || button.action !== "form" || !channel ||
           ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
-        await interaction.followUp({ content: "Select a valid text channel to receive the results.", flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.followUp({ content: "Selecciona un canal de texto válido para recibir los resultados.", flags: MessageFlags.Ephemeral }).catch(() => {});
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id || null)).catch(() => {});
         return true;
       }
@@ -1233,7 +1233,7 @@ export async function handleInteractiveButtons(interaction) {
         });
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id));
       } catch (error) {
-        await interaction.followUp({ content: String(error.message || "Bixie cannot use that channel.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
+        await interaction.followUp({ content: String(error.message || "Bixie no puede usar ese canal.").slice(0, 1800), flags: MessageFlags.Ephemeral }).catch(() => {});
         await interaction.editReply(makeManagerPayload(interaction.guildId, interaction.user.id, id)).catch(() => {});
       }
       return true;
@@ -1241,14 +1241,14 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isChannelSelectMenu?.() && customId.startsWith("bixie_buttons_publish_channel:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to publish panels.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para publicar paneles.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const mode = customId.split(":")[1];
       const channelId = String(interaction.values?.[0] || "");
       const channel = interaction.channels?.get?.(channelId) || interaction.guild.channels.cache.get(channelId);
       if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type) || !["new", "existing"].includes(mode)) {
-        await interaction.reply({ content: "Select a valid text channel from this server.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Selecciona un canal de texto válido del servidor.", flags: MessageFlags.Ephemeral });
         return true;
       }
       pendingPublishes.set(managerKey(interaction.guildId, interaction.user.id), {
@@ -1262,13 +1262,13 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId.startsWith("bixie_buttons_appearance:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to edit buttons.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para editar botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
       if (!button) {
-        await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await interaction.showModal(appearanceModal(button));
@@ -1277,13 +1277,13 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId.startsWith("bixie_buttons_image_toggle:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to edit the questionnaire.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para editar el cuestionario.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
       if (!button || button.action !== "form") {
-        await interaction.reply({ content: "That questionnaire is no longer available.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Ese cuestionario ya no está disponible.", flags: MessageFlags.Ephemeral });
         return true;
       }
       saveButton(interaction.guildId, {
@@ -1296,13 +1296,13 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId.startsWith("bixie_buttons_delete:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to delete buttons.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para eliminar botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
       if (!button) {
-        await interaction.reply({ content: "That button no longer exists.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Ese botón ya no existe.", flags: MessageFlags.Ephemeral });
         return true;
       }
       await showDeleteConfirmation(interaction, button);
@@ -1311,7 +1311,7 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId.startsWith("bixie_buttons_delete_confirm:")) {
       if (!canManageButtons(interaction)) {
-        await interaction.reply({ content: "You do not have permission to delete buttons.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "No tienes permiso para eliminar botones.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
@@ -1327,13 +1327,13 @@ export async function handleInteractiveButtons(interaction) {
 
     if (interaction.isButton?.() && customId.startsWith("bixie_btn:")) {
       if (!interaction.guild || !interaction.guildId) {
-        await interaction.reply({ content: "This button only works inside its server.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Este botón solo funciona dentro de su servidor.", flags: MessageFlags.Ephemeral });
         return true;
       }
       const id = customId.split(":")[1];
       const button = getButton(interaction.guildId, id);
       if (!button) {
-        await interaction.reply({ content: "This button is no longer available. Contact a server administrator.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "Este botón ya no está disponible. Avísale a un administrador.", flags: MessageFlags.Ephemeral });
         return true;
       }
       if (button.action === "add_roles" || button.action === "remove_roles") {
@@ -1341,26 +1341,26 @@ export async function handleInteractiveButtons(interaction) {
       }
       if (button.action === "form") {
         if (!isPublishable(button)) {
-          await interaction.reply({ content: "This questionnaire is not ready yet. Contact a server administrator.", flags: MessageFlags.Ephemeral });
+          await interaction.reply({ content: "Este cuestionario todavía no está listo. Avísale a un administrador.", flags: MessageFlags.Ephemeral });
           return true;
         }
         await interaction.showModal(questionnaireModalForMember(button));
         return true;
       }
-      await interaction.reply({ content: "This button does not have an interactive action configured.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: "Este botón no tiene una acción interactiva configurada.", flags: MessageFlags.Ephemeral });
       return true;
     }
 
     return false;
   } catch (error) {
-    console.error("[BIXIE][BUTTONS] Error processing an interaction:", error);
+    console.error("[BIXIE][BUTTONS] Error procesando una interacción:", error);
     if (!interaction.replied && !interaction.deferred) {
       await interaction.reply({
-        content: "That action could not be completed. The error has been logged for review.",
+        content: "No se pudo completar esa acción. El error quedó registrado para revisarlo.",
         flags: MessageFlags.Ephemeral
       }).catch(() => {});
     } else if (interaction.deferred) {
-      await interaction.editReply({ content: "That action could not be completed. The error has been logged for review." }).catch(() => {});
+      await interaction.editReply({ content: "No se pudo completar esa acción. El error quedó registrado para revisarlo." }).catch(() => {});
     }
     return true;
   }
