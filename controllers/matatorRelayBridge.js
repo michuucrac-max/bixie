@@ -269,7 +269,7 @@ async function handleMatatorMessage(payload) {
     if (content.length > 1800) throw Object.assign(new Error("Messages must contain no more than 1,800 characters."), { statusCode: 400 });
     pruneTransientState();
     if (seenMatatorMessages.has(messageId)) return { ok: true, duplicate: true };
-    const endpoint = matatorServers.get(matatorServerId);
+    const endpoint = state.matatorServers[matatorServerId] || null;
     if (!endpoint || endpoint.matatorChannelId !== matatorChannelId) {
         throw Object.assign(new Error("This Matador channel is not registered with Bixie Relay."), { statusCode: 403 });
     }
