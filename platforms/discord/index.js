@@ -2,8 +2,6 @@ import "../../buttonStyle.js";
 import { installBixieDeferredReplyFeedback, buildBixieEmbed, BIXIE_COLORS } from "../../bixiePresentation.js";
 import "dotenv/config";
 
-import { getMatadorRuntime } from "../matador/state.js";
-
 // =========================================================
 // BIXIE · DISCORD PLATFORM ENTRY POINT
 // Bootstrap, Discord events, command dispatch and web mount.
@@ -439,9 +437,6 @@ const client = new Client({
 
 });
 
-// Matador runs from its own platform entry point and exposes only the runtime
-// service needed by the web portal and the legacy announcement mirror.
-
 // Diagnóstico seguro de solicitudes REST, con foco en la ruta de emojis.
 attachDiscordRestDiagnostics(client.rest);
 
@@ -520,7 +515,7 @@ app.use((req, res, next) => {
     return next();
 });
 
-mountWebPortal(app, client, { getStatus: () => getMatadorRuntime()?.getStatus?.() || { enabled: false, connected: false, status: "disabled" } });
+mountWebPortal(app, client);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
 let publicCommandsCache = [];
@@ -918,14 +913,6 @@ client.once(
         console.info("[BIXIE][GUILD-ROLE] Revisión completada en " + guildRoleResults.length + " servidores.");
         await initializeEconomyVisualAssets(readyClient).catch(error => console.warn("[BIXIE][ECONOMY] No se pudieron preparar los banners:", error.message));
         await registerDiscordCommandCatalogue(readyClient);
-        const matadorRuntime = getMatadorRuntime();
-        if (matadorRuntime) {
-            try {
-                await matadorRuntime.registerMatadorCommands(readyClient);
-            } catch (error) {
-                console.error("[BIXIE][MATADOR] No se pudo registrar el catálogo nativo:", error?.message || error);
-            }
-        }
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
@@ -986,14 +973,6 @@ function resolveBixiePrefix(message) {
 // 💬 MENSAJES CON PREFIJO
 // =========================================================
 
-// Mirror only Bixie's own public announcements from the official Discord server.
-client.on(Events.MessageCreate, message => {
-    const matadorRuntime = getMatadorRuntime();
-    if (!matadorRuntime) return;
-    matadorRuntime.mirrorDiscordMessage(message).catch(error => {
-        console.warn("[BIXIE][MATADOR] No se pudo replicar una publicación oficial:", error?.message || error);
-    });
-});
 client.on(
     Events.MessageCreate,
     async message => {
@@ -1753,7 +1732,7 @@ process.once("SIGINT", () => { void gracefulShutdown("SIGINT"); });
 
 if (TOKEN) {
     client.login(TOKEN).catch(error => {
-        // Discord authentication must not take down the public website or the Matador sidecar.
+        // Discord authentication must not take down the public website.
         console.error("[BIXIE][DISCORD] Login failed; the HTTP website will remain available:", error?.stack || error?.message || error);
     });
 } else {
