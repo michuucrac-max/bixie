@@ -4277,19 +4277,9 @@ function fillEventText(template, guild, channel, member, roleId = null, extra = 
 }
 
 export async function sendCommunityEventTest(clientOrContext, guildId, event, userId) {
-  // Discord resolves the selected server/member through its global client.
-  // Matador must use the native server and member already attached to the
-  // interaction; its client facade intentionally has no client.guilds.fetch().
-  const nativeContext = clientOrContext?.guild && clientOrContext?.member
-    ? clientOrContext
-    : null;
-  const guild = nativeContext
-    ? nativeContext.guild
-    : await clientOrContext?.guilds?.fetch(String(guildId)).catch(() => null);
+  const guild = await clientOrContext?.guilds?.fetch(String(guildId)).catch(() => null);
   if (!guild) throw new Error("No pude acceder al servidor seleccionado.");
-  const member = nativeContext
-    ? nativeContext.member
-    : await guild.members.fetch(String(userId)).catch(() => null);
+  const member = await guild.members.fetch(String(userId)).catch(() => null);
   if (!member || String(member.id) !== String(userId)) {
     throw new Error("No pude cargar tu miembro de prueba en el servidor seleccionado.");
   }
@@ -5491,7 +5481,7 @@ function scheduleVerificationWordHide(message, challengeKey, nonce) {
 
 async function applyVerificationRoleRewards(guild,member,settings,verifierId="default",reason="Verificación CAPTCHA completada"){
   const botMember=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!botMember||(guild.client?.matadorNative !== true&&!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
+  if(!botMember||(!botMember.permissions.has(PermissionFlagsBits.ManageRoles)))throw new Error("Bixie necesita Gestionar roles para entregar las recompensas.");
   const rewards=Array.isArray(settings.rewardRoles)&&settings.rewardRoles.length
     ? settings.rewardRoles
     : (settings.roleId?[{roleId:settings.roleId,durationMinutes:0,replacementRoleId:""}]:[]);
@@ -5712,12 +5702,7 @@ export async function handleVerificationInteraction(interaction) {
       const actorMember = await guild.members.fetch(interaction.user.id).catch(() => null);
       const isOwner = guild.ownerId === interaction.user.id;
       const isAdministrator = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-      // Discord can compute the bot's effective permissions locally. Matador's
-      // READY/member snapshot can omit bot role permissions; do not reject a
-      // legitimate server operation on that incomplete local view. Matador
-      // validates the role assignment itself and returns the authoritative API
-      // error if the bot is not allowed to perform it.
-      if (interaction.__matador !== true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
         await interaction.editReply({ content: "Bixie necesita el permiso Gestionar roles para asignar los roles de verificación.", embeds: [] });
         return true;
       }
@@ -5744,7 +5729,7 @@ export async function handleVerificationInteraction(interaction) {
         return true;
       }
 
-      if (interaction.__matador !== true && !botMember.permissionsIn(channel).has([
+      if (!botMember.permissionsIn(channel).has([
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.EmbedLinks
@@ -5955,7 +5940,7 @@ export async function handleVerificationInteraction(interaction) {
   }
 
   // Acknowledge immediately: the member lookup and both DM requests can exceed
-  // Discord's interaction response window. Matador maps ephemeral to private.
+  // Discord's interaction response window.
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferReply({ ephemeral: true });
   }
@@ -6045,29 +6030,16 @@ export async function handleVerificationInteraction(interaction) {
     dm = await interaction.user.createDM();
     dmPrompt = await dm.send(challengePrompt + challengeInstructions);
   } catch (dmError) {
-    delivery = "private_interaction";
-    console.warn("[BIXIE][VERIFICATION] Matador no pudo entregar el desafío por DM; se usará la respuesta privada de la interacción:", {
+    console.warn("[BIXIE][VERIFICATION] No se pudo entregar el desafío por mensaje directo:", {
       userId: interaction.user.id,
       guildId: guild.id,
       code: dmError?.code || null,
       message: dmError?.message || String(dmError)
     });
-    try {
-      await interaction.editReply({
-        content: challengePrompt + challengeInstructions +
-          "\n\nMatador no permitió abrir el mensaje directo. El desafío se muestra aquí solo para ti.",
-        allowedMentions: { parse: [] }
-      });
-    } catch (privateError) {
-      console.warn("[BIXIE][VERIFICATION] Tampoco se pudo mostrar el desafío en privado:", {
-        code: privateError?.code || null,
-        message: privateError?.message || String(privateError)
-      });
-      await interaction.editReply({
-        content: "No pude mostrarte el desafío. Comprueba la configuración de mensajes privados e inténtalo de nuevo."
-      }).catch(() => {});
-      return true;
-    }
+    await interaction.editReply({
+      content: "No pude enviarte el desafío por mensaje privado. Habilita los mensajes directos para este servidor e inténtalo de nuevo."
+    }).catch(() => {});
+    return true;
   }
 
   verificationChallenges.set(challengeKey, {
@@ -6508,7 +6480,7 @@ export async function handleDashboardInteraction(interaction) {
         }
         const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
         const channelPermissions = botMember ? channel.permissionsFor(botMember) : null;
-        if (interaction.__matador !== true && !channelPermissions?.has([
+        if (!channelPermissions?.has([
           PermissionFlagsBits.ViewChannel,
           PermissionFlagsBits.SendMessages,
           PermissionFlagsBits.EmbedLinks
@@ -6744,9 +6716,7 @@ export async function handleDashboardInteraction(interaction) {
     if (!interaction.guild || !isAdmin(interaction)) { await interaction.reply({content:"Necesitas Gestionar servidor para probar eventos.",ephemeral:true}); return true; }
     await interaction.deferReply({ephemeral:true});
     try {
-      const eventContext = interaction.__matador
-        ? { guild: interaction.guild, member: interaction.member }
-        : interaction.client;
+      const eventContext = interaction.client;
       const result = await sendCommunityEventTest(
         eventContext,
         interaction.guild.id,
@@ -6772,7 +6742,7 @@ export async function handleDashboardInteraction(interaction) {
       const role = await interaction.guild?.roles?.fetch(button.roleId).catch(() => null);
       const member = await interaction.guild?.members?.fetch(interaction.user.id).catch(() => null);
       const botMember = interaction.guild?.members?.me;
-      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || (interaction.__matador !== true && !botMember.permissions.has(PermissionFlagsBits.ManageRoles))) {
+      if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || (!botMember.permissions.has(PermissionFlagsBits.ManageRoles))) {
         await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permieres suficientes.", ephemeral: true });
       } else if (member.roles.cache.has(role.id)) {
         await interaction.reply({ content: "Ya tienes el rol **" + role.name + "**.", ephemeral: true });
@@ -6983,7 +6953,7 @@ export async function handleDashboardInteraction(interaction) {
     }
     const channelId=interaction.customId.split(":")[1], roleId=interaction.values[0];
     const role=await interaction.guild.roles.fetch(roleId).catch(()=>null),bot=await interaction.guild.members.fetchMe().catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||!bot||(interaction.__matador !== true && !bot.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position){
+    if(!role||role.managed||role.id===interaction.guild.id||!bot||(!bot.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position){
       await interaction.reply({content:"No puedo asignar ese rol. Comprueba que Bixie tenga Gestionar roles y que su rol esté por encima del rol seleccionado.",ephemeral:true});
       return true;
     }
@@ -6998,7 +6968,7 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     const botPerms=channel.permissionsFor(bot);
-    if(interaction.__matador !== true && !botPerms?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AddReactions])){
+    if(!botPerms?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AddReactions])){
       await interaction.followUp({content:"Bixie necesita Ver canal, Leer historial y Añadir reacciones en ese canal.",ephemeral:true}).catch(()=>{});
       return true;
     }
@@ -7224,7 +7194,7 @@ export async function handleDashboardInteraction(interaction) {
     const role=await interaction.guild.roles.fetch(interaction.values[0]).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-    if(!role||role.managed||role.id===interaction.guild.id||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
+    if(!role||role.managed||role.id===interaction.guild.id||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
       await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permieres y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
       return true;
     }
@@ -7728,7 +7698,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const roleId = String(interaction.values?.[0] || "");
     const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
     const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-    if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    if (!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
       await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
       return true;
     }
@@ -7768,7 +7738,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actorCanManage=Boolean(role&&actor&&(interaction.guild.ownerId===actor.id||actor.permissions.has(PermissionFlagsBits.Administrator)||actor.roles.highest.comparePositionTo(role)>0));
-    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames))){
+    if(!role||role.managed||role.id===interaction.guild.id||!actorCanManage||(!bot?.permissions.has(PermissionFlagsBits.ManageNicknames))){
       await interaction.reply({content:"El rol ya no es válido o Bixie no tiene Gestionar apodos. Puedes guardar reglas para roles superiores; Discord aplicará el formato solo a miembros que estén por debajo del rol más alto de Bixie.",ephemeral:true});return true;
     }
     config.roleNicknameFormats||={};
@@ -7809,7 +7779,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       await interaction.reply({ content: "El rol seleccionado ya no está disponible. Selecciona otro.", ephemeral: true });
       return true;
     }
-    if (interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    if (!bot?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
       await interaction.reply({ content: "Bixie necesita el permiso Gestionar apodos para aplicar los formatos.", ephemeral: true });
       return true;
     }
@@ -8004,7 +7974,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
       const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-      if(!role||role.managed||role.id===interaction.guild.id||(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||
+      if(!role||role.managed||role.id===interaction.guild.id||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))||role.position>=bot.roles.highest.position||
         (!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
         await interaction.reply({content:"Ese rol no existe o no se puede administrar por permieres o jerarquía.",ephemeral:true});return true;
       }
@@ -8053,11 +8023,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     const roleIds=[...new Set((interaction.values||[]).map(String))];
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
-    // Matador's READY snapshot is not guaranteed to contain the bot's
-    // effective role permissions. Let its native member-role endpoint enforce
-    // the bot's actual permission and hierarchy; never infer a denial from
-    // missing snapshot fields. Discord keeps the strict local preflight.
-    if(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
+    if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles)){
       await interaction.followUp({content:"Bixie necesita el permiso Gestionar roles para configurar estas asignaciones.",ephemeral:true});
       return true;
     }
@@ -8154,8 +8120,8 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         const roleIds=[...new Set((current.rewardRoles||[]).map(item=>String(item.roleId||"")).filter(Boolean).concat(current.roleId?[String(current.roleId)]:[]))];
         if(!roleIds.length)missing.push("al menos un rol de verificación");
         const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
-        if(interaction.__matador !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
-        if(interaction.__matador !== true && channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
+        if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
+        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
         for(const roleId of roleIds){
           const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
           if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){
