@@ -168,12 +168,48 @@ export function isBixieWebEnabled() {
     return bixieWebEnabled;
 }
 
-export async function startBixieWeb() {
+export async function startBixieWeb({ allowCachedOnError = false } = {}) {
     if (bixieWebEnabled) return { status: "already-running" };
     if (actionPromise) return { status: "busy" };
 
     const operation = (async () => {
-        const result = await prepareBixieWebRepository();
+        let result;
+
+        try {
+            result = await prepareBixieWebRepository();
+        } catch (error) {
+            if (!allowCachedOnError) throw error;
+
+            const home = getBixieWebRoot();
+            let cachedCheckoutIsValid = false;
+
+            try {
+                assertExternalDirectory(home);
+                const hasGitMetadata = await pathExists(path.join(home, ".git"));
+                const hasPublicDirectory = await pathExists(getBixieWebPublicDirectory());
+
+                if (hasGitMetadata && hasPublicDirectory) {
+                    const origin = await readGitOutput(
+                        ["-C", home, "remote", "get-url", "origin"],
+                        BIXIE_ROOT,
+                        "Bixie Web cached repository identity check"
+                    );
+                    const normalise = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+                    cachedCheckoutIsValid = normalise(origin) === normalise(WEB_REPOSITORY);
+                }
+            } catch {
+                cachedCheckoutIsValid = false;
+            }
+
+            if (!cachedCheckoutIsValid) throw error;
+
+            console.warn(
+                "[BIXIE][WEB] Repository update failed; keeping the verified cached website checkout:",
+                error.message
+            );
+            result = { status: "cached", directory: home };
+        }
+
         bixieWebEnabled = true;
         console.info("[BIXIE][WEB] Public website serving enabled.");
         return { status: "started", directory: result.directory };
