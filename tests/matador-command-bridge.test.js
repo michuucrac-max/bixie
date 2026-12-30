@@ -1206,8 +1206,50 @@ test("resolves attachment:// GIF banners and keeps Matador component forms", () 
     assert.deepEqual(result.form, {
         id: "bixie-settings",
         title: "Ajustes",
-        fields: [{ id: "name", label: "Nombre", long: false, required: true, placeholder: "" }]
+        fields: [{ id: "name", label: "Nombre", long: false }]
     });
+});
+
+test("limits Matador forms to the documented ten-field schema", () => {
+    const fields = Array.from({ length: 12 }, (_, index) => ({
+        id: "field-" + index,
+        label: "Field " + index,
+        long: index % 2 === 0,
+        required: false,
+        placeholder: "Not part of the native schema"
+    }));
+    const result = toMatadorPayload({
+        form: { id: "test-form", title: "Test form", fields }
+    });
+    assert.equal(result.form.fields.length, 10);
+    assert.deepEqual(Object.keys(result.form.fields[0]).sort(), ["id", "label", "long"]);
+    assert.deepEqual(result.form.fields[0], { id: "field-0", label: "Field 0", long: true });
+    assert.throws(() => toMatadorPayload({
+        form: { id: "empty-form", title: "Empty form", fields: [] }
+    }), /between 1 and 10 valid fields/);
+});
+
+test("finishes the interaction when Matador rejects a dashboard form", async () => {
+    const replies = [];
+    const started = collectMatadorDashboardText({
+        __matador: true,
+        user: { id: "user-form-error" },
+        guildId: "server-form-error",
+        async show_form() {
+            throw new Error("Forms need an id, a title and 1 to 10 fields");
+        },
+        async reply(payload) {
+            replies.push(payload);
+            return { ok: true };
+        }
+    }, "Enter an embed title", 256);
+
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(await started, null);
+    assert.equal(pendingMatadorDashboardInputCount(), 0);
+    assert.equal(replies.length, 1);
+    assert.equal(replies[0].private, true);
+    assert.match(replies[0].content, /Nothing was changed/);
 });
 
 test("routes native Matador dashboard form submissions back to the waiting text collector", async () => {
@@ -1224,7 +1266,7 @@ test("routes native Matador dashboard form submissions back to the waiting text 
 
     await new Promise(resolve => setImmediate(resolve));
     assert.ok(openedForm);
-    assert.equal(openedForm.title, "Bixie · Editar texto");
+    assert.equal(openedForm.title, "Bixie · Edit text");
     assert.equal(openedForm.fields[0].id, "value");
     assert.equal(pendingMatadorDashboardInputCount(), 1);
 
@@ -1482,7 +1524,7 @@ test("exposes the documented native Interaction fields and response helpers", as
         form: {
             id: "feedback",
             title: "Enviar opinión",
-            fields: [{ id: "comment", label: "Comentario", long: true, required: true, placeholder: "" }]
+            fields: [{ id: "comment", label: "Comentario", long: true }]
         }
     });
 
