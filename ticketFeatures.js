@@ -43,16 +43,96 @@ let data = isDatabaseReady()
 data.guilds ||= {};
 const opening = new Set();
 
-export async function initializeTicketStorage() {
-  if (!isDatabaseReady()) return false;
-  const stored = await getStoredJson("tickets-state.json", null);
-  if (stored && typeof stored === "object" && !Array.isArray(stored) && stored.guilds) {
-    data = stored;
-    data.guilds ||= {};
-  } else {
-    await save();
+function removeLegacyQuickReportSettings() {
+  let changed = false;
+  for (const cfg of Object.values(data.guilds || {})) {
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) continue;
+    if (Object.hasOwn(cfg, "quickReport")) {
+      delete cfg.quickReport;
+      changed = true;
+    }
+    if (Object.hasOwn(cfg, "reportChannelId")) {
+      delete cfg.reportChannelId;
+      changed = true;
+    }
   }
-  return true;
+  return changed;
+}
+
+async function cleanupLegacyQuickReportPanels(client) {
+  if (!client?.user?.id || !client.guilds?.cache) return { scanned: 0, updated: 0 };
+
+  let scanned = 0;
+  let updated = 0;
+
+  for (const [guildId, cfg] of Object.entries(data.guilds || {})) {
+    if (!cfg?.panelChannelId) continue;
+    const guild = client.guilds.cache.get(String(guildId));
+    if (!guild) continue;
+
+    const channel = await guild.channels.fetch(String(cfg.panelChannelId)).catch(() => null);
+    if (!channel?.isTextBased?.() || typeof channel.messages?.fetch !== "function") continue;
+
+    const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    if (!history) continue;
+
+    for (const message of history.values()) {
+      scanned++;
+      if (message.author?.id !== client.user.id) continue;
+
+      const isManagedPanel =
+        message.embeds?.some(embed => String(embed.footer?.text || "").includes(TICKET_PANEL_MARKER)) ||
+        message.components?.some(row => row.components?.some(component => component.customId === "molly_ticket_open"));
+      if (!isManagedPanel) continue;
+
+      const rows = (message.components || []).map(row => {
+        const serialized = row.toJSON();
+        serialized.components = (serialized.components || []).filter(component =>
+          !["bixie_quick_report", "bixie_quick_report_submit"].includes(
+            String(component.custom_id || component.customId || "")
+          )
+        );
+        return serialized;
+      }).filter(row => row.components.length > 0);
+
+      const hadQuickReport = (message.components || []).some(row =>
+        row.components?.some(component => component.customId === "bixie_quick_report")
+      );
+      if (!hadQuickReport) continue;
+
+      await message.edit({ components: rows }).then(() => {
+        updated++;
+      }).catch(error => {
+        console.warn("[BIXIE][TICKETS] No se pudo retirar el botón de reporte rápido de un panel antiguo:", error.message);
+      });
+    }
+  }
+
+  if (updated) {
+    console.info("[BIXIE][TICKETS] Retirados botones de reporte rápido obsoletos:", { scanned, updated });
+  }
+  return { scanned, updated };
+}
+
+export async function initializeTicketStorage(client = null) {
+  if (isDatabaseReady()) {
+    const stored = await getStoredJson("tickets-state.json", null);
+    if (stored && typeof stored === "object" && !Array.isArray(stored) && stored.guilds) {
+      data = stored;
+      data.guilds ||= {};
+    }
+  }
+
+  const removedLegacySettings = removeLegacyQuickReportSettings();
+  if (removedLegacySettings || !isDatabaseReady()) await save();
+
+  if (client) {
+    cleanupLegacyQuickReportPanels(client).catch(error =>
+      console.warn("[BIXIE][TICKETS] No se pudo completar la limpieza de paneles antiguos:", error.message)
+    );
+  }
+
+  return isDatabaseReady();
 }
 
 export const ticketsSlashCommand = new SlashCommandBuilder()
@@ -693,19 +773,56 @@ export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard
   return rows;
 }
 async function publishTicketPanel(interaction) {
-  const cfg = cfgFor(interaction.guild.id);
-  if (!cfg.panelChannelId) { await interaction.reply({ content: "Primero selecciona el canal del panel.", flags: MessageFlags.Ephemeral }); return; }
-  const panel = await interaction.guild.channels.fetch(cfg.panelChannelId).catch(() => null);
-  const bot = await interaction.guild.members.fetchMe();
-  if (!panel?.isTextBased() || !panel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "No encuentro el canal o Bixie no tiene permisos para publicar allí.", flags: MessageFlags.Ephemeral }); return;
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
-  const previous = cfg.panelMessageId ? await panel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
-  const payload = { embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)], components: [panelRow(cfg)] };
-  if (previous) await previous.edit(payload);
-  else { const sent = await panel.send(payload); cfg.panelMessageId = sent.id; }
-  await save();
-  await interaction.reply({ content: "✅ Panel de tickets " + (previous ? "actualizado" : "publicado") + " en " + panel + ".", flags: MessageFlags.Ephemeral });
+
+  try {
+    const cfg = cfgFor(interaction.guild.id);
+    if (!cfg.panelChannelId) {
+      await interaction.editReply("Primero selecciona el canal del panel.");
+      return;
+    }
+
+    const panel = await interaction.guild.channels.fetch(cfg.panelChannelId).catch(() => null);
+    const bot = await interaction.guild.members.fetchMe().catch(() => null);
+    if (!panel?.isTextBased() || !bot ||
+        !panel.permissionsFor(bot)?.has([
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.EmbedLinks
+        ])) {
+      await interaction.editReply("No encuentro el canal o Bixie no tiene permisos para publicar allí.");
+      return;
+    }
+
+    const previous = cfg.panelMessageId
+      ? await panel.messages.fetch(cfg.panelMessageId).catch(() => null)
+      : null;
+    const payload = {
+      embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)],
+      components: [panelRow(cfg)]
+    };
+
+    let published = previous;
+    if (published && published.author?.id === interaction.client.user.id) {
+      await published.edit(payload);
+    } else {
+      published = await panel.send(payload);
+      cfg.panelMessageId = published.id;
+    }
+
+    if (!await save()) {
+      throw new Error("El panel se publicó, pero no pude guardar su referencia.");
+    }
+
+    await interaction.editReply(
+      "✅ Panel de tickets " + (previous ? "actualizado" : "publicado") + " en " + panel + "."
+    );
+  } catch (error) {
+    console.error("[BIXIE][TICKETS] No se pudo publicar o actualizar el panel:", error);
+    await interaction.editReply("No pude publicar el panel de tickets. Comprueba el canal, los permisos y los registros de Altare.").catch(() => {});
+  }
 }
 
 
