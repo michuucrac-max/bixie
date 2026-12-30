@@ -1,32 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { readFile } from "node:fs/promises";
 
-const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+const webRoot = path.resolve(process.env.BIXIE_WEB_HOME || "web");
+const readWeb = file => readFile(path.join(webRoot, file), "utf8");
+const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
-test("Matador reference remains standalone documentation in British English", async () => {
+test("official Matador documentation stays in Bixie Web and British English", async () => {
     const [page, pageScript, developers, sdk, setup, pythonExample, nodeExample, globalNav, portal, entry, environment] = await Promise.all([
-        read("web/public/matador-docs.html"),
-        read("web/public/matador-docs.js"),
-        read("MATADOR_DEVELOPERS.md"),
-        read("MATADOR_SDK_REFERENCE.md"),
-        read("MATADOR_SETUP.md"),
-        read("examples/matador/python-bot.py"),
-        read("examples/matador/node-bot.mjs"),
-        read("web/public/global-nav.js"),
-        read("web/portal.js"),
-        read("index.js"),
-        read(".env.example")
+        readWeb("public/matador-docs.html"),
+        readWeb("public/matador-docs.js"),
+        readWeb("docs/MATADOR_DEVELOPERS.md"),
+        readWeb("docs/MATADOR_SDK_REFERENCE.md"),
+        readWeb("docs/MATADOR_SETUP.md"),
+        readWeb("docs/examples/python-bot.py"),
+        readWeb("docs/examples/node-bot.mjs"),
+        readWeb("public/global-nav.js"),
+        readDiscord("controllers/webPortal.js"),
+        readDiscord("index.js"),
+        readDiscord(".env.example")
     ]);
 
     assert.match(page, /<html lang="en-GB"/);
+    assert.match(page, /Official documentation/);
+    assert.match(page, /Matador developer documentation/);
+    assert.doesNotMatch(page, /Independent developer reference|not an official Matador publication/i);
     assert.match(globalNav, /if \(!document\.documentElement\.lang\) document\.documentElement\.lang = "es";/);
     assert.doesNotMatch(globalNav, /^\s*document\.documentElement\.lang\s*=\s*"es";/m,
         "Shared navigation must not overwrite a page's declared language.");
-    assert.match(page, /Independent developer reference/);
-    assert.match(page, /Matador developer documentation/);
     assert.doesNotMatch(page, /Bixie|michuucrac-max\/molly|language-preferences\.js/i);
     assert.doesNotMatch(pageScript, /michuucrac-max\/molly|Bixie/i);
+
+    assert.match(developers, /official Matador developer documentation/i);
+    assert.match(sdk, /official Matador developer reference/i);
+    assert.match(setup, /official setup guide/i);
+    assert.doesNotMatch([developers, sdk, setup].join("\n"), /independent documentation|not an official Matador publication/i);
 
     for (const source of [developers, sdk, setup, pythonExample, nodeExample]) {
         assert.doesNotMatch(source, /Bixie|bixie|michuucrac-max\/molly/i);
@@ -44,6 +53,7 @@ test("Matador reference remains standalone documentation in British English", as
     assert.match(sdk, /SAFE/);
 
     assert.match(portal, /app\.get\("\/matador"[\s\S]*?sendFile\("matador-docs\.html"/);
+    assert.match(portal, /getBixieWebRoot\(\), "docs"/);
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.doesNotMatch(entry, /matador/i);
     assert.doesNotMatch(environment, /MATADOR_TOKEN|MATADOR_APP_ID|MATADOR_URL/);
