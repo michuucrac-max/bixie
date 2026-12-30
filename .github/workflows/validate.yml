@@ -49,6 +49,8 @@ jobs:
         run: node --test tests/matator-controls.test.js
       - name: Test developer-only Bixie Web controls
         run: node --test tests/web-controls.test.js
+      - name: Check independent Bixie Web runtime syntax
+        run: node --check bixieWebRepositoryManager.js && node --check controllers/webControls.js
       - name: Test channel creator privacy and permissions
         run: npm run test:channel-creator
       - name: Test suggestions and anonymous confessions
