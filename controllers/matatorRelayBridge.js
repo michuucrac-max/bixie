@@ -429,7 +429,7 @@ export async function handleDiscordBridgeCommand(interaction) {
         await interaction.reply({
             content: active
                 ? "Bixie Relay is connected. Messages in this channel will be shared with Matador."
-                : "Discord side saved. Now run /bridge setup in the Matador server, using this Discord invite link and Discord server ID. Relay will activate after both sides match.",
+                : "Discord side saved. Now run /bridge in the Matador server, choose Setup, and enter a Discord invite link and its matching server ID. Relay will activate after both sides match.",
             ephemeral: true
         });
         return true;

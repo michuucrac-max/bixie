@@ -153,6 +153,7 @@ const ROOT_DESCRIPTIONS_ES = {
   security:"Abre el centro de seguridad para revisar CAPTCHA, AutoMod, Honeypot y moderación.",
   experience:"Abre los ajustes de experiencia, niveles, anuncios de subida y recompensas.",
   server:"Abre las herramientas de ficha pública, visibilidad y bumps de este servidor.",
+  bridge:"Conecta un canal de Discord con uno de Matador y retransmite mensajes entre ambas plataformas.",
   tools:"Abre las herramientas de embeds, contadores y autorreacciones del servidor.",
   "economy-dashboard":"Abre los ajustes del mercado y de las funciones de la economía global.",
   economy:"Abre tu economía global: saldo, inventario, tienda, banco, trabajos, misiones y colecciones.",
