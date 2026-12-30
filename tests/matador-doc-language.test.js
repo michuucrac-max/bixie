@@ -50,6 +50,9 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(bixieDoc.includes("b;ejecutar matator"));
     assert.ok(bixieDoc.includes("b;reload matator"));
     assert.ok(bixieDoc.includes("b;apagar matator"));
+    assert.ok(bixieDoc.includes("`/import`"));
+    assert.ok(bixieDoc.includes("127.0.0.1"));
+    assert.ok(bixieDoc.includes("ten minutes"));
     assert.ok(bixieDoc.includes("8244240"));
     assert.doesNotMatch(bixieDoc, /[áéíóúñ¿¡]/i);
 
