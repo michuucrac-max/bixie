@@ -13,9 +13,8 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{3,100}$/;
 let relayServer = null;
 let relayEnvironment = null;
 let discordClient = null;
-let state = { version: 1, servers: {} };
+let state = { version: 2, servers: {}, matatorServers: {} };
 let stateLoaded = false;
-const matatorServers = new Map();
 const outbox = [];
 const cooldowns = new Map();
 const seenMatatorMessages = new Map();
@@ -113,13 +112,22 @@ function consumeCooldown(platform, serverId, userId) {
 async function ensureStateLoaded() {
     if (stateLoaded) return;
     const stored = await getStoredJson(STORAGE_KEY, null);
-    if (stored && typeof stored === "object" && stored.version === 1 && stored.servers && typeof stored.servers === "object") {
-        state = stored;
+    if (stored && typeof stored === "object" && [1, 2].includes(Number(stored.version)) &&
+        stored.servers && typeof stored.servers === "object") {
+        state = {
+            version: 2,
+            servers: stored.servers,
+            matatorServers: stored.matatorServers && typeof stored.matatorServers === "object"
+                ? stored.matatorServers
+                : {}
+        };
     }
     stateLoaded = true;
 }
 
 async function saveState() {
+    state.version = 2;
+    state.matatorServers ||= {};
     await setStoredJson(STORAGE_KEY, state);
 }
 
@@ -129,7 +137,7 @@ function getDiscordServerConfig(serverId) {
 
 function getActivePair(discordServerId, matatorServerId) {
     const discordConfig = getDiscordServerConfig(discordServerId);
-    const matatorConfig = matatorServers.get(String(matatorServerId));
+    const matatorConfig = state.matatorServers[String(matatorServerId)] || null;
     if (!discordConfig || !matatorConfig) return null;
     if (String(discordConfig.matatorServerId) !== String(matatorServerId)) return null;
     if (String(matatorConfig.discordServerId) !== String(discordServerId)) return null;
@@ -239,7 +247,8 @@ async function handleMatatorConfig(payload) {
         discordServerId,
         verifiedAt: Date.now()
     };
-    matatorServers.set(matatorServerId, config);
+    state.matatorServers[matatorServerId] = config;
+    await saveState();
     const active = Boolean(getActivePair(discordServerId, matatorServerId));
     console.info("[BIXIE][BRIDGE] Matator endpoint registered.", {
         matatorServerId,
@@ -291,7 +300,8 @@ async function handleRequest(request, response) {
         if (request.method === "POST" && route === "/matator/disconnect") {
             const payload = await readJson(request);
             const serverId = cleanId(payload.matator_server_id, "Matador server ID");
-            matatorServers.delete(serverId);
+            delete state.matatorServers[serverId];
+            await saveState();
             for (let i = outbox.length - 1; i >= 0; i--) {
                 if (outbox[i].targetServerId === serverId) outbox.splice(i, 1);
             }
@@ -330,7 +340,13 @@ async function handleRequest(request, response) {
             const discordServerId = cleanId(parsedUrl.searchParams.get("discord_server_id"), "Discord server ID");
             const matatorServerId = cleanId(parsedUrl.searchParams.get("matator_server_id"), "Matador server ID");
             const active = Boolean(getActivePair(discordServerId, matatorServerId));
-            sendJson(response, 200, { ok: true, active, matator_registered: matatorServers.has(matatorServerId) });
+            sendJson(response, 200, {
+                ok: true,
+                active,
+                matator_registered: Boolean(state.matatorServers[matatorServerId]),
+                discord_channel_id: getDiscordServerConfig(discordServerId)?.discordChannelId || null,
+                matator_channel_id: state.matatorServers[matatorServerId]?.matatorChannelId || null
+            });
             return;
         }
         sendJson(response, 404, { error: "Not found." });
@@ -344,8 +360,15 @@ async function handleRequest(request, response) {
 export async function initializeMatatorRelayStore(client) {
     discordClient = client;
     const stored = await getStoredJson(STORAGE_KEY, null);
-    if (stored && typeof stored === "object" && stored.version === 1 && stored.servers && typeof stored.servers === "object") {
-        state = stored;
+    if (stored && typeof stored === "object" && [1, 2].includes(Number(stored.version)) &&
+        stored.servers && typeof stored.servers === "object") {
+        state = {
+            version: 2,
+            servers: stored.servers,
+            matatorServers: stored.matatorServers && typeof stored.matatorServers === "object"
+                ? stored.matatorServers
+                : {}
+        };
     }
     stateLoaded = true;
     return { servers: Object.keys(state.servers).length };
@@ -384,8 +407,8 @@ export function getMatatorRelayBridgeEnvironment() {
 }
 
 export async function handleDiscordBridgeCommand(interaction) {
-    if (!interaction.guild || !interaction.channel) {
-        await interaction.reply({ content: "Run /bridge inside the Discord server and channel you want to connect.", ephemeral: true });
+    if (!interaction.guild) {
+        await interaction.reply({ content: "Run /bridge inside the Discord server you want to connect.", ephemeral: true });
         return true;
     }
     const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
@@ -401,25 +424,30 @@ export async function handleDiscordBridgeCommand(interaction) {
     if (action === "setup") {
         const inviteUrl = String(interaction.options.getString("matator_invite") || "").trim();
         const matatorServerId = String(interaction.options.getString("matator_server_id") || "").trim();
+        const selectedChannel = interaction.options.getChannel("discord_channel");
+        const channelId = String(selectedChannel?.id || "").trim();
         let parsedInvite;
         try {
             parsedInvite = parseMatatorInviteUrl(inviteUrl);
             cleanId(matatorServerId, "Matador server ID");
+            cleanId(channelId, "Discord channel ID");
         } catch (error) {
             await interaction.reply({ content: error.message, ephemeral: true });
             return true;
         }
 
-        const permissions = interaction.channel.permissionsFor(interaction.guild.members.me);
-        if (!interaction.channel.isTextBased?.() || typeof interaction.channel.send !== "function" ||
+        const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+        const permissions = channel?.permissionsFor(interaction.guild.members.me);
+        if (!channel || String(channel.guildId || interaction.guild.id) !== String(interaction.guild.id) ||
+            !channel.isTextBased?.() || typeof channel.send !== "function" ||
             !permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
-            await interaction.reply({ content: "Bixie needs View Channel and Send Messages in this channel.", ephemeral: true });
+            await interaction.reply({ content: "Select a text channel in this Discord server where Bixie can view and send messages.", ephemeral: true });
             return true;
         }
 
         state.servers[interaction.guild.id] = {
             discordServerId: interaction.guild.id,
-            discordChannelId: interaction.channel.id,
+            discordChannelId: channel.id,
             matatorServerId,
             matatorInviteUrl: parsedInvite,
             updatedAt: Date.now()
@@ -428,8 +456,8 @@ export async function handleDiscordBridgeCommand(interaction) {
         const active = Boolean(getActivePair(interaction.guild.id, matatorServerId));
         await interaction.reply({
             content: active
-                ? "Bixie Relay is connected. Messages in this channel will be shared with Matador."
-                : "Discord side saved. Now run /bridge in the Matador server, choose Setup, and enter a Discord invite link and its matching server ID. Relay will activate after both sides match.",
+                ? "Bixie Relay is connected. Messages in <#" + channel.id + "> will be shared with the selected Matator channel."
+                : "Discord side saved. Now run /bridge on Matator, choose Setup, select the Matator destination channel, and enter this Discord server's invite and ID. Relay activates when both sides match.",
             ephemeral: true
         });
         return true;
@@ -446,7 +474,8 @@ export async function handleDiscordBridgeCommand(interaction) {
             content: [
                 "**Bixie Relay status**",
                 "Discord channel: <#" + config.discordChannelId + ">",
-                "Matador server ID: " + config.matatorServerId,
+                "Matator server ID: " + config.matatorServerId,
+                "Matator channel: " + (state.matatorServers[String(config.matatorServerId)]?.matatorChannelId || "Waiting for Matator setup"),
                 "Connection: " + (active ? "Connected" : "Waiting for Matator's matching setup"),
                 "Cooldown: 5 seconds per user"
             ].join("\n"),
@@ -462,6 +491,7 @@ export async function handleDiscordBridgeCommand(interaction) {
             return true;
         }
         delete state.servers[interaction.guild.id];
+        if (previous.matatorServerId) delete state.matatorServers[String(previous.matatorServerId)];
         await saveState();
         for (let i = outbox.length - 1; i >= 0; i--) {
             if (outbox[i].targetServerId === String(previous.matatorServerId)) outbox.splice(i, 1);
