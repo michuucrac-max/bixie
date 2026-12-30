@@ -1,4 +1,4 @@
-# Matador Python example for the Bixie developer documentation.
+# General Matador Python SDK example.
 # Community credits: Theo shared the first SDK reference link.
 # XD thats Me :3 contributed the app-checked permission mapping
 # and Python command-creation examples used as a basis for this guide.
