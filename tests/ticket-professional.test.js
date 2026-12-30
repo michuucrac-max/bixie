@@ -38,6 +38,7 @@ test("reopening tickets restores authorized participants and the claimed ticket 
 });
 
 test("ticket panels no longer publish or handle the obsolete quick-report form", () => {
+  assert.doesNotMatch(source, /\bLabelBuilder\b/);
   for (const legacy of [
     "DEFAULT_QUICK_REPORT",
     "quickReportRow",
