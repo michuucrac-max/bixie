@@ -2,7 +2,7 @@
 
 Bixie can connect to Discord and Matador from the same Node.js process. Discord keeps its existing client and event flow. Matador uses a separate token, HTTP client, Gateway connection, command dispatcher and per-server cache.
 
-**Community credits:** Theo shared the link to the first Matador SDK documentation page. **el pana XD thats Me :3** supplied the app-checked permission table and Python command examples. The detailed permission policies are documented in `MATADOR_SDK_REFERENCE.md`.
+**Community credits:** Theo shared the link to the first Matador SDK documentation page. **XD thats Me :3** supplied the app-checked permission table and Python command examples. The detailed permission policies are documented in `MATADOR_SDK_REFERENCE.md`.
 
 For a developer guide and SDK details, see [MATADOR_DEVELOPERS.md](MATADOR_DEVELOPERS.md) and [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md).
 
@@ -95,7 +95,7 @@ Verification does not expose the challenge in the public channel when that DM re
 
 ## Native Matador permissions
 
-Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The bit positions and decimal masks below were supplied by **el pana XD thats Me :3** and checked in the Matador app. The `matador-chat` library is an unofficial reference, so Bixie's adapter isolates these values and permits overrides through `READY` metadata or `MATADOR_PERMISSION_MAP`.
+Bixie uses Matador's own permission bitfield. Discord permission values are not interchangeable with Matador's. The bit positions and decimal masks below were supplied by **XD thats Me :3** and checked in the Matador app. The `matador-chat` library is an unofficial reference, so Bixie's adapter isolates these values and permits overrides through `READY` metadata or `MATADOR_PERMISSION_MAP`.
 
 | Permission | Bit index | Decimal value |
 |---|---:|---:|
@@ -167,7 +167,7 @@ When a required resource is missing, Bixie must report it rather than fabricate 
 ## Credits
 
 - **Theo** — shared the link to the first Matador SDK documentation page.
-- **el pana XD thats Me :3** — supplied the permission map checked in the app, Python command examples and the `STAFF` / `SAFE` role-policy masks.
+- **XD thats Me :3** — supplied the permission map checked in the app, Python command examples and the `STAFF` / `SAFE` role-policy masks.
 
 For the full permission table and Python policy code, see [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md).
 
