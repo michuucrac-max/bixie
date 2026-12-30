@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 import {
     handleBixieWebControlPrefix,
@@ -34,4 +35,27 @@ test("Bixie Web controls are reserved for verified Bixie developers", async () =
     assert.equal(handled, true);
     assert.equal(replies.length, 1);
     assert.match(replies[0], /verified Bixie developers/i);
+});
+
+test("Web control dispatch is selected before the Matator reload aliases", async () => {
+    const source = await readFile(new URL("../index.js", import.meta.url), "utf8");
+    const webTargetDispatch = source.indexOf('if (["web", "website"].includes(controlTarget))');
+    const matatorDispatch = source.indexOf("if (await handleMatatorControlPrefix(message, commandName, args)) return;");
+
+    assert.notEqual(webTargetDispatch, -1);
+    assert.notEqual(matatorDispatch, -1);
+    assert.ok(webTargetDispatch < matatorDispatch);
+});
+
+test("Disabling Bixie Web gates page requests but leaves health and API requests available", async () => {
+    const source = await readFile(new URL("../index.js", import.meta.url), "utf8");
+    const gateStart = source.indexOf("if (!isBixieWebEnabled()) return next();");
+    const apiException = source.indexOf('req.path.startsWith("/api/") || ["/health", "/ready"].includes(req.path)');
+    const portalMount = source.indexOf("mountWebPortal(app, client);");
+
+    assert.notEqual(gateStart, -1);
+    assert.notEqual(apiException, -1);
+    assert.notEqual(portalMount, -1);
+    assert.ok(gateStart < apiException);
+    assert.ok(apiException < portalMount);
 });
