@@ -3,7 +3,7 @@ let nextInputId = 0;
 
 function nextFormId() {
     nextInputId = (nextInputId + 1) % 0x7fffffff;
-    return "bixie_text_" + Date.now().toString(36) + "_" + nextInputId.toString(36);
+    return "bixie-text-" + Date.now().toString(36) + "-" + nextInputId.toString(36);
 }
 
 function readInputValue(interaction, fieldId) {
@@ -47,17 +47,21 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             timeout
         });
 
-        interaction.show_form(formId, "Bixie · Edit text", [{
+        interaction.show_form(formId, "Edit field", [{
             id: "value",
             label,
-            long: limit > 120,
-            required: true
+            ...(limit > 120 ? { long: true } : {})
         }]).catch(async error => {
             const pending = pendingMatadorInputs.get(formId);
             if (!pending) return;
             clearTimeout(pending.timeout);
             pendingMatadorInputs.delete(formId);
-            console.warn("[BIXIE][MATADOR][FORMS] Could not open the form:", error?.message || error);
+            console.warn("[BIXIE][MATADOR][FORMS] Could not open the form:", error?.message || error, {
+                status: error?.status ?? null,
+                code: error?.code || null,
+                formId,
+                fieldCount: 1
+            });
 
             // A rejected form request must still close the original interaction.
             // Otherwise Matador's loading acknowledgement remains on screen.
