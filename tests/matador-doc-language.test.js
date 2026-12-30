@@ -27,6 +27,9 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     ]);
 
     assert.ok(page.includes('<html lang="en-GB"'));
+    assert.match(page, /Independent community reference · Unofficial/);
+    assert.match(page, /A server member calling either one official does not create an affiliation/);
+    assert.doesNotMatch(page, /Official Matador developer documentation|published as official Matador developer documentation/i);
     assert.ok(page.includes('data-doc="bixie"'));
     assert.ok(pageScript.includes('bixie: { title: "Bixie Matator"'));
     assert.ok(page.includes('data-doc="reference"'));
