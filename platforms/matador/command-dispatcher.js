@@ -304,6 +304,22 @@ export async function dispatchMatadorComponentInteraction(raw, route, matadorCli
         return true;
     }
 
+    // The embed field selector opens a native Matador form. Handle it before
+    // unrelated feature adapters so its first-response window is not consumed
+    // by a long chain of handlers.
+    if (type === "menu" && customId.startsWith("molly_embed_field:")) {
+        try {
+            const handled = await handleButton(interaction);
+            if (handled || interaction.replied || interaction.deferred) return true;
+        } catch (error) {
+            logger.error("[BIXIE][MATADOR][embeds] Error processing an embed field:", error?.stack || error?.message || error);
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({ content: "The embed field could not be opened. Please select it again.", private: true }).catch(() => {});
+            }
+            return true;
+        }
+    }
+
     const handlers = type === "button" || type === "menu" || type === "form"
         ? [
             // Dashboard-generated controls are the most common Matador buttons
