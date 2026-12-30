@@ -3,7 +3,7 @@
  *
  * This module only translates exact, known interface strings. It never tries
  * to translate arbitrary member posts, administrator templates or profile text.
- * Use it at platform response boundaries so Discord and Matador stay aligned.
+ * Use it at the Discord and website presentation boundaries.
  */
 const COPY = new Map([
   ["Opción", "Option"],
@@ -18,9 +18,7 @@ const COPY = new Map([
   ["canal", "channel"],
   ["nuevo-rol", "new-role"],
   ["nuevo-canal", "new-channel"],
-  ["Servidor Matador", "Matador server"],
   ["Comando de Bixie.", "Bixie command."],
-  ["Comprueba si Bixie está conectada a Matador.", "Check whether Bixie is connected to Matador."],
   ["Busca y ejecuta otras acciones de Bixie.", "Find and run other Bixie commands."],
   ["Comando que quieres ejecutar", "Command to run"],
   ["Opciones adicionales en formato JSON", "Additional options in JSON format"],
@@ -34,7 +32,6 @@ const COPY = new Map([
   ["No se pudo completar esta acción. Inténtalo de nuevo.", "The action could not be completed. Please try again."],
   ["No se pudo completar el comando.", "The command could not be completed."],
   ["El comando no está disponible.", "This command is unavailable."],
-  ["Este comando no está disponible en Matador.", "This command is not available on Matador."],
   ["No hay resultados.", "No results found."],
   ["No hay elementos configurados.", "No items have been configured."],
   ["No hay roles configurados.", "No roles have been configured."],
