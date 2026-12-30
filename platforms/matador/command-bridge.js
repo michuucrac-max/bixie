@@ -2535,13 +2535,19 @@ export function createMatadorInteractionFacade(raw, route, client) {
         },
         delete: async () => client.retractInteraction(interactionId, interactionToken),
         deleteReply: async () => client.retractInteraction(interactionId, interactionToken),
-        show_form: async (id, title, fields) => send({
-            form: {
-                id: String(id || "bixie-form").slice(0, 100),
-                title: stripMatadorEmojis(String(title || "Bixie")).slice(0, 45),
-                fields: Array.isArray(fields) ? fields : []
+        show_form: async (id, title, fields) => {
+            clearAutoWait();
+            if (replied || deferred || responsePending) {
+                throw new Error("Matador forms must be opened as the first interaction response; this interaction was already acknowledged.");
             }
-        }, "POST"),
+            return send({
+                form: {
+                    id: String(id || "bixie-form").slice(0, 100),
+                    title: stripMatadorEmojis(String(title || "Bixie")).slice(0, 45),
+                    fields: Array.isArray(fields) ? fields : []
+                }
+            }, "POST");
+        },
         showModal: async modal => {
             const form = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
             const fields = (form?.components || []).flatMap(row => row.components || []).map(component => ({
@@ -2576,18 +2582,24 @@ export function createMatadorInteractionFacade(raw, route, client) {
     const privateVerificationFlow =
         /^molly_verify_(?:start|choice)(?::|$)/.test(componentKey) ||
         String(route?.commandName || "").toLowerCase() === "verification";
-    autoWaitTimer = setTimeout(() => {
-        if (replied || deferred || responsePending) return;
-        if (deferredUpdateRequested) {
-            void interaction.update({}).catch(() => {});
-        } else {
-            void interaction.wait({
-                content: privateVerificationFlow ? "Checking verification." : "Bixie está procesando tu solicitud…",
-                ...(privateVerificationFlow ? { private: true } : {})
-            }).catch(() => {});
-        }
-    }, autoWaitDelay);
-    autoWaitTimer.unref?.();
+    // Opening a native form must be the first interaction response. The
+    // generic watchdog would otherwise send wait() first and turn show_form
+    // into a PATCH, which Matador does not accept as a form-opening response.
+    const formOpeningControl = interactionKind === "menu" && /^molly_embed_field:/i.test(componentKey);
+    if (!formOpeningControl) {
+        autoWaitTimer = setTimeout(() => {
+            if (replied || deferred || responsePending) return;
+            if (deferredUpdateRequested) {
+                void interaction.update({}).catch(() => {});
+            } else {
+                void interaction.wait({
+                    content: privateVerificationFlow ? "Checking verification." : "Bixie está procesando tu solicitud…",
+                    ...(privateVerificationFlow ? { private: true } : {})
+                }).catch(() => {});
+            }
+        }, autoWaitDelay);
+        autoWaitTimer.unref?.();
+    }
 
     return interaction;
 }
