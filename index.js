@@ -350,7 +350,7 @@ app.use((req, res, next) => {
 
 // Public website assets come from the independent Bixie Web repository.
 // A download failure must never prevent Discord from starting; a cached checkout remains usable.
-await startBixieWeb().catch(error => {
+await startBixieWeb({ allowCachedOnError: true }).catch(error => {
     console.error("[BIXIE][WEB] Could not prepare the separate website repository:", error.message);
 });
 const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
