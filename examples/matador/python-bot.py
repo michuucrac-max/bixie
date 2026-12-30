@@ -220,7 +220,7 @@ async def lookup_suggestions(interaction):
     ])
 
 
-@bot.command("status", "Ejemplo de una tarea que puede tardar")
+@bot.command("status", "An example of a task that may take longer")
 async def status(interaction):
     # The initial response must be sent within five seconds.
     await interaction.wait(content="Checking the service status…")
