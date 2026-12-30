@@ -194,7 +194,7 @@ export async function startBixieWeb({ allowCachedOnError = false } = {}) {
                         BIXIE_ROOT,
                         "Bixie Web cached repository identity check"
                     );
-                    const normalise = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+                    const normalise = value => value.trim().replace(/\.git$/i, "").replace(/\/$/, "");
                     cachedCheckoutIsValid = normalise(origin) === normalise(WEB_REPOSITORY);
                 }
             } catch {
