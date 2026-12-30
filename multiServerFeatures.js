@@ -174,7 +174,7 @@ export async function publishWebSelfRolePanel(guild) {
   if(!channel?.isTextBased()||channel.type===ChannelType.GuildVoice)throw new Error("El canal elegido ya no está disponible.");
   const bot=await guild.members.fetchMe().catch(()=>guild.members.me||null);
   const permissions=bot?channel.permissionsFor(bot):null;
-  if(guild.client?.matadorNative!==true&&!permissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])) {
+  if(!permissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])) {
     throw new Error("Bixie necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal seleccionado.");
   }
   const [colorRoles,pingRoles,quietRole]=await Promise.all([
@@ -249,7 +249,7 @@ async function handleSelfServiceRoleSelection(interaction) {
     interaction.guild.members.fetch(interaction.user.id).catch(()=>null),
     interaction.guild.members.fetchMe().catch(()=>interaction.guild.members.me||null)
   ]);
-  if(!member||(interaction.__matador!==true&&!bot?.permissions.has(PermissionFlagsBits.ManageRoles))){
+  if(!member||(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))){
     await interaction.reply({content:"Bixie no puede administrar los roles de esta selección. Avisa al equipo.",ephemeral:true});
     return true;
   }
@@ -641,7 +641,7 @@ async function handleRoleManagementCommand(interaction) {
   const isOwner = guild.ownerId === interaction.user.id;
   const isAdminUser = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
-  if ((interaction.__matador!==true&&!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) ||
+  if ((!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) ||
       role.managed || role.id === guild.id || role.position >= botMember.roles.highest.position) {
     await interaction.reply({
       content: "No puedo gestionar ese rol. Comprueba que Bixie tenga Gestionar roles y que el rol esté por debajo de su rol más alto.",
@@ -719,7 +719,7 @@ async function publishAnonymous(interaction) {
     return;
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
-  if (interaction.__matador!==true && (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
+  if ((!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
     await interaction.reply({ content: "Bixie no tiene permieres para publicar en el canal anónimo configurado.", ephemeral: true });
     return;
   }
@@ -754,7 +754,7 @@ async function publishConfession(interaction) {
     return;
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
-  if (guild.client?.matadorNative!==true && (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
+  if ((!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))) {
     await interaction.reply({ content: "Bixie no tiene permieres para publicar confesiones en el canal configurado.", ephemeral: true });
     return;
   }
@@ -1053,7 +1053,7 @@ export async function handleMuseumReactionRemove(reaction, user) {
 
 async function addConfiguredRoles(member, roleIds, reason) {
   const botMember = member.guild.members.me;
-  if (member.guild.client?.matadorNative!==true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) return;
+  if (member.!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) return;
   for (const roleId of [...new Set(roleIds || [])]) {
     const role = await member.guild.roles.fetch(roleId).catch(() => null);
     if (!role || role.managed || role.id === member.guild.id || role.position >= botMember.roles.highest.position) continue;
@@ -1109,7 +1109,7 @@ async function handleRoleRemovalSelection(interaction) {
   const isOwner = interaction.guild.ownerId === interaction.user.id;
   const isAdminUser = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
-  if (interaction.__matador!==true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+  if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
     await interaction.reply({ content: "Bixie necesita el permiso Gestionar roles.", ephemeral: true });
     return true;
   }
@@ -1214,7 +1214,7 @@ export async function handleRolePrefix(message, args = []) {
   const isOwner = guild.ownerId === message.author.id;
   const isAdminUser = actorMember?.permissions?.has(PermissionFlagsBits.Administrator);
 
-  if (guild.client?.matadorNative!==true && !botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+  if (!botMember?.permissions.has(PermissionFlagsBits.ManageRoles)) {
     await message.reply("Bixie necesita el permiso **Gestionar roles**.");
     return true;
   }
