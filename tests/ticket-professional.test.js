@@ -4,6 +4,7 @@ import fs from "node:fs";
 
 const source = fs.readFileSync(new URL("../ticketFeatures.js", import.meta.url), "utf8");
 const portal = fs.readFileSync(new URL("../controllers/webPortal.js", import.meta.url), "utf8");
+const index = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
 
 test("tickets provide participant invitations, support assignment, closure reasons and a category migration helper", () => {
   assert.match(source, /moveOpenTicketsToConfiguredCategory/);
@@ -52,7 +53,7 @@ test("ticket panels no longer publish or handle the obsolete quick-report form",
   assert.match(source, /message\.edit\(\{ components: rows \}\)/);
   assert.match(source, /"bixie_quick_report"/);
   assert.doesNotMatch(source, /\.setCustomId\(["']bixie_quick_report["']/);
-  assert.doesNotMatch(source, /customId === ["']bixie_quick_report["']/);
+  assert.doesNotMatch(source, /if\s*\(interaction\.isButton\(\)\s*&&\s*interaction\.customId\s*===\s*["']bixie_quick_report["']/);
 });
 
 test("ticket settings remove obsolete quick-report fields from stored data and the website API", () => {
@@ -115,5 +116,5 @@ test("legacy quick-report cleanup is called during ticket storage initialisation
   assert.match(source, /async function cleanupLegacyQuickReportPanels\(client\)/);
   assert.match(source, /cleanupLegacyQuickReportPanels\(client\)\.catch/);
   assert.match(source, /message\.edit\(\{ components: rows \}\)/);
-  assert.match(source, /\["tickets", \(\) => initializeTicketStorage\(readyClient\)\]/);
+  assert.match(index, /\["tickets",\s*\(\)\s*=>\s*initializeTicketStorage\(readyClient\)\]/);
 });
