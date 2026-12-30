@@ -1044,6 +1044,8 @@ export function mountWebPortal(app, client) {
   app.get("/info", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.setHeader("Pragma", "no-cache"); res.sendFile("help.html", { root: getBixieWebPublicDirectory() }); });
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: getBixieWebPublicDirectory() }));
   app.get("/privacy", (_req, res) => res.sendFile("privacy.html", { root: getBixieWebPublicDirectory() }));
+  app.get("/legal", (_req, res) => res.sendFile("legal.html", { root: getBixieWebPublicDirectory() }));
+  app.get("/projects", (_req, res) => res.sendFile("projects.html", { root: getBixieWebPublicDirectory() }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: getBixieWebPublicDirectory() }));
   app.get("/servers", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("servers.html", { root: getBixieWebPublicDirectory() }); });
   app.get("/bots", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("bots.html", { root: getBixieWebPublicDirectory() }); });
