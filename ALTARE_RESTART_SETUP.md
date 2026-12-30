@@ -16,6 +16,12 @@ Bixie está alojada como una instancia tradicional de Altare, en una ruta `/serv
 
 Las programaciones de Altare ejecutan sus tareas en orden y pueden realizar acciones de energía como iniciar, detener o reiniciar la instancia. Consulta la próxima ejecución mostrada por el panel: los horarios pueden usar una zona horaria distinta de la local.
 
+## Repositorios independientes
+
+La misma aplicación de Altare ejecuta Bixie Discord y sirve la web desde el repositorio independiente `michuucrac-max/bixie-web`. Al iniciar, el controlador de Bixie comprueba y actualiza ese repositorio en `/tmp/bixie-web`. No hace falta crear una segunda aplicación de Altare ni copiar archivos web dentro del repositorio Discord.
+
+La variable opcional `BIXIE_WEB_HOME` permite cambiar esa carpeta local. Debe estar fuera del checkout de Bixie Discord. El código del dashboard, OAuth y API sigue en los controladores de Discord porque valida permisos y accede a los datos del bot; las páginas, estilos, scripts, imágenes y documentación viven en Bixie Web.
+
 ## Frecuencia recomendada
 
 Para un bot de Discord, no programes reinicios cada pocos minutos ni cada hora: cada reinicio desconecta Bixie temporalmente y puede interrumpir comandos, tareas de voz y eventos activos. Empieza con un único reinicio diario en un horario de poco tráfico, y elimina la programación si deja de ser necesaria.
