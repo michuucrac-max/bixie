@@ -739,7 +739,9 @@ export class MatadorClient extends EventEmitter {
                 /^interactions\/[^/]+\/[^/]+$/.test(requestPath) ||
                 /^channels\/[^/]+\/messages(?:\/[^/]+)?$/.test(requestPath)
             );
-            const outgoingBody = isVisibleMessageWrite ? translateBixiePayload(preparedBody) : preparedBody;
+            const outgoingBody = isVisibleMessageWrite && options.skipBixieTranslation !== true
+                ? translateBixiePayload(preparedBody)
+                : preparedBody;
             init.body = JSON.stringify(sanitizeMatadorBody(outgoingBody));
         }
 
@@ -762,6 +764,7 @@ export class MatadorClient extends EventEmitter {
                 const error = new Error(message);
                 error.status = response.status;
                 error.code = data?.code || "matador_api_error";
+                error.responseData = data;
                 throw error;
             }
 
@@ -880,14 +883,18 @@ export class MatadorClient extends EventEmitter {
         });
     }
 
-    async replyInteraction(interactionId, interactionToken, payload) {
+    async replyInteraction(interactionId, interactionToken, payload, options = {}) {
         if (!interactionId || !interactionToken) {
             throw new TypeError("The interaction does not contain an ID and token.");
         }
 
         return this.request(
             `interactions/${encodeURIComponent(String(interactionId))}/${encodeURIComponent(String(interactionToken))}`,
-            { method: "POST", body: payload }
+            {
+                method: "POST",
+                body: payload,
+                ...(options.skipBixieTranslation === true ? { skipBixieTranslation: true } : {})
+            }
         );
     }
 
