@@ -309,3 +309,15 @@ TTS no tiene canales ni ajustes globales del servidor: cada usuario gestiona su 
 Un administrador publica el panel público con \`/voice-rooms\` seleccionando obligatoriamente un canal de voz. Bixie lo envía al chat integrado de ese canal, donde todos los miembros pueden abrirlo y pulsar **Crear mi sala**. También se puede iniciar la publicación desde el dashboard administrativo y elegir allí el canal de voz de destino. Opcionalmente puede elegir la categoría donde aparecerán las salas. Después, cualquier miembro del servidor puede pulsar **Crear mi sala**, indicar un nombre y establecer el límite de participantes (0 significa sin límite). Si ya está conectado a voz, Bixie lo mueve a su nueva sala; de lo contrario, puede entrar desde el canal mencionado en la confirmación. Al crearla, el miembro elige si será pública o privada. Las salas privadas solo permiten ver y entrar al creador y a un máximo de 25 miembros seleccionados; el resto del servidor no podrá acceder al canal. Ambas modalidades respetan el límite de participantes y se eliminan cuando quedan vacías. Cada miembro puede tener una sala activa a la vez.
 
 Bixie necesita Gestionar canales y Mover miembros para el sistema, además de Ver canal, Enviar mensajes e Insertar enlaces en el chat del canal de voz donde se publique el panel. Las salas se registran para que Bixie solo elimine los canales temporales que ha creado. Los comandos \`/purge\` y \`/purgeall\` se mantienen como accesos independientes, sin duplicarse dentro de \`/mod\`.
+
+
+## Related Bixie projects and legal notices
+
+The ecosystem is split into separate repositories and runtimes:
+
+- [Bixie Web](https://github.com/michuucrac-max/bixie-web) owns the public website and documentation. See the [project directory](https://bixie.go.altare.global/projects) and [legal notices](https://bixie.go.altare.global/legal).
+- [Bixie Matator](https://github.com/michuucrac-max/bixie-matator) owns the independent Matador-side bot process.
+- [Bixie Bridge](https://github.com/michuucrac-max/bixie-bridge) is a separate MIT-licensed portability toolkit; it is not the same as Matator's `/bridge` relay command.
+- [Bixie Commands](https://github.com/michuucrac-max/bixie-cmds) owns the independent Discord slash-command catalogue worker.
+
+Bixie's package metadata declares MIT; the root [LICENSE](LICENSE) file contains the licence terms. Third-party dependencies, platform marks and media assets retain their own licences and rights. Bixie is not affiliated with Discord or Matador.
