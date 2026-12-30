@@ -8,7 +8,7 @@ const readWeb = file => readFile(path.join(webRoot, file), "utf8");
 const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
 test("Matador documentation and the separate Bixie Matator reference stay in Bixie Web and British English", async () => {
-    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
+    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
         readWeb("public/matador-docs.html"),
         readWeb("public/matador-docs.js"),
         readWeb("docs/MATADOR_DEVELOPERS.md"),
@@ -17,6 +17,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
         readWeb("docs/BIXIE_MATATOR.md"),
         readWeb("docs/MATADOR_EXTERNAL_REFERENCE.md"),
         readWeb("docs/MATADOR_EXAMPLES.md"),
+        readWeb("docs/MATADOR_BIXIE_BRIDGE.md"),
         readWeb("docs/examples/python-bot.py"),
         readWeb("docs/examples/node-bot.mjs"),
         readWeb("public/global-nav.js"),
@@ -38,6 +39,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(pageScript.includes('reference: { title: "External references"'));
     assert.ok(page.includes('data-doc="examples"'));
     assert.ok(pageScript.includes('examples: { title: "Command examples"'));
+    assert.ok(page.includes('data-doc="bridge"'));
+    assert.ok(pageScript.includes('bridge: { title: "Bixie Bridge"'));
     assert.ok(globalNav.includes('if (!document.documentElement.lang) document.documentElement.lang = "es";'));
     assert.equal(
         globalNav.split("\n").some(line => line.trim() === 'document.documentElement.lang = "es";'),
@@ -70,6 +73,11 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(matatorExamples, /expires after ten minutes/);
     assert.match(matatorExamples, /b;ejecutar matator/);
     assert.match(matatorExamples, /member cannot confer official status|member calling either project official/i);
+    assert.match(bridgeGuide, /standalone toolkit/i);
+    assert.match(bridgeGuide, /BIXIE_BRIDGE_TARGET=matador/);
+    assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
+    assert.match(bridgeGuide, /--apply/);
+    assert.match(bridgeGuide, /early alpha/i);
     for (const url of [
         "https://pypi.org/project/matador-chat/",
         "https://matador.bjarnos.dev/",
@@ -101,7 +109,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples"].includes'));
     assert.ok(portal.includes('reference: path.join(docsRoot, "MATADOR_EXTERNAL_REFERENCE.md")'));
     assert.ok(portal.includes('examples: path.join(docsRoot, "MATADOR_EXAMPLES.md")'));
-    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples"].includes'));
+    assert.ok(portal.includes('bridge: path.join(docsRoot, "MATADOR_BIXIE_BRIDGE.md")'));
+    assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples", "bridge"].includes'));
     assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
 
