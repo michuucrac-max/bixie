@@ -73,10 +73,19 @@ async function cleanupLegacyQuickReportPanels(client) {
     const channel = await guild.channels.fetch(String(cfg.panelChannelId)).catch(() => null);
     if (!channel?.isTextBased?.() || typeof channel.messages?.fetch !== "function") continue;
 
-    const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
-    if (!history) continue;
+    const candidates = new Map();
+    if (cfg.panelMessageId) {
+      const tracked = await channel.messages.fetch(String(cfg.panelMessageId)).catch(() => null);
+      if (tracked) candidates.set(tracked.id, tracked);
+    }
 
-    for (const message of history.values()) {
+    const history = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    for (const message of history?.values?.() || []) {
+      candidates.set(message.id, message);
+    }
+    if (!candidates.size) continue;
+
+    for (const message of candidates.values()) {
       scanned++;
       if (message.author?.id !== client.user.id) continue;
 
