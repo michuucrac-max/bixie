@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const releases = JSON.parse(fs.readFileSync("release-notes.json", "utf8"));
-const portal = fs.readFileSync("web/portal.js", "utf8");
+const portal = fs.readFileSync("controllers/webPortal.js", "utf8");
 const index = fs.readFileSync("index.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
 const serverExtensions = fs.readFileSync("pageBuilderExtensions.js", "utf8");
@@ -35,7 +35,7 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
   }
 }
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
-assert.ok(portal.includes("WEB_PUBLIC_DIR"), "El servidor debe servir los recursos desde web/public.");
+assert.ok(portal.includes("getBixieWebPublicDirectory()") && index.includes("prepareBixieWebRepository()"), "The Discord controller must serve static assets from the independent Bixie Web checkout.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
 assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
 assert.ok(index.includes('status(410)') && index.includes("/builder"), "Las rutas antiguas del creador deben responder HTTP 410.");
