@@ -411,16 +411,16 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
   }
   if (name === "index.html") {
     return html.includes('/site-minimal.css?v=0.61.0') &&
-      html.includes('/homepage-redesign.css?v=0.60.4') &&
-      html.includes('/homepage-structure.css?v=0.60.4') &&
-      html.includes('/global-nav.js?v=0.60.4') &&
+      html.includes('/homepage-redesign.css?v=0.62.0') &&
+      html.includes('/homepage-structure.css?v=0.62.0') &&
+      html.includes('/global-nav.js?v=0.62.0') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   if (name === "matador-docs.html") {
-    return html.includes('/site-minimal.css?v=0.61.0') &&
-      html.includes('/matador-docs.css?v=0.60.4') &&
-      html.includes('/global-nav.js?v=0.60.4') &&
-      html.includes('/matador-docs.js?v=0.60.4') &&
+    return html.includes('/site-minimal.css?v=0.62.0') &&
+      html.includes('/matador-docs.css?v=0.62.0') &&
+      html.includes('/global-nav.js?v=0.62.0') &&
+      html.includes('/matador-docs.js?v=0.62.0') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
