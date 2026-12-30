@@ -43,7 +43,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(pageScript.includes('examples: { title: "Command examples"'));
     assert.ok(page.includes('data-doc="bridge"'));
     assert.ok(page.includes('matador-docs.js?v=0.64.0'));
-    assert.doesNotMatch(page + pageScript + bridgeGuide, /github\\.com/i);
+    assert.ok(!page.includes("github.com") && !bridgeGuide.includes("github.com"), "Visible Matador documentation must not link to GitHub.");
+    assert.ok(!pageScript.includes('href: "https://github.com/'), "The navigation script must not emit GitHub destinations.");
     assert.match(pageScript, /window\.addEventListener\("popstate"/);
     assert.match(pageScript, /scrollToContent/);
     assert.match(pageScript, /data-doc-anchor/);
