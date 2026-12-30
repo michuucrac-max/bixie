@@ -1043,6 +1043,10 @@ client.on(
         // El punto único de registro evita que los handlers especializados queden fuera.
         recordCommandExecution(message.guild?.id || null, commandName, "prefix");
 
+        const controlTarget = String(args[0] || "").trim().toLowerCase();
+        if (["web", "website"].includes(controlTarget)) {
+            if (await handleBixieWebControlPrefix(message, commandName, args)) return;
+        }
         if (await handleMatatorControlPrefix(message, commandName, args)) return;
         if (await handleBixieWebControlPrefix(message, commandName, args)) return;
 
