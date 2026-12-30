@@ -174,7 +174,7 @@ async function prepareRepository(home) {
             ["-C", home, "remote", "get-url", "origin"],
             { cwd: home, label: "Matator repository identity check" }
         );
-        const normaliseRemote = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+        const normaliseRemote = value => value.trim().replace(/\.git$/i, "").replace(/\/$/, "");
         if (normaliseRemote(origin) !== normaliseRemote(MATATOR_REPOSITORY)) {
             throw new Error(
                 "MATATOR_HOME points to a different Git repository. "
