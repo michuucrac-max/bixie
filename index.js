@@ -42,6 +42,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { prepareBixieWebRepository, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
+import { stopMatatorProcess } from "./matatorProcessManager.js";
 import { prepareBixieWebRepository, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
 
 import {
