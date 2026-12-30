@@ -158,7 +158,7 @@ async function publishApplication(i,d){
  const channel=app.channelId?await i.guild.channels.fetch(app.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"First, choose the channel using the **Settings** button in the /apply dashboard.",ephemeral:true});return;}
  const bot=await i.guild.members.fetchMe().catch(()=>null);
- if(i.__matador!==true&&(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))){
+ if(!bot||!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])){
   await i.reply({content:"Bixie needs View Channel, Send Messages and Embed Links in the selected channel.",ephemeral:true});return;
  }
  app.enabled=true;
