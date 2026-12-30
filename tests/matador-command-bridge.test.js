@@ -337,8 +337,8 @@ test("builds a Discord-shaped interaction facade and sends replies through Matad
     const calls = [];
     const client = {
         bot: { id: "matador-bot" },
-        async replyInteraction(id, token, payload) {
-            calls.push({ method: "POST", id, token, payload });
+        async replyInteraction(id, token, payload, options) {
+            calls.push({ method: "POST", id, token, payload, options });
             return { ok: true };
         },
         async editInteraction(id, token, payload) {
@@ -1270,11 +1270,11 @@ test("routes native Matador dashboard form submissions back to the waiting text 
 
     await new Promise(resolve => setImmediate(resolve));
     assert.ok(openedForm);
-    assert.equal(openedForm.title, "Edit field");
+    assert.equal(openedForm.title, "Edit embed field");
     assert.match(openedForm.id, /^bixie-text-[a-z0-9]+-[a-z0-9]+$/);
-    assert.equal(openedForm.fields[0].id, "value");
+    assert.equal(openedForm.fields[0].id, "text");
     assert.equal(Object.hasOwn(openedForm.fields[0], "required"), false);
-    assert.equal(openedForm.fields[0].long, true);
+    assert.equal(Object.hasOwn(openedForm.fields[0], "long"), false);
     assert.equal(pendingMatadorDashboardInputCount(), 1);
 
     const replies = [];
@@ -1285,7 +1285,7 @@ test("routes native Matador dashboard form submissions back to the waiting text 
         custom_id: openedForm.id,
         server_id: "server-1",
         user: { id: "user-1" },
-        options: [{ id: "value", value: "Título de prueba" }]
+        options: [{ id: "text", value: "Título de prueba" }]
     }, {}, {
         bot: { id: "matador-bot" },
         readyData: { servers: [{ id: "server-1", roles: [], channels: [], members: [] }] },
@@ -1534,6 +1534,7 @@ test("exposes the documented native Interaction fields and response helpers", as
             fields: [{ id: "comment", label: "Comentario", long: true }]
         }
     });
+    assert.deepEqual(calls[2].options, { skipBixieTranslation: true });
 
     const suggestionInteraction = createMatadorInteractionFacade({
         id: "interaction-suggest-native",
@@ -1862,16 +1863,16 @@ test("does not auto-defer the Matador embed field menu before opening its form",
     await new Promise(resolve => setTimeout(resolve, 25));
     assert.equal(calls.length, 0, "the watchdog must not acknowledge a form-opening menu first");
 
-    await interaction.show_form("bixie-text-test-1", "Edit field", [
-        { id: "value", label: "Título" }
+    await interaction.show_form("bixie-text-test-1", "Edit embed field", [
+        { id: "text", label: "Value" }
     ]);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, "POST", "the native form must be the first interaction response");
     assert.deepEqual(calls[0].payload, {
         form: {
             id: "bixie-text-test-1",
-            title: "Editar campo",
-            fields: [{ id: "value", label: "Título" }]
+            title: "Edit embed field",
+            fields: [{ id: "text", label: "Value" }]
         }
     });
 });
