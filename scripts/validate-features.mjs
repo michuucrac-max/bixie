@@ -389,13 +389,16 @@ assert.ok(community.includes("syncGuildInviteSnapshot(interaction.guild, { forJo
 assert.ok(logic.includes("{inviter}") && logic.includes("{inviteUrl}") && logic.includes("{inviteCount}") && logic.includes("Invitaciones"), "Both prefix and Slash placeholder help must document invite variables.");
 assert.ok(helpPage.includes("Seguimiento de invitaciones") && helpPage.includes("{inviterInviteCount}"), "Public documentation must explain invite tracking and its placeholders.");
 
-assert.ok(!seasonal.includes("scheduleOceanEvent") && !seasonal.includes("addRandomOceanEvent") && !seasonal.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The current public website must not schedule decorative ocean events.");
-assert.ok(!seasonal.includes("addCreature(") && !seasonal.includes("molly-underwater-fish"), "The current public website must not generate underwater fauna.");
-assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "Decorative seasonal layers must remain hidden on standard pages.");
-assert.ok(!seasonal.includes("addMarineFlora") && !seasonal.includes("floraCounts"), "The public website must not generate marine plants.");
-assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The public website must not follow pointer movement.");
-assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") && homePage.includes('id="bot-avatar"') && !homePage.includes("bot-art bixie-main-portrait"), "The redesigned homepage must use the current Bixie avatar without loading the retired sprite.");
-assert.ok(seasonal.includes("decorationPattern") && seasonal.includes("cleanStaticText") && seasonal.includes("MutationObserver"), "The shared page script must retain safe static-text cleanup without restoring the old ocean scene.");
+assert.ok(seasonal.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]') && seasonal.includes("window.setTimeout(addRandomOceanEvent") && seasonal.includes("random(28_000, optimized ? 62_000 : 48_000)") && seasonalCss.includes(".molly-ocean-event") && seasonalCss.includes(".molly-ocean-event-dolphins") && seasonalCss.includes(".molly-ocean-event-turtle") && seasonalCss.includes("@keyframes bixie-ocean-event-drift"), "Random ocean events must preserve whale, fish school and deep-ray appearances while adding dolphins and sea turtles.");
+assert.ok(seasonal.includes('item.classList.add("molly-underwater-fish")') && seasonalCss.includes('.molly-underwater-creature[data-direction="right"] svg{\n  transform:scaleX(-1)!important;') && seasonalCss.includes('.molly-underwater-creature[data-direction="left"] svg{\n  transform:scaleX(1)!important;') && seasonal.includes('leftToRight ? "1" : "-1"'), "Fish and events must face the direction in which they swim.");
+const oceanSceneStart = seasonalCss.lastIndexOf("/* Bixie · mar abierto por franjas de profundidad");
+const oceanSceneCss = seasonalCss.slice(oceanSceneStart);
+assert.ok(oceanSceneStart >= 0 && oceanSceneCss.includes("position:absolute!important") && oceanSceneCss.includes("background-attachment:scroll,scroll,scroll,scroll!important") && oceanSceneCss.includes("body::before,body::after") && oceanSceneCss.includes("display:none!important") && !oceanSceneCss.includes("position:fixed") && !seasonalCss.includes("molly-observatory-background.svg") && oceanSceneCss.includes("#123a50 18%") && oceanSceneCss.includes("#010711 100%") && oceanSceneCss.includes("background-blend-mode:screen,screen,screen,normal") && oceanSceneCss.includes("z-index:0!important") && oceanSceneCss.includes("z-index:1!important"), "The ocean-only background must use document-bound depth bands and fauna layers; no observatory image or viewport-fixed scenery is allowed.");
+assert.ok(seasonal.includes('kind === "fish" ? random(12, 30)') && seasonal.includes('kind === "surface-fish" ? random(5, 12)') && seasonal.includes('kind === "glow-fish" ? random(76, 92)') && seasonal.includes('kind === "ray" ? random(72, 90)') && seasonal.includes('addCreature("glow-fish"') && seasonal.includes("eventDepth") && seasonal.includes("event.dataset.depth") && seasonalCss.includes('.molly-underwater-fish[data-depth="abyss"]') && seasonalCss.includes('.molly-underwater-fish[data-depth="upper-water"]'), "Common fish must stay near the surface while bioluminescent fish remain in the abyss.");
+assert.ok(!seasonal.includes("addMarineFlora") && !seasonal.includes("floraCounts") && !seasonalCss.includes(".molly-marine-flora") && !seasonalCss.includes("bixie-flora-"), "The public website must not generate or style marine plants.");
+assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The ocean background must not follow pointer movement.");
+assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") && homePage.includes('<img class="bot-art bixie-main-portrait"') && seasonalCss.includes(".bixie-main-portrait") && seasonalCss.includes("@keyframes bixie-portrait-breathe") && seasonalCss.includes("translate3d(0,-3px,0)"), "The homepage must animate Bixie's own portrait subtly without loading Molly's sprite.");
+assert.ok(seasonal.includes("emojiSegmenter") && seasonal.includes("bixie-theme-icon") && seasonal.includes("bixie-action-label") && seasonalCss.includes(".bixie-action-button") && !seasonalCss.includes(".molly-icon-action"), "Page emoji must become transparent themed SVG icons without hiding action labels.");
 assert.ok(!/(?:font-size|letter-spacing)\s*:[^;}]*\b(?:reb|eb)\b/i.test(helpPage), "The help page must not contain malformed rem/em typography units.");
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
@@ -411,6 +414,13 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
       html.includes('/homepage-redesign.css?v=0.60.4') &&
       html.includes('/homepage-structure.css?v=0.60.4') &&
       html.includes('/global-nav.js?v=0.60.4') &&
+      !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
+  }
+  if (name === "matador-docs.html") {
+    return html.includes('/site-minimal.css?v=0.61.0') &&
+      html.includes('/matador-docs.css?v=0.60.4') &&
+      html.includes('/global-nav.js?v=0.60.4') &&
+      html.includes('/matador-docs.js?v=0.60.4') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
