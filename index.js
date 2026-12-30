@@ -123,6 +123,7 @@ const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
 const BUILD_MARKER = "bixie-discord-only-0.59.0-2026-12-29";
+const TTS_LOGS_ENABLED = /^(1|true|yes|on)$/i.test(String(process.env.BIXIE_TTS_LOGS || "").trim());
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
 const BIXIE_IMAGE_CHANNEL_ID = String(process.env.BIXIE_IMAGE_CHANNEL_ID || "1579210470450143403").trim();
@@ -875,7 +876,7 @@ client.on(
             const messagePrefixInput = resolveBixiePrefix(message);
             if (await handleTtsMessage(message, messagePrefixInput?.prefix || (message.guild ? getGuildPrefix(message.guild.id) : "b;"))) return;
         } catch (error) {
-            console.error("[BIXIE][TTS] Error procesando el mensaje:", error);
+            if (TTS_LOGS_ENABLED) console.error("[BIXIE][TTS] Error procesando el mensaje:", error);
             await message.reply("No pude procesar tu mensaje de TTS. Inténtalo nuevamente.").catch(() => {});
             return;
         }
@@ -892,7 +893,7 @@ client.on(
                     try {
                         await handleTtsPrefix(message, ttsCommand, ttsArgs);
                     } catch (error) {
-                        console.error("[BIXIE][TTS] Error ejecutando los ajustes personales:", error);
+                        if (TTS_LOGS_ENABLED) console.error("[BIXIE][TTS] Error ejecutando los ajustes personales:", error);
                         await message.reply("No pude actualizar tu configuración de TTS. Inténtalo nuevamente.").catch(() => {});
                     }
                     return;
