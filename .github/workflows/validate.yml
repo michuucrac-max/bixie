@@ -47,6 +47,8 @@ jobs:
         run: npm run test:bixie-server-setup
       - name: Test developer-only Matator process controls
         run: node --test tests/matator-controls.test.js
+      - name: Test Matator Discord import bridge invite validation
+        run: node --test tests/matator-discord-import-bridge.test.js
       - name: Test developer-only Bixie Web controls
         run: node --test tests/web-controls.test.js
       - name: Check independent Bixie Web runtime syntax
