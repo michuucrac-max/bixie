@@ -60,6 +60,51 @@ export const CORE_STANDALONE_COMMAND_NAMES = makeUniqueSet(
   "standalone"
 );
 
-export const PERSONAL_COMMAND_MODULES = Object.freeze(
-  [...new Set(COMMAND_SECTIONS.flatMap(section => section.commands.personalModules))]
-);
+export const PERSONAL_COMMAND_MODULES = [
+  ...new Set(COMMAND_SECTIONS.flatMap(section => section.commands.personalModules))
+];
+
+export const BASE_SLASH_COMMANDS = readJson(path.join(COMMANDS_DIR, "base-commands.json"));
+
+function replaceNamesInSet(target, values, label) {
+  const next = makeUniqueSet(values, label);
+  target.clear();
+  for (const value of next) target.add(value);
+}
+
+export function applyExternalCommandCatalog(catalog) {
+  if (!catalog || catalog.schemaVersion !== 1 ||
+      !Array.isArray(catalog.dashboardRoutes) ||
+      !Array.isArray(catalog.standalone) ||
+      !Array.isArray(catalog.personalModules) ||
+      !Array.isArray(catalog.baseCommands)) {
+    throw new Error("[BIXIE][COMMANDS] External catalog has an unsupported structure.");
+  }
+
+  const baseNames = makeUniqueSet(catalog.baseCommands.map(command => command?.name), "base command names");
+  for (const command of catalog.baseCommands) {
+    if (!command || typeof command.description !== "string" ||
+        !command.description.trim() || command.description.length > 100) {
+      throw new Error("[BIXIE][COMMANDS] Invalid base Slash definition: " + String(command?.name));
+    }
+  }
+
+  const nextPersonalModules = [...new Set(catalog.personalModules.map(value => String(value || "").trim()).filter(Boolean))];
+  const nextDashboard = makeUniqueSet(catalog.dashboardRoutes, "dashboardRoutes");
+  const nextStandalone = makeUniqueSet(catalog.standalone, "standalone");
+
+  DASHBOARD_ROUTED_COMMANDS.clear();
+  for (const name of nextDashboard) DASHBOARD_ROUTED_COMMANDS.add(name);
+  CORE_STANDALONE_COMMAND_NAMES.clear();
+  for (const name of nextStandalone) CORE_STANDALONE_COMMAND_NAMES.add(name);
+  BASE_SLASH_COMMANDS.splice(0, BASE_SLASH_COMMANDS.length, ...structuredClone(catalog.baseCommands));
+  PERSONAL_COMMAND_MODULES.splice(0, PERSONAL_COMMAND_MODULES.length, ...nextPersonalModules);
+
+  return {
+    version: String(catalog.version || "0.0.0"),
+    sections: Array.isArray(catalog.sections) ? catalog.sections.length : 0,
+    baseCommands: baseNames.size,
+    standaloneCommands: nextStandalone.size,
+    dashboardRoutes: nextDashboard.size
+  };
+}
