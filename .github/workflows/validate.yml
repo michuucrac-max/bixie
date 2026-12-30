@@ -47,6 +47,8 @@ jobs:
         run: npm run test:bixie-server-setup
       - name: Test developer-only Matator process controls
         run: node --test tests/matator-controls.test.js
+      - name: Test developer-only Bixie Web controls
+        run: node --test tests/web-controls.test.js
       - name: Test channel creator privacy and permissions
         run: npm run test:channel-creator
       - name: Test suggestions and anonymous confessions
