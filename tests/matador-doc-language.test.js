@@ -34,7 +34,7 @@ test("official Matador documentation stays in Bixie Web and British English", as
 
     assert.match(developers, /official Matador developer documentation/i);
     assert.match(sdk, /official Matador developer reference/i);
-    assert.match(setup, /official setup guide/i);
+    assert.match(setup, /official (?:Matador )?setup guide/i);
     assert.doesNotMatch([developers, sdk, setup].join("\n"), /independent documentation|not an official Matador publication/i);
 
     for (const source of [developers, sdk, setup, pythonExample, nodeExample]) {
