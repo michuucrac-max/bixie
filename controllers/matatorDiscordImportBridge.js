@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { PermissionFlagsBits } from "discord.js";
+import { discordRoleToMatador } from "bixie-bridge";
 
 const MAX_REQUEST_BYTES = 16 * 1024;
 const DISCORD_ID_PATTERN = /^\d{15,22}$/;
@@ -87,6 +88,17 @@ function serialisePermissionOverwrite(overwrite) {
 }
 
 function serialiseRole(role) {
+    const translated = discordRoleToMatador({
+        id: String(role.id),
+        name: String(role.name || ""),
+        permissions: role.permissions.bitfield.toString(),
+        color: Number(role.color) || 0,
+        position: Number(role.position) || 0,
+        managed: Boolean(role.managed),
+        hoist: Boolean(role.hoist),
+        mentionable: Boolean(role.mentionable)
+    });
+
     return {
         id: String(role.id),
         name: String(role.name || "").slice(0, 100),
@@ -95,7 +107,13 @@ function serialiseRole(role) {
         position: Number(role.position) || 0,
         managed: Boolean(role.managed),
         hoist: Boolean(role.hoist),
-        mentionable: Boolean(role.mentionable)
+        mentionable: Boolean(role.mentionable),
+        bridge_translation: {
+            spec: "bixie-bridge",
+            version: 1,
+            matador_role: translated.payload,
+            unsupported_permissions: translated.metadata.unsupported_permissions
+        }
     };
 }
 
