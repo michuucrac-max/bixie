@@ -19,7 +19,7 @@ if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.sections)) {
   throw new Error("[MOLLY][COMMANDS] commands/manifest.json no tiene un esquema compatible.");
 }
 
-export const COMMAND_SECTIONS = Object.freeze(manifest.sections.map(entry => {
+export const COMMAND_SECTIONS = manifest.sections.map(entry => {
   const filePath = path.join(COMMANDS_DIR, "sections", entry.file);
   if (!fs.existsSync(filePath)) {
     throw new Error("[MOLLY][COMMANDS] Falta el archivo de sección: " + entry.file);
@@ -40,7 +40,7 @@ export const COMMAND_SECTIONS = Object.freeze(manifest.sections.map(entry => {
     }
   }
   return Object.freeze(section);
-}));
+});
 
 function makeUniqueSet(values, label) {
   const clean = values.map(value => String(value || "").trim().toLowerCase());
@@ -74,12 +74,40 @@ function replaceNamesInSet(target, values, label) {
 
 export function applyExternalCommandCatalog(catalog) {
   if (!catalog || catalog.schemaVersion !== 1 ||
+      !Array.isArray(catalog.sections) ||
       !Array.isArray(catalog.dashboardRoutes) ||
       !Array.isArray(catalog.standalone) ||
       !Array.isArray(catalog.personalModules) ||
       !Array.isArray(catalog.baseCommands)) {
     throw new Error("[BIXIE][COMMANDS] External catalog has an unsupported structure.");
   }
+
+  const sectionIds = makeUniqueSet(catalog.sections.map(section => section?.id), "external section ids");
+  const nextSections = catalog.sections.map((section, index) => {
+    if (!section || section.schemaVersion !== 1 ||
+        !section.title || !section.description ||
+        !section.commands ||
+        !Array.isArray(section.commands.dashboardRoutes) ||
+        !Array.isArray(section.commands.standalone) ||
+        !Array.isArray(section.commands.personalModules) ||
+        !Array.isArray(section.controllers)) {
+      throw new Error("[BIXIE][COMMANDS] Invalid external section: " + String(section?.id));
+    }
+
+    const sectionRoot = path.resolve(PROJECT_ROOT);
+    for (const controller of section.controllers) {
+      if (typeof controller !== "string" || !controller.trim()) {
+        throw new Error("[BIXIE][COMMANDS] Invalid controller name in " + sectionIds[index]);
+      }
+      const controllerPath = path.resolve(sectionRoot, controller);
+      if (!controllerPath.startsWith(sectionRoot + path.sep) || !fs.existsSync(controllerPath)) {
+        throw new Error("[BIXIE][COMMANDS] Controller not found for " + sectionIds[index] + ": " + controller);
+      }
+    }
+    makeUniqueSet(section.commands.dashboardRoutes, sectionIds[index] + ".dashboardRoutes");
+    makeUniqueSet(section.commands.standalone, sectionIds[index] + ".standalone");
+    return Object.freeze(structuredClone(section));
+  });
 
   const baseNames = makeUniqueSet(catalog.baseCommands.map(command => command?.name), "base command names");
   for (const command of catalog.baseCommands) {
@@ -93,6 +121,7 @@ export function applyExternalCommandCatalog(catalog) {
   const nextDashboard = makeUniqueSet(catalog.dashboardRoutes, "dashboardRoutes");
   const nextStandalone = makeUniqueSet(catalog.standalone, "standalone");
 
+  COMMAND_SECTIONS.splice(0, COMMAND_SECTIONS.length, ...nextSections);
   DASHBOARD_ROUTED_COMMANDS.clear();
   for (const name of nextDashboard) DASHBOARD_ROUTED_COMMANDS.add(name);
   CORE_STANDALONE_COMMAND_NAMES.clear();
