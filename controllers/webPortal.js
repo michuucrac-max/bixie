@@ -1020,13 +1020,14 @@ export function mountWebPortal(app, client) {
       guide: path.join(docsRoot, "MATADOR_DEVELOPERS.md"),
       sdk: path.join(docsRoot, "MATADOR_SDK_REFERENCE.md"),
       setup: path.join(docsRoot, "MATADOR_SETUP.md"),
+      bixie: path.join(docsRoot, "BIXIE_MATATOR.md"),
       node: path.join(docsRoot, "examples", "node-bot.mjs"),
       python: path.join(docsRoot, "examples", "python-bot.py")
     };
     const source = sources[String(req.params.document || "")];
     if (!source) return res.status(404).type("text/plain").send("Matador document not found.");
     try {
-      const isMarkdown = ["guide", "sdk", "setup"].includes(String(req.params.document));
+      const isMarkdown = ["guide", "sdk", "setup", "bixie"].includes(String(req.params.document));
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.type(isMarkdown ? "text/markdown" : "text/plain");
