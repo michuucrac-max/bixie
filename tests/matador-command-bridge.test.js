@@ -1839,8 +1839,8 @@ test("does not auto-defer the Matador embed field menu before opening its form",
         interactionAckTimeoutMs: 10,
         bot: { id: "matador-bot", name: "Bixie" },
         readyData: { servers: [{ id: "server-1", roles: [], channels: [], members: [] }] },
-        async replyInteraction(id, token, payload) {
-            calls.push({ method: "POST", id, token, payload });
+        async replyInteraction(id, token, payload, options) {
+            calls.push({ method: "POST", id, token, payload, options });
             return { ok: true };
         },
         async editInteraction(id, token, payload) {
