@@ -4,7 +4,7 @@
   const documents = {
     guide: { title: "Development guide", type: "markdown", url: "/matador-docs/source/guide" },
     sdk: { title: "Python SDK", type: "markdown", url: "/matador-docs/source/sdk" },
-    setup: { title: "Bixie on Matador", type: "markdown", url: "/matador-docs/source/setup" },
+    setup: { title: "Getting started", type: "markdown", url: "/matador-docs/source/setup" },
     node: { title: "JavaScript example", type: "code", language: "JavaScript · Node.js", url: "/matador-docs/source/node" },
     python: { title: "Python example", type: "code", language: "Python · Matador SDK", url: "/matador-docs/source/python" }
   };
@@ -33,7 +33,7 @@
     if (target.startsWith("#")) return { href: target };
     if (/^[a-z0-9_./-]+$/i.test(target)) {
       return {
-        href: "https://github.com/michuucrac-max/molly/blob/main/" + target,
+        href: "https://github.com/Bjarnos/matador-chat/blob/main/" + target,
         external: true
       };
     }
@@ -293,7 +293,7 @@
       applySearch();
     } catch (error) {
       contentRoot.innerHTML = '<div class="doc-empty"><strong>Could not load the documentation.</strong><p>' +
-        escapeHtml(error.message) + '</p><a href="https://github.com/michuucrac-max/molly/tree/main" target="_blank" rel="noopener noreferrer">Open the repository</a></div>';
+        escapeHtml(error.message) + '</p><a href="https://github.com/Bjarnos/matador-chat" target="_blank" rel="noopener noreferrer">Open the repository</a></div>';
       toc.replaceChildren();
     }
   }
