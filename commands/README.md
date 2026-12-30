@@ -1,6 +1,6 @@
 # Catálogo de comandos de Bixie
 
-Esta carpeta contiene la organización editable de los comandos. Cada sección tiene su propio JSON en `sections/`; el manifiesto define el orden y el alcance de cada archivo.
+Esta carpeta conserva el catálogo local de respaldo y el validador de compatibilidad. El catálogo editable principal ahora vive en [michuucrac-max/bixie-cmds](https://github.com/michuucrac-max/bixie-cmds). Bixie lo descarga en un directorio aislado y lo carga mediante un worker independiente.
 
 ## Archivos
 
@@ -8,6 +8,19 @@ Esta carpeta contiene la organización editable de los comandos. Cada sección t
 - `sections/*.json`: un archivo por sección del dashboard y por grupo de comandos personales.
 - `registry.js`: carga y valida los JSON, comprueba que cada controlador exista y entrega los conjuntos que utiliza el router.
 - `../scripts/validate-command-catalog.mjs`: prueba que el catálogo siga coherente con el proyecto.
+
+## Worker independiente y actualizaciones
+
+El repositorio `bixie-cmds` es la fuente principal de las definiciones Slash, secciones y rutas. Bixie arranca el worker automáticamente después de conectar Discord y aplica su catálogo antes de publicar los comandos. El checkout local se guarda fuera del repositorio principal en `BIXIE_CMDS_HOME`; si no configuras esa variable, se utiliza `/tmp/bixie-cmds`.
+
+Controles disponibles para desarrolladores verificados:
+
+- `b;ejecutar commands`: inicia el worker y aplica el catálogo.
+- `b;reload commands`: hace un fast-forward de `main`, valida el nuevo catálogo, inicia un worker nuevo y sincroniza los Slash commands. El worker anterior se conserva hasta que el nuevo haya cargado correctamente.
+- `b;apagar commands`: detiene únicamente el worker; Bixie conserva el último catálogo válido en memoria.
+- `b;estado commands`: muestra estado, versión, PID y número de secciones.
+
+El Gateway, la caché de Discord, las conexiones de voz y Matator permanecen en el proceso principal. Por seguridad, no se abre una segunda sesión Gateway. En esta primera etapa se separan el catálogo, los datos de publicación y su ciclo de actualización; los controladores funcionales siguen ejecutándose desde el núcleo de Bixie y no se trasladan todavía a otro proceso.
 
 ## Cómo editar
 
