@@ -1831,3 +1831,47 @@ test("resolves Matador DM channels from nested API response envelopes", () => {
     assert.equal(resolveMatadorDmChannelId({ conversation: { conversation_id: "dm-conversation-4" } }), "dm-conversation-4");
     assert.equal(resolveMatadorDmChannelId({ data: { user: { id: "not-a-channel" } } }), "");
 });
+
+test("does not auto-defer the Matador embed field menu before opening its form", async () => {
+    const calls = [];
+    const client = {
+        interactionAckTimeoutMs: 10,
+        bot: { id: "matador-bot", name: "Bixie" },
+        readyData: { servers: [{ id: "server-1", roles: [], channels: [], members: [] }] },
+        async replyInteraction(id, token, payload) {
+            calls.push({ method: "POST", id, token, payload });
+            return { ok: true };
+        },
+        async editInteraction(id, token, payload) {
+            calls.push({ method: "PATCH", id, token, payload });
+            return { ok: true };
+        },
+        async retractInteraction() { return { ok: true }; }
+    };
+    const interaction = createMatadorInteractionFacade({
+        id: "embed-field-menu-1",
+        token: "embed-field-token",
+        kind: "menu",
+        name: "molly_embed_field:user-1",
+        values: ["title"],
+        user: { id: "user-1" },
+        server_id: "server-1",
+        channel_id: "channel-1"
+    }, {}, client);
+
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(calls.length, 0, "the watchdog must not acknowledge a form-opening menu first");
+
+    await interaction.show_form("bixie-text-test-1", "Edit field", [
+        { id: "value", label: "Title" }
+    ]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "POST", "the native form must be the first interaction response");
+    assert.deepEqual(calls[0].payload, {
+        form: {
+            id: "bixie-text-test-1",
+            title: "Edit field",
+            fields: [{ id: "value", label: "Title" }]
+        }
+    });
+});
