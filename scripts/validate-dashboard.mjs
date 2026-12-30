@@ -103,12 +103,12 @@ assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes(
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The retained seasonal controller must preserve its legacy event catalogue for pages that still use it.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
 assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && !home.includes('href="/seasonal.css'), "The homepage must use the minimal stylesheet without seasonal background effects.");
-assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.60.4"') &&
-  home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4"') &&
+assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.62.0"') &&
+  home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.62.0"') &&
   home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
   home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"'),
   "The homepage must use the current redesigned hero, Discord status, feature and resource sections.");
-assert.ok(!home.includes('src="/seasonal.js') && home.includes('src="/global-nav.js?v=0.60.4"'), "The homepage must use the current global navigation without loading seasonal scenes.");
+assert.ok(!home.includes('src="/seasonal.js') && home.includes('src="/global-nav.js?v=0.62.0"'), "The homepage must use the current global navigation without loading seasonal scenes.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
