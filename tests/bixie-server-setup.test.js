@@ -181,7 +181,7 @@ test("the public status reflects Discord-primary storage and the official panel 
   assert.match(setup, /refreshOfficialBixieStatusPanel/);
 });
 test("the web page creator is absent from the public portal and its assets", () => {
-  const portal = fs.readFileSync(new URL("../web/portal.js", import.meta.url), "utf8");
+  const portal = fs.readFileSync(new URL("../controllers/webPortal.js", import.meta.url), "utf8");
   const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
   assert.doesNotMatch(portal, /pageBuilderFeatures/);
   assert.doesNotMatch(portal, /app\.get\(["']\/builder/);
