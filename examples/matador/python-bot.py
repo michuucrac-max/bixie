@@ -1,3 +1,7 @@
+# Matador Python example for the Bixie developer documentation.
+# Community credits: Theo shared the first SDK reference link.
+# el pana XD thats Me :3 contributed the app-checked permission mapping
+# and Python command-creation examples used as a basis for this guide.
 import os
 
 from dotenv import load_dotenv
@@ -5,16 +9,16 @@ from matador import ApiError, Bot
 
 load_dotenv()
 
-# Usa un bot creado en el portal de desarrolladores.
+# Use a bot application created in the developer portal.
 token = (os.getenv("MATADOR_TOKEN") or os.getenv("BOT_TOKEN") or "").strip()
 if not token:
-    raise SystemExit("Define MATADOR_TOKEN o BOT_TOKEN en tu archivo .env.")
+    raise SystemExit("Set MATADOR_TOKEN or BOT_TOKEN in your .env file.")
 
-# Nunca pruebes con un catálogo parcial sobre la aplicación de producción:
-# al iniciar, los comandos de esta instancia reemplazan la lista de la app.
+# Never test a partial command catalogue against the production application:
+# starting this instance replaces the application's full command list.
 test_server = os.getenv("MATADOR_TEST_SERVER_ID", "").strip()
 if not test_server:
-    raise SystemExit("Define MATADOR_TEST_SERVER_ID con un servidor de pruebas.")
+    raise SystemExit("Set MATADOR_TEST_SERVER_ID to a test server ID.")
 
 app_id = os.getenv("MATADOR_APP_ID", "").strip() or None
 bot = Bot(token, app=app_id, test_server=test_server, retries=3)
@@ -22,69 +26,69 @@ bot = Bot(token, app=app_id, test_server=test_server, retries=3)
 
 @bot.on("READY")
 async def on_ready(data):
-    # No asumas que READY contiene todos los canales o miembros del servidor.
-    print("Matador envió READY.")
-    print("Campos recibidos:", ", ".join(sorted(data.keys())))
+    # Do not assume READY contains every channel or member in the server.
+    print("Matador sent READY.")
+    print("Received fields:", ", ".join(sorted(data.keys())))
 
 
 @bot.on("MESSAGE_CREATE")
 async def on_message(message):
-    # Este ejemplo solo observa el evento. Para enviar mensajes normales,
-    # consulta la firma de la operación disponible en bot.messages.
+    # This example only observes the event. To send ordinary messages,
+    # inspect the signature of the operation available through bot.messages.
     print(
-        "Mensaje:",
+        "Message:",
         message.get("id"),
-        "| canal:",
+        "| channel:",
         message.get("channel_id")
     )
 
 
-@bot.command("ping", "Comprueba que el bot responde")
+@bot.command("ping", "Check that the bot responds")
 async def ping(interaction):
-    await interaction.reply("Pong desde Python.", private=True)
+    await interaction.reply("Pong from Python.", private=True)
 
 
 @bot.command(
     "report",
-    "Crea un reporte con opciones",
+    "Create a report with options",
     options=[
         {
             "name": "title",
-            "about": "Título del reporte",
+            "about": "Report title",
             "kind": "text",
             "required": True
         },
         {
             "name": "priority",
-            "about": "Prioridad del reporte",
+            "about": "Report priority",
             "kind": "number",
             "choices": [1, 2, 3]
         },
         {
             "name": "anonymous",
-            "about": "Publicar sin mostrar el nombre",
+            "about": "Publish without showing the author",
             "kind": "flag"
         }
     ]
 )
 async def report(interaction, title, priority=None, anonymous=None):
-    # Matador entrega None cuando una opción opcional no fue completada.
+    # Matador supplies None when an optional option is omitted.
     priority = 2 if priority is None else priority
     anonymous = False if anonymous is None else anonymous
 
     await interaction.reply(
-        f"Reporte: {title}. Prioridad: {priority}. Anónimo: {anonymous}.",
+        f"Report: {title}. Priority: {priority}. Anonymous: {anonymous}.",
         private=True
     )
 
 
 @bot.command(
     "poll",
-    "Publica una pregunta con botones",
+    "Publish a question with buttons",
     options=[
         {
             "name": "question",
-            "about": "Pregunta que se mostrará",
+            "about": "Question to display",
             "kind": "text",
             "required": True
         }
@@ -94,7 +98,7 @@ async def poll(interaction, question):
     await interaction.reply(
         cards=[{"title": question}],
         buttons=[
-            {"id": "vote:yes", "label": "Sí", "main": True},
+            {"id": "vote:yes", "label": "Yes", "main": True},
             {"id": "vote:no", "label": "No"}
         ]
     )
@@ -102,12 +106,12 @@ async def poll(interaction, question):
 
 @bot.button("vote")
 async def on_vote(interaction):
-    # El manejador "vote" también recibe IDs como "vote:yes".
-    # El texto después de los dos puntos se expone como argument.
+    # The handler "vote" also receives IDs such as "vote:yes".
+    # The text after the colon is exposed as argument.
     choice = interaction.argument
 
     if choice not in {"yes", "no"}:
-        await interaction.reply("Voto no válido.", private=True)
+        await interaction.reply("Invalid vote.", private=True)
         return
 
     await interaction.reply(
@@ -116,18 +120,18 @@ async def on_vote(interaction):
     )
 
 
-@bot.command("choose", "Muestra un menú de selección")
+@bot.command("choose", "Show a selection menu")
 async def choose(interaction):
     await interaction.reply(
-        "Selecciona una sección:",
+        "Choose a section:",
         menus=[
             {
                 "id": "section-picker",
-                "hint": "Elige una sección",
+                "hint": "Choose a section",
                 "choices": [
-                    {"value": "community", "label": "Comunidad"},
-                    {"value": "security", "label": "Seguridad"},
-                    {"value": "tools", "label": "Herramientas"}
+                    {"value": "community", "label": "Community"},
+                    {"value": "security", "label": "Security"},
+                    {"value": "tools", "label": "Tools"}
                 ]
             }
         ]
@@ -144,26 +148,26 @@ async def on_section_selected(interaction):
 
     if not selected:
         await interaction.reply(
-            "No seleccionaste una opción válida.",
+            "You did not select a valid option.",
             private=True
         )
         return
 
     await interaction.reply(
-        "Seleccionaste: " + ", ".join(selected),
+        "You selected: " + ", ".join(selected),
         private=True
     )
 
 
-@bot.command("feedback", "Abre un formulario")
+@bot.command("feedback", "Open a form")
 async def feedback(interaction):
     await interaction.show_form(
         "feedback-form",
-        "Enviar opinión",
+        "Send feedback",
         [
             {
                 "id": "comment",
-                "label": "¿Qué te gustaría comentar?",
+                "label": "What would you like to say?",
                 "long": True
             }
         ]
@@ -175,25 +179,25 @@ async def on_feedback(interaction):
     comment = str(interaction.options.get("comment") or "").strip()
 
     if not comment:
-        await interaction.reply("El comentario está vacío.", private=True)
+        await interaction.reply("The comment is empty.", private=True)
         return
 
     if len(comment) > 2000:
-        await interaction.reply("El comentario es demasiado largo.", private=True)
+        await interaction.reply("The comment is too long.", private=True)
         return
 
-    # Guarda el contenido en el almacenamiento de tu aplicación antes
-    # de confirmar que quedó registrado.
-    await interaction.reply("Gracias por enviar tu opinión.", private=True)
+    # Save the content to your application storage before
+    # confirming that it has been recorded.
+    await interaction.reply("Thank you for your feedback.", private=True)
 
 
 @bot.command(
     "lookup",
-    "Busca una sección",
+    "Search for a section",
     options=[
         {
             "name": "query",
-            "about": "Nombre o parte del nombre",
+            "about": "Name or part of the name",
             "kind": "text",
             "suggest": True
         }
@@ -201,7 +205,7 @@ async def on_feedback(interaction):
 )
 async def lookup(interaction, query):
     await interaction.reply(
-        f"Buscando la sección: {query}",
+        f"Searching for section: {query}",
         private=True
     )
 
@@ -218,13 +222,13 @@ async def lookup_suggestions(interaction):
 
 @bot.command("status", "Ejemplo de una tarea que puede tardar")
 async def status(interaction):
-    # La respuesta inicial debe enviarse dentro de cinco segundos.
-    await interaction.wait(content="Estoy consultando el estado…")
+    # The initial response must be sent within five seconds.
+    await interaction.wait(content="Checking the service status…")
 
-    # Sustituye este resultado de ejemplo por una consulta real.
-    result = "El servicio está disponible."
+    # Replace this example result with a real query.
+    result = "The service is available."
 
-    # La respuesta final se envía editando el mensaje de espera.
+    # Send the final response by editing the waiting message.
     await interaction.edit(content=result)
 
 
@@ -232,8 +236,8 @@ if __name__ == "__main__":
     try:
         bot.run()
     except ApiError as error:
-        print("Matador rechazó una operación.")
+        print("Matador rejected an operation.")
         print("HTTP:", error.status)
-        print("Código:", error.code)
-        print("Mensaje:", error.message)
+        print("Code:", error.code)
+        print("Message:", error.message)
         raise
