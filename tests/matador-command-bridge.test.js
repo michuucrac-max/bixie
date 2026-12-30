@@ -1870,7 +1870,7 @@ test("does not auto-defer the Matador embed field menu before opening its form",
     assert.deepEqual(calls[0].payload, {
         form: {
             id: "bixie-text-test-1",
-            title: "Edit field",
+            title: "Editar campo",
             fields: [{ id: "value", label: "Título" }]
         }
     });
