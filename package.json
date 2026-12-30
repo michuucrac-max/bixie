@@ -1,12 +1,11 @@
 {
   "name": "bixie",
   "version": "0.59.6",
-  "description": "Bixie — moderation, verification and server management for Discord and Matador",
+  "description": "Bixie — moderation, verification and server management for Discord",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "start:matador": "node platforms/matador/index.js",
     "dev": "nodemon index.js",
     "migrate:neon": "node migrate-render-to-neon.js",
     "storage:inspect": "node scripts/inspect-storage.js",
@@ -44,7 +43,6 @@
     "test:archived-page-data": "node --test tests/page-builder.test.js",
     "test:interactive-buttons": "node --test tests/interactive-buttons.test.js",
     "test:bixie-copy": "node --test tests/bixie-copy.test.js",
-    "test:matador": "node --test tests/matador-adapter.test.js tests/matador-runtime.test.js tests/matador-command-bridge.test.js tests/discord-rest-diagnostics.test.js tests/bixie-copy.test.js tests/matador-doc-language.test.js",
     "test:shutdown": "node --test tests/shutdown-utils.test.js",
     "start:discord": "node platforms/discord/index.js"
   },
@@ -61,8 +59,7 @@
     "pg": "^8.16.3",
     "ffmpeg-static": "^5.2.0",
     "node-edge-tts": "^1.2.12",
-    "opusscript": "^0.1.1",
-    "ws": "^8.23.4"
+    "opusscript": "^0.1.1"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
