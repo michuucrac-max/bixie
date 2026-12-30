@@ -7,19 +7,6 @@ import { PermissionFlagsBits } from "discord.js";
  * The text collector does not expire; the administrator can take as long as needed.
  */
 export async function collectDashboardText(interaction, prompt, maxLength = 1900) {
-  // Matador's native forms replace Discord message collectors. Private form
-  // submissions do not require channel history or Manage Messages.
-  if (interaction?.__matador === true) {
-    if (typeof interaction.collectTextInput !== "function") {
-      await interaction.followUp({
-        content: "Este editor necesita el formulario nativo de Matador. Actualiza Bixie y vuelve a abrir el panel.",
-        ephemeral: true
-      }).catch(() => {});
-      return null;
-    }
-    return interaction.collectTextInput(prompt, maxLength);
-  }
-
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferUpdate().catch(() => {});
   }
