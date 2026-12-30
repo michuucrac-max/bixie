@@ -9,6 +9,8 @@ const WEB_REPOSITORY = "https://github.com/michuucrac-max/bixie-web.git";
 const WEB_BRANCH = "main";
 
 let preparePromise = null;
+let bixieWebEnabled = false;
+let actionPromise = null;
 
 export function getBixieWebRoot() {
     const configured = String(process.env.BIXIE_WEB_HOME || "").trim();
@@ -153,5 +155,67 @@ export async function prepareBixieWebRepository() {
     if (!preparePromise) {
         preparePromise = prepareRepository();
     }
-    return await preparePromise;
+
+    const currentPreparation = preparePromise;
+    try {
+        return await currentPreparation;
+    } finally {
+        if (preparePromise === currentPreparation) preparePromise = null;
+    }
+}
+
+export function isBixieWebEnabled() {
+    return bixieWebEnabled;
+}
+
+export async function startBixieWeb() {
+    if (bixieWebEnabled) return { status: "already-running" };
+    if (actionPromise) return { status: "busy" };
+
+    const operation = (async () => {
+        const result = await prepareBixieWebRepository();
+        bixieWebEnabled = true;
+        console.info("[BIXIE][WEB] Public website serving enabled.");
+        return { status: "started", directory: result.directory };
+    })();
+
+    actionPromise = operation;
+    try {
+        return await operation;
+    } finally {
+        if (actionPromise === operation) actionPromise = null;
+    }
+}
+
+export async function reloadBixieWeb() {
+    if (actionPromise) return { status: "busy" };
+
+    const operation = (async () => {
+        const result = await prepareBixieWebRepository();
+        bixieWebEnabled = true;
+        console.info("[BIXIE][WEB] Public website updated from main and serving enabled.");
+        return { status: "reloaded", directory: result.directory };
+    })();
+
+    actionPromise = operation;
+    try {
+        return await operation;
+    } finally {
+        if (actionPromise === operation) actionPromise = null;
+    }
+}
+
+export async function stopBixieWeb() {
+    if (actionPromise) {
+        try {
+            await actionPromise;
+        } catch {
+            // A failed update must not prevent the website from being disabled.
+        }
+    }
+
+    const wasEnabled = bixieWebEnabled;
+    bixieWebEnabled = false;
+    console.info("[BIXIE][WEB] Public website serving disabled.");
+    return { status: wasEnabled ? "stopped" : "not-running" };
 }
