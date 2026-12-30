@@ -2,20 +2,11 @@
 
 Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
 
-## Integración con Matador
+## Documentación
 
-Bixie incorpora una integración opcional con Matador mediante su API HTTP y Gateway WebSocket. En la instancia actual, conserva `npm start` y añade `MATADOR_TOKEN` a las variables de entorno: el proceso principal conectará Discord y Matador simultáneamente. Si no se configura el token, el arranque de Discord permanece igual.
+Bixie es un bot y panel de administración para Discord. No incluye una conexión, extensión ni runtime de Matador.
 
-La conexión compartida usa `matadorRuntime.js`; la API y el Gateway están en `matadorAdapter.js`. La consulta `GET /api/v1/bot`, los eventos del Gateway, la reconexión y las respuestas a interacciones tienen pruebas automatizadas. El proceso alternativo `npm run start:matador` queda disponible para alojar Matador en una instancia separada.
-
-**Importante:** Matador reemplaza la lista completa de comandos mediante `PUT /api/v1/apps/{app}/commands`. `MATADOR_REGISTER_PING` está obsoleto y no debe usarse. Para probar un catálogo aislado, utiliza `MATADOR_TEST_SERVER_ID`; no publiques una lista parcial en el catálogo global.
-
-Para la configuración completa, consulta [MATADOR_SETUP.md](MATADOR_SETUP.md).
-
-La integración Matador mantiene un catálogo de comandos independiente del catálogo Discord. Las rutas se publican como comandos nativos individuales con selectores tipados de persona, canal y rol; cuando se supera el límite de 100, `/bixie-more` ofrece autocompletado para el resto. Los duplicados se consolidan antes del registro y el adaptador rechaza listas duplicadas. Los comandos normales usan el tipo por defecto del SDK (sin `kind="chat"`); las interacciones lentas reciben `wait` y luego actualizan su respuesta. La documentación web está en `/matador-docs`.
-
-
-Para crear bots nuevos o adaptar proyectos existentes de Discord a Matador, consulta la [guía para desarrolladores](MATADOR_DEVELOPERS.md), la [referencia ampliada del SDK Python](MATADOR_SDK_REFERENCE.md) y los [ejemplos de JavaScript y Python](examples/matador/). La referencia Python fue compartida por una persona del equipo de soporte de Matador y se distingue del cliente HTTP/WebSocket propio de Bixie para Node.js.
+La documentación de Matador permanece publicada en la web, en **[/matador](https://bixie.go.altare.global/matador)**, como material técnico independiente para desarrolladores. Incluye la referencia del SDK Python, comandos, interacciones, eventos, permisos y ejemplos generales. No describe funciones de Bixie ni implica compatibilidad entre ambos proyectos.
 
 **Versión actual: 0.59.3**
 
