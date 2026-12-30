@@ -2,6 +2,8 @@
 
 This guide explains how to build a Matador bot, adapt a Discord project and work with the Node.js adapter used by Bixie. It separates confirmed Matador behaviour from Bixie's implementation choices.
 
+**Community credits:** Theo shared the link to the first Matador documentation page. **el pana XD thats Me :3** contributed the app-checked Matador permission table, Python command-creation examples and the `STAFF` / `SAFE` permission-policy masks. The Python SDK reference contains the full table and annotated code.
+
 For the Python SDK interface, see [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md). For deployment and current integration limits, see [MATADOR_SETUP.md](MATADOR_SETUP.md).
 
 ## Before you start: SDK, API and adapter
@@ -309,38 +311,13 @@ Private channels require a supported permission overwrite and complete permissio
 
 ## 12. Matador's native permissions
 
-Matador uses a separate permission bitfield. The values are not interchangeable with Discord's. Bixie keeps the translation in its Matador adapter.
+Matador permissions are a separate bitfield; Discord permission values must never be reused here. A bit index is converted to its decimal mask using `1 << bit_index`. Combine masks with `|` and test them with `&`.
 
-| Permission | Bit index | Decimal value |
-|---|---:|---:|
-| Administrator | 0 | 1 |
-| Manage server | 1 | 2 |
-| Manage roles | 2 | 4 |
-| Manage channels | 3 | 8 |
-| Create invites | 4 | 16 |
-| Kick members | 5 | 32 |
-| Ban members | 6 | 64 |
-| Time out members | 7 | 128 |
-| View audit log | 8 | 256 |
-| Manage webhooks | 9 | 512 |
-| View channel | 10 | 1,024 |
-| Send messages | 11 | 2,048 |
-| Manage messages | 13 | 8,192 |
-| Embed links | 14 | 16,384 |
-| Attach files | 15 | 32,768 |
-| Read history | 16 | 65,536 |
-| Mention everyone | 17 | 131,072 |
-| Add reactions | 18 | 262,144 |
-| Use app commands | 19 | 524,288 |
-| Connect | 20 | 1,048,576 |
-| Speak | 21 | 2,097,152 |
-| Share screen and camera | 22 | 4,194,304 |
-| Mute members | 23 | 8,388,608 |
-| Move members | 24 | 16,777,216 |
-| Manage events | 25 | 33,554,432 |
-| Manage nicknames | 26 | 67,108,864 |
+The app-checked mapping supplied by **el pana XD thats Me :3**, including the decimal masks, unmapped bit 12 and the Python `STAFF` / `SAFE` policies, is maintained in [MATADOR_SDK_REFERENCE.md — Permissions](MATADOR_SDK_REFERENCE.md). Use that section as the canonical copy rather than creating a second, potentially divergent permission table.
 
-Bit 12 remains unmapped because the reference does not give it a permission name. Bixie does not invent thread permissions or map them to broader capabilities.
+The contributor's `STAFF` grouping is a local policy for recognising members who should be protected from other moderators and AutoMod. It is not a Matador role type. The `SAFE` mask is a conservative allow-list for roles the bot may grant; any unlisted or unknown bit is rejected. Do not expand that allow-list until a permission has been identified and checked in Matador.
+
+Bixie's adapter keeps Matador's native permission mapping isolated in `platforms/matador/command-bridge.js`. Discord permission flags are converted only at the adapter boundary, and missing or unknown Matador bits are not treated as broader access.
 
 ## 13. Media, files and GIFs
 
@@ -423,6 +400,13 @@ npm run test:matador
 ~~~
 
 Automated tests check the local adapter contract and simulated API responses. They do not replace live checks using a Matador bot token or prove that every API route is available.
+
+## 18. Community credits
+
+- **Theo** — shared the link to the first Matador SDK documentation page.
+- **el pana XD thats Me :3** — supplied the app-checked permission mapping, Python command-creation examples and conservative `STAFF` / `SAFE` role-policy masks.
+
+See [MATADOR_SDK_REFERENCE.md](MATADOR_SDK_REFERENCE.md) for the full permission table and Python implementation.
 
 ## Repository references
 
