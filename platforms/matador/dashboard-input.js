@@ -47,10 +47,10 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             timeout
         });
 
-        interaction.show_form(formId, "Edit field", [{
-            id: "value",
-            label,
-            ...(limit > 120 ? { long: true } : {})
+        interaction.show_form(formId, "Edit embed field", [{
+            id: "text",
+            label: "Value",
+            ...(limit > 500 ? { long: true } : {})
         }]).catch(async error => {
             const pending = pendingMatadorInputs.get(formId);
             if (!pending) return;
@@ -60,7 +60,8 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
                 status: error?.status ?? null,
                 code: error?.code || null,
                 formId,
-                fieldCount: 1
+                fieldCount: 1,
+                response: error?.responseData ?? null
             });
 
             // A rejected form request must still close the original interaction.
@@ -109,7 +110,7 @@ export async function handleMatadorDashboardTextForm(interaction, logger = conso
         return true;
     }
 
-    const value = readInputValue(interaction, "value");
+    const value = readInputValue(interaction, "text");
     if (value === null) {
         await interaction.reply({
             content: "Matador no devolvió el campo de texto esperado. No se cambió nada; inténtalo de nuevo.",
