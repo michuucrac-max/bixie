@@ -64,7 +64,7 @@ test("official Matador documentation stays in Bixie Web and British English", as
     assert.match(matatorControls, /stopMatatorProcess/);
     assert.ok(processManager.includes("bixie-matator.git"));
     assert.ok(
-        ![entry, matatorControls].join("\n").includes('from "matador"'),
+        ![entry, matatorControls].join("\n").includes("matador-chat") &&
         ![entry, matatorControls].join("\n").includes('from "matador"'),
         "Discord must control the independent Matator process without importing the Matador SDK."
     );
