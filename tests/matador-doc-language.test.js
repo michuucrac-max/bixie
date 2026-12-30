@@ -78,11 +78,6 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
     assert.match(bridgeGuide, /--apply/);
     assert.match(bridgeGuide, /early alpha/i);
-    assert.match(bridgeGuide, /standalone toolkit/i);
-    assert.match(bridgeGuide, /BIXIE_BRIDGE_TARGET=matador/);
-    assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
-    assert.match(bridgeGuide, /--apply/);
-    assert.match(bridgeGuide, /early alpha/i);
     for (const url of [
         "https://pypi.org/project/matador-chat/",
         "https://matador.bjarnos.dev/",
@@ -116,7 +111,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(portal.includes('bridge: path.join(docsRoot, "MATADOR_BIXIE_BRIDGE.md")'));
     assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples", "bridge"].includes'));
     assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
-    assert.doesNotMatch(portal, /\/api\/matador\/status|matatorRuntime/);
+    assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.ok(portal.includes('app.get("/legal"'));
     assert.ok(portal.includes('app.get("/projects"'));
 
