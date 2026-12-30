@@ -204,7 +204,7 @@ async function fetchAndValidateRole(guild, roleId) {
   if (!role || role.id === guild.id || role.managed) {
     return { ok: false, message: "Ese rol no existe, es administrado por una integración o es @everyone." };
   }
-  if ((guild.client?.matadorNative !== true && !bot?.permissions.has(PermissionFlagsBits.ManageRoles)) ||
+  if (!bot?.permissions.has(PermissionFlagsBits.ManageRoles) ||
       role.position >= bot.roles.highest.position) {
     return { ok: false, message: "Bixie necesita Gestionar roles y tener su rol por encima del rol que quieres entregar." };
   }
