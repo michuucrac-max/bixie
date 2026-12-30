@@ -348,6 +348,18 @@ app.use((req, res, next) => {
     return next();
 });
 
+// Website controls gate all public HTML and static-file requests while keeping
+// the shared health and authenticated API routes available to Discord.
+app.use((req, res, next) => {
+    if (isBixieWebEnabled()) return next();
+    if (req.path.startsWith("/api/") || ["/health", "/ready"].includes(req.path)) return next();
+    if (!["GET", "HEAD"].includes(req.method)) return next();
+
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Retry-After", "60");
+    return res.status(503).type("text/plain").send("Bixie Web is currently disabled.");
+});
+
 // Public website assets come from the independent Bixie Web repository.
 // A download failure must never prevent Discord from starting; a cached checkout remains usable.
 await startBixieWeb({ allowCachedOnError: true }).catch(error => {
