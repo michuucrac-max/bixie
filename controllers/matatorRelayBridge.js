@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { PermissionFlagsBits } from "discord.js";
+import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { getStoredJson, setStoredJson } from "../database.js";
 import { parseDiscordInviteUrl } from "./matatorDiscordImportBridge.js";
 
@@ -410,7 +410,7 @@ export async function handleDiscordBridgeCommand(interaction) {
     if (!interaction.guild) {
         await interaction.reply({
             content: "Run /bridge inside the Discord server you want to connect.",
-            ephemeral: true
+            flags: MessageFlags.Ephemeral
         });
         return true;
     }
@@ -421,7 +421,7 @@ export async function handleDiscordBridgeCommand(interaction) {
     if (!canManage) {
         await interaction.reply({
             content: "You need Manage Server to configure Bixie Relay.",
-            ephemeral: true
+            flags: MessageFlags.Ephemeral
         });
         return true;
     }
@@ -429,7 +429,7 @@ export async function handleDiscordBridgeCommand(interaction) {
     // Storage reads/writes can take longer than Discord's initial acknowledgement window.
     // Acknowledge first, then edit the private response once the operation finishes.
     try {
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     } catch (error) {
         console.warn("[BIXIE][BRIDGE] Could not defer the Discord interaction:", error?.message || error);
         return true;
@@ -460,7 +460,7 @@ export async function handleDiscordBridgeCommand(interaction) {
             const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
             const botMember = interaction.guild.members.me ||
                 await interaction.guild.members.fetchMe().catch(() => null);
-            const permissions = channel?.permissionsFor(botMember);
+            const permissions = channel && botMember ? channel.permissionsFor(botMember) : null;
             if (!channel ||
                 String(channel.guildId || interaction.guild.id) !== String(interaction.guild.id) ||
                 !channel.isTextBased?.() ||
