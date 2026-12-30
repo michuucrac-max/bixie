@@ -1,6 +1,6 @@
 # Matador Python SDK reference
 
-> The link to the first Matador SDK reference was shared by **Theo**: [Matador SDK reference](https://matador.bjarnos.dev/matador.html). This guide expands that starting point and separates documented behaviour from Bixie's own Node.js adapter.
+> The link to the first Matador SDK reference was shared by **Theo**: [Matador SDK reference](https://matador.bjarnos.dev/matador.html). This guide summarises documented SDK behaviour and includes community-checked notes. It is a practical reference, not a complete API specification.
 >
 > **Community contribution:** **XD thats Me :3** supplied the Matador permission table checked in the app, Python command-creation examples, and the `STAFF` / `SAFE` permission-policy masks explained below.
 
@@ -18,7 +18,7 @@ The reference also lists resources inherited from `matador.core.Core`, including
 A resource name is not a complete REST specification. Do not invent HTTP paths, parameters or response fields merely because they resemble Discord's API. Use the labels below:
 
 - **Documented:** the method, property or behaviour appears in the shared SDK reference or source.
-- **Bixie implementation:** code that exists in this repository; it is not an official JavaScript SDK.
+- **Example:** illustrative code showing how a documented SDK method may be used.
 - **Needs live verification:** an API call that has not been confirmed with a bot application in a live Matador server.
 
 ## 2. Installation and credentials
@@ -318,7 +318,7 @@ dm = await bot.dms.open(users=[user_id])
 
 The resource source maps this to `POST /dms` with a `users` array. Send a message to the returned conversation using the messages resource.
 
-**Live verification caveat:** the public API audit we reviewed says bot DM creation is not refused, but was not completed in its test. A successful response must be confirmed with the actual bot application. Bixie's Node.js adapter uses this documented route and handles several possible channel ID response shapes. Verification uses a private interaction as a fallback if Matador refuses to open the DM; the challenge is never posted publicly.
+**Live verification caveat:** the API audit referenced during preparation did not complete a successful bot-DM delivery test. Confirm this route with the actual application before relying on it for critical private content. Do not disclose private information in a public channel if DM delivery fails.
 
 ## 12. ApiError
 
@@ -435,7 +435,7 @@ Combine permissions with bitwise OR (`|`). Check whether a permission is present
 
 **Important:** `STAFF` and `SAFE` are community-supplied policy groupings, not native Matador permission categories. `STAFF` identifies permissions that this example treats as staff-level. `SAFE` is an allow-list for role permissions a bot may grant. It deliberately excludes unmapped and unlisted bits; update it only after a permission has been identified and checked. Do not silently add unknown bits to the allow-list.
 
-Bit 12 remains unmapped in the supplied table. Bixie does not invent thread permissions or map them to broader capabilities.
+Bit 12 remains unmapped in the supplied table. Do not invent a permission name for it or map it to a broader capability.
 ## 15. SelfBot and account safety
 
 The SDK reference includes `SelfBot`, but also warns that automating a normal user account can violate Matador's terms and lead to a ban. Use `Bot` with an application token from the developer portal. Do not use a user account to avoid creating a bot application.
@@ -471,7 +471,7 @@ For a multi-server bot:
 5. Treat missing data as unknown, not as permission.
 6. Keep test registration separate from the global application catalogue.
 
-In Bixie, automatic structure provisioning is limited to the official server. Other Matador communities keep their own channels and roles and configure them through Bixie's commands.
+Each Matador server has its own channels, roles and permission context. Do not assume that resource IDs or structures can be reused across communities.
 
 ## 18. Confirmed behaviour and open questions
 
@@ -511,13 +511,13 @@ Syntax checks do not prove that a token works, that a bot has permission or that
 - **Theo** — shared the link to the first Matador SDK documentation page, which provided the starting reference for this guide.
 - **XD thats Me :3** — supplied the app-checked Matador permission table, the Python command-creation examples, and the `STAFF` / `SAFE` policy masks reproduced and explained in this guide.
 
-The contributors are credited for the material they supplied. Bixie's Node.js adapter, tests and platform-specific implementation are maintained separately in this repository.
+The contributors are credited only for the material they supplied. These notes are independent documentation and are not an official Matador specification.
 
-## Project references
+## Further reading
 
 - [Matador Python SDK reference](https://matador.bjarnos.dev/matador.html)
-- [Bixie developer guide](MATADOR_DEVELOPERS.md)
-- [Bixie setup notes](MATADOR_SETUP.md)
+- [Developer guide](MATADOR_DEVELOPERS.md)
+- [Getting started](MATADOR_SETUP.md)
 - [Python example](examples/matador/python-bot.py)
 - [Node.js example](examples/matador/node-bot.mjs)
 - [Python package](https://pypi.org/project/matador-chat/)
