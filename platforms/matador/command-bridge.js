@@ -940,17 +940,21 @@ export function toMatadorPayload(payload = {}, options = {}) {
     }
     if (source.form && typeof source.form === "object") {
         const form = source.form;
-        result.form = {
-            id: String(form.id || "bixie-form").slice(0, 100),
-            title: matadorDisplayCopy(form.title || "Bixie").slice(0, 45),
-            fields: (Array.isArray(form.fields) ? form.fields : []).slice(0, 25).map(field => ({
-                id: String(field.id || field.name || "field").slice(0, 100),
-                label: matadorDisplayCopy(field.label || field.id || field.name || "Field").slice(0, 100),
-                long: Boolean(field.long),
-                required: field.required !== false,
-                placeholder: matadorDisplayCopy(field.placeholder || "").slice(0, 100)
-            }))
-        };
+        const formId = String(form.id || "bixie-form").trim().slice(0, 100);
+        const formTitle = matadorDisplayCopy(form.title || "Bixie").trim().slice(0, 45);
+        // Matador accepts between one and ten fields. Its documented field
+        // schema is deliberately kept to id, label and optional long.
+        const fields = (Array.isArray(form.fields) ? form.fields : []).slice(0, 10).map((field, index) => {
+            const id = String(field?.id || field?.name || ("field_" + (index + 1))).trim().slice(0, 100);
+            const label = matadorDisplayCopy(field?.label || field?.id || field?.name || ("Field " + (index + 1)))
+                .trim().slice(0, 100);
+            return { id, label, long: Boolean(field?.long) };
+        });
+        if (!formId || !formTitle || fields.length < 1 ||
+            fields.some(field => !field.id || !field.label)) {
+            throw new TypeError("Matador forms require an id, a title and between 1 and 10 valid fields.");
+        }
+        result.form = { id: formId, title: formTitle, fields };
     }
     const converted = buttonAndMenuFromRows(source.components, options);
     const nativeButtons = Array.isArray(source.buttons) ? source.buttons.map(button => {
