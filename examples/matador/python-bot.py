@@ -1,6 +1,6 @@
 # Matador Python example for the Bixie developer documentation.
 # Community credits: Theo shared the first SDK reference link.
-# el pana XD thats Me :3 contributed the app-checked permission mapping
+# XD thats Me :3 contributed the app-checked permission mapping
 # and Python command-creation examples used as a basis for this guide.
 import os
 
