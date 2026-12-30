@@ -83,8 +83,19 @@ for (const section of COMMAND_SECTIONS) {
   assert.ok(section.controllers.length > 0, "Cada sección debe tener al menos un controlador.");
   for (const controller of section.controllers) assert.ok(fs.existsSync(controller), "No existe el controlador " + controller);
 }
-assert.ok(fs.existsSync("web/portal.js") && fs.existsSync("web/public/index.html"), "El portal debe estar aislado dentro de web/.");
-assert.ok(!fs.existsSync("webPortal.js") && !fs.existsSync("public"), "No deben quedar las ubicaciones antiguas del portal.");
+assert.ok(
+  fs.existsSync("controllers/webPortal.js") &&
+  fs.existsSync("bixieWebRepositoryManager.js") &&
+  fs.existsSync("web/public/index.html"),
+  "The Discord controller must be separate from the Bixie Web repository checked out for integration tests."
+);
+const webController = fs.readFileSync("controllers/webPortal.js", "utf8");
+const webRepositoryManager = fs.readFileSync("bixieWebRepositoryManager.js", "utf8");
+assert.ok(
+  routerPlaceholder(webController, webRepositoryManager),
+  "The web controller must serve files from the external Bixie Web checkout."
+);
+assert.ok(!fs.existsSync("web/portal.js") && !fs.existsSync("webPortal.js") && !fs.existsSync("public"), "Legacy in-repository portal locations must remain removed.");
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/, "La versión actual debe seguir el formato semántico de tres partes.");
 const router = fs.readFileSync("index.js", "utf8");
 const prefixConfig = fs.readFileSync("prefixConfig.js", "utf8");
