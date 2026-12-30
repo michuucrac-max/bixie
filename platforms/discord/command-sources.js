@@ -1,8 +1,4 @@
-/**
- * Discord-owned command sources grouped by the ten canonical manifest sections.
- * Feature modules remain the source of truth for each command definition.
- * Matador has its own native catalogue and never imports this aggregator.
- */
+
 import { economySlashCommands } from "../../economyFeatures.js";
 import { birthdaySlashCommands } from "../../birthdayFeatures.js";
 import { raceSlashCommands } from "../../raceFeatures.js";
