@@ -40,6 +40,8 @@ import { handleAvatarCommand, handleAvatarPrefix } from "./avatarFeatures.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { isBixieDeveloper } from "./bixieDevelopers.js";
+import { startMatatorProcess, stopMatatorProcess } from "./matatorProcessManager.js";
 
 import {
     handleCommand,
@@ -1028,6 +1030,43 @@ client.on(
         // Registrar todos los comandos con prefijo en servidores y mensajes directos.
         // El punto único de registro evita que los handlers especializados queden fuera.
         recordCommandExecution(message.guild?.id || null, commandName, "prefix");
+
+        // Matator is a separate child process and has its own repository/runtime.
+        // Only verified Bixie developers may request that it starts.
+        if (commandName === "ejecutar") {
+            if (!isBixieDeveloper(message.author.id)) {
+                await message.reply("This command is reserved for verified Bixie developers.").catch(() => {});
+                return;
+            }
+
+            const target = String(args[0] || "").trim().toLowerCase();
+            if (target !== "matator") {
+                await message.reply("Usage: b;ejecutar matator").catch(() => {});
+                return;
+            }
+
+            let statusMessage = null;
+            try {
+                statusMessage = await message.reply("Preparing the independent Matator process...");
+                const result = await startMatatorProcess();
+                const response = result.status === "already-running"
+                    ? "Matator is already running."
+                    : result.status === "preparing"
+                        ? "Matator is already being prepared."
+                        : "Matator process launched. Check the Altare console for its Gateway connection status.";
+                await statusMessage.edit(response).catch(() => {});
+            } catch (error) {
+                console.error("[BIXIE][MATATOR] Unable to start Matator:", error);
+                const response = "I could not start Matator. Check its protected environment variables and the Altare console logs.";
+                if (statusMessage) {
+                    await statusMessage.edit(response).catch(() => {});
+                } else {
+                    await message.reply(response).catch(() => {});
+                }
+            }
+            return;
+        }
+
         try {
             if (await handleTtsPrefix(message, commandName, args)) return;
             if (await handleAvatarPrefix(message, commandName, args)) return;
@@ -1453,6 +1492,13 @@ async function gracefulShutdown(signal) {
     stopCommunityFeatures();
     stopServerTools();
     stopTts();
+
+    // Matator runs as a separate child process; stop it before Bixie's runtime exits.
+    try {
+        await stopMatatorProcess();
+    } catch (error) {
+        console.error("[BIXIE][MATATOR] Error stopping the child process:", error);
+    }
 
     // Keep Discord connected until the grouped PostgreSQL/Discord storage queues are flushed.
 
