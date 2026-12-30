@@ -15,6 +15,7 @@ const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
 const seasonalJs = fs.readFileSync("web/public/seasonal.js", "utf8");
 const serversPage = fs.readFileSync("web/public/servers.html", "utf8");
 const botsPage = fs.readFileSync("web/public/bots.html", "utf8");
+assert.ok(!dashboard.includes("quick-report") && !dashboard.includes("quickReport") && !dashboard.includes("reportChannelId") && !dashboard.includes("ticket-report-channel"), "The public ticket dashboard must not expose the retired quick-report form or its settings.");
 const publicHtmlFiles = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const filename of publicHtmlFiles) {
   const html = fs.readFileSync("web/public/" + filename, "utf8");
