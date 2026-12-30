@@ -99,11 +99,15 @@ assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes(
 assert.ok(seasonalJs.includes('root.dataset.animation = "none"') && seasonalJs.includes('root.dataset.particles = "none"') && seasonalJs.includes('root.dataset.oceanEvents = "false"'), "Las páginas generales deben desactivar los fondos estacionales y partículas sin retirar el código del sistema.");
 assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.contains("babel-page") === true;') && seasonalJs.includes("if (!isBabelPage)"), "La Torre de Babel debe conservar sus atributos de escena originales.");
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
-assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "El catálogo original de eventos estacionales debe permanecer disponible aunque esté desactivado visualmente.");
+assert.ok(!seasonalJs.includes("scheduleOceanEvent") && !seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The minimal public site must not schedule decorative ocean events.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('rel="stylesheet" href="/seasonal.css'), "La portada debe conservar la hoja global de fondo.");
-assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.54.0"') && home.includes("home-hero-grid") && home.includes('class="home-status-layout"') && home.includes('class="home-feature-grid"'), "La portada debe usar la nueva estructura minimalista de presentación, estado y herramientas.");
-assert.ok(home.includes('src="/seasonal.js'), "La portada debe cargar el controlador minimalista de fondo.");
+assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && !home.includes('href="/seasonal.css'), "The homepage must use the minimal stylesheet without seasonal background effects.");
+assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.60.4"') &&
+  home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.60.4"') &&
+  home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
+  home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"'),
+  "The homepage must use the current redesigned hero, Discord status, feature and resource sections.");
+assert.ok(!home.includes('src="/seasonal.js') && home.includes('src="/global-nav.js?v=0.60.4"'), "The homepage must use the current global navigation without loading seasonal scenes.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
