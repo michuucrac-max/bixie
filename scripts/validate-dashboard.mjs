@@ -11,6 +11,8 @@ const pageBuilder = fs.readFileSync("pageBuilderFeatures.js", "utf8");
 const help = fs.readFileSync("web/public/help.html", "utf8");
 const nav = fs.readFileSync("web/public/global-nav.js", "utf8");
 const home = fs.readFileSync("web/public/index.html", "utf8");
+const homepageRedesign = fs.readFileSync("web/public/homepage-redesign.css", "utf8");
+const homepageStructure = fs.readFileSync("web/public/homepage-structure.css", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
 const seasonalJs = fs.readFileSync("web/public/seasonal.js", "utf8");
 const serversPage = fs.readFileSync("web/public/servers.html", "utf8");
@@ -109,6 +111,9 @@ assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.62.0"
   home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"'),
   "The homepage must use the current redesigned hero, Discord status, feature and resource sections.");
 assert.ok(!home.includes('src="/seasonal.js') && home.includes('src="/global-nav.js?v=0.62.0"'), "The homepage must use the current global navigation without loading seasonal scenes.");
+assert.ok(home.includes('id="bixie-hero-avatar"') && home.includes("const profileImage=status.avatarUrl"), "The homepage hero must restore Bixie’s live profile avatar from the public status endpoint.");
+assert.ok(homepageRedesign.includes("--home-bg: #160f22") && homepageRedesign.includes("--home-accent: #c5a7ff"), "The homepage redesign must use the flat violet palette.");
+assert.ok(homepageStructure.includes("--page: #160f22") && homepageStructure.includes("--accent: #c5a7ff"), "The homepage structure must use the same flat violet design tokens.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
