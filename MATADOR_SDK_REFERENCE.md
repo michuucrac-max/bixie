@@ -2,7 +2,7 @@
 
 > The link to the first Matador SDK reference was shared by **Theo**: [Matador SDK reference](https://matador.bjarnos.dev/matador.html). This guide expands that starting point and separates documented behaviour from Bixie's own Node.js adapter.
 >
-> **Community contribution:** **el pana XD thats Me :3** supplied the Matador permission table checked in the app, Python command-creation examples, and the `STAFF` / `SAFE` permission-policy masks explained below.
+> **Community contribution:** **XD thats Me :3** supplied the Matador permission table checked in the app, Python command-creation examples, and the `STAFF` / `SAFE` permission-policy masks explained below.
 
 ## 1. How to read this guide
 
@@ -360,7 +360,7 @@ Matador has its own permission bitfield. **Do not copy Discord's permission numb
 
 The first column below is the **bit index**. The decimal value is the actual single-bit permission mask, calculated as `1 << bit_index`. For example, bit 11 is the mask `2048`; the number `11` by itself is not the permission mask.
 
-The mapping below was supplied by **el pana XD thats Me :3** and checked in the Matador app. Bit 12 is not assigned a confirmed permission name. Its mathematical mask is shown for reference only; do not treat it as a usable permission.
+The mapping below was supplied by **XD thats Me :3** and checked in the Matador app. Bit 12 is not assigned a confirmed permission name. Its mathematical mask is shown for reference only; do not treat it as a usable permission.
 
 | Permission | Bit index | Decimal mask |
 |---|---:|---:|
@@ -509,7 +509,7 @@ Syntax checks do not prove that a token works, that a bot has permission or that
 ## 20. Community credits
 
 - **Theo** — shared the link to the first Matador SDK documentation page, which provided the starting reference for this guide.
-- **el pana XD thats Me :3** — supplied the app-checked Matador permission table, the Python command-creation examples, and the `STAFF` / `SAFE` policy masks reproduced and explained in this guide.
+- **XD thats Me :3** — supplied the app-checked Matador permission table, the Python command-creation examples, and the `STAFF` / `SAFE` policy masks reproduced and explained in this guide.
 
 The contributors are credited for the material they supplied. Bixie's Node.js adapter, tests and platform-specific implementation are maintained separately in this repository.
 
