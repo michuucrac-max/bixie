@@ -47,18 +47,36 @@ export function collectMatadorDashboardText(interaction, prompt, maxLength = 190
             timeout
         });
 
-        interaction.show_form(formId, "Bixie · Editar texto", [{
+        interaction.show_form(formId, "Bixie · Edit text", [{
             id: "value",
             label,
             long: limit > 120,
             required: true
-        }]).catch(error => {
+        }]).catch(async error => {
             const pending = pendingMatadorInputs.get(formId);
             if (!pending) return;
             clearTimeout(pending.timeout);
             pendingMatadorInputs.delete(formId);
-            pending.resolve(null);
             console.warn("[BIXIE][MATADOR][FORMS] Could not open the form:", error?.message || error);
+
+            // A rejected form request must still close the original interaction.
+            // Otherwise Matador's loading acknowledgement remains on screen.
+            try {
+                const failurePayload = {
+                    content: "Matador could not open this form. Nothing was changed. Select the field again to retry.",
+                    private: true
+                };
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.editReply(failurePayload);
+                } else {
+                    await interaction.reply(failurePayload);
+                }
+            } catch (replyError) {
+                console.warn("[BIXIE][MATADOR][FORMS] Could not acknowledge the failed form request:",
+                    replyError?.message || replyError);
+            } finally {
+                pending.resolve(null);
+            }
         });
     });
 }
