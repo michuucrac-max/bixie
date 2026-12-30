@@ -8,12 +8,13 @@ const readWeb = file => readFile(path.join(webRoot, file), "utf8");
 const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
 test("official Matador documentation stays in Bixie Web and British English", async () => {
-    const [page, pageScript, developers, sdk, setup, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
+    const [page, pageScript, developers, sdk, setup, bixieDoc, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
         readWeb("public/matador-docs.html"),
         readWeb("public/matador-docs.js"),
         readWeb("docs/MATADOR_DEVELOPERS.md"),
         readWeb("docs/MATADOR_SDK_REFERENCE.md"),
         readWeb("docs/MATADOR_SETUP.md"),
+        readWeb("docs/BIXIE_MATATOR.md"),
         readWeb("docs/examples/python-bot.py"),
         readWeb("docs/examples/node-bot.mjs"),
         readWeb("public/global-nav.js"),
