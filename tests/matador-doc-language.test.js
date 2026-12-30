@@ -8,7 +8,7 @@ const readWeb = file => readFile(path.join(webRoot, file), "utf8");
 const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
 test("official Matador documentation stays in Bixie Web and British English", async () => {
-    const [page, pageScript, developers, sdk, setup, pythonExample, nodeExample, globalNav, portal, entry, environment] = await Promise.all([
+    const [page, pageScript, developers, sdk, setup, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
         readWeb("public/matador-docs.html"),
         readWeb("public/matador-docs.js"),
         readWeb("docs/MATADOR_DEVELOPERS.md"),
@@ -19,7 +19,9 @@ test("official Matador documentation stays in Bixie Web and British English", as
         readWeb("public/global-nav.js"),
         readDiscord("controllers/webPortal.js"),
         readDiscord("index.js"),
-        readDiscord(".env.example")
+        readDiscord(".env.example"),
+        readDiscord("controllers/matatorControls.js"),
+        readDiscord("matatorProcessManager.js")
     ]);
 
     assert.match(page, /<html lang="en-GB"/);
@@ -55,6 +57,18 @@ test("official Matador documentation stays in Bixie Web and British English", as
     assert.match(portal, /app\.get\("\/matador"[\s\S]*?sendFile\("matador-docs\.html"/);
     assert.match(portal, /getBixieWebRoot\(\), "docs"/);
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
-    assert.doesNotMatch(entry, /matador/i);
-    assert.doesNotMatch(environment, /MATADOR_TOKEN|MATADOR_APP_ID|MATADOR_URL/);
+    assert.match(entry, /controllers\\/matatorControls\\.js/);
+    assert.match(matatorControls, /isBixieDeveloper/);
+    assert.match(matatorControls, /startMatatorProcess/);
+    assert.match(matatorControls, /reloadMatatorProcess/);
+    assert.match(matatorControls, /stopMatatorProcess/);
+    assert.match(processManager, /bixie-matator\\.git/);
+    assert.doesNotMatch([entry, matatorControls].join("\\n"), /matador-chat|from ["']matador/i,
+        "Discord must control the independent Matator process without importing the Matador SDK.");
+    assert.match(environment, /MATADOR_TOKEN=/);
+    assert.match(environment, /MATADOR_TEST_SERVER_ID=/);
+    assert.match(environment, /MATADOR_ALLOW_GLOBAL_COMMANDS=false/);
+    assert.match(environment, /MATATOR_HOME=/);
+    assert.match(environment, /MATATOR_PYTHON=/);
+    assert.doesNotMatch(environment, /MATADOR_URL/);
 });
