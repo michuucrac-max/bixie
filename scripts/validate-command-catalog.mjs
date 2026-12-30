@@ -9,17 +9,34 @@ import {
 import { localizeSlashCommand } from "../spanishCommands.js";
 
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const externalBaseCommands = JSON.parse(fs.readFileSync("commands/base-commands.json", "utf8"));
+const commandProcessManager = fs.readFileSync("commandsProcessManager.js", "utf8");
+const commandControls = fs.readFileSync("controllers/commandsControls.js", "utf8");
+const mainRouter = fs.readFileSync("index.js", "utf8");
+assert.ok(externalBaseCommands.some(command =>
+  command.name === "bridge" &&
+  command.options?.find(option => option.name === "setup")?.options?.some(option => option.name === "discord_channel")
+), "El comando /bridge debe permitir elegir el canal Discord de destino.");
+assert.ok(commandProcessManager.includes("bixie-cmds.git") &&
+  commandProcessManager.includes("git") &&
+  commandProcessManager.includes("reloadCommandsProcess"), "El gestor debe actualizar y reiniciar únicamente el worker de comandos.");
+assert.ok(commandControls.includes("handleCommandsControlPrefix") &&
+  commandControls.includes("isBixieDeveloper"), "Los controles del worker deben estar protegidos para desarrolladores.");
+assert.ok(mainRouter.includes("startCommandsProcess()") &&
+  mainRouter.includes("applyExternalCommandsCatalog(commandsWorker.catalog)") &&
+  mainRouter.includes("stopCommandsProcess({ shutdown: true })"), "Bixie debe iniciar, cargar y detener el worker independiente.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
 const dashboardCategories = ["community","security","roles","experience","tickets","server","tools","economy"];
 assert.ok(CORE_STANDALONE_COMMAND_NAMES.has("dashboard"), "El panel principal /dashboard debe permanecer independiente.");
 const dashboardCommandRouter = communityFeatures.slice(
-  communityFeatures.indexOf("const DASHBOARD_ROUTED_COMMANDS = new Set(["),
-  communityFeatures.indexOf("// Identifica entradas de paneles", communityFeatures.indexOf("const DASHBOARD_ROUTED_COMMANDS = new Set(["))
+  communityFeatures.indexOf("let DASHBOARD_ROUTED_COMMANDS = new Set(["),
+  communityFeatures.indexOf("// Identifica entradas de paneles", communityFeatures.indexOf("let DASHBOARD_ROUTED_COMMANDS = new Set(["))
 );
 assert.ok(dashboardCommandRouter.includes('"dashboard"') &&
   communityFeatures.includes("DASHBOARD_ROUTED_COMMANDS.has(commandName)") &&
+  communityFeatures.includes("export function applyExternalCommandsCatalog") &&
   communityFeatures.includes("export async function handleDashboardInteraction"),
   "El comando /dashboard debe estar conectado al controlador del panel principal.");
 for (const command of dashboardCategories) {
