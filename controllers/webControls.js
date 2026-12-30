@@ -49,7 +49,7 @@ export async function handleBixieWebControlPrefix(message, commandName, args = [
         statusMessage = await message.reply(initialText);
 
         const result = action === "start"
-            ? await startBixieWeb()
+            ? await startBixieWeb({ allowCachedOnError: true })
             : action === "reload"
                 ? await reloadBixieWeb()
                 : await stopBixieWeb();
