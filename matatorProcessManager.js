@@ -10,7 +10,9 @@ const MATATOR_BRANCH = "main";
 
 let matatorProcess = null;
 let startPromise = null;
-let shuttingDown = false;
+let stopPromise = null;
+let reloadPromise = null;
+let applicationShuttingDown = false;
 
 function isInside(parent, candidate) {
     const relative = path.relative(parent, candidate);
@@ -293,8 +295,10 @@ function isRunning(child) {
     );
 }
 
-export async function startMatatorProcess() {
-    if (shuttingDown) return { status: "shutting-down" };
+export async function startMatatorProcess({ duringReload = false } = {}) {
+    if (applicationShuttingDown) return { status: "shutting-down" };
+    if (reloadPromise && !duringReload) return { status: "reloading" };
+    if (stopPromise) return { status: "stopping" };
 
     if (isRunning(matatorProcess)) {
         return { status: "already-running" };
@@ -314,7 +318,7 @@ export async function startMatatorProcess() {
         await prepareRepository(home);
         const dependenciesPath = await prepareDependencies(home, pythonCommand);
 
-        if (shuttingDown) return { status: "shutting-down" };
+        if (applicationShuttingDown) return { status: "shutting-down" };
 
         if (isRunning(matatorProcess)) {
             return { status: "already-running" };
@@ -369,33 +373,104 @@ export async function startMatatorProcess() {
     }
 }
 
-export async function stopMatatorProcess() {
-    shuttingDown = true;
-    const child = matatorProcess;
-    if (!isRunning(child)) {
-        matatorProcess = null;
-        return;
-    }
+async function terminateMatatorChild(child) {
+    if (!isRunning(child)) return false;
 
-    child.kill("SIGTERM");
-
-    await new Promise(resolve => {
-        let finished = false;
+    const waitForExit = () => new Promise(resolve => {
+        let settled = false;
         const finish = () => {
-            if (finished) return;
-            finished = true;
-            clearTimeout(timeout);
+            if (settled) return;
+            settled = true;
+            clearTimeout(graceTimer);
             child.removeListener("exit", finish);
             resolve();
         };
 
-        const timeout = setTimeout(() => {
-            if (isRunning(child)) child.kill("SIGKILL");
-            finish();
+        const graceTimer = setTimeout(() => {
+            if (isRunning(child)) {
+                child.kill("SIGKILL");
+                const killTimer = setTimeout(finish, 2000);
+                killTimer.unref?.();
+            } else {
+                finish();
+            }
         }, 8000);
 
+        graceTimer.unref?.();
         child.once("exit", finish);
     });
 
+    const exited = waitForExit();
+    child.kill("SIGTERM");
+    await exited;
+
     if (matatorProcess === child) matatorProcess = null;
+    return true;
+}
+
+export async function stopMatatorProcess({ shutdown = false, duringReload = false } = {}) {
+    if (shutdown) applicationShuttingDown = true;
+    if (reloadPromise && !duringReload && !shutdown) {
+        return { status: "reloading" };
+    }
+
+    if (stopPromise) return await stopPromise;
+
+    stopPromise = (async () => {
+        // Let an in-progress setup finish its final safety check before stopping it.
+        if (startPromise) {
+            try {
+                await startPromise;
+            } catch (error) {
+                console.warn("[BIXIE][MATATOR] Start failed before stop:", error.message);
+            }
+        }
+
+        const child = matatorProcess;
+        if (!isRunning(child)) {
+            matatorProcess = null;
+            return { status: "not-running" };
+        }
+
+        await terminateMatatorChild(child);
+        console.info("[BIXIE][MATATOR] Independent Matator process stopped.");
+        return { status: "stopped" };
+    })();
+
+    try {
+        return await stopPromise;
+    } finally {
+        stopPromise = null;
+    }
+}
+
+export async function reloadMatatorProcess() {
+    if (applicationShuttingDown) return { status: "shutting-down" };
+    if (reloadPromise) return { status: "reloading" };
+
+    reloadPromise = (async () => {
+        // Wait for an earlier start attempt, then stop the child before updating files.
+        if (startPromise) {
+            try {
+                await startPromise;
+            } catch (error) {
+                console.warn("[BIXIE][MATATOR] Previous start failed before reload:", error.message);
+            }
+        }
+
+        await stopMatatorProcess({ duringReload: true });
+        if (applicationShuttingDown) return { status: "shutting-down" };
+
+        // startMatatorProcess performs a fast-forward-only pull from main and
+        // refreshes the isolated Python dependencies before launching the child.
+        const result = await startMatatorProcess({ duringReload: true });
+        if (result.status === "started") return { status: "reloaded" };
+        return result;
+    })();
+
+    try {
+        return await reloadPromise;
+    } finally {
+        reloadPromise = null;
+    }
 }
