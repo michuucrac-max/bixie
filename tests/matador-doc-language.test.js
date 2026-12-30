@@ -28,6 +28,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
 
     assert.ok(page.includes('<html lang="en-GB"'));
     assert.match(page, /Independent community reference · Unofficial/);
+    assert.ok(page.includes('/site-minimal.css?v=0.62.0'), "The Matador docs shared stylesheet must use the current cache version.");
     assert.match(page, /A server member calling either one official does not create an affiliation/);
     assert.doesNotMatch(page, /Official Matador developer documentation|published as official Matador developer documentation/i);
     assert.ok(page.includes('data-doc="bixie"'));
