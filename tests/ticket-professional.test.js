@@ -84,3 +84,36 @@ test("ticket panel publishing acknowledges Discord interactions before network r
   assert.doesNotMatch(body, /interaction\.reply\(/);
   assert.match(body, /interaction\.editReply\(/);
 });
+
+test("ticket embed editing uses the shared text collector and saves into the selected embed", () => {
+  const start = source.indexOf('interaction.customId.startsWith("molly_ticket_dash_embed_field:")');
+  const end = source.indexOf('interaction.customId.startsWith("molly_ticket_dash_embed_action:")', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.ok(handler.indexOf("interaction.deferUpdate()") < handler.indexOf("collectDashboardText(interaction,"));
+  assert.match(handler, /cfg\[key\]=\{\.\.\.current,/);
+  assert.match(handler, /await save\(\)/);
+  assert.match(handler, /interaction.editReply\(/);
+});
+
+test("ticket dashboard selections acknowledge before Discord fetches and storage writes", () => {
+  for (const [customId, endMarker] of [
+    ['molly_ticket_dash_channel:', 'molly_ticket_dash_role:'],
+    ['molly_ticket_dash_role:', 'molly_ticket_dash_format'],
+    ['molly_ticket_dash_format', 'molly_ticket_dash_embed:'],
+    ['molly_ticket_dash_embed:', 'molly_ticket_dash_type']
+  ]) {
+    const start = source.indexOf('interaction.customId' + (customId.endsWith(":") ? '.startsWith("' : ' === "') + customId);
+    assert.ok(start >= 0, "Missing ticket editor handler: " + customId);
+    const handlerEnd = source.indexOf(endMarker, start + customId.length + 1);
+    const handler = source.slice(start, handlerEnd > start ? handlerEnd : start + 1800);
+    assert.ok(handler.indexOf("interaction.deferUpdate()") >= 0, "The handler must acknowledge before slow work: " + customId);
+  }
+});
+
+test("legacy quick-report cleanup is called during ticket storage initialisation", () => {
+  assert.match(source, /async function cleanupLegacyQuickReportPanels\(client\)/);
+  assert.match(source, /cleanupLegacyQuickReportPanels\(client\)\.catch/);
+  assert.match(source, /message\.edit\(\{ components: rows \}\)/);
+  assert.match(source, /\["tickets", \(\) => initializeTicketStorage\(readyClient\)\]/);
+});
