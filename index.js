@@ -44,6 +44,8 @@ import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixi
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
+import { startCommandsProcess, stopCommandsProcess } from "./commandsProcessManager.js";
+import { handleCommandsControlPrefix } from "./controllers/commandsControls.js";
 import { startMatatorDiscordImportBridge, stopMatatorDiscordImportBridge } from "./controllers/matatorDiscordImportBridge.js";
 import { startMatatorRelayBridge, initializeMatatorRelayStore, handleDiscordBridgeCommand, handleDiscordBridgeMessage } from "./controllers/matatorRelayBridge.js";
 
@@ -78,6 +80,7 @@ import { communityAutomationSlashCommands, handleCommunityAutomationSlash, handl
 
 import {
     registerDashboard,
+    applyExternalCommandsCatalog,
     isSlashCommandEnabled,
     getBumpReminderStatus,
     startCommunityFeatures,
@@ -779,6 +782,21 @@ client.once(
         );
         console.info("[BIXIE][GUILD-ROLE] Revisión completada en " + guildRoleResults.length + " servidores.");
         await initializeEconomyVisualAssets(readyClient).catch(error => console.warn("[BIXIE][ECONOMY] No se pudieron preparar los banners:", error.message));
+        const commandsWorker = await startCommandsProcess().catch(error => {
+            console.error("[BIXIE][COMMANDS] No se pudo iniciar el worker; se conserva el catálogo local:", error.message);
+            return null;
+        });
+        if (commandsWorker?.catalog) {
+            try {
+                applyExternalCommandsCatalog(commandsWorker.catalog);
+                console.info("[BIXIE][COMMANDS] Catálogo externo cargado:", {
+                    version: commandsWorker.catalog.version,
+                    stats: commandsWorker.catalog.stats
+                });
+            } catch (error) {
+                console.error("[BIXIE][COMMANDS] El catálogo externo no pasó la validación; se conserva el local:", error.message);
+            }
+        }
         await registerDashboard(readyClient);
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
@@ -1075,6 +1093,11 @@ client.on(
         if (["web", "website"].includes(controlTarget)) {
             if (await handleBixieWebControlPrefix(message, commandName, args)) return;
         }
+        if (await handleCommandsControlPrefix(message, commandName, args, {
+            client,
+            registerDashboard,
+            applyExternalCommandsCatalog
+        })) return;
         if (await handleMatatorControlPrefix(message, commandName, args)) return;
         if (await handleBixieWebControlPrefix(message, commandName, args)) return;
 
@@ -1507,6 +1530,13 @@ async function gracefulShutdown(signal) {
     stopCommunityFeatures();
     stopServerTools();
     stopTts();
+
+    // Stop the command catalogue worker separately from the Discord Gateway.
+    try {
+        await stopCommandsProcess({ shutdown: true });
+    } catch (error) {
+        console.error("[BIXIE][COMMANDS] Error stopping the command worker:", error);
+    }
 
     // Matator runs as a separate child process; stop it before Bixie's runtime exits.
     try {
