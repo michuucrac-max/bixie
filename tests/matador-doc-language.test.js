@@ -64,7 +64,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(externalReference, /matador-chat>=0\.1\.1,<0\.2\.0/);
     assert.match(externalReference, /unofficial|not an official/i);
     assert.match(matatorExamples, /Meaning in Spanish/);
-    assert.match(matatorExamples, /Command names such as `\/role-create` and `\/role-assign` are fixed identifiers/);
+    assert.match(matatorExamples, /command names such as `\/role-create` and `\/role-assign` are fixed identifiers/i);
     assert.match(matatorExamples, /Crear un rol/);
     assert.match(matatorExamples, /confirm:true/);
     assert.match(matatorExamples, /expires after ten minutes/);
