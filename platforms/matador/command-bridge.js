@@ -2264,7 +2264,9 @@ export function createMatadorInteractionFacade(raw, route, client) {
         return payload;
     };
     const send = async (payload, method = "POST", mode = "normal") => {
-        const body = toMatadorPayload(payload, {
+        // Native Matador forms already use Matador's documented response
+        // schema. Do not run them through the Discord message/card converter.
+        const body = mode === "native-form" ? payload : toMatadorPayload(payload, {
             channels: guildFacade?.channels?.cache,
             roles: guildFacade?.roles?.cache,
             members: guildFacade?.members?.cache
@@ -2283,6 +2285,10 @@ export function createMatadorInteractionFacade(raw, route, client) {
                 });
             } else if (method === "PATCH" || replied || deferred) {
                 response = await client.editInteraction(interactionId, interactionToken, body);
+            } else if (mode === "native-form") {
+                response = await client.replyInteraction(interactionId, interactionToken, body, {
+                    skipBixieTranslation: true
+                });
             } else {
                 response = await client.replyInteraction(interactionId, interactionToken, body);
             }
@@ -2540,13 +2546,24 @@ export function createMatadorInteractionFacade(raw, route, client) {
             if (replied || deferred || responsePending) {
                 throw new Error("Matador forms must be opened as the first interaction response; this interaction was already acknowledged.");
             }
+            const formId = String(id || "bixie-form").trim().slice(0, 100);
+            const formTitle = stripMatadorEmojis(String(title || "Bixie")).trim().slice(0, 45);
+            const formFields = (Array.isArray(fields) ? fields : []).slice(0, 10).map((field, index) => {
+                const fieldId = String(field?.id || field?.name || ("field-" + (index + 1))).trim().slice(0, 100);
+                const label = stripMatadorEmojis(String(field?.label || field?.id || "Value")).trim().slice(0, 100);
+                return {
+                    id: fieldId,
+                    label,
+                    ...(field?.long === true ? { long: true } : {})
+                };
+            });
+            if (!formId || !formTitle || formFields.length < 1 ||
+                formFields.some(field => !field.id || !field.label)) {
+                throw new TypeError("Matador forms require an id, a title and between 1 and 10 valid fields.");
+            }
             return send({
-                form: {
-                    id: String(id || "bixie-form").slice(0, 100),
-                    title: stripMatadorEmojis(String(title || "Bixie")).slice(0, 45),
-                    fields: Array.isArray(fields) ? fields : []
-                }
-            }, "POST");
+                form: { id: formId, title: formTitle, fields: formFields }
+            }, "POST", "native-form");
         },
         showModal: async modal => {
             const form = typeof modal?.toJSON === "function" ? modal.toJSON() : modal;
