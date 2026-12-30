@@ -35,7 +35,7 @@ for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", b
   }
 }
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
-assert.ok(portal.includes("getBixieWebPublicDirectory()") && index.includes("prepareBixieWebRepository()"), "The Discord controller must serve static assets from the independent Bixie Web checkout.");
+assert.ok(portal.includes("getBixieWebPublicDirectory()") && index.includes("startBixieWeb(") && index.includes("express.static(getBixieWebPublicDirectory()"), "The Discord controller must serve static assets from the independent Bixie Web checkout and initialise its controls.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
 assert.ok(!portal.includes('app.get("/builder"') && !portal.includes("pageBuilderFeatures"), "El portal no debe registrar el creador de páginas.");
 assert.ok(index.includes('status(410)') && index.includes("/builder"), "Las rutas antiguas del creador deben responder HTTP 410.");
