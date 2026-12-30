@@ -115,7 +115,7 @@ async def on_vote(interaction):
         return
 
     await interaction.reply(
-        "Tu voto fue: " + choice,
+        "Your vote was: " + choice,
         private=True
     )
 
