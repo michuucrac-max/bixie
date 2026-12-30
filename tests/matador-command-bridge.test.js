@@ -1473,8 +1473,8 @@ test("exposes the documented native Interaction fields and response helpers", as
     const calls = [];
     const client = {
         bot: { id: "matador-bot" },
-        async replyInteraction(id, token, payload) {
-            calls.push({ method: "POST", id, token, payload });
+        async replyInteraction(id, token, payload, options) {
+            calls.push({ method: "POST", id, token, payload, options });
             return { ok: true, id: "reply-1" };
         },
         async editInteraction(id, token, payload) {
@@ -1720,8 +1720,8 @@ test("channel facade includes nested category channels and calculates effective 
 test("deferUpdate waits locally and editReply updates the original Matador component message", async () => {
     const calls = [];
     const client = {
-        async replyInteraction(id, token, payload) {
-            calls.push({ method: "POST", id, token, payload });
+        async replyInteraction(id, token, payload, options) {
+            calls.push({ method: "POST", id, token, payload, options });
             return { ok: true };
         },
         async editInteraction(id, token, payload) {
@@ -1875,4 +1875,5 @@ test("does not auto-defer the Matador embed field menu before opening its form",
             fields: [{ id: "text", label: "Value" }]
         }
     });
+    assert.deepEqual(calls[0].options, { skipBixieTranslation: true });
 });
