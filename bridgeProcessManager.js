@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { access, mkdir } from "node:fs/promises";
+import { access, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,11 +69,11 @@ function pipeOutput(stream, label) {
     });
 }
 
-function runSetupCommand(command, args, { cwd, label, capture = false }) {
+function runSetupCommand(command, args, { cwd, label, capture = false, env = process.env }) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
             cwd,
-            env: process.env,
+            env,
             windowsHide: true,
             stdio: ["ignore", "pipe", "pipe"]
         });
@@ -102,7 +102,41 @@ function runSetupCommand(command, args, { cwd, label, capture = false }) {
 }
 
 function normaliseRemote(value) {
-    return String(value || "").trim().replace(/\.git$/i, "").replace(/\/$/, "");
+    return String(value || "").trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+}
+
+async function runBridgeGit(args, { cwd, label }) {
+    const token = String(process.env.BIXIE_BRIDGE_GIT_TOKEN || "").trim();
+    if (!token) {
+        return runSetupCommand("git", args, { cwd, label });
+    }
+
+    const askPassPath = path.join(
+        os.tmpdir(),
+        "bixie-bridge-git-askpass-" + process.pid + "-" + Date.now() + ".sh"
+    );
+    const askPassScript = [
+        "#!/bin/sh",
+        "case \"$1\" in",
+        "  *Username*) printf '%s\\n' 'x-access-token' ;;",
+        "  *) printf '%s\\n' \"$BIXIE_BRIDGE_GIT_TOKEN\" ;;",
+        "esac",
+        ""
+    ].join("\\n");
+    await writeFile(askPassPath, askPassScript, { flag: "wx", mode: 0o700 });
+    try {
+        return await runSetupCommand("git", args, {
+            cwd,
+            label,
+            env: {
+                ...process.env,
+                GIT_ASKPASS: askPassPath,
+                GIT_TERMINAL_PROMPT: "0"
+            }
+        });
+    } finally {
+        await rm(askPassPath, { force: true });
+    }
 }
 
 async function prepareBridgeRepository(home) {
@@ -113,23 +147,20 @@ async function prepareBridgeRepository(home) {
                 "Choose another BIXIE_BRIDGE_HOME or remove that unused directory."
             );
         }
-        const origin = await runSetupCommand(
-            "git",
+        const origin = await runBridgeGit(
             ["-C", home, "remote", "get-url", "origin"],
-            { cwd: home, label: "Bixie Bridge repository identity check", capture: true }
+            { cwd: home, label: "Bixie Bridge repository identity check" }
         );
         if (normaliseRemote(origin) !== normaliseRemote(BRIDGE_REPOSITORY)) {
             throw new Error("BIXIE_BRIDGE_HOME points to a different Git repository.");
         }
-        await runSetupCommand(
-            "git",
+        await runBridgeGit(
             ["-C", home, "pull", "--ff-only", "origin", BRIDGE_BRANCH],
             { cwd: home, label: "Bixie Bridge repository update" }
         );
     } else {
         await mkdir(path.dirname(home), { recursive: true });
-        await runSetupCommand(
-            "git",
+        await runBridgeGit(
             ["clone", "--depth", "1", "--branch", BRIDGE_BRANCH, BRIDGE_REPOSITORY, home],
             { cwd: path.dirname(home), label: "Bixie Bridge repository clone" }
         );
@@ -184,13 +215,27 @@ async function waitForBridgeReady(child, port) {
 }
 
 export function getBridgeProcessStatus() {
+    let port = DEFAULT_PORT;
+    let configurationError = null;
+    try {
+        port = getBridgePort();
+    } catch (error) {
+        port = null;
+        configurationError = error.message;
+    }
+    try {
+        getBridgeHome();
+    } catch (error) {
+        configurationError = configurationError || error.message;
+    }
     return {
         running: isRunning(),
         preparing: Boolean(startPromise),
         stopping: Boolean(stopPromise),
         pid: isRunning() ? bridgeProcess.pid || null : null,
-        port: getBridgePort(),
-        directory: getBridgeHome()
+        port,
+        configurationValid: !configurationError,
+        configurationError
     };
 }
 
