@@ -11,6 +11,42 @@ const WEB_BRANCH = "main";
 let preparePromise = null;
 let bixieWebEnabled = false;
 let actionPromise = null;
+let repositoryStatus = {
+    status: "not-started",
+    revision: null,
+    commitDate: null,
+    lastError: null,
+    updatedAt: null
+};
+
+function setRepositoryStatus(status, metadata = {}) {
+    repositoryStatus = {
+        status,
+        revision: metadata.revision ?? repositoryStatus.revision,
+        commitDate: metadata.commitDate ?? repositoryStatus.commitDate,
+        lastError: metadata.lastError ?? null,
+        updatedAt: status === "updated" || status === "cached"
+            ? new Date().toISOString()
+            : repositoryStatus.updatedAt
+    };
+}
+
+function safeErrorMessage(error) {
+    return String(error?.message || error || "Unknown Bixie Web repository error.")
+        .replace(/\\s+/g, " ")
+        .slice(0, 280);
+}
+
+export function getBixieWebRepositoryStatus() {
+    return {
+        status: repositoryStatus.status,
+        enabled: bixieWebEnabled,
+        revision: repositoryStatus.revision,
+        commitDate: repositoryStatus.commitDate,
+        lastError: repositoryStatus.lastError,
+        updatedAt: repositoryStatus.updatedAt
+    };
+}
 
 export function getBixieWebRoot() {
     const configured = String(process.env.BIXIE_WEB_HOME || "").trim();
@@ -104,51 +140,78 @@ function readGitOutput(args, cwd, label) {
     });
 }
 
+async function readRepositoryRevision(home) {
+    const [revision, commitDate] = await Promise.all([
+        readGitOutput(
+            ["-C", home, "rev-parse", "--short=12", "HEAD"],
+            BIXIE_ROOT,
+            "Bixie Web revision check"
+        ),
+        readGitOutput(
+            ["-C", home, "log", "-1", "--format=%cI"],
+            BIXIE_ROOT,
+            "Bixie Web commit date check"
+        )
+    ]);
+    return {
+        revision: /^[0-9a-f]{7,40}$/i.test(revision) ? revision : null,
+        commitDate: /^\\d{4}-\\d{2}-\\d{2}T/.test(commitDate) ? commitDate : null
+    };
+}
+
 async function prepareRepository() {
-    const home = getBixieWebRoot();
-    assertExternalDirectory(home);
+    setRepositoryStatus("updating", { lastError: null });
+    try {
+        const home = getBixieWebRoot();
+        assertExternalDirectory(home);
 
-    if (await pathExists(home)) {
-        if (!await pathExists(path.join(home, ".git"))) {
-            throw new Error(
-                "BIXIE_WEB_HOME exists but is not the Bixie Web Git repository. " +
-                "Choose another BIXIE_WEB_HOME or remove the unused directory."
+        if (await pathExists(home)) {
+            if (!await pathExists(path.join(home, ".git"))) {
+                throw new Error(
+                    "BIXIE_WEB_HOME exists but is not the Bixie Web Git repository. " +
+                    "Choose another BIXIE_WEB_HOME or remove the unused directory."
+                );
+            }
+
+            const origin = await readGitOutput(
+                ["-C", home, "remote", "get-url", "origin"],
+                BIXIE_ROOT,
+                "Bixie Web repository identity check"
+            );
+            const normalise = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+            if (normalise(origin) !== normalise(WEB_REPOSITORY)) {
+                throw new Error(
+                    "BIXIE_WEB_HOME points to a different Git repository. " +
+                    "Use a clean directory for Bixie Web."
+                );
+            }
+
+            await runGit(
+                ["-C", home, "pull", "--ff-only", "origin", WEB_BRANCH],
+                BIXIE_ROOT,
+                "Bixie Web repository update"
+            );
+        } else {
+            await mkdir(path.dirname(home), { recursive: true });
+            await runGit(
+                ["clone", "--depth", "1", "--branch", WEB_BRANCH, WEB_REPOSITORY, home],
+                path.dirname(home),
+                "Bixie Web repository clone"
             );
         }
 
-        const origin = await readGitOutput(
-            ["-C", home, "remote", "get-url", "origin"],
-            BIXIE_ROOT,
-            "Bixie Web repository identity check"
-        );
-        const normalise = value => value.trim().replace(/\.git$/i, "").replace(/\/$/, "");
-        if (normalise(origin) !== normalise(WEB_REPOSITORY)) {
-            throw new Error(
-                "BIXIE_WEB_HOME points to a different Git repository. " +
-                "Use a clean directory for Bixie Web."
-            );
+        if (!await pathExists(getBixieWebPublicDirectory())) {
+            throw new Error("The Bixie Web repository does not contain its public/ directory.");
         }
 
-        await runGit(
-            ["-C", home, "pull", "--ff-only", "origin", WEB_BRANCH],
-            BIXIE_ROOT,
-            "Bixie Web repository update"
-        );
-    } else {
-        await mkdir(path.dirname(home), { recursive: true });
-        await runGit(
-            ["clone", "--depth", "1", "--branch", WEB_BRANCH, WEB_REPOSITORY, home],
-            path.dirname(home),
-            "Bixie Web repository clone"
-        );
+        const revision = await readRepositoryRevision(home);
+        setRepositoryStatus("updated", revision);
+        console.info("[BIXIE][WEB] Independent Bixie Web repository is ready:", revision);
+        return { status: "ready", directory: home, ...revision };
+    } catch (error) {
+        setRepositoryStatus("error", { lastError: safeErrorMessage(error) });
+        throw error;
     }
-
-    if (!await pathExists(getBixieWebPublicDirectory())) {
-        throw new Error("The Bixie Web repository does not contain its public/ directory.");
-    }
-
-    console.info("[BIXIE][WEB] Independent Bixie Web repository is ready.");
-    return { status: "ready", directory: home };
 }
 
 export async function prepareBixieWebRepository() {
@@ -201,13 +264,27 @@ export async function startBixieWeb({ allowCachedOnError = false } = {}) {
                 cachedCheckoutIsValid = false;
             }
 
-            if (!cachedCheckoutIsValid) throw error;
+            if (!cachedCheckoutIsValid) {
+                setRepositoryStatus("error", { lastError: safeErrorMessage(error) });
+                throw error;
+            }
 
-            console.warn(
-                "[BIXIE][WEB] Repository update failed; keeping the verified cached website checkout:",
-                error.message
-            );
-            result = { status: "cached", directory: home };
+            let revision = { revision: null, commitDate: null };
+            try {
+                revision = await readRepositoryRevision(home);
+            } catch (revisionError) {
+                console.warn("[BIXIE][WEB] Could not read the cached website revision:", safeErrorMessage(revisionError));
+            }
+            setRepositoryStatus("cached", {
+                ...revision,
+                lastError: safeErrorMessage(error)
+            });
+            console.warn("[BIXIE][WEB] Serving a verified cached website checkout because the update failed:", {
+                revision: revision.revision,
+                commitDate: revision.commitDate,
+                updateError: safeErrorMessage(error)
+            });
+            result = { status: "cached", directory: home, ...revision };
         }
 
         bixieWebEnabled = true;
