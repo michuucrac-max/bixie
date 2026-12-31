@@ -37,4 +37,7 @@ test("Bixie and Bixie Web expose their actual Git revisions in health diagnostic
     assert.ok(launcher.includes('spawnSync("git", ["log", "-1", "--format=%H%n%cI"]'));
     assert.ok(launcher.includes("BIXIE_BUILD_SHA"));
     assert.ok(launcher.includes("BIXIE_BUILD_COMMIT_DATE"));
+    assert.ok(launcher.includes('spawnSync("git", ["log", "-1", "--format=%H%n%cI"]'));
+    assert.ok(!launcher.includes("if (!process.env.BIXIE_BUILD_SHA || !process.env.BIXIE_BUILD_COMMIT_DATE)"));
+    assert.ok(index.includes('path.extname(filePath).toLowerCase() === ".html"'));
 });
