@@ -28,3 +28,10 @@ test("npm start uses a launcher that reports module-load failures before importi
     assert.match(launcher, /await import\("\.\/index\.js"\)/);
     assert.match(launcher, /No se pudo cargar index\.js/);
 });
+
+test("Discord-primary boot does not await optional PostgreSQL initialization during module evaluation", async () => {
+    const database = await readFile(new URL("database.js", root), "utf8");
+    assert.match(database, /if \(storageBackend\(\) === "postgres"\) \{[\s\S]*?await initializeDatabase\(\)/);
+    assert.match(database, /void initializeDatabase\(\)\.catch/);
+    assert.match(database, /let databaseInitializationPromise = null/);
+});
