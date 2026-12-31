@@ -155,8 +155,8 @@ export async function initializeDatabase() {
         return false;
     }
 
-    if (ready && pool) return true;
     if (databaseInitializationPromise) return databaseInitializationPromise;
+    if (ready && pool) return true;
 
     const operation = (async () => {
         if (!pool) {
