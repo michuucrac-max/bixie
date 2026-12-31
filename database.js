@@ -26,6 +26,7 @@ let jsonWriteTimer = null;
 let jsonWriteMaxTimer = null;
 let jsonWriteRetryTimer = null;
 let jsonWriteInFlight = null;
+let databaseInitializationPromise = null;
 
 function clearJsonWriteTimers() {
     if (jsonWriteTimer) clearTimeout(jsonWriteTimer);
@@ -154,64 +155,77 @@ export async function initializeDatabase() {
         return false;
     }
 
-    if (!pool) {
-        pool = new Pool({
-            connectionString: normalizePostgresConnectionString(connectionString),
-            max: 5,
-            idleTimeoutMillis: 30_000,
-            connectionTimeoutMillis: 10_000,
-            keepAlive: true
-        });
+    if (ready && pool) return true;
+    if (databaseInitializationPromise) return databaseInitializationPromise;
 
-        pool.on("error", error => {
-            console.error("[BIXIE][DB] Error inesperado en el pool:", error.message);
-            ready = false;
-        });
-    }
+    const operation = (async () => {
+        if (!pool) {
+            pool = new Pool({
+                connectionString: normalizePostgresConnectionString(connectionString),
+                max: 5,
+                idleTimeoutMillis: 30_000,
+                connectionTimeoutMillis: 10_000,
+                keepAlive: true
+            });
 
-    try {
-        await pool.query("SELECT 1");
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS molly_json_store (
-                store_key TEXT PRIMARY KEY,
-                value JSONB NOT NULL,
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )
-        `);
-        // Repair an older/incompatible column definition without dropping rows.
-        // The JSON store must use JSONB; convert scalar legacy SQL types safely.
-        const valueColumn = await pool.query(`
-            SELECT data_type
-            FROM information_schema.columns
-            WHERE table_schema = current_schema()
-              AND table_name = 'molly_json_store'
-              AND column_name = 'value'
-            LIMIT 1
-        `);
-        const valueDataType = valueColumn.rows[0]?.data_type;
-        if (valueDataType && valueDataType !== "jsonb") {
-            const conversion = ["text", "character varying", "character"].includes(valueDataType)
-                ? "value::jsonb"
-                : "to_jsonb(value)";
-            console.warn(`[BIXIE][DB] Ajustando molly_json_store.value de ${valueDataType} a JSONB sin eliminar registros.`);
-            await pool.query(`ALTER TABLE molly_json_store ALTER COLUMN value TYPE JSONB USING ${conversion}`);
+            pool.on("error", error => {
+                console.error("[BIXIE][DB] Error inesperado en el pool:", error.message);
+                ready = false;
+            });
         }
 
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS molly_migrations (
-                migration_key TEXT PRIMARY KEY,
-                completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                details JSONB NOT NULL DEFAULT '{}'::jsonb
-            )
-        `);
-        ready = true;
+        try {
+            await pool.query("SELECT 1");
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS molly_json_store (
+                    store_key TEXT PRIMARY KEY,
+                    value JSONB NOT NULL,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            `);
+            // Repair an older/incompatible column definition without dropping rows.
+            // The JSON store must use JSONB; convert scalar legacy SQL types safely.
+            const valueColumn = await pool.query(`
+                SELECT data_type
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'molly_json_store'
+                  AND column_name = 'value'
+                LIMIT 1
+            `);
+            const valueDataType = valueColumn.rows[0]?.data_type;
+            if (valueDataType && valueDataType !== "jsonb") {
+                const conversion = ["text", "character varying", "character"].includes(valueDataType)
+                    ? "value::jsonb"
+                    : "to_jsonb(value)";
+                console.warn(`[BIXIE][DB] Ajustando molly_json_store.value de ${valueDataType} a JSONB sin eliminar registros.`);
+                await pool.query(`ALTER TABLE molly_json_store ALTER COLUMN value TYPE JSONB USING ${conversion}`);
+            }
 
-        await importLegacyJsonFiles();
-        return true;
-    } catch (error) {
-        ready = false;
-        console.error("[BIXIE][DB] No se pudo inicializar PostgreSQL:", error.message);
-        return false;
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS molly_migrations (
+                    migration_key TEXT PRIMARY KEY,
+                    completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    details JSONB NOT NULL DEFAULT '{}'::jsonb
+                )
+            `);
+            ready = true;
+
+            await importLegacyJsonFiles();
+            console.info("[BIXIE][DB] Caché secundaria de PostgreSQL inicializada.");
+            return true;
+        } catch (error) {
+            ready = false;
+            console.error("[BIXIE][DB] No se pudo inicializar PostgreSQL:", error.message);
+            return false;
+        }
+    })();
+
+    databaseInitializationPromise = operation;
+    try {
+        return await operation;
+    } finally {
+        if (databaseInitializationPromise === operation) databaseInitializationPromise = null;
     }
 }
 
@@ -646,11 +660,18 @@ export async function closeDatabase() {
     ready = false;
 }
 
-// Initialize PostgreSQL during module evaluation so feature modules that
-// load their stores at startup see the database as ready before reading data.
-// index.js may call initializeDatabase() again safely; the operation is idempotent.
-try {
-    await initializeDatabase();
-} catch (error) {
-    console.error("[BIXIE][DB] Inicialización temprana fallida:", error.message);
+// Discord is the primary store by default. PostgreSQL is an optional secondary
+// cache in that mode, so its network setup must never block module loading or the
+// HTTP liveness listener. Legacy PostgreSQL-primary deployments retain the
+// original awaited initialization semantics.
+if (storageBackend() === "postgres") {
+    try {
+        await initializeDatabase();
+    } catch (error) {
+        console.error("[BIXIE][DB] Inicialización temprana fallida:", error.message);
+    }
+} else {
+    void initializeDatabase().catch(error => {
+        console.error("[BIXIE][DB] No se pudo iniciar la caché secundaria en segundo plano:", error.message);
+    });
 }
