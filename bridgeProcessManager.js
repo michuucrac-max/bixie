@@ -102,7 +102,7 @@ function runSetupCommand(command, args, { cwd, label, capture = false, env = pro
 }
 
 function normaliseRemote(value) {
-    return String(value || "").trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+    return String(value || "").trim().replace(/\.git$/i, "").replace(/\/$/, "");
 }
 
 async function runBridgeGit(args, { cwd, label }) {
@@ -122,7 +122,7 @@ async function runBridgeGit(args, { cwd, label }) {
         "  *) printf '%s\\n' \"$BIXIE_BRIDGE_GIT_TOKEN\" ;;",
         "esac",
         ""
-    ].join("\\n");
+    ].join("\n");
     await writeFile(askPassPath, askPassScript, { flag: "wx", mode: 0o700 });
     try {
         return await runSetupCommand("git", args, {
