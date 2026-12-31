@@ -562,7 +562,26 @@ app.get("/ready", (_req, res) => {
     });
 });
 
-const httpServer = app.listen(PORT, '0.0.0.0');
+const httpServer = app.listen(PORT, "0.0.0.0");
+httpServer.once("listening", () => {
+    const address = httpServer.address();
+    const boundPort = address && typeof address === "object" ? address.port : PORT;
+    console.info("[BIXIE][HTTP] Señal de escucha establecida.", {
+        host: "0.0.0.0",
+        port: boundPort,
+        health: "/health",
+        readiness: "/ready"
+    });
+});
+httpServer.on("error", error => {
+    console.error("[BIXIE][HTTP] No se pudo establecer la señal de escucha HTTP:", {
+        code: error?.code || null,
+        message: error?.message || String(error),
+        port: PORT
+    });
+    process.exitCode = 1;
+    setImmediate(() => process.exit(1));
+});
 
 
 // =========================================================
@@ -648,6 +667,10 @@ client.on(Events.GuildCreate, async guild => {
 client.once(
     Events.ClientReady,
     async readyClient => { // Initialize Discord-primary JSON storage before starting feature services.
+        console.info("[BIXIE][STARTUP] Señal de Discord Gateway establecida.", {
+            user: readyClient.user?.tag || readyClient.user?.id || "unknown",
+            guilds: readyClient.guilds.cache.size
+        });
         // Discord is the authoritative JSON document store. PostgreSQL is retained
         // only as an optional compatibility cache and migration source.
         configureDiscordJsonStorage(readyClient);
@@ -1639,7 +1662,23 @@ async function gracefulShutdown(signal) {
 process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.once("SIGINT", () => gracefulShutdown("SIGINT"));
 
-client.login(TOKEN);
+client.on("error", error => {
+    console.error("[BIXIE][DISCORD] Error del cliente Gateway:", error?.stack || error);
+});
+client.on("shardError", error => {
+    console.error("[BIXIE][DISCORD] Error de conexión WebSocket:", error?.stack || error);
+});
+client.on("shardDisconnect", (event, shardId) => {
+    console.warn("[BIXIE][DISCORD] Shard desconectado.", {
+        shardId,
+        code: event?.code ?? null,
+        reason: String(event?.reason || "").slice(0, 200)
+    });
+});
+client.login(TOKEN).catch(error => {
+    console.error("[BIXIE][STARTUP] No se pudo establecer conexión con Discord Gateway:", error?.stack || error);
+    void gracefulShutdown("DISCORD_LOGIN_FAILED");
+});
 
 
 // =========================================================
