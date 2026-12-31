@@ -3,14 +3,24 @@ import { isBridgeProcessRunning } from "../bridgeProcessManager.js";
 
 const DEFAULT_PUBLIC_HOST = "bixie-bridge.go.altare.global";
 
+function firstHeaderValue(value) {
+    return String(value || "").split(",")[0].trim();
+}
+
 function normaliseHost(value) {
-    const raw = String(value || "").trim();
+    const raw = firstHeaderValue(value);
     if (!raw) return "";
     try {
         return new URL(raw.includes("://") ? raw : "http://" + raw).hostname.toLowerCase();
     } catch {
         return "";
     }
+}
+
+function hostFromForwardedHeader(value) {
+    const firstHop = firstHeaderValue(value);
+    const match = firstHop.match(/(?:^|;)\\s*host=(?:"([^"]+)"|([^;,\\s]+))/i);
+    return (match?.[1] || match?.[2] || "").trim();
 }
 
 export function isBridgeWebHost(requestHost, publicHost = process.env.BIXIE_BRIDGE_PUBLIC_HOST || DEFAULT_PUBLIC_HOST) {
@@ -26,8 +36,19 @@ export function createBridgeWebProxy({
     isRunning = isBridgeProcessRunning
 } = {}) {
     return function bridgeWebProxy(req, res, next) {
-        const originalHost = req.get("host") || req.headers.host || "";
-        if (!isBridgeWebHost(originalHost, publicHost)) return next();
+        // Hosting proxies may preserve the public host in X-Forwarded-Host
+        // while replacing the regular Host header with their internal upstream name.
+        // Express trust proxy is enabled by the Bixie entry point, so req.hostname
+        // also resolves the forwarded public hostname when the proxy provides it.
+        const hostCandidates = [
+            req.hostname,
+            req.get("x-forwarded-host"),
+            req.get("host") || req.headers.host,
+            hostFromForwardedHeader(req.get("forwarded"))
+        ].filter(Boolean);
+        const matchedHost = hostCandidates.find(value => isBridgeWebHost(value, publicHost));
+        if (!matchedHost) return next();
+        const originalHost = firstHeaderValue(matchedHost);
 
         if (!isRunning()) {
             res.setHeader("Cache-Control", "no-store");
