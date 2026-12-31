@@ -49,9 +49,10 @@ import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopBridgeProcess } from "./bridgeProcessManager.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
 import { startCommandsProcess, stopCommandsProcess } from "./commandsProcessManager.js";
+import { runShutdownStep } from "./shutdownCoordinator.js";
 import { handleCommandsControlPrefix } from "./controllers/commandsControls.js";
 import { startMatatorDiscordImportBridge, stopMatatorDiscordImportBridge } from "./controllers/matatorDiscordImportBridge.js";
-import { startMatatorRelayBridge, initializeMatatorRelayStore, handleDiscordBridgeCommand, handleDiscordBridgeMessage } from "./controllers/matatorRelayBridge.js";
+import { startMatatorRelayBridge, stopMatatorRelayBridge, initializeMatatorRelayStore, handleDiscordBridgeCommand, handleDiscordBridgeMessage } from "./controllers/matatorRelayBridge.js";
 
 
 import {
@@ -1527,99 +1528,112 @@ client.on(
 // 🔐 INICIAR SESIÓN
 // =========================================================
 
+const SHUTDOWN_DEADLINE_MS = 30_000;
 let shutdownStarted = false;
 
 async function gracefulShutdown(signal) {
     if (shutdownStarted) return;
     shutdownStarted = true;
-    if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
-    if (officialBixieStatusInterval) { clearInterval(officialBixieStatusInterval); officialBixieStatusInterval = null; }
-    if (voiceXpInterval) clearInterval(voiceXpInterval);
 
-    // Detener los servicios periódicos únicamente durante el apagado.
-    stopLogicBackgroundTasks();
-    stopEconomyEvents();
-    stopBirthdayEvents();
-    stopScheduledRoleEvents();
-    stopCommunityFeatures();
-    stopServerTools();
-    stopTts();
+    // A hard deadline guarantees that the host receives an exited process even
+    // when a storage queue, a child startup, or an HTTP connection never settles.
+    const shutdownDeadline = setTimeout(() => {
+        console.error("[BIXIE][SHUTDOWN] Se agotó el tiempo total de apagado; forzando salida.");
+        process.exit(1);
+    }, SHUTDOWN_DEADLINE_MS);
 
-    // Stop the command catalogue worker separately from the Discord Gateway.
-    try {
-        await stopCommandsProcess({ shutdown: true });
-    } catch (error) {
-        console.error("[BIXIE][COMMANDS] Error stopping the command worker:", error);
-    }
-
-    // Bixie Bridge runs independently from Discord commands; stop its child before the host exits.
-    try {
-        await stopBridgeProcess({ shutdown: true });
-    } catch (error) {
-        console.error("[BIXIE][BRIDGE] Error stopping the child process:", error);
-    }
-
-    // Matator runs as a separate child process; stop it before Bixie's runtime exits.
-    try {
-        await stopMatatorProcess({ shutdown: true });
-    } catch (error) {
-        console.error("[BIXIE][MATATOR] Error stopping the child process:", error);
-    }
+    const shutdownResults = [];
+    const runStep = async (name, operation, timeoutMs = 8_000) => {
+        const result = await runShutdownStep(name, operation, { timeoutMs });
+        shutdownResults.push({ name, ...result });
+        return result;
+    };
 
     try {
-        await stopMatatorDiscordImportBridge();
-    } catch (error) {
-        console.error("[BIXIE][MATATOR][IMPORT] Error stopping the local bridge:", error);
-    }
+        console.info("[BIXIE][SHUTDOWN] Señal recibida:", signal);
 
-    // Stop serving public website pages before the shared HTTP listener closes.
-    try {
-        await stopBixieWeb();
-    } catch (error) {
-        console.error("[BIXIE][WEB] Error disabling public website pages:", error);
-    }
+        if (statusRotationInterval) { clearInterval(statusRotationInterval); statusRotationInterval = null; }
+        if (officialBixieStatusInterval) { clearInterval(officialBixieStatusInterval); officialBixieStatusInterval = null; }
+        if (voiceXpInterval) { clearInterval(voiceXpInterval); voiceXpInterval = null; }
 
-    // Keep Discord connected until the grouped PostgreSQL/Discord storage queues are flushed.
+        // Detener los servicios periódicos únicamente durante el apagado.
+        stopLogicBackgroundTasks();
+        stopEconomyEvents();
+        stopBirthdayEvents();
+        stopScheduledRoleEvents();
+        stopCommunityFeatures();
+        stopServerTools();
+        stopTts();
 
-    const flushTasks = [
-        ["perfiles e interacciones", flushLogicStorage],
-        ["perfiles sociales y borradores", flushSocialStorage],
-        ["embeds guardados", flushEmbedStorage],
-        ["botones independientes", flushInteractiveButtonStorage],
-        ["actividad de comunidad", flushEngagementStorage],
-        ["configuración y estado de comunidad", flushCommunityStorage],
-        ["tickets", flushTicketStorage],
-        ["cumpleaños", flushBirthdayStorage],
-        ["contadores de comandos", flushCommandStats],
-        ["métricas de la web y servidores", flushWebMetrics]
-    ];
+        // Independent children stop in parallel; each has its own hard limit.
+        await Promise.all([
+            runStep("worker de comandos", () => stopCommandsProcess({ shutdown: true }), 7_000),
+            runStep("Bixie Bridge", () => stopBridgeProcess({ shutdown: true }), 11_000),
+            runStep("Matator", () => stopMatatorProcess({ shutdown: true }), 11_000)
+        ]);
 
-    const results = await Promise.allSettled(
-        flushTasks.map(async ([name, flush]) => {
-            await flush(); })
-    );
+        // Close all private Matator listeners and disable public pages before flushing stores.
+        await Promise.all([
+            runStep("puente local de importación Matator", () => stopMatatorDiscordImportBridge(), 2_000),
+            runStep("relay local Matator", () => stopMatatorRelayBridge(), 2_000),
+            runStep("páginas públicas Bixie Web", () => stopBixieWeb(), 2_000)
+        ]);
 
-    for (let i = 0; i < results.length; i++) {
-        if (results[i].status === "rejected") {
-            console.error(`[BIXIE] ❌ Error guardando ${flushTasks[i][0]}:`, results[i].reason);
+        const flushTasks = [
+            ["perfiles e interacciones", flushLogicStorage],
+            ["perfiles sociales y borradores", flushSocialStorage],
+            ["embeds guardados", flushEmbedStorage],
+            ["botones independientes", flushInteractiveButtonStorage],
+            ["actividad de comunidad", flushEngagementStorage],
+            ["configuración y estado de comunidad", flushCommunityStorage],
+            ["tickets", flushTicketStorage],
+            ["cumpleaños", flushBirthdayStorage],
+            ["contadores de comandos", flushCommandStats],
+            ["métricas de la web y servidores", flushWebMetrics]
+        ];
+
+        // Keep the existing parallel flush, but never let one stuck promise block shutdown forever.
+        await Promise.all(flushTasks.map(([name, flush]) =>
+            runStep("guardado: " + name, () => flush(), 9_000)
+        ));
+
+        const httpResult = await runStep("servidor HTTP principal", () => new Promise((resolve, reject) => {
+            if (!httpServer.listening) return resolve();
+            httpServer.close(error => error ? reject(error) : resolve());
+        }), 2_500);
+
+        if (httpResult.status !== "completed") {
+            try { httpServer.closeAllConnections?.(); } catch {}
         }
+
+        await runStep("base de datos", () => closeDatabase(), 3_500);
+
+        try {
+            client.destroy();
+        } catch (error) {
+            console.error("[BIXIE][SHUTDOWN] Error cerrando Discord:", error.message);
+            shutdownResults.push({ name: "cliente Discord", status: "failed", error });
+        }
+
+        const failed = shutdownResults.filter(result => result.status !== "completed");
+        if (failed.length) {
+            console.error("[BIXIE][SHUTDOWN] Cierre con tareas incompletas:", failed.map(item => ({
+                name: item.name,
+                status: item.status,
+                error: item.error?.message || item.error || null
+            })));
+        } else {
+            console.info("[BIXIE][SHUTDOWN] Apagado ordenado completado.");
+        }
+
+        clearTimeout(shutdownDeadline);
+        process.exit(failed.length ? 1 : 0);
+    } catch (error) {
+        console.error("[BIXIE][SHUTDOWN] Error inesperado durante el apagado:", error);
+        try { client.destroy(); } catch {}
+        clearTimeout(shutdownDeadline);
+        process.exit(1);
     }
-
-    await new Promise(resolve => {
-        if (!httpServer.listening) return resolve();
-        httpServer.close(() => resolve());
-    }).catch(() => {});
-
-    try {
-        await closeDatabase(); } catch (error) {
-        console.error("[BIXIE] Error cerrando PostgreSQL:", error);
-    }
-
-    try { client.destroy(); } catch (error) {
-        console.error("[BIXIE] Error cerrando Discord:", error);
-    }
-
-    process.exit(results.some(result => result.status === "rejected") ? 1 : 0);
 }
 
 process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
