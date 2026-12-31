@@ -42,3 +42,22 @@ test("Discord-primary boot does not await optional PostgreSQL initialization dur
     const readyGuard = database.indexOf("if (ready && pool) return true;");
     assert.ok(inFlightGuard >= 0 && inFlightGuard < readyGuard, "Callers must join initialization before checking the ready flag");
 });
+
+test("Discord-ready initialization isolates feature failures and records startup duration", async () => {
+    const source = await readFile(new URL("index.js", root), "utf8");
+    assert.match(source, /async function runBixieStartupStep\(label, operation\)/);
+    assert.match(source, /Paso falló; se continuará con las demás funciones/);
+    assert.match(source, /runBixieStartupStep\("TTS", \(\) => initializeTts\(readyClient\)\)/);
+    assert.match(source, /runBixieStartupStep\("registro del dashboard y comandos"/);
+    assert.match(source, /runBixieStartupStep\("seguimiento de participación"/);
+    assert.match(source, /Secuencia de inicialización finalizada/);
+    assert.match(source, /Error inesperado en el coordinador de arranque/);
+});
+
+test("launcher reports stalled imports and fatal uncaught exceptions", async () => {
+    const launcher = await readFile(new URL("launcher.js", root), "utf8");
+    assert.match(launcher, /uncaughtExceptionMonitor/);
+    assert.match(launcher, /La carga del módulo principal continúa/);
+    assert.match(launcher, /Módulo principal cargado/);
+    assert.match(launcher, /clearInterval\(bootHeartbeat\)/);
+});
