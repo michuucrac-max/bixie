@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { spawnSync } from "node:child_process";
+import * as http from "node:http";
 import { runtimeHttpServer, ensureRuntimeHttpListening, setRuntimeHttpHandler } from "../runtimeHttpServer.js";
 
 async function reservePort() {
@@ -17,7 +18,7 @@ async function reservePort() {
 
 function request(port, pathname) {
     return new Promise((resolve, reject) => {
-        const req = (awaitImportHttp()).get({
+        const req = http.get({
             host: "127.0.0.1",
             port,
             path: pathname,
@@ -32,12 +33,6 @@ function request(port, pathname) {
     });
 }
 
-function awaitImportHttp() {
-    // Keep the test dependency-free and use Node's built-in HTTP client.
-    return requireHttp;
-}
-
-import * as requireHttp from "node:http";
 
 test("early HTTP listener exposes liveness before Express is mounted", async () => {
     const server = await ensureRuntimeHttpListening(0, "127.0.0.1");
