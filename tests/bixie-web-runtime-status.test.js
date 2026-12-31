@@ -15,7 +15,8 @@ test("Bixie Web exposes a safe startup status without revealing local paths", ()
         lastError: null,
         updatedAt: null
     });
-    assert.doesNotMatch(JSON.stringify(status), /BIXIE_WEB_HOME|\\/tmp\\//);
+    assert.ok(!JSON.stringify(status).includes("BIXIE_WEB_HOME"));
+    assert.ok(!JSON.stringify(status).includes("/tmp/"));
 });
 
 test("Bixie Web revision metadata comes from Git and is exposed through health endpoints", async () => {
