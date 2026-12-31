@@ -317,13 +317,8 @@ const client = new Client({
 // Diagnóstico seguro de solicitudes REST, con foco en la ruta de emojis.
 attachDiscordRestDiagnostics(client.rest);
 
-// Matator requests Discord import snapshots over this authenticated localhost-only bridge.
-await startMatatorDiscordImportBridge(client).catch(error => {
-    console.error("[BIXIE][MATATOR][IMPORT] Local bridge could not start:", error.message);
-});
-await startMatatorRelayBridge(client).catch(error => {
-    console.error("[BIXIE][BRIDGE] Local relay bridge could not start:", error.message);
-});
+// The private Matator listeners are initialized after the public HTTP listener
+// starts, so an optional integration cannot prevent the host from detecting Bixie.
 
 
 // =========================================================
@@ -585,6 +580,33 @@ httpServer.on("error", error => {
     process.exitCode = 1;
     setImmediate(() => process.exit(1));
 });
+
+async function startOptionalLocalBridge(label, starter, timeoutMs = 3_000) {
+    let timeout = null;
+    try {
+        await Promise.race([
+            Promise.resolve().then(starter),
+            new Promise((_, reject) => {
+                timeout = setTimeout(() => reject(new Error("Startup timed out after " + timeoutMs + " ms.")), timeoutMs);
+            })
+        ]);
+        console.info("[BIXIE][BOOT] Integración local lista:", label);
+    } catch (error) {
+        console.error("[BIXIE][BOOT] Integración local no disponible; el arranque principal continuará:", {
+            service: label,
+            message: error?.message || String(error)
+        });
+    } finally {
+        if (timeout) clearTimeout(timeout);
+    }
+}
+
+// The main HTTP listener is already live. Start optional Matator integrations
+// concurrently and bound their setup time before connecting the Discord Gateway.
+await Promise.all([
+    startOptionalLocalBridge("Matator Discord import", () => startMatatorDiscordImportBridge(client)),
+    startOptionalLocalBridge("Matator Relay", () => startMatatorRelayBridge(client))
+]);
 
 
 // =========================================================
