@@ -33,7 +33,7 @@ function setRepositoryStatus(status, metadata = {}) {
 
 function safeErrorMessage(error) {
     return String(error?.message || error || "Unknown Bixie Web repository error.")
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .slice(0, 280);
 }
 
@@ -155,7 +155,7 @@ async function readRepositoryRevision(home) {
     ]);
     return {
         revision: /^[0-9a-f]{7,40}$/i.test(revision) ? revision : null,
-        commitDate: /^\\d{4}-\\d{2}-\\d{2}T/.test(commitDate) ? commitDate : null
+        commitDate: /^\d{4}-\d{2}-\d{2}T/.test(commitDate) ? commitDate : null
     };
 }
 
@@ -178,7 +178,7 @@ async function prepareRepository() {
                 BIXIE_ROOT,
                 "Bixie Web repository identity check"
             );
-            const normalise = value => value.trim().replace(/\\.git$/i, "").replace(/\\/$/, "");
+            const normalise = value => value.trim().replace(/\.git$/i, "").replace(/\/$/, "");
             if (normalise(origin) !== normalise(WEB_REPOSITORY)) {
                 throw new Error(
                     "BIXIE_WEB_HOME points to a different Git repository. " +
