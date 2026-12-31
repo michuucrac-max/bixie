@@ -4569,6 +4569,35 @@ function splitDiscordMessage(value, limit = 1900) {
   if (remaining || !chunks.length) chunks.push(remaining);
   return chunks;
 }
+function buildDefaultCommunityEventEmbed(type, guild, member) {
+  const displayName = String(member?.displayName || member?.user?.globalName || member?.user?.username || member?.username || "Miembro").slice(0, 150);
+  const serverName = String(guild?.name || "la comunidad").slice(0, 180);
+  const themes = {
+    welcome: {
+      color: "BCA7FF",
+      title: "¡Bienvenido/a, " + displayName + "!",
+      description: "Nos alegra que ahora formes parte de **" + serverName + "**. ¡Esperamos que disfrutes de la comunidad!"
+    },
+    goodbye: {
+      color: "91B7E8",
+      title: "¡Hasta pronto, " + displayName + "!",
+      description: "Gracias por haber formado parte de **" + serverName + "**. ¡Te deseamos lo mejor!"
+    },
+    boost: {
+      color: "F49AD8",
+      title: "¡Gracias por el boost, " + displayName + "!",
+      description: "Tu apoyo ayuda a que **" + serverName + "** siga creciendo. ¡Gracias por impulsar el servidor!"
+    }
+  };
+  const theme = themes[type] || themes.welcome;
+  return new EmbedBuilder()
+    .setColor(parseInt(theme.color, 16))
+    .setTitle(theme.title)
+    .setDescription(theme.description)
+    .setFooter({ text: "Bixie · " + serverName })
+    .setTimestamp(new Date());
+}
+
 async function buildCommunityEventCard(settings, prefix, fallback, guild, channel, member, roleId = null, extra = {}, typeOverride = null) {
   if (!member?.user && !member?.username) return null;
   const type = typeOverride || (prefix.startsWith("welcome") ? "welcome" : prefix.startsWith("goodbye") ? "goodbye" : prefix.startsWith("boost") ? "boost" : "rankup");
@@ -4606,18 +4635,22 @@ async function buildCommunityEventCard(settings, prefix, fallback, guild, channe
 }
 
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
-  const roleId=prefix==="boost" ? settings.boostRoleId : null;
+  const roleId = prefix === "boost" ? settings.boostRoleId : null;
   const manualEmbed = buildManualCommunityEmbed(settings, prefix, guild, channel, member, roleId);
-  const template=settings[prefix+"Message"]||fallback;
-  const content=fillEventText(template,guild,channel,member,roleId);
-  const chunks=splitDiscordMessage(content);
-  const card = await buildCommunityEventCard(settings, prefix, fallback, guild, channel, member, roleId);
-  for (let index=0; index<chunks.length; index++) {
-    const payload={allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}};
-    if(chunks[index])payload.content=chunks[index];
-    if(index===0&&manualEmbed)payload.embeds=[manualEmbed];
-    if(index===0&&card)payload.files=[card];
-    await channel.send(payload).catch(error=>console.warn("[BIXIE][COMMUNITY] No se pudo enviar una parte del mensaje de "+prefix+":",error.message));
+  const template = settings[prefix + "Message"] || fallback;
+  const content = fillEventText(template, guild, channel, member, roleId);
+  const chunks = splitDiscordMessage(content);
+  const hasCustomImage = Boolean(manualEmbed?.data?.image?.url);
+  const card = hasCustomImage ? null : await buildCommunityEventCard(settings, prefix, fallback, guild, channel, member, roleId);
+  const type = prefix.startsWith("welcome") ? "welcome" : prefix.startsWith("goodbye") ? "goodbye" : "boost";
+  const eventEmbed = manualEmbed || buildDefaultCommunityEventEmbed(type, guild, member);
+  if (card && !eventEmbed.data?.image?.url) eventEmbed.setImage("attachment://bixie-community-card.png");
+  for (let index = 0; index < chunks.length; index++) {
+    const payload = { allowedMentions: { users: allowedUsers, roles: roleId ? [roleId] : [] } };
+    if (chunks[index]) payload.content = chunks[index];
+    if (index === 0) payload.embeds = [eventEmbed];
+    if (index === 0 && card) payload.files = [card];
+    await channel.send(payload).catch(error => console.warn("[BIXIE][COMMUNITY] No se pudo enviar una parte del mensaje de " + prefix + ":", error.message));
   }
 }
 function fillEventText(template, guild, channel, member, roleId = null, extra = {}) {
@@ -4643,12 +4676,15 @@ export async function sendCommunityEventTest(client, guildId, event, userId) {
   const sendPrivatePreview = async (prefix, fallback, isWelcome) => {
     const content = fillEventText(settings[prefix + "Message"] || fallback, guild, null, member);
     const chunks = splitDiscordMessage(content);
-    const embed = buildManualCommunityEmbed(settings, prefix, guild, null, member);
-    const card = await buildCommunityEventCard(settings, prefix, fallback, guild, null, member);
-    for (let index=0; index<chunks.length; index++) {
-      const payload={content:chunks[index],allowedMentions:isWelcome?{users:[member.id]}:{parse:[]}};
-      if(index===0&&embed)payload.embeds=[embed];
-      if(index===0&&card)payload.files=[card];
+    const manualEmbed = buildManualCommunityEmbed(settings, prefix, guild, null, member);
+    const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, prefix, fallback, guild, null, member);
+    const type = prefix.startsWith("welcome") ? "welcome" : "goodbye";
+    const embed = manualEmbed || buildDefaultCommunityEventEmbed(type, guild, member);
+    if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");
+    for (let index = 0; index < chunks.length; index++) {
+      const payload = { content: chunks[index], allowedMentions: isWelcome ? { users: [member.id] } : { parse: [] } };
+      if (index === 0) payload.embeds = [embed];
+      if (index === 0 && card) payload.files = [card];
       await member.user.send(payload);
     }
   };
@@ -4929,17 +4965,19 @@ export async function handleGuildMemberAdd(member) {
     const replace=value=>fillEventText(value,member.guild,null,member);
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.");
     const chunks=splitDiscordMessage(content);
-    const manualEmbed=buildManualCommunityEmbed(settings,"welcomeDm",member.guild,null,member);
-    const card=await buildCommunityEventCard(settings,"welcomeDm","¡Hola {member}! Bienvenido/a a {server}.",member.guild,null,member);
+    const manualEmbed = buildManualCommunityEmbed(settings, "welcomeDm", member.guild, null, member);
+    const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, "welcomeDm", "¡Hola {member}! Bienvenido/a a {server}.", member.guild, null, member);
+    const embed = manualEmbed || buildDefaultCommunityEventEmbed("welcome", member.guild, member);
+    if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");
     try {
-      for(let index=0;index<chunks.length;index++){
-        const payload={content:chunks[index],allowedMentions:{users:[member.id]}};
-        if(index===0&&manualEmbed)payload.embeds=[manualEmbed];
-        if(index===0&&card)payload.files=[card];
+      for (let index = 0; index < chunks.length; index++) {
+        const payload = { content: chunks[index], allowedMentions: { users: [member.id] } };
+        if (index === 0) payload.embeds = [embed];
+        if (index === 0 && card) payload.files = [card];
         try { await member.user.send(payload); }
-        catch(error) {
-          if(index===0&&manualEmbed){
-            await member.user.send({content:chunks[index],allowedMentions:{users:[member.id]}});
+        catch (error) {
+          if (index === 0 && (embed || card)) {
+            await member.user.send({ content: chunks[index], allowedMentions: { users: [member.id] } });
           } else throw error;
         }
       }
@@ -4972,8 +5010,10 @@ export async function handleGuildMemberRemove(member) {
     const payload = { content, allowedMentions: { parse: [] } };
     try {
       const manualEmbed = buildManualCommunityEmbed(settings, "goodbyeDm", member.guild, null, member);
-      const card = await buildCommunityEventCard(settings, "goodbyeDm", "Hasta luego, {member}. Gracias por haber formado parte de {server}.", member.guild, null, member);
-      if (manualEmbed) payload.embeds = [manualEmbed];
+      const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, "goodbyeDm", "Hasta luego, {member}. Gracias por haber formado parte de {server}.", member.guild, null, member);
+      const embed = manualEmbed || buildDefaultCommunityEventEmbed("goodbye", member.guild, member);
+      if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");
+      payload.embeds = [embed];
       if (card) payload.files = [card];
       await member.user.send(payload);
     } catch (error) {
@@ -8987,10 +9027,11 @@ export async function sendRankupMessage(guild, member, xpResult) {
     const general = specific || buildManualCommunityEmbed(eventSettings, "rankup", guild, channel, member, null, extra);
     const payload = { allowedMentions: { parse: [], users: [member.id] } };
     const cardPrefix = specific ? specificPrefix : "rankup";
-    const cardTitleTemplate = eventSettings[cardPrefix + "EmbedTitle"] || settings.embedTitle || "¡Nuevo nivel desbloqueado!";
+    const cardTitleTemplate = eventSettings[cardPrefix + "EmbedTitle"] || settings.embedTitle || "¡Nivel {level} alcanzado!";
     const cardDescriptionTemplate = eventSettings[cardPrefix + "EmbedDescription"] || settings.embedDescription || settings.message || "{member} llegó al nivel {level} en {server}. ¡Sigue así!";
+    let card = null;
     try {
-      const card = await generateCommunityCard({
+      card = await generateCommunityCard({
         user: member.user,
         guild,
         type: "rankup",
@@ -8999,27 +9040,43 @@ export async function sendRankupMessage(guild, member, xpResult) {
         accentColor: eventSettings[cardPrefix + "EmbedColor"] || eventSettings.rankupEmbedColor || "F3D37A",
         eventLabel: "LEVEL UP"
       });
-      if (card) payload.files = [card];
     } catch (error) {
       console.warn("[BIXIE][COMMUNITY][CARD] No se pudo generar la tarjeta de nivel:", error?.message || error);
     }
-    if (general) {
-      payload.embeds = [general];
-    } else if (settings.embedTitle || settings.embedDescription) {
+
+    let announcementEmbed = general;
+    if (!announcementEmbed && (settings.embedTitle || settings.embedDescription)) {
       const legacy = new EmbedBuilder().setColor(BIXIE_COLORS.brand);
       if (settings.embedTitle) legacy.setTitle(applyPlaceholders(settings.embedTitle, guild, channel, extra).slice(0, 256));
       if (settings.embedDescription) legacy.setDescription(applyPlaceholders(settings.embedDescription, guild, channel, extra).slice(0, 4096));
-      payload.embeds = [legacy];
-    } else if (settings.message) {
-      payload.content = applyPlaceholders(settings.message, guild, channel, extra).slice(0, 1900);
-    } else {
-      const defaultEmbed = new EmbedBuilder().setColor(BIXIE_COLORS.brand)
-        .setTitle("¡Nuevo nivel desbloqueado!")
-        .setDescription(applyPlaceholders("{member} llegó al nivel **{level}** en **{server}**. ¡Sigue así!", guild, channel, extra) + " ✨")
-        .setFooter(buildBixieFooterPayload("Bixie · Experiencia del servidor", "experience"));
-      payload.embeds = [defaultEmbed];
+      announcementEmbed = legacy;
     }
-    await channel.send(payload).catch(() => {});
+    if (!announcementEmbed) {
+      const displayName = String(member.displayName || member.user.globalName || member.user.username || "Miembro").slice(0, 150);
+      const serverName = String(guild.name || "el servidor").slice(0, 150);
+      const description = settings.message
+        ? applyPlaceholders(settings.message, guild, channel, extra).slice(0, 4096)
+        : displayName + " alcanzó el nivel **" + level + "** en **" + serverName + "**. ¡Sigue así!";
+      const rawColor = String(eventSettings.rankupEmbedColor || "F3D37A").replace(/^#/, "");
+      const color = /^[0-9a-f]{6}$/i.test(rawColor) ? parseInt(rawColor, 16) : BIXIE_COLORS.brand;
+      announcementEmbed = new EmbedBuilder()
+        .setColor(color)
+        .setTitle(applyPlaceholders("¡Nivel {level} alcanzado!", guild, channel, extra))
+        .setDescription(description)
+        .addFields(
+          { name: "Nivel anterior", value: String(Math.max(0, level - 1)), inline: true },
+          { name: "Nivel alcanzado", value: String(level), inline: true },
+          { name: "Experiencia", value: Math.max(0, Number(xpResult.xp) || 0) + "/" + Math.max(1, Number(xpResult.next) || 100) + " XP", inline: true }
+        )
+        .setFooter({ text: "Bixie · Experiencia de " + serverName })
+        .setTimestamp(new Date());
+    }
+    if (card && !announcementEmbed.data?.image?.url) {
+      announcementEmbed.setImage("attachment://bixie-community-card.png");
+      payload.files = [card];
+    }
+    payload.embeds = [announcementEmbed];
+    await channel.send(payload).catch(error => console.warn("[BIXIE][RANKUP] No se pudo publicar el nivel " + level + " en " + guild.id + ":", error?.message || error));
   }
 }
 export async function handleInteractionRoleReaction(reaction,user,add) {
