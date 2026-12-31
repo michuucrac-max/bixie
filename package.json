@@ -5,8 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js",
+    "start": "node launcher.js",
+    "dev": "nodemon launcher.js",
     "migrate:neon": "node migrate-render-to-neon.js",
     "storage:inspect": "node scripts/inspect-storage.js",
     "check:dashboard": "node scripts/validate-dashboard.mjs",
