@@ -23,6 +23,16 @@ function hostFromForwardedHeader(value) {
     return (match?.[1] || match?.[2] || "").trim();
 }
 
+function isTrustedProxyRequest(req) {
+    const trustProxy = req.app?.get?.("trust proxy fn");
+    if (typeof trustProxy !== "function") return false;
+    try {
+        return Boolean(trustProxy(req.socket?.remoteAddress, 0));
+    } catch {
+        return false;
+    }
+}
+
 export function isBridgeWebHost(requestHost, publicHost = process.env.BIXIE_BRIDGE_PUBLIC_HOST || DEFAULT_PUBLIC_HOST) {
     const actual = normaliseHost(requestHost);
     const expected = normaliseHost(publicHost);
@@ -40,11 +50,14 @@ export function createBridgeWebProxy({
         // while replacing the regular Host header with their internal upstream name.
         // Express trust proxy is enabled by the Bixie entry point, so req.hostname
         // also resolves the forwarded public hostname when the proxy provides it.
+        const trustedProxy = isTrustedProxyRequest(req);
         const hostCandidates = [
             req.hostname,
-            req.get("x-forwarded-host"),
-            req.get("host") || req.headers.host,
-            hostFromForwardedHeader(req.get("forwarded"))
+            ...(trustedProxy ? [
+                req.get("x-forwarded-host"),
+                hostFromForwardedHeader(req.get("forwarded"))
+            ] : []),
+            req.get("host") || req.headers.host
         ].filter(Boolean);
         const matchedHost = hostCandidates.find(value => isBridgeWebHost(value, publicHost));
         if (!matchedHost) return next();

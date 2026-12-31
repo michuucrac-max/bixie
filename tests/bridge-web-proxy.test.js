@@ -51,6 +51,28 @@ test("Bridge hostname matching is exact and accepts a normal host port suffix", 
     assert.equal(isBridgeWebHost("bixie-bridge.go.altare.global", "bridge.example.test"), false);
 });
 
+test("Untrusted Forwarded headers cannot redirect main Bixie traffic to Bridge", async () => {
+    const app = express();
+    app.use(createBridgeWebProxy({
+        publicHost: "bridge.example.test",
+        upstreamPort: 12345,
+        isRunning: () => false
+    }));
+    app.use((_req, res) => res.status(204).end());
+    const server = http.createServer(app);
+    const port = await listen(server);
+    try {
+        const response = await request({
+            port,
+            host: "bixie.go.altare.global",
+            headers: { forwarded: 'for=192.0.2.60;host="bridge.example.test";proto=https' }
+        });
+        assert.equal(response.status, 204);
+    } finally {
+        await closeServer(server);
+    }
+});
+
 test("Bridge hostname is routed using X-Forwarded-Host when the ingress rewrites Host", async () => {
     const app = express();
     app.set("trust proxy", 1);
@@ -76,8 +98,9 @@ test("Bridge hostname is routed using X-Forwarded-Host when the ingress rewrites
     }
 });
 
-test("Bridge hostname is also recognized from the standard Forwarded header", async () => {
+test("Bridge hostname is also recognized from the trusted standard Forwarded header", async () => {
     const app = express();
+    app.set("trust proxy", 1);
     app.use(createBridgeWebProxy({
         publicHost: "bridge.example.test",
         upstreamPort: 12345,
