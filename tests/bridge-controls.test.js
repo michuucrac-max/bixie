@@ -60,8 +60,8 @@ test("Bridge proxy is mounted before Bixie's website routes and child is stopped
     const source = await readFile(new URL("../index.js", import.meta.url), "utf8");
     const proxyMount = source.indexOf("mountBridgeWebProxy(app);");
     const portalMount = source.indexOf("mountWebPortal(app, client);");
-    const childStop = source.indexOf("await stopBridgeProcess({ shutdown: true });");
-    const shutdownMarker = source.indexOf("await stopBridgeProcess({ shutdown: true });");
+    const childStop = source.indexOf('runStep("Bixie Bridge", () => stopBridgeProcess({ shutdown: true }), 11_000)');
+    const shutdownMarker = source.indexOf("async function gracefulShutdown(signal)");
     assert.notEqual(proxyMount, -1);
     assert.notEqual(portalMount, -1);
     assert.notEqual(childStop, -1);
