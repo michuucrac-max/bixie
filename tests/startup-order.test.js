@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+
+test("Bixie starts the web repository update without blocking the main listener", async () => {
+    const source = await readFile(new URL("index.js", root), "utf8");
+    const webStart = source.indexOf('void startBixieWeb({ allowCachedOnError: true })');
+    const listenerStart = source.indexOf('const httpServer = app.listen(PORT, "0.0.0.0")');
+    const discordLogin = source.indexOf("client.login(TOKEN).catch(");
+
+    assert.notEqual(webStart, -1, "Bixie Web startup must be handled as a background task");
+    assert.notEqual(listenerStart, -1, "The HTTP listener must be configured");
+    assert.notEqual(discordLogin, -1, "Discord login failures must be handled");
+    assert.ok(webStart < listenerStart, "Web preparation may be scheduled before routes finish mounting");
+    assert.ok(listenerStart < discordLogin, "HTTP must start before the Discord Gateway login");
+    assert.doesNotMatch(source.slice(webStart, listenerStart), /await startBixieWeb/);
+});
+
+test("npm start uses a launcher that reports module-load failures before importing index.js", async () => {
+    const pkg = JSON.parse(await readFile(new URL("package.json", root), "utf8"));
+    const launcher = await readFile(new URL("launcher.js", root), "utf8");
+
+    assert.equal(pkg.scripts.start, "node launcher.js");
+    assert.equal(pkg.scripts.dev, "nodemon launcher.js");
+    assert.match(launcher, /\[BIXIE\]\[BOOT\] Launcher iniciado/);
+    assert.match(launcher, /await import\("\.\/index\.js"\)/);
+    assert.match(launcher, /No se pudo cargar index\.js/);
+});
