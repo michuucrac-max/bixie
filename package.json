@@ -43,7 +43,8 @@
     "test:archived-page-data": "node --test tests/page-builder.test.js",
     "test:interactive-buttons": "node --test tests/interactive-buttons.test.js",
     "test:community-cards": "node --test tests/community-cards-events.test.js",
-    "test:bridge-web": "node --test tests/bridge-controls.test.js tests/bridge-web-proxy.test.js"
+    "test:bridge-web": "node --test tests/bridge-controls.test.js tests/bridge-web-proxy.test.js",
+    "test:startup": "node --test tests/startup-runtime-http.test.js tests/startup-order.test.js"
   },
   "author": "nachi",
   "license": "MIT",
