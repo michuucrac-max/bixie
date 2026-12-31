@@ -47,6 +47,10 @@ jobs:
         run: npm run test:bixie-server-setup
       - name: Test developer-only Matator process controls
         run: node --test tests/matator-controls.test.js
+      - name: Test independent Bixie Bridge process controls and hostname proxy
+        run: npm run test:bridge-web
+      - name: Check Bixie Bridge process integration syntax
+        run: node --check bridgeProcessManager.js && node --check controllers/bridgeControls.js && node --check controllers/bridgeWebProxy.js
       - name: Test Matator Discord import bridge invite validation
         run: node --test tests/matator-discord-import-bridge.test.js
       - name: Test developer-only Bixie Web controls
