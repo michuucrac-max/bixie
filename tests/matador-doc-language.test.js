@@ -97,8 +97,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(sdk, /cache\.allowed/);
     assert.match(sdk, /cache\.rank/);
     assert.match(sdk, /cache\.voice/);
-    assert.match(sdk, /before parameter/i);
-    assert.match(sdk, /does not evaluate channel permission overwrites/i);
+    assert.match(sdk, /optional `before` parameter/i);
+    assert.match(sdk, /do not evaluate channel permission overwrites/i);
     assert.match(sdk, /only routes with a documented `Does` entry/);
     assert.match(sdk, /matador\.chat\/api\/v1/);
     assert.match(sdk, /wss:\/\/matador\.chat\/api\/v1\/gateway/);
