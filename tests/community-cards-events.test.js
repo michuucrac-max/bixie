@@ -62,7 +62,7 @@ test("community cards detect installed font families and safely resolve a select
   ]);
   assert.deepEqual(detected, ["Inter", "Lato", "Poppins"]);
   assert.equal(resolveCommunityCardFontFamily("lato", detected), "Lato");
-  assert.equal(resolveCommunityCardFontFamily("Missing Font", detected), "Inter");
+  assert.equal(resolveCommunityCardFontFamily("Missing Font", detected), "Poppins");
   assert.equal(resolveCommunityCardFontFamily("", []), "sans-serif");
 });
 
