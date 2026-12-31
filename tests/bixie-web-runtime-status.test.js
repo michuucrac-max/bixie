@@ -19,15 +19,22 @@ test("Bixie Web exposes a safe startup status without revealing local paths", ()
     assert.ok(!JSON.stringify(status).includes("/tmp/"));
 });
 
-test("Bixie Web revision metadata comes from Git and is exposed through health endpoints", async () => {
-    const [manager, index] = await Promise.all([
+test("Bixie and Bixie Web expose their actual Git revisions in health diagnostics", async () => {
+    const [manager, index, launcher] = await Promise.all([
         readFile(new URL("bixieWebRepositoryManager.js", root), "utf8"),
-        readFile(new URL("index.js", root), "utf8")
+        readFile(new URL("index.js", root), "utf8"),
+        readFile(new URL("launcher.js", root), "utf8")
     ]);
-    assert.match(manager, /rev-parse", "--short=12", "HEAD"/);
-    assert.match(manager, /log", "-1", "--format=%cI"/);
-    assert.match(manager, /setRepositoryStatus\("cached"/);
-    assert.match(manager, /Serving a verified cached website checkout because the update failed/);
-    assert.match(index, /webRepository: getBixieWebRepositoryStatus\(\)/);
-    assert.match(index, /getBixieWebRepositoryStatus/);
+
+    assert.ok(manager.includes('rev-parse", "--short=12", "HEAD"'));
+    assert.ok(manager.includes('log", "-1", "--format=%cI"'));
+    assert.ok(manager.includes('setRepositoryStatus("cached"'));
+    assert.ok(manager.includes("Serving a verified cached website checkout because the update failed"));
+    assert.ok(index.includes("webRepository: getBixieWebRepositoryStatus()"));
+    assert.ok(index.includes('const BUILD_MARKER = String(process.env.BIXIE_BUILD_SHA || "unknown").slice(0, 12);'));
+    assert.ok(index.includes("buildDate: BUILD_COMMIT_DATE"));
+    assert.ok(!index.includes("bixie-discord-only-0.59.0-2026-12-29"));
+    assert.ok(launcher.includes('spawnSync("git", ["log", "-1", "--format=%H%n%cI"]'));
+    assert.ok(launcher.includes("BIXIE_BUILD_SHA"));
+    assert.ok(launcher.includes("BIXIE_BUILD_COMMIT_DATE"));
 });
