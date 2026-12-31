@@ -38,4 +38,7 @@ test("Discord-primary boot does not await optional PostgreSQL initialization dur
     assert.match(database, /if \(storageBackend\(\) === "postgres"\) \{[\s\S]*?await initializeDatabase\(\)/);
     assert.match(database, /void initializeDatabase\(\)\.catch/);
     assert.match(database, /let databaseInitializationPromise = null/);
+    const inFlightGuard = database.indexOf("if (databaseInitializationPromise) return databaseInitializationPromise;");
+    const readyGuard = database.indexOf("if (ready && pool) return true;");
+    assert.ok(inFlightGuard >= 0 && inFlightGuard < readyGuard, "Callers must join initialization before checking the ready flag");
 });
