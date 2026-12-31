@@ -67,6 +67,13 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
 
     assert.match(developers, /independent, community-maintained reference/i);
     assert.match(sdk, /not an official Matador publication/i);
+    assert.match(sdk, /POST \/interactions\/\{interaction_id\}\/\{token\}/);
+    assert.match(sdk, /five seconds/);
+    assert.match(sdk, /15 minutes/);
+    assert.match(sdk, /wait_for_interaction/);
+    assert.match(sdk, /app_id/);
+    assert.match(sdk, /permissions/);
+    assert.match(externalReference, /https:\/\/matador\.bjarnos\.dev\/api\/#\/interactions/);
     assert.match(setup, /not an official Matador publication/i);
     assert.match([developers, sdk, setup].join("\n"), /not.*endorsed.*Matador/i);
     assert.doesNotMatch([page, developers, sdk, setup].join("\n"), /Official Matador developer documentation|official Matador developer reference|official Matador setup guide/i);
@@ -81,7 +88,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(bixieDoc, /not made, published, approved, endorsed, operated or supported by Matador/i);
     assert.match(bixieDoc, /member cannot confer official status/i);
     assert.match(externalReference, /OpenAPI specification/);
-    assert.match(externalReference, /matador-chat>=0\.1\.1,<0\.2\.0/);
+    assert.match(externalReference, /matador-chat>=0\.5\.0,<0\.6\.0/);
     assert.match(externalReference, /unofficial|not an official/i);
     assert.match(matatorExamples, /Meaning in Spanish/);
     assert.match(matatorExamples, /command names such as `\/role-create` and `\/role-assign` are fixed identifiers/i);
