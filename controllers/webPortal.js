@@ -533,7 +533,7 @@ function proxyMatatorDashboard(req, res) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
-  app.get("/matator", (_req, res) => res.redirect(302, "/matator/"));
+  app.get(/^\/matator$/, (_req, res) => res.redirect(302, "/matator/"));
   app.use("/matator", proxyMatatorDashboard);
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
