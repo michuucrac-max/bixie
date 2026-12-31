@@ -137,6 +137,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(portal.includes('sendFile("matador-sdk.html"'));
     assert.match(sdkSharePage, /og:title/);
     assert.match(sdkSharePage, /og:image/);
+    assert.ok(sdkSharePage.includes('href="/site-minimal.css?v=0.62.0"'));
     assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.ok(portal.includes('app.get("/legal"'));
