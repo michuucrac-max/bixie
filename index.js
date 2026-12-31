@@ -136,7 +136,8 @@ import { applyGlobalBixieBranding } from "./bixieBranding.js";
 const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT) || 25263;
 const OWNER_ID = process.env.OWNER_ID;
-const BUILD_MARKER = "bixie-discord-only-0.59.0-2026-12-29";
+const BUILD_MARKER = String(process.env.BIXIE_BUILD_SHA || "unknown").slice(0, 12);
+const BUILD_COMMIT_DATE = String(process.env.BIXIE_BUILD_COMMIT_DATE || "unknown").slice(0, 40);
 const TTS_LOGS_ENABLED = /^(1|true|yes|on)$/i.test(String(process.env.BIXIE_TTS_LOGS || "").trim());
 const GLOBAL_INTERACTION_COMMAND_NAMES = new Set([...interactionSlashCommands, ...ttsSlashCommands].map(command => String(command.name).toLowerCase()).concat("afk-embed"));
 const GIF_TOKEN = process.env.GIF_TOKEN;
@@ -463,6 +464,7 @@ app.get("/api/public-status", async (req, res) => {
         status: !ready ? "starting" : (primaryStorageReady ? "online" : "degraded"),
         version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version,
         build: BUILD_MARKER,
+        buildDate: BUILD_COMMIT_DATE,
         discordReady: ready,
         databaseReady: primaryStorageReady,
         primaryStorageReady,
@@ -536,6 +538,7 @@ app.get("/health", (_req, res) => {
         status: "alive",
         version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version,
         build: BUILD_MARKER,
+        buildDate: BUILD_COMMIT_DATE,
         discord: client.isReady() ? "connected" : "starting",
         database: isDatabaseReady() ? "discord-primary" : "starting",
         postgresSecondary: isPostgresReady() ? "connected" : "unavailable",
