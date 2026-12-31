@@ -86,6 +86,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     }
 
     assert.ok(bixieDoc.includes("Bixie Matator: implementation and operations"));
+    assert.ok(bixieDoc.includes("PyPI now lists `matador-chat 0.6.0`"));
     assert.match(bixieDoc, /not made, published, approved, endorsed, operated or supported by Matador/i);
     assert.match(bixieDoc, /member cannot confer official status/i);
     assert.match(externalReference, /OpenAPI specification/);
