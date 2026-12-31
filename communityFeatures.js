@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { generateCommunityCard } from "./communityCards.js";
 import { DASHBOARD_ROUTED_COMMANDS as CONFIGURED_DASHBOARD_ROUTED_COMMANDS, CORE_STANDALONE_COMMAND_NAMES, BASE_SLASH_COMMANDS, applyExternalCommandCatalog as applyRegistryCommandCatalog } from "./commands/registry.js";
 
 // ─────────────────────────────────────────────────────────────
@@ -4568,16 +4569,54 @@ function splitDiscordMessage(value, limit = 1900) {
   if (remaining || !chunks.length) chunks.push(remaining);
   return chunks;
 }
+async function buildCommunityEventCard(settings, prefix, fallback, guild, channel, member, roleId = null, extra = {}, typeOverride = null) {
+  if (!member?.user && !member?.username) return null;
+  const type = typeOverride || (prefix.startsWith("welcome") ? "welcome" : prefix.startsWith("goodbye") ? "goodbye" : prefix.startsWith("boost") ? "boost" : "rankup");
+  const defaults = {
+    welcome: { title: "¡Bienvenido/a!", color: "BCA7FF", label: "NEW MEMBER" },
+    goodbye: { title: "Hasta pronto", color: "91B7E8", label: "UNTIL NEXT TIME" },
+    boost: { title: "¡Gracias por el boost!", color: "F49AD8", label: "SERVER BOOST" },
+    rankup: { title: "¡Nuevo nivel!", color: "F3D37A", label: "LEVEL UP" }
+  };
+  const theme = defaults[type] || defaults.welcome;
+  const configuredTitle = settings[prefix + "EmbedTitle"];
+  const configuredDescription = settings[prefix + "EmbedDescription"];
+  const messageTemplate = settings[prefix + "Message"] || fallback;
+  const title = configuredTitle
+    ? fillEventText(configuredTitle, guild, channel, member, roleId, extra)
+    : theme.title;
+  const subtitle = configuredDescription
+    ? fillEventText(configuredDescription, guild, channel, member, roleId, extra)
+    : fillEventText(messageTemplate, guild, channel, member, roleId, extra);
+  const color = settings[prefix + "EmbedColor"] || theme.color;
+  try {
+    return await generateCommunityCard({
+      user: member.user || member,
+      guild,
+      type,
+      title,
+      subtitle,
+      accentColor: color,
+      eventLabel: theme.label
+    });
+  } catch (error) {
+    console.warn("[BIXIE][COMMUNITY][CARD] No se pudo generar la tarjeta de " + type + ":", error?.message || error);
+    return null;
+  }
+}
+
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const roleId=prefix==="boost" ? settings.boostRoleId : null;
   const manualEmbed = buildManualCommunityEmbed(settings, prefix, guild, channel, member, roleId);
   const template=settings[prefix+"Message"]||fallback;
   const content=fillEventText(template,guild,channel,member,roleId);
   const chunks=splitDiscordMessage(content);
+  const card = await buildCommunityEventCard(settings, prefix, fallback, guild, channel, member, roleId);
   for (let index=0; index<chunks.length; index++) {
     const payload={allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}};
     if(chunks[index])payload.content=chunks[index];
     if(index===0&&manualEmbed)payload.embeds=[manualEmbed];
+    if(index===0&&card)payload.files=[card];
     await channel.send(payload).catch(error=>console.warn("[BIXIE][COMMUNITY] No se pudo enviar una parte del mensaje de "+prefix+":",error.message));
   }
 }
@@ -4605,9 +4644,11 @@ export async function sendCommunityEventTest(client, guildId, event, userId) {
     const content = fillEventText(settings[prefix + "Message"] || fallback, guild, null, member);
     const chunks = splitDiscordMessage(content);
     const embed = buildManualCommunityEmbed(settings, prefix, guild, null, member);
+    const card = await buildCommunityEventCard(settings, prefix, fallback, guild, null, member);
     for (let index=0; index<chunks.length; index++) {
       const payload={content:chunks[index],allowedMentions:isWelcome?{users:[member.id]}:{parse:[]}};
       if(index===0&&embed)payload.embeds=[embed];
+      if(index===0&&card)payload.files=[card];
       await member.user.send(payload);
     }
   };
@@ -4889,10 +4930,12 @@ export async function handleGuildMemberAdd(member) {
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.");
     const chunks=splitDiscordMessage(content);
     const manualEmbed=buildManualCommunityEmbed(settings,"welcomeDm",member.guild,null,member);
+    const card=await buildCommunityEventCard(settings,"welcomeDm","¡Hola {member}! Bienvenido/a a {server}.",member.guild,null,member);
     try {
       for(let index=0;index<chunks.length;index++){
         const payload={content:chunks[index],allowedMentions:{users:[member.id]}};
         if(index===0&&manualEmbed)payload.embeds=[manualEmbed];
+        if(index===0&&card)payload.files=[card];
         try { await member.user.send(payload); }
         catch(error) {
           if(index===0&&manualEmbed){
@@ -4929,7 +4972,9 @@ export async function handleGuildMemberRemove(member) {
     const payload = { content, allowedMentions: { parse: [] } };
     try {
       const manualEmbed = buildManualCommunityEmbed(settings, "goodbyeDm", member.guild, null, member);
+      const card = await buildCommunityEventCard(settings, "goodbyeDm", "Hasta luego, {member}. Gracias por haber formado parte de {server}.", member.guild, null, member);
       if (manualEmbed) payload.embeds = [manualEmbed];
+      if (card) payload.files = [card];
       await member.user.send(payload);
     } catch (error) {
       console.warn("[BIXIE] No se pudo enviar la despedida privada a " + member.id + " en " + member.guild.name + ":", error.message);
@@ -8941,6 +8986,23 @@ export async function sendRankupMessage(guild, member, xpResult) {
     const specific = buildManualCommunityEmbed(eventSettings, specificPrefix, guild, channel, member, null, extra);
     const general = specific || buildManualCommunityEmbed(eventSettings, "rankup", guild, channel, member, null, extra);
     const payload = { allowedMentions: { parse: [], users: [member.id] } };
+    const cardPrefix = specific ? specificPrefix : "rankup";
+    const cardTitleTemplate = eventSettings[cardPrefix + "EmbedTitle"] || settings.embedTitle || "¡Nuevo nivel desbloqueado!";
+    const cardDescriptionTemplate = eventSettings[cardPrefix + "EmbedDescription"] || settings.embedDescription || settings.message || "{member} llegó al nivel {level} en {server}. ¡Sigue así!";
+    try {
+      const card = await generateCommunityCard({
+        user: member.user,
+        guild,
+        type: "rankup",
+        title: applyPlaceholders(cardTitleTemplate, guild, channel, extra),
+        subtitle: applyPlaceholders(cardDescriptionTemplate, guild, channel, extra),
+        accentColor: eventSettings[cardPrefix + "EmbedColor"] || eventSettings.rankupEmbedColor || "F3D37A",
+        eventLabel: "LEVEL UP"
+      });
+      if (card) payload.files = [card];
+    } catch (error) {
+      console.warn("[BIXIE][COMMUNITY][CARD] No se pudo generar la tarjeta de nivel:", error?.message || error);
+    }
     if (general) {
       payload.embeds = [general];
     } else if (settings.embedTitle || settings.embedDescription) {
