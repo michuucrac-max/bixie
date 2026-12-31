@@ -9,11 +9,15 @@ test("Bixie starts the web repository update without blocking the main listener"
     const webStart = source.indexOf('void startBixieWeb({ allowCachedOnError: true })');
     const listenerStart = source.indexOf('const httpServer = app.listen(PORT, "0.0.0.0")');
     const discordLogin = source.indexOf("client.login(TOKEN).catch(");
+    const localBridgeStart = source.indexOf('startOptionalLocalBridge("Matator Discord import"');
 
     assert.notEqual(webStart, -1, "Bixie Web startup must be handled as a background task");
     assert.notEqual(listenerStart, -1, "The HTTP listener must be configured");
     assert.notEqual(discordLogin, -1, "Discord login failures must be handled");
+    assert.notEqual(localBridgeStart, -1, "Optional Matator bridges must be initialized");
     assert.ok(webStart < listenerStart, "Web preparation may be scheduled before routes finish mounting");
+    assert.ok(listenerStart < localBridgeStart, "HTTP must listen before optional local bridges are initialized");
+    assert.ok(source.includes("timeoutMs = 3_000"), "Optional local integrations must have a startup timeout");
     assert.ok(listenerStart < discordLogin, "HTTP must start before the Discord Gateway login");
     assert.doesNotMatch(source.slice(webStart, listenerStart), /await startBixieWeb/);
 });
