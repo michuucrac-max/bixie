@@ -1,5 +1,17 @@
 # Reinicio automático de Bixie en Altare (instancia tradicional)
 
+## Comando de inicio recomendado
+
+Usa este comando de una sola línea en la configuración de inicio de la instancia:
+
+```sh
+git pull --ff-only origin main && npm install --no-audit --no-fund && npm run preflight && npm start
+```
+
+El paso `preflight` comprueba la sintaxis del launcher y de los módulos críticos, prueba que el puerto de salud abra antes de cargar el árbol de módulos, valida el almacenamiento cifrado de Discord y revisa las funciones principales antes de iniciar el bot. Si una validación falla, el encadenamiento `&&` detiene el arranque y deja visible el paso que falló. No omitas el error para forzar un inicio con código sin validar.
+
+El launcher abre primero el receptor HTTP de salud. Mientras se carga el módulo principal, `/health` responde como proceso iniciado y `/ready` permanece en estado de arranque. Cuando Express está listo, toma el control del mismo servidor HTTP; no se abre un segundo puerto.
+
 Bixie está alojada como una instancia tradicional de Altare, en una ruta `/server/{id}`. Este tipo de instancia utiliza la sección **Programaciones**; no tiene los Deploy Hooks de App Hosting. Por eso, el workflow de GitHub Actions basado en Deploy Hooks se eliminó y no se debe volver a configurar.
 
 ## Crear una programación desde el panel
