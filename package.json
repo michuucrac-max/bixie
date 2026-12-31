@@ -41,7 +41,8 @@
     "test:bixie-branding": "node --test tests/bixie-branding.test.js",
     "test:bixie-server-setup": "node --test tests/bixie-server-setup.test.js",
     "test:archived-page-data": "node --test tests/page-builder.test.js",
-    "test:interactive-buttons": "node --test tests/interactive-buttons.test.js"
+    "test:interactive-buttons": "node --test tests/interactive-buttons.test.js",
+    "test:community-cards": "node --test tests/community-cards-events.test.js"
   },
   "author": "nachi",
   "license": "MIT",
