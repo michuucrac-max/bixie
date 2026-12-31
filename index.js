@@ -383,7 +383,9 @@ app.use((req, res, next) => {
 
 // Public website assets come from the independent Bixie Web repository.
 // A download failure must never prevent Discord from starting; a cached checkout remains usable.
-await startBixieWeb({ allowCachedOnError: true }).catch(error => {
+// Do not hold the HTTP listener or Discord Gateway behind a remote Git clone/pull.
+console.info("[BIXIE][BOOT] Iniciando servicios principales sin esperar la actualización de Bixie Web.");
+void startBixieWeb({ allowCachedOnError: true }).catch(error => {
     console.error("[BIXIE][WEB] Could not prepare the separate website repository:", error.message);
 });
 const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
@@ -562,6 +564,7 @@ app.get("/ready", (_req, res) => {
     });
 });
 
+console.info("[BIXIE][BOOT] Abriendo servidor HTTP.", { host: "0.0.0.0", port: PORT });
 const httpServer = app.listen(PORT, "0.0.0.0");
 httpServer.once("listening", () => {
     const address = httpServer.address();
