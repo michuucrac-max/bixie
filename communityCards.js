@@ -160,10 +160,8 @@ function drawAvatar(ctx, avatar, user, accent) {
 
 export async function generateCommunityCard({
   user,
-  guild,
   type = "welcome",
   title,
-  subtitle,
   accentColor,
   eventLabel,
   fontFamily
@@ -233,7 +231,7 @@ export async function generateCommunityCard({
   ctx.font = cardFont("bold", nameFontSize, selectedFontFamily);
   while (nameFontSize > 30 && ctx.measureText(displayName).width > 600) {
     nameFontSize -= 2;
-    ctx.font = "bold " + nameFontSize + "px sans-serif";
+    ctx.font = cardFont("bold", nameFontSize, selectedFontFamily);
   }
   ctx.fillStyle = "#FFFFFF";
   ctx.fillText(displayName, 310, 192);

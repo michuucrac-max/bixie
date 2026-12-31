@@ -70,6 +70,7 @@ test("community cards omit descriptions and all server identity details", () => 
   assert.match(cards, /GlobalFonts\.families/);
   assert.match(cards, /resolveCommunityCardFontFamily\(fontFamily\)/);
   assert.match(cards, /cardFont\("bold", 29, selectedFontFamily\)/);
+  assert.match(cards, /ctx\.font = cardFont\("bold", nameFontSize, selectedFontFamily\)/);
   assert.doesNotMatch(cards, /const description = sanitizeCardText\(subtitle/);
   assert.doesNotMatch(cards, /guild\?\.name/);
   assert.doesNotMatch(cards, /guild\?\.memberCount/);
