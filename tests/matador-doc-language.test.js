@@ -73,6 +73,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(sdk, /wait_for_interaction/);
     assert.match(sdk, /app_id/);
     assert.match(sdk, /permissions/);
+    assert.match(sdk, /every field in a form must be filled in/i);
     assert.match(externalReference, /https:\/\/matador\.bjarnos\.dev\/api\/#\/interactions/);
     assert.match(setup, /not an official Matador publication/i);
     assert.match([developers, sdk, setup].join("\n"), /not.*endorsed.*Matador/i);
