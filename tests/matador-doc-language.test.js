@@ -42,8 +42,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(page.includes('data-doc="examples"'));
     assert.ok(pageScript.includes('examples: { title: "Command examples"'));
     assert.ok(page.includes('data-doc="bridge"'));
-    assert.ok(page.includes('matador-docs.js?v=0.66.0'));
-    assert.ok(page.includes('matador-docs.css?v=0.66.0'));
+    assert.ok(page.includes('matador-docs.js?v=0.67.0'));
+    assert.ok(page.includes('matador-docs.css?v=0.67.0'));
     assert.match(pageScript, /button\.dataset\.tocTarget/);
     assert.match(pageScript, /function scrollToHeading/);
     assert.match(pageScript, /button\.addEventListener\("click"/);
