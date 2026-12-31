@@ -19,7 +19,8 @@ test("Bixie starts the web repository update without blocking the main listener"
     assert.notEqual(localBridgeStart, -1, "Optional Matator bridges must be initialized");
     assert.ok(webStart < listenerStart, "Web preparation may be scheduled before routes finish mounting");
     assert.ok(listenerStart < localBridgeStart, "Express must mount before optional local bridges are initialized");
-    assert.ok(listenerStart < ensureListener || ensureListener < localBridgeStart, "The shared listener must be set up before optional local bridges");
+    assert.ok(listenerStart < ensureListener, "Express handler must be installed before the listener handoff completes");
+    assert.ok(ensureListener < localBridgeStart, "The shared listener must be ready before optional local bridges");
     assert.ok(source.includes("timeoutMs = 3_000"), "Optional local integrations must have a startup timeout");
     assert.ok(listenerStart < discordLogin, "HTTP must start before the Discord Gateway login");
     assert.doesNotMatch(source.slice(webStart, listenerStart), /await startBixieWeb/);
