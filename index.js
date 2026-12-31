@@ -41,7 +41,7 @@ import { handleAvatarCommand, handleAvatarPrefix } from "./avatarFeatures.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
+import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixieWebPublicDirectory, getBixieWebRepositoryStatus } from "./bixieWebRepositoryManager.js";
 import { handleGitbotInstallPrefix } from "./controllers/gitbotInstallControls.js";
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBridgeControlPrefix } from "./controllers/bridgeControls.js";
@@ -539,7 +539,8 @@ app.get("/health", (_req, res) => {
         discord: client.isReady() ? "connected" : "starting",
         database: isDatabaseReady() ? "discord-primary" : "starting",
         postgresSecondary: isPostgresReady() ? "connected" : "unavailable",
-        uptime: Math.floor(process.uptime())
+        uptime: Math.floor(process.uptime()),
+        webRepository: getBixieWebRepositoryStatus()
     });
 });
 
@@ -556,7 +557,8 @@ app.get("/ready", (_req, res) => {
         discord: discordReady,
         database: databaseReady,
         databaseBackend: "discord",
-        postgresSecondary
+        postgresSecondary,
+        webRepository: getBixieWebRepositoryStatus()
     });
 });
 
