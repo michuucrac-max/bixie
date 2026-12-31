@@ -8,7 +8,7 @@ const readWeb = file => readFile(path.join(webRoot, file), "utf8");
 const readDiscord = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 
 test("Matador documentation and the separate Bixie Matator reference stay in Bixie Web and British English", async () => {
-    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, legalPage, projectsPage, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager] = await Promise.all([
+    const [page, pageScript, developers, sdk, setup, bixieDoc, externalReference, matatorExamples, bridgeGuide, legalPage, projectsPage, pythonExample, nodeExample, globalNav, portal, entry, environment, matatorControls, processManager, sdkSharePage] = await Promise.all([
         readWeb("public/matador-docs.html"),
         readWeb("public/matador-docs.js"),
         readWeb("docs/MATADOR_DEVELOPERS.md"),
@@ -27,7 +27,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
         readDiscord("index.js"),
         readDiscord(".env.example"),
         readDiscord("controllers/matatorControls.js"),
-        readDiscord("matatorProcessManager.js")
+        readDiscord("matatorProcessManager.js"),
+        readWeb("public/matador-sdk.html")
     ]);
 
     assert.ok(page.includes('<html lang="en-GB"'));
@@ -132,6 +133,10 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.ok(portal.includes('examples: path.join(docsRoot, "MATADOR_EXAMPLES.md")'));
     assert.ok(portal.includes('bridge: path.join(docsRoot, "MATADOR_BIXIE_BRIDGE.md")'));
     assert.ok(portal.includes('["guide", "sdk", "setup", "bixie", "reference", "examples", "bridge"].includes'));
+    assert.ok(portal.includes('app.get("/matador-sdk"'));
+    assert.ok(portal.includes('sendFile("matador-sdk.html"'));
+    assert.match(sdkSharePage, /og:title/);
+    assert.match(sdkSharePage, /og:image/);
     assert.ok(portal.includes('app.get("/matador-docs/source/:document"'));
     assert.doesNotMatch(portal, /\/api\/matador\/status|matadorRuntime/);
     assert.ok(portal.includes('app.get("/legal"'));
