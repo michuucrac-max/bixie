@@ -130,6 +130,8 @@ export async function handleGitbotInstallPrefix(message, commandName, args = [],
         return true;
     }
 
+    // Reserve the installation slot before the first network await to avoid concurrent plans.
+    installationPromise = Promise.resolve(true);
     let statusMessage = null;
     const services = {
         web: () => startBixieWeb({ allowCachedOnError: true }),
@@ -166,7 +168,6 @@ export async function handleGitbotInstallPrefix(message, commandName, args = [],
             }
         });
 
-        installationPromise = operation;
         const results = await operation;
         await statusMessage.edit(formatInstallResults(results)).catch(() => {});
     } catch (error) {
