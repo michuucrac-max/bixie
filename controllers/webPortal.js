@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import http from "node:http";
 import { verifyTurnstileToken } from "../verificationTurnstile.js";
 import { createWebButtonWordChallenge } from "../verificationCaptcha.js";
 import { readFileSync } from "node:fs";
@@ -460,8 +461,80 @@ function webApiRateLimit(req, res, next) {
   }
   return next();
 }
+
+const MATATOR_DASHBOARD_PROXY_HOST = "127.0.0.1";
+const MATATOR_DASHBOARD_PROXY_PORT = 10001;
+
+function proxyMatatorDashboard(req, res) {
+  const headers = { ...req.headers };
+  const connectionTokens = String(headers.connection || "")
+    .split(",")
+    .map(value => value.trim().toLowerCase())
+    .filter(Boolean);
+  for (const name of [
+    "host", "connection", "keep-alive", "proxy-connection",
+    "transfer-encoding", "upgrade", "trailer", "te", "expect",
+    "proxy-authorization", "proxy-authenticate", ...connectionTokens
+  ]) delete headers[name];
+
+  headers["x-forwarded-host"] = req.get("host") || "";
+  headers["x-forwarded-proto"] = req.protocol || "https";
+  headers["x-forwarded-prefix"] = "/matator";
+
+  // express.json() has already consumed JSON request streams before this
+  // proxy is reached, so recreate that body for the private aiohttp service.
+  const hasParsedBody = req.body !== undefined && !["GET", "HEAD"].includes(req.method);
+  const body = hasParsedBody ? Buffer.from(JSON.stringify(req.body)) : null;
+  if (body) {
+    if (!headers["content-type"]) headers["content-type"] = "application/json";
+    headers["content-length"] = String(body.length);
+  }
+
+  const upstream = http.request({
+    hostname: MATATOR_DASHBOARD_PROXY_HOST,
+    port: MATATOR_DASHBOARD_PROXY_PORT,
+    path: req.url || "/",
+    method: req.method,
+    headers,
+    timeout: 15000
+  }, upstreamResponse => {
+    res.status(upstreamResponse.statusCode || 502);
+    for (const [name, value] of Object.entries(upstreamResponse.headers)) {
+      if (value !== undefined && ![
+        "connection", "keep-alive", "transfer-encoding", "upgrade", "trailer"
+      ].includes(name.toLowerCase())) {
+        res.setHeader(name, value);
+      }
+    }
+    upstreamResponse.pipe(res);
+  });
+
+  upstream.setTimeout(15000, () => {
+    upstream.destroy(new Error("Matator dashboard upstream timeout"));
+  });
+  upstream.on("error", error => {
+    console.error("[BIXIE][MATATOR][WEB] Dashboard proxy failed:", error.message);
+    if (!res.headersSent) {
+      res.status(503).type("text/plain").send(
+        "El dashboard de Matator no está disponible. Comprueba que Matator esté activo y tenga configurado OAuth."
+      );
+    } else {
+      res.destroy(error);
+    }
+  });
+  req.on("aborted", () => upstream.destroy());
+  res.on("close", () => {
+    if (!res.writableEnded) upstream.destroy();
+  });
+
+  if (body) upstream.end(body);
+  else req.pipe(upstream);
+}
+
 export function mountWebPortal(app, client) {
   portalClient = client;
+  app.get("/matator", (_req, res) => res.redirect(302, "/matator/"));
+  app.use("/matator", proxyMatatorDashboard);
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([

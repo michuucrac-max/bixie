@@ -333,6 +333,9 @@ export async function startMatatorProcess({ duringReload = false } = {}) {
                 cwd: home,
                 env: {
                     ...process.env,
+                    // The public Bixie site proxies /matator to this private listener.
+                    MATATOR_DASHBOARD_HOST: "127.0.0.1",
+                    MATATOR_DASHBOARD_PORT: "10001",
                     ...getMatatorDiscordImportBridgeEnvironment(),
                     ...getMatatorRelayBridgeEnvironment(),
                     PYTHONPATH: [
