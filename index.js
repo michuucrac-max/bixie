@@ -689,9 +689,30 @@ client.on(Events.GuildCreate, async guild => {
     }
 });
 
+async function runBixieStartupStep(label, operation) {
+    const startedAt = Date.now();
+    try {
+        const result = await operation();
+        console.info("[BIXIE][STARTUP] Paso completado:", {
+            step: label,
+            durationMs: Date.now() - startedAt
+        });
+        return result;
+    } catch (error) {
+        console.error("[BIXIE][STARTUP] Paso falló; se continuará con las demás funciones:", {
+            step: label,
+            durationMs: Date.now() - startedAt,
+            error: error?.stack || error?.message || String(error)
+        });
+        return null;
+    }
+}
+
 client.once(
     Events.ClientReady,
     async readyClient => { // Initialize Discord-primary JSON storage before starting feature services.
+        const startupStartedAt = Date.now();
+        try {
         console.info("[BIXIE][STARTUP] Señal de Discord Gateway establecida.", {
             user: readyClient.user?.tag || readyClient.user?.id || "unknown",
             guilds: readyClient.guilds.cache.size
@@ -725,8 +746,8 @@ client.once(
             console.error("[BIXIE][DISCORD-DB][READ-CHECK] Falló la lectura de interaction-links.json:", error.message);
         }
 
-        await initializeDatabase();
-        await initializeMatatorRelayStore(readyClient).catch(error => console.error("[BIXIE][BRIDGE] No se pudo cargar la configuración de Relay:", error.message));
+        await runBixieStartupStep("caché secundaria PostgreSQL", () => initializeDatabase());
+        await runBixieStartupStep("configuración de Matator Relay", () => initializeMatatorRelayStore(readyClient));
 
         // Retire legacy web-adventure saves so the removed game leaves no active data behind.
         if (isDatabaseReady()) {
@@ -753,7 +774,7 @@ client.once(
             return { failed: 1 };
         });
         console.info("[BIXIE][DISCORD-DB] Estado de la base principal:", discordImport);
-        const deferredRecovery = await recoverDeferredDiscordStoredJson();
+        const deferredRecovery = await runBixieStartupStep("recuperación de documentos diferidos", () => recoverDeferredDiscordStoredJson()) || { queued: 0 };
         if (deferredRecovery.queued) {
             console.info("[BIXIE][DISCORD-DB][RECOVERY] Resultado de la recuperación diferida:", deferredRecovery);
         }
@@ -804,11 +825,7 @@ client.once(
             ["entregas programadas de roles", () => initializeScheduledRoleStorage(readyClient)]
         ];
         for (const [label, initialize] of primaryStorageInitializers) {
-            try {
-                await initialize();
-            } catch (error) {
-                console.error("[BIXIE][DISCORD-DB] No se pudo hidratar " + label + " desde la base principal:", error.message);
-            }
+            await runBixieStartupStep("hidratación: " + label, initialize);
         }
 
         // =====================================================
@@ -825,13 +842,13 @@ client.once(
                 console.warn("[BIXIE][STATUS-PANEL] No se pudo actualizar el panel oficial:", error.message)
             );
         };
-        await refreshOfficialStatus();
+        await runBixieStartupStep("panel de estado oficial", refreshOfficialStatus);
         if (officialBixieStatusInterval) clearInterval(officialBixieStatusInterval);
         officialBixieStatusInterval = setInterval(refreshOfficialStatus, 5 * 60 * 1000);
 
-        await initializeTts(readyClient);
-        await initializeBirthdayStorage();
-        startBirthdayEvents(readyClient);
+        await runBixieStartupStep("TTS", () => initializeTts(readyClient));
+        await runBixieStartupStep("almacenamiento de cumpleaños", initializeBirthdayStorage);
+        await runBixieStartupStep("eventos de cumpleaños", () => startBirthdayEvents(readyClient));
 
         const guildRoleResults = await Promise.allSettled(
             [...readyClient.guilds.cache.values()].map(guild => ensureBixieGuildRole(guild))
@@ -853,13 +870,13 @@ client.once(
                 console.error("[BIXIE][COMMANDS] El catálogo externo no pasó la validación; se conserva el local:", error.message);
             }
         }
-        await registerDashboard(readyClient);
+        await runBixieStartupStep("registro del dashboard y comandos", () => registerDashboard(readyClient));
         setXpSystemEnabledCallback(isRankupEnabled);
         setRankupCallback(sendRankupMessage);
-        startCommunityFeatures(readyClient);
-        startEconomyEvents(readyClient);
-        startServerTools(readyClient);
-        await startEngagementTracking(readyClient);
+        await runBixieStartupStep("automatizaciones de comunidad", () => startCommunityFeatures(readyClient));
+        await runBixieStartupStep("eventos de economía", () => startEconomyEvents(readyClient));
+        await runBixieStartupStep("herramientas del servidor", () => startServerTools(readyClient));
+        await runBixieStartupStep("seguimiento de participación", () => startEngagementTracking(readyClient));
 
         // Actualiza una sola vez los embeds propios identificados por el pie de Bixie.
         // Omite los canales de almacenamiento y no lee ni modifica la base de datos.
@@ -886,7 +903,14 @@ client.once(
                 }
             }
         }, 60_000);
-
+        console.info("[BIXIE][STARTUP] Secuencia de inicialización finalizada.", {
+            durationMs: Date.now() - startupStartedAt,
+            guilds: readyClient.guilds.cache.size,
+            databaseReady: isDatabaseReady()
+        });
+        } catch (error) {
+            console.error("[BIXIE][STARTUP] Error inesperado en el coordinador de arranque; el proceso y el servidor HTTP permanecerán activos:", error?.stack || error);
+        }
     }
 );
 
