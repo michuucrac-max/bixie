@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import {
+  getAvailableCommunityCardFonts,
+  resolveCommunityCardFontFamily
+} from "../communityCards.js";
 
 const features = fs.readFileSync(new URL("../communityFeatures.js", import.meta.url), "utf8");
 const cards = fs.readFileSync(new URL("../communityCards.js", import.meta.url), "utf8");
@@ -46,4 +50,28 @@ test("rank-up notifications always send a detailed embed and link the level card
   assert.match(rankup, /announcementEmbed\.setImage\("attachment:\/\/bixie-community-card\.png"\)/);
   assert.match(rankup, /payload\.embeds = \[announcementEmbed\]/);
   assert.match(rankup, /payload\.files = \[card\]/);
+});
+
+
+test("community cards detect installed font families and safely resolve a selected face", () => {
+  const detected = getAvailableCommunityCardFonts([
+    { family: "Poppins", styles: ["normal", "bold"] },
+    { family: "Inter", styles: ["normal"] },
+    { family: "Poppins", styles: ["italic"] },
+    "Lato"
+  ]);
+  assert.deepEqual(detected, ["Inter", "Lato", "Poppins"]);
+  assert.equal(resolveCommunityCardFontFamily("lato", detected), "Lato");
+  assert.equal(resolveCommunityCardFontFamily("Missing Font", detected), "Inter");
+  assert.equal(resolveCommunityCardFontFamily("", []), "sans-serif");
+});
+
+test("community cards omit descriptions and all server identity details", () => {
+  assert.match(cards, /GlobalFonts\.families/);
+  assert.match(cards, /resolveCommunityCardFontFamily\(fontFamily\)/);
+  assert.match(cards, /cardFont\("bold", 29, selectedFontFamily\)/);
+  assert.doesNotMatch(cards, /const description = sanitizeCardText\(subtitle/);
+  assert.doesNotMatch(cards, /guild\?\.name/);
+  assert.doesNotMatch(cards, /guild\?\.memberCount/);
+  assert.doesNotMatch(cards, /ctx\.fillText\(footer/);
 });

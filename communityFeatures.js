@@ -4609,24 +4609,19 @@ async function buildCommunityEventCard(settings, prefix, fallback, guild, channe
   };
   const theme = defaults[type] || defaults.welcome;
   const configuredTitle = settings[prefix + "EmbedTitle"];
-  const configuredDescription = settings[prefix + "EmbedDescription"];
-  const messageTemplate = settings[prefix + "Message"] || fallback;
   const title = configuredTitle
     ? fillEventText(configuredTitle, guild, channel, member, roleId, extra)
     : theme.title;
-  const subtitle = configuredDescription
-    ? fillEventText(configuredDescription, guild, channel, member, roleId, extra)
-    : fillEventText(messageTemplate, guild, channel, member, roleId, extra);
   const color = settings[prefix + "EmbedColor"] || theme.color;
+  const fontFamily = settings[prefix + "FontFamily"] || settings.communityCardFontFamily || "";
   try {
     return await generateCommunityCard({
       user: member.user || member,
-      guild,
       type,
       title,
-      subtitle,
       accentColor: color,
-      eventLabel: theme.label
+      eventLabel: theme.label,
+      fontFamily
     });
   } catch (error) {
     console.warn("[BIXIE][COMMUNITY][CARD] No se pudo generar la tarjeta de " + type + ":", error?.message || error);
@@ -9033,12 +9028,11 @@ export async function sendRankupMessage(guild, member, xpResult) {
     try {
       card = await generateCommunityCard({
         user: member.user,
-        guild,
         type: "rankup",
         title: applyPlaceholders(cardTitleTemplate, guild, channel, extra),
-        subtitle: applyPlaceholders(cardDescriptionTemplate, guild, channel, extra),
         accentColor: eventSettings[cardPrefix + "EmbedColor"] || eventSettings.rankupEmbedColor || "F3D37A",
-        eventLabel: "LEVEL UP"
+        eventLabel: "LEVEL UP",
+        fontFamily: eventSettings[cardPrefix + "FontFamily"] || eventSettings.rankupFontFamily || ""
       });
     } catch (error) {
       console.warn("[BIXIE][COMMUNITY][CARD] No se pudo generar la tarjeta de nivel:", error?.message || error);

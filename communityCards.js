@@ -1,9 +1,43 @@
 import { AttachmentBuilder } from "discord.js";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
 
 const WIDTH = 960;
 const HEIGHT = 340;
 const AVATAR_HOSTS = new Set(["cdn.discordapp.com", "media.discordapp.net"]);
+const CARD_FONT_PREFERENCE = [
+  "Poppins", "Montserrat", "Inter", "Nunito", "Lato", "Roboto",
+  "Open Sans", "Source Sans 3", "Ubuntu", "Noto Sans",
+  "DejaVu Sans", "Liberation Sans", "Arial", "Helvetica"
+];
+
+export function getAvailableCommunityCardFonts(fontEntries = GlobalFonts.families) {
+  const entries = Array.isArray(fontEntries) ? fontEntries : [];
+  const names = entries
+    .map(entry => typeof entry === "string" ? entry : entry?.family)
+    .map(value => String(value || "").trim())
+    .filter(value => value && value.length <= 100);
+  return [...new Set(names)].sort((left, right) => left.localeCompare(right, "es"));
+}
+
+export function resolveCommunityCardFontFamily(preferred = "", fontEntries = GlobalFonts.families) {
+  const available = getAvailableCommunityCardFonts(fontEntries);
+  const requested = String(preferred || "").trim().toLocaleLowerCase("es");
+  if (requested) {
+    const exact = available.find(family => family.toLocaleLowerCase("es") === requested);
+    if (exact) return exact;
+  }
+  for (const candidate of CARD_FONT_PREFERENCE) {
+    const match = available.find(family => family.toLocaleLowerCase("es") === candidate.toLocaleLowerCase("es"));
+    if (match) return match;
+  }
+  return available[0] || "sans-serif";
+}
+
+function cardFont(weight, size, family) {
+  const safeFamily = String(family || "sans-serif").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const cssFamily = safeFamily === "sans-serif" ? "sans-serif" : '"' + safeFamily + '", sans-serif';
+  return String(weight) + " " + String(size) + "px " + cssFamily;
+}
 const EVENT_THEMES = Object.freeze({
   welcome: { label: "NEW MEMBER", title: "¡Bienvenido/a!", accent: "#BCA7FF", start: "#29204D", end: "#11192F" },
   goodbye: { label: "UNTIL NEXT TIME", title: "Hasta pronto", accent: "#91B7E8", start: "#1C304B", end: "#101A2C" },
@@ -131,7 +165,8 @@ export async function generateCommunityCard({
   title,
   subtitle,
   accentColor,
-  eventLabel
+  eventLabel,
+  fontFamily
 } = {}) {
   if (!user) throw new TypeError("A Discord user is required to generate a community card.");
   const theme = EVENT_THEMES[type] || EVENT_THEMES.welcome;
@@ -140,6 +175,9 @@ export async function generateCommunityCard({
     : theme.accent;
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext("2d");
+  ctx.lang = "es";
+  const selectedFontFamily = resolveCommunityCardFontFamily(fontFamily);
+
 
   const background = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
   background.addColorStop(0, theme.start);
@@ -180,41 +218,25 @@ export async function generateCommunityCard({
   ctx.fillStyle = "rgba(255,255,255,0.10)";
   ctx.fill();
   ctx.fillStyle = accent;
-  ctx.font = "bold 15px sans-serif";
+  ctx.font = cardFont("bold", 15, selectedFontFamily);
   ctx.textBaseline = "middle";
   ctx.fillText(sanitizeCardText(eventLabel || theme.label, 32).toUpperCase(), 330, 71);
 
   const heading = sanitizeCardText(title || theme.title, 60) || theme.title;
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = accent;
-  ctx.font = "bold 29px sans-serif";
+  ctx.font = cardFont("bold", 29, selectedFontFamily);
   drawWrappedText(ctx, heading, 310, 132, 590, 36, 1);
 
   const displayName = sanitizeCardText(user.globalName || user.username || "Miembro", 48) || "Miembro";
   let nameFontSize = 47;
-  ctx.font = "bold " + nameFontSize + "px sans-serif";
+  ctx.font = cardFont("bold", nameFontSize, selectedFontFamily);
   while (nameFontSize > 30 && ctx.measureText(displayName).width > 600) {
     nameFontSize -= 2;
     ctx.font = "bold " + nameFontSize + "px sans-serif";
   }
   ctx.fillStyle = "#FFFFFF";
   ctx.fillText(displayName, 310, 192);
-
-  const description = sanitizeCardText(subtitle || "", 220);
-  if (description) {
-    ctx.fillStyle = "rgba(235,239,255,0.86)";
-    ctx.font = "23px sans-serif";
-    drawWrappedText(ctx, description, 312, 235, 580, 32, 2);
-  }
-
-  const guildName = sanitizeCardText(guild?.name || "Community", 48) || "Community";
-  const memberCount = Number(guild?.memberCount);
-  const footer = Number.isFinite(memberCount) && memberCount > 0
-    ? guildName + "  •  " + memberCount.toLocaleString("en-US") + " members"
-    : guildName;
-  ctx.fillStyle = "rgba(255,255,255,0.52)";
-  ctx.font = "16px sans-serif";
-  ctx.fillText(footer, 312, 303);
 
   return new AttachmentBuilder(await canvas.encode("png"), { name: "bixie-community-card.png" });
 }
