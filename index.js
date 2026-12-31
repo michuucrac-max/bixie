@@ -41,6 +41,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
+import { handleGitbotInstallPrefix } from "./controllers/gitbotInstallControls.js";
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBridgeControlPrefix } from "./controllers/bridgeControls.js";
 import { mountBridgeWebProxy } from "./controllers/bridgeWebProxy.js";
@@ -1094,6 +1095,12 @@ client.on(
         // Registrar todos los comandos con prefijo en servidores y mensajes directos.
         // El punto único de registro evita que los handlers especializados queden fuera.
         recordCommandExecution(message.guild?.id || null, commandName, "prefix");
+
+        if (await handleGitbotInstallPrefix(message, commandName, args, {
+            client,
+            registerDashboard,
+            applyExternalCommandsCatalog
+        })) return;
 
         const controlTarget = String(args[0] || "").trim().toLowerCase();
         if (["web", "website"].includes(controlTarget)) {
