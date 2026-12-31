@@ -77,7 +77,7 @@ async function loadDiscordAvatar(user) {
     if (length > 5 * 1024 * 1024) return null;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!bytes.length || bytes.byteLength > 5 * 1024 * 1024) return null;
-    return await loadImage(bytes);
+    return await loadImage(Buffer.from(bytes));
   } catch {
     return null;
   }
