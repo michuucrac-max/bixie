@@ -33,11 +33,11 @@ try {
                 stdio: ["ignore", "pipe", "ignore"]
             });
             if (revision.status === 0) {
-                const [fullSha, commitDate] = String(revision.stdout || "").trim().split(/\\r?\\n/);
+                const [fullSha, commitDate] = String(revision.stdout || "").trim().split(/\r?\n/);
                 if (!process.env.BIXIE_BUILD_SHA && /^[0-9a-f]{40}$/i.test(fullSha || "")) {
                     process.env.BIXIE_BUILD_SHA = fullSha.slice(0, 12);
                 }
-                if (!process.env.BIXIE_BUILD_COMMIT_DATE && /^\\d{4}-\\d{2}-\\d{2}T/.test(commitDate || "")) {
+                if (!process.env.BIXIE_BUILD_COMMIT_DATE && /^\d{4}-\d{2}-\d{2}T/.test(commitDate || "")) {
                     process.env.BIXIE_BUILD_COMMIT_DATE = commitDate;
                 }
             } else if (revision.error) {
