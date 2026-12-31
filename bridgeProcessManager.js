@@ -105,10 +105,10 @@ function normaliseRemote(value) {
     return String(value || "").trim().replace(/\.git$/i, "").replace(/\/$/, "");
 }
 
-async function runBridgeGit(args, { cwd, label }) {
+async function runBridgeGit(args, { cwd, label, capture = false }) {
     const token = String(process.env.BIXIE_BRIDGE_GIT_TOKEN || "").trim();
     if (!token) {
-        return runSetupCommand("git", args, { cwd, label });
+        return runSetupCommand("git", args, { cwd, label, capture });
     }
 
     const askPassPath = path.join(
@@ -128,6 +128,7 @@ async function runBridgeGit(args, { cwd, label }) {
         return await runSetupCommand("git", args, {
             cwd,
             label,
+            capture,
             env: {
                 ...process.env,
                 GIT_ASKPASS: askPassPath,
@@ -149,7 +150,7 @@ async function prepareBridgeRepository(home) {
         }
         const origin = await runBridgeGit(
             ["-C", home, "remote", "get-url", "origin"],
-            { cwd: home, label: "Bixie Bridge repository identity check" }
+            { cwd: home, label: "Bixie Bridge repository identity check", capture: true }
         );
         if (normaliseRemote(origin) !== normaliseRemote(BRIDGE_REPOSITORY)) {
             throw new Error("BIXIE_BRIDGE_HOME points to a different Git repository.");
@@ -261,17 +262,21 @@ export async function startBridgeProcess() {
         if (applicationShuttingDown) return { status: "shutting-down" };
         if (isRunning()) return { status: "already-running" };
 
+        const childEnvironment = {
+            ...process.env,
+            HOST: "127.0.0.1",
+            PORT: String(port),
+            TRUST_PROXY: "1"
+        };
+        // Repository credentials are only for git clone/pull; never expose them to the web process.
+        delete childEnvironment.BIXIE_BRIDGE_GIT_TOKEN;
+
         const child = spawn(
             process.execPath,
             [path.join(home, "web", "server.js")],
             {
                 cwd: home,
-                env: {
-                    ...process.env,
-                    HOST: "127.0.0.1",
-                    PORT: String(port),
-                    TRUST_PROXY: "1"
-                },
+                env: childEnvironment,
                 windowsHide: true,
                 stdio: ["ignore", "pipe", "pipe"]
             }
