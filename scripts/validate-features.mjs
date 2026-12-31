@@ -418,9 +418,9 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
   }
   if (name === "matador-docs.html") {
     return html.includes('/site-minimal.css?v=0.62.0') &&
-      html.includes('/matador-docs.css?v=0.66.0') &&
+      html.includes('/matador-docs.css?v=0.67.0') &&
       html.includes('/global-nav.js?v=0.62.0') &&
-      html.includes('/matador-docs.js?v=0.66.0') &&
+      html.includes('/matador-docs.js?v=0.67.0') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   const cssVersion = assetVersion(/\/seasonal\.css\?v=([A-Za-z0-9._-]+)/);
