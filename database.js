@@ -635,6 +635,13 @@ export async function deleteStoredJson(key) {
 }
 
 export async function closeDatabase() {
+    // If Discord-primary startup launched PostgreSQL cache initialization in the
+    // background, let that attempt settle before closing its pool.
+    if (databaseInitializationPromise) {
+        try { await databaseInitializationPromise; }
+        catch (error) { console.error("[BIXIE][DB] Inicialización pendiente al cerrar:", error.message); }
+    }
+
     // PostgreSQL legacy mode writes through PG then mirrors to Discord. In
     // Discord-primary mode the durable queue must be flushed before cache writes.
     if (storageBackend() === "postgres") {
