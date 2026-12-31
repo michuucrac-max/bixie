@@ -94,6 +94,9 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(bridgeGuide, /MATADOR_BOT_TOKEN/);
     assert.match(bridgeGuide, /--apply/);
     assert.match(bridgeGuide, /early alpha/i);
+    assert.match(bridgeGuide, /Minimal JavaScript event-router example/);
+    assert.match(bridgeGuide, /Minimal Python event-router example/);
+    assert.match(bridgeGuide, /Troubleshooting/);
     for (const url of [
         "https://pypi.org/project/matador-chat/",
         "https://matador.bjarnos.dev/",
