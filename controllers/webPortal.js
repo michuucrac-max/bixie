@@ -1009,6 +1009,11 @@ export function mountWebPortal(app, client) {
     res.sendFile("dashboard.html", { root: getBixieWebPublicDirectory() });
   });
   app.get("/preferences", (_req, res) => res.redirect(301, "/"));
+  app.get("/matador-sdk", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.sendFile("matador-sdk.html", { root: getBixieWebPublicDirectory() });
+  });
   app.get("/matador", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
