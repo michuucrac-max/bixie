@@ -23,6 +23,7 @@ import {
 } from "discord.js";
 
 import express from "express";
+import { ensureRuntimeHttpListening, runtimeHttpServer, setRuntimeHttpHandler } from "./runtimeHttpServer.js";
 import { normalizeSpanishCommandInteraction, normalizePrefixCommandName, normalizePrefixArguments } from "./spanishCommands.js";
 import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./controllers/webPortal.js";
 
@@ -559,23 +560,21 @@ app.get("/ready", (_req, res) => {
     });
 });
 
-console.info("[BIXIE][BOOT] Abriendo servidor HTTP.", { host: "0.0.0.0", port: PORT });
-const httpServer = app.listen(PORT, "0.0.0.0");
-httpServer.once("listening", () => {
-    const address = httpServer.address();
-    const boundPort = address && typeof address === "object" ? address.port : PORT;
-    console.info("[BIXIE][HTTP] Señal de escucha establecida.", {
-        host: "0.0.0.0",
-        port: boundPort,
-        health: "/health",
-        readiness: "/ready"
-    });
+setRuntimeHttpHandler(app);
+const httpServer = await ensureRuntimeHttpListening(PORT, "0.0.0.0");
+const httpAddress = httpServer.address();
+const boundHttpPort = httpAddress && typeof httpAddress === "object" ? httpAddress.port : PORT;
+console.info("[BIXIE][HTTP] Aplicación principal montada en el receptor compartido.", {
+    host: "0.0.0.0",
+    port: boundHttpPort,
+    health: "/health",
+    readiness: "/ready"
 });
 httpServer.on("error", error => {
-    console.error("[BIXIE][HTTP] No se pudo establecer la señal de escucha HTTP:", {
+    console.error("[BIXIE][HTTP] Error en el servidor HTTP principal:", {
         code: error?.code || null,
         message: error?.message || String(error),
-        port: PORT
+        port: boundHttpPort
     });
     process.exitCode = 1;
     setImmediate(() => process.exit(1));
