@@ -3353,7 +3353,7 @@ function eventEditorEmbed(guildId, prefix) {
     details.splice(0, details.length,
       "**Canal de anuncios:** " + (inviteChannelId ? "<#" + inviteChannelId + ">" : "Sin configurar en Experiencia y niveles."),
       "",
-      "**Plantilla:** " + (title || description ? "Embed personalizado guardado." : "Se usará la plantilla predeterminada o el embed general."),
+      "**Plantilla:** " + (title || description ? "Embed personalizado guardado." : "Se usará el embed predeterminado de Bixie con la tarjeta de nivel y los datos de experiencia."),
       "",
       "**Variables:** {member}, {username}, {level}, {oldLevel}, {xp}, {nextLevel}, {levelsGained}",
       levelMatch ? "Esta plantilla se utiliza únicamente al alcanzar el nivel " + levelMatch[1] + "." : "Esta plantilla se utiliza cuando no existe un embed más específico para el nivel alcanzado."
