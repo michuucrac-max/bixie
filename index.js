@@ -42,7 +42,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { startBixieWeb, reloadBixieWeb, stopBixieWeb, isBixieWebEnabled, getBixieWebPublicDirectory } from "./bixieWebRepositoryManager.js";
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
+import { handleBridgeControlPrefix } from "./controllers/bridgeControls.js";
+import { mountBridgeWebProxy } from "./controllers/bridgeWebProxy.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
+import { stopBridgeProcess } from "./bridgeProcessManager.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
 import { startCommandsProcess, stopCommandsProcess } from "./commandsProcessManager.js";
 import { handleCommandsControlPrefix } from "./controllers/commandsControls.js";
@@ -328,6 +331,9 @@ await startMatatorRelayBridge(client).catch(error => {
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "10mb" }));
+
+// Bixie Bridge runs in its own child process and is exposed only on its dedicated Altare hostname.
+mountBridgeWebProxy(app);
 
 // Count public HTML page views for the private developer dashboard (no IPs or personal identifiers stored).
 app.use((req, _res, next) => {
@@ -1098,6 +1104,7 @@ client.on(
             registerDashboard,
             applyExternalCommandsCatalog
         })) return;
+        if (await handleBridgeControlPrefix(message, commandName, args)) return;
         if (await handleMatatorControlPrefix(message, commandName, args)) return;
         if (await handleBixieWebControlPrefix(message, commandName, args)) return;
 
@@ -1536,6 +1543,13 @@ async function gracefulShutdown(signal) {
         await stopCommandsProcess({ shutdown: true });
     } catch (error) {
         console.error("[BIXIE][COMMANDS] Error stopping the command worker:", error);
+    }
+
+    // Bixie Bridge runs independently from Discord commands; stop its child before the host exits.
+    try {
+        await stopBridgeProcess({ shutdown: true });
+    } catch (error) {
+        console.error("[BIXIE][BRIDGE] Error stopping the child process:", error);
     }
 
     // Matator runs as a separate child process; stop it before Bixie's runtime exits.
