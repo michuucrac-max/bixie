@@ -67,6 +67,8 @@ jobs:
         run: npm run test:emoji-import
       - name: Test refreshable Discord image assets
         run: npm run test:discord-image-assets
+      - name: Test personalized community event cards and rank-up embeds
+        run: npm run test:community-cards
       - name: Test shared emoji and sticker library
         run: npm run test:emoji-library
       - name: Test role nickname emoji and link validation
