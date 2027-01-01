@@ -417,8 +417,12 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
     return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
   }
   if (name === "index.html") {
-    return html.includes('window.location.replace("/dashboard")') &&
-      html.includes('href="/dashboard"') &&
+    return html.includes('href="/dashboard"') &&
+      html.includes('href="/babel"') &&
+      html.includes('href="/help"') &&
+      html.includes('href="/projects"') &&
+      !html.includes('window.location.replace("/dashboard")') &&
+      !html.includes('http-equiv="refresh"') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   if (name === "matador-docs.html") {
