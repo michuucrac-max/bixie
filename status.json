@@ -52,6 +52,11 @@
       "status": "online",
       "type": "Watching",
       "text": "Bixie está activa hace {uptime} min"
+    },
+    {
+      "status": "online",
+      "type": "Streaming",
+      "text": "acompañando a la comunidad en directo"
     }
   ]
 }
