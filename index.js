@@ -957,7 +957,7 @@ async function dispatchBixiePrefixMessage(message) {
     const prefixInput = resolveBixiePrefix(message);
     if (!prefixInput) return false;
 
-    const parts = String(prefixInput.content || "").trim().split(/\\s+/).filter(Boolean);
+    const parts = String(prefixInput.content || "").trim().split(/\s+/).filter(Boolean);
     const commandName = normalizePrefixCommandName(parts.shift()?.toLowerCase() || "");
     const args = normalizePrefixArguments(commandName, parts);
     if (!commandName) {
