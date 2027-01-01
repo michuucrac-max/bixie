@@ -720,7 +720,7 @@ async function publishAnonymous(interaction) {
   }
   const bot = interaction.guild.members.me || await interaction.guild.members.fetchMe().catch(() => null);
   if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "Bixie no tiene permieres para publicar en el canal anónimo configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permisos para publicar en el canal anónimo configurado.", ephemeral: true });
     return;
   }
   const embed = makeEmbed(data.anonymous.title || "{emoji:community} Mensaje anónimo", body)
@@ -755,7 +755,7 @@ async function publishConfession(interaction) {
   }
   const bot = guild.members.me || await guild.members.fetchMe().catch(() => null);
   if (!bot || !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-    await interaction.reply({ content: "Bixie no tiene permieres para publicar confesiones en el canal configurado.", ephemeral: true });
+    await interaction.reply({ content: "Bixie no tiene permisos para publicar confesiones en el canal configurado.", ephemeral: true });
     return;
   }
   const embed = makeEmbed(data.title || "{emoji:community} Confesión anónima", body)
@@ -1225,7 +1225,7 @@ export async function handleRolePrefix(message, args = []) {
     (isOwner || isAdminUser || role.position < (actorMember?.roles.highest.position || 0))
   );
   if (manageableRoles.length !== roles.length) {
-    await message.reply("Hay roles que Bixie no puede gestionar por permieres, integración o jerarquía. No se realizó ningún cambio.");
+    await message.reply("Hay roles que Bixie no puede gestionar por permisos, integración o jerarquía. No se realizó ningún cambio.");
     return true;
   }
 
