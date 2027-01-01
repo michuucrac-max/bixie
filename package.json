@@ -45,7 +45,7 @@
     "test:community-cards": "node --test tests/community-cards-events.test.js",
     "test:bridge-web": "node --test tests/bridge-controls.test.js tests/bridge-web-proxy.test.js",
     "test:startup": "node --test tests/startup-runtime-http.test.js tests/startup-order.test.js tests/bixie-web-runtime-status.test.js",
-    "preflight": "node --check launcher.js && node --check runtimeHttpServer.js && node --check index.js && node --check bixieWebRepositoryManager.js && node --check communityCards.js && node --check communityFeatures.js && npm run test:startup && npm run test:discord-storage && npm run test:discord-primary && npm run test:community-cards && npm run check:commands && npm run check:interactions",
+    "preflight": "node --check launcher.js && node --check runtimeHttpServer.js && node --check index.js && node --check bixieWebRepositoryManager.js && node --check communityCards.js && node --check communityFeatures.js && npm run test:startup && npm run test:discord-storage && npm run test:discord-primary && npm run test:community-cards && npm run check:commands && npm run check:interactions && npm run test:presence",
     "test:presence": "node --test tests/bixie-presence.test.js"
   },
   "author": "nachi",
