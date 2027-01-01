@@ -327,7 +327,7 @@ export async function handleSocialInteraction(interaction) {
     const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
     const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
     if (!interaction.guild || (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild)) {
-      await interaction.reply({ content: "No tienes permieres para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
+      await interaction.reply({ content: "No tienes permisos para modificar este elemento del perfil de Bixie.", ephemeral: interaction.context !== 1 });
       return true;
     }
     const value = interaction.fields.getTextInputValue("value").trim();
