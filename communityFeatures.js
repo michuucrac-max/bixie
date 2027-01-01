@@ -2929,7 +2929,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     general: ["General", "¡Hola! Este es el panel de tu servidor. Desde aquí puedes ajustar la comunidad, seguridad, roles y herramientas sin perderte entre tantos comandos.\n\n🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Canal: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\nSelecciona un ajuste para editar intervalos y mensajes."],
     revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Canal: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElige un canal fijo para que Bixie publique allí los avieres.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
-    server: ["Servidor y visibilidad", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Ficha del directorio:** /register · Edita la descripción, invitación, etiquetas, categoría y portada desde el dashboard web.\n**Destacar servidor:** /bump\n**Recordatorio:** /bump-reminder\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.\n\nLa identidad del bot y la ficha pública del servidor son configuraciones distintas.`],
+    server: ["Servidor", `**Perfil de Bixie:** cambia su apodo, avatar, banner y biografía solo en este servidor con /botprofile.\n**Recordatorios externos:** /bump-reminder · consulta cuándo vuelve a estar disponible el servicio de bump configurado.\n**Canales:** crea canales públicos o privados desde el menú desplegable; elige tipo, categoría y quién puede acceder.\n**Salas de voz temporales:** /voice-rooms · publica el panel para que cada miembro cree su propia sala.`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
     security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Canal: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web por espera",web_sequence:"Verificación web por secuencia",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Código privado")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Intentos: **"+(v.maxAttempts||5)+"**\nRol verificado: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
@@ -2950,7 +2950,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     security:["security","mod","report","purge","purgeall"],
     xp:["experience","rankup","rank","leaderboard"],
     tickets:["tickets"],
-    server:["server","register","bump","bump-reminder","botprofile"],
+    server:["server","bump-reminder","botprofile"],
     tools:["tools","embed","upload-file","placeholders","voice"],
     economy:["economy","work","shop","daily"]
   };
@@ -3031,7 +3031,6 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   prefix:"Cambia el prefijo de texto del servidor o restablece el valor predeterminado.",
   bump:"Configura el recordatorio automático de bump.",
   "bump-reminder":"Consulta cuándo corresponde el siguiente recordatorio de bump.",
-  register:"Añade esta comunidad al directorio público Bixie Servers.",
   leaderboard:"Muestra la clasificación de experiencia de este servidor.",
   daily:"Consulta y reclama tu recompensa diaria de economía.",
   rank:"Consulta tu rango y tu experiencia en este servidor.",
@@ -3527,7 +3526,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   }
   const groups = {
     general: [["dashboard","/dashboard"]],
-    server: [["register","/register"],["bump","/bump"],["bump-reminder","b;bump-reminder"],["voice-rooms","/voice-rooms"]],
+    server: [["bump-reminder","b;bump-reminder"],["voice-rooms","/voice-rooms"]],
     xp: [["rankup","/rankup status"],["rankupdisable","Desactivar sistema de niveles"],["rewards","Añadir rol de recompensa"],["rewardremove","Eliminar rol de recompensa"],["multiplier","/rankup multiplier"],["multiplierOff","Desactivar multiplicador de XP"],["recover","Importar niveles anteriores"],["leaderboard","/leaderboard"],["daily","b;daily"],["rank","b;rank"],["tip","b;tip"]],
     community: [["forms","Formularios"],["invites","/invites status"],["giveaway","/giveaway start"],["birthday","/birthday panel"]],
     security: [["security_center","Acciones administrativas y seguridad"]],
@@ -3540,7 +3539,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       ["mod","/mod"],["report","/report"],["purge","/purge"],["purgeall","/purgeall"],
       ["giveaway","/giveaway start"],["invites","/invites status"],["automessage","/automessage"],
       ["anonymous","/anonymous"],["suggestion","/suggestion"],["birthday","/birthday panel"],
-      ["register","/register"],["bump","/bump"],["bump-reminder","b;bump-reminder"],
+      ["bump-reminder","b;bump-reminder"],
       ["botprofile","/botprofile"],["server-info","/server-info"],["voice","/voice"],
       ["upload-file","/upload-file"],["placeholders","/placeholders"],["help","/help"],
       ["ping","/ping"],["invite","/invite"],["profile","/profile"],["avatar","/avatar"],
@@ -3571,7 +3570,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Experiencia y niveles",value:"xp",description:"XP, rangos y recompensas"},
         {label:"Entretenimiento",value:"entertainment",description:"Mensajes anónimos, museo y respuestas automáticas"},
         {label:"Tickets y soporte",value:"tickets",description:"Paneles, categorías, registros y solicitudes"},
-        {label:"Servidor y visibilidad",value:"server",description:"Bixie Servers, registro y bumps"},
+        {label:"Servidor y perfil",value:"server",description:"Perfil de Bixie, canales y salas de voz"}
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
@@ -3583,7 +3582,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("Funciones disponibles")
        .addOptions((groups[category] || groups.general).map(([value,label]) => {
-         const commandEntries = new Set(["register","bump","bump-reminder","voice-rooms","rankup","leaderboard","daily","rank","tip","invites","giveaway","birthday","automessage"]);
+         const commandEntries = new Set(["bump-reminder","voice-rooms","rankup","leaderboard","daily","rank","tip","invites","giveaway","birthday","automessage"]);
          const prefixEntries = new Set(["daily","rank","tip","bump-reminder"]);
          const isCommandList = ["commands","commands2","commands3","tools"].includes(category) || commandEntries.has(value);
          const usage = getCommandUsage(guildId, value);
@@ -3626,24 +3625,21 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
     return [...categorySelect,targetRow,toggles];
   }
   if (category === "server") {
-    const directoryRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel("Abrir Bixie Servers").setStyle(ButtonStyle.Link).setURL("https://bixie.go.altare.global/servers")
-    );
     if (target === "bump") {
       const editRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Ajustar intervalo y bot").setStyle(ButtonStyle.Primary));
       const toggleRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Recordatorio: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger));
-      return [...categorySelect, directoryRow, editRow, toggleRow];
+      return [...categorySelect, editRow, toggleRow];
     }
     const serverActions = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("molly_dash_server_action")
       .setPlaceholder("Administrar herramientas del servidor")
       .addOptions([
-        {label:"Bump y recordatorios",value:"bump",description:"Configura el servicio de directorio y sus avieres"},
+        {label:"Bump y recordatorios",value:"bump",description:"Configura los recordatorios del servicio externo de bump"},
         {label:"Perfil de Bixie en este servidor",value:"bot_profile",description:"Cambia el nombre, descripción e imagen que Bixie usa aquí"},
         {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
         {label:"Salas de voz temporales",value:"temporary_voice",description:"Publica el panel en el chat de un canal de voz"}
       ]));
-    return [...categorySelect, directoryRow, serverActions];
+    return [...categorySelect, serverActions];
   }
   if (category === "economy") {
     return [...categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -5775,12 +5771,11 @@ export async function handleCommunityMessage(message) {
   }
 }
 
-export async function handleBumpMessage(message, registerBump = null) {
+export async function handleBumpMessage(message) {
   if (!message.guild || message.author.id !== (config.bump.botIds?.[message.guild.id] || config.bump.botId)) return false;
   const text = [message.content, ...message.embeds.map(embed => [embed.title, embed.description, ...(embed.fields || []).map(field => field.value)].filter(Boolean).join(" "))].join(" ").toLowerCase();
   const confirmed = /bump done|bump successful|successfully bumped|has been bumped|bump realizado|bump completado/.test(text);
   if (!confirmed) return false;
-  // Esta confirmación solo actualiza el recordatorio externo; nunca el contador de Bixie Servers.
   const guildState = getGuildState(message.guild.id);
   guildState.lastBumpAt = Date.now();
   guildState.lastBumpChannelId = message.channel.id;
@@ -5789,13 +5784,6 @@ export async function handleBumpMessage(message, registerBump = null) {
   guildState.lastBumpConfirmationMessageId = message.id;
   saveState();
   if (!duplicate) {
-    let directoryBump = null;
-    if (typeof registerBump === "function") {
-      directoryBump = await registerBump(message.guild.id, "", "discord").catch(() => null);
-    }
-    const counterLine = Number.isFinite(Number(directoryBump?.bumpCount))
-      ? "\n**Bumps registrados en Bixie Servers:** "+Number(directoryBump.bumpCount).toLocaleString("es-CO")+"."
-      : "";
     const sourceText = [message.content, ...message.embeds.map(embed => [embed.title, embed.description, ...(embed.fields || []).map(field => field.value)].filter(Boolean).join(" "))].join(" ");
     const actorId = String(message.interactionMetadata?.user?.id || message.interaction?.user?.id ||
       (sourceText.match(/(?:bumped by|bump(?:\s+hecho)?\s+por|realizado por)\s*<@!?(\d{17,20})>/i) || [])[1] || "");
@@ -5807,7 +5795,7 @@ export async function handleBumpMessage(message, registerBump = null) {
       embeds: [new EmbedBuilder()
         .setColor(BIXIE_COLORS.brand)
         .setTitle("💗 ¡Gracias por hacer Bixie Bump!")
-        .setDescription("**" + message.guild.name + "** recibió un nuevo bump. " + thankLine + counterLine)
+        .setDescription("**" + message.guild.name + "** recibió un nuevo bump. " + thankLine)
         .addFields({ name: "Próximo bump", value: "Podrás volver a hacer Bixie Bump dentro de aproximadamente 2 horas." })
         .setImage(thanksImageUrl)
         .setFooter(buildBixieFooterPayload("Bixie · Gracias por apoyar a la comunidad", "community"))
