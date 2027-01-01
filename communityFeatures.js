@@ -1128,7 +1128,6 @@ const DASHBOARD_LOCALE_TEXT={
     "Añadir regla por canal y tipo de mensaje": "Add a rule by channel and message type",
     "Eliminar regla": "Delete rule",
     "Ver reglas": "View rules",
-    "Abrir Bixie Servers": "Open Bixie Servers",
     "Configurar bump y recordatorios": "Configure bumps and reminders",
     "Editar recordatorio automático": "Edit automatic reminder",
     "Configurar economía": "Configure economy",
@@ -1325,7 +1324,6 @@ const DASHBOARD_LOCALE_TEXT={
     "Añadir regla por canal y tipo de mensaje": "チャンネルとメッセージタイプ別にルールを追加",
     "Eliminar regla": "ルールを削除",
     "Ver reglas": "ルールを表示",
-    "Abrir Bixie Servers": "Bixie Serversを開く",
     "Configurar bump y recordatorios": "Bumpと通知を設定",
     "Editar recordatorio automático": "自動リマインダーを編集",
     "Configurar economía": "経済を設定",
@@ -1521,7 +1519,6 @@ const DASHBOARD_LOCALE_TEXT={
     "Añadir regla por canal y tipo de mensaje": "按频道和消息类型添加规则",
     "Eliminar regla": "删除规则",
     "Ver reglas": "查看规则",
-    "Abrir Bixie Servers": "打开 Bixie Servers",
     "Configurar bump y recordatorios": "配置 bump 和提醒",
     "Editar recordatorio automático": "编辑自动提醒",
     "Configurar economía": "配置经济功能",
@@ -1717,7 +1714,6 @@ const DASHBOARD_LOCALE_TEXT={
     "Añadir regla por canal y tipo de mensaje": "Aggiungi una regola per canale e tipo di messaggio",
     "Eliminar regla": "Elimina regola",
     "Ver reglas": "Visualizza regole",
-    "Abrir Bixie Servers": "Apri Bixie Servers",
     "Configurar bump y recordatorios": "Configura bump e promemoria",
     "Editar recordatorio automático": "Modifica promemoria automatico",
     "Configurar economía": "Configura economia",
@@ -8562,7 +8558,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
     return true;
   }
   if(interaction.isStringSelectMenu()&&interaction.customId==="molly_dash_server_action"&&interaction.values?.[0]==="bump"){
-    if(!interaction.guild||!isAdmin(interaction)){await interaction.reply({content:"Necesitas Gestionar servidor para configurar Bixie Servers.",ephemeral:true});return true;}
+    if(!interaction.guild||!isAdmin(interaction)){await interaction.reply({content:"Necesitas Gestionar servidor para configurar los recordatorios de bump.",ephemeral:true});return true;}
     await interaction.update({embeds:[dashboardEmbed("server",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"server","bump")});
     return true;
   }
