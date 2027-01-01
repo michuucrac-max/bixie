@@ -32,13 +32,20 @@ test("welcome, goodbye and boost have default embeds with their personalized car
   assert.match(sender, /payload\.embeds = \[eventEmbed\]/);
 });
 
-test("private welcome and goodbye previews and live messages also use event embeds", () => {
-  const sender = sectionBetween(features, "const sendPrivatePreview = async", "if (event === \"welcomeDm\")");
+test("community event test previews publish in configured channels and never send DMs", () => {
+  const previews = sectionBetween(features, "export async function sendCommunityEventTest", "function queueInviteGuildTask");
   const joins = sectionBetween(features, "export async function handleGuildMemberAdd", "export async function handleGuildMemberRemove");
   const leaves = sectionBetween(features, "export async function handleGuildMemberRemove", "function applyDiscordNicknameFont");
-  assert.match(sender, /buildDefaultCommunityEventEmbed\(type, guild, member\)/);
+  assert.match(previews, /welcomeDm:[\\s\\S]*?channelId: settings\.welcomeChannelId/);
+  assert.match(previews, /goodbyeDm:[\\s\\S]*?channelId: settings\.goodbyeChannelId/);
+  assert.match(previews, /const channelId = spec\.channelId \|\| requestedChannelId/);
+  assert.match(previews, /sendGuildEvent\(channel, settings, spec\.prefix/);
+  assert.match(previews, /No se envió ningún mensaje privado/);
+  assert.doesNotMatch(previews, /member\.user\.send/);
   assert.match(joins, /buildDefaultCommunityEventEmbed\("welcome", member\.guild, member\)/);
+  assert.match(joins, /member\.user\.send/);
   assert.match(leaves, /buildDefaultCommunityEventEmbed\("goodbye", member\.guild, member\)/);
+  assert.match(leaves, /member\.user\.send/);
 });
 
 test("rank-up notifications always send a detailed embed and link the level card", () => {
