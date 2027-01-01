@@ -1419,7 +1419,7 @@ async function handleEmojiEditTemplateReply(message,key,session,content){
   }else visualChunk+=next;
  }
  if(visualChunk)await message.channel.send("**Emojis resultantes:**\n"+visualChunk).catch(()=>{});
- if(persistenceWarnings.length)await sendTextInChunks(message.channel,"**Avieres de persistencia del inventario**\n"+persistenceWarnings.map(item=>"• "+item.name+": "+item.error).join("\n"));
+ if(persistenceWarnings.length)await sendTextInChunks(message.channel,"**Avisos de persistencia del inventario**\n"+persistenceWarnings.map(item=>"• "+item.name+": "+item.error).join("\n"));
  return true;
 }
 
