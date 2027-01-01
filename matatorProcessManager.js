@@ -303,7 +303,7 @@ async function prepareDependencies(home, pythonCommand) {
             "--upgrade",
             "--target",
             dependenciesPath,
-            "."
+            ".[voice]"
         ],
         { cwd: home, label: "Matator dependency installation" }
     );
