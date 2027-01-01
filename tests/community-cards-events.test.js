@@ -36,8 +36,8 @@ test("community event test previews publish in configured channels and never sen
   const previews = sectionBetween(features, "export async function sendCommunityEventTest", "function queueInviteGuildTask");
   const joins = sectionBetween(features, "export async function handleGuildMemberAdd", "export async function handleGuildMemberRemove");
   const leaves = sectionBetween(features, "export async function handleGuildMemberRemove", "function applyDiscordNicknameFont");
-  assert.match(previews, /welcomeDm:[\\s\\S]*?channelId: settings\.welcomeChannelId/);
-  assert.match(previews, /goodbyeDm:[\\s\\S]*?channelId: settings\.goodbyeChannelId/);
+  assert.match(previews, /welcomeDm:[\s\S]*?channelId: settings\.welcomeChannelId/);
+  assert.match(previews, /goodbyeDm:[\s\S]*?channelId: settings\.goodbyeChannelId/);
   assert.match(previews, /const channelId = spec\.channelId \|\| requestedChannelId/);
   assert.match(previews, /sendGuildEvent\(channel, settings, spec\.prefix/);
   assert.match(previews, /No se envió ningún mensaje privado/);
