@@ -228,5 +228,5 @@ test("Matator Babel relay is authenticated and requires the active bridge pairin
   assert.ok(source.includes('route === "/matator/babel"'));
   assert.ok(source.includes("getActivePair(String(matatorServer.discordServerId || \"\"), matatorServerId)"));
   assert.ok(source.includes("addBabelTowerBlock({"));
-  assert.ok(source.includes('userId: createMatatorBabelUserSnowflake(matatorUserId)'));
+  assert.ok(source.includes('const userSnowflake = createMatatorBabelUserSnowflake(matatorUserId);'));
 });
