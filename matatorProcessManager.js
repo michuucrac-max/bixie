@@ -439,9 +439,12 @@ export async function startMatatorProcess({ duringReload = false, discordClient 
             MATATOR_HOME: stateHome,
             BIXIE_MATATOR_STATE_HOME: stateHome,
             ...profileBannerEnvironment,
-            // The public Bixie site proxies /matator to this private listener.
+            // Bixie Matator dashboard is exposed only on its dedicated Altare hostname.
+            MATATOR_DASHBOARD_URL: String(
+                process.env.MATATOR_DASHBOARD_URL || "https://bixiematator.go.altare.global"
+            ).trim(),
             MATATOR_DASHBOARD_HOST: "127.0.0.1",
-            MATATOR_DASHBOARD_PORT: "10001",
+            MATATOR_DASHBOARD_PORT: String(process.env.MATATOR_DASHBOARD_PORT || "10001").trim(),
             ...getMatatorDiscordImportBridgeEnvironment(),
             ...getMatatorRelayBridgeEnvironment(),
             PYTHONPATH: [
