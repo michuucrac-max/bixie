@@ -1828,7 +1828,10 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
       );
       const currentCategoryById=new Map(currentCategories.map(item=>[item.id,item]));
       const currentChannelById=new Map(currentChannels.map(item=>[item.id,item]));
-      if(currentCategoryById.size!==session.categories.length||session.categories.some(saved=>!currentCategoryById.has(saved.id))||
+      if(currentCategoryById.size!==session.categories.length||session.categories.some(saved=>{
+          const category=currentCategoryById.get(saved.id);
+          return !category||category.name!==saved.name;
+         })||
          currentChannelById.size!==session.channels.length||session.channels.some(saved=>{
           const channel=currentChannelById.get(saved.id);
           return !channel||channel.type!==saved.type||(channel.parentId||null)!==(saved.parentId||null)||channel.name!==saved.name;
