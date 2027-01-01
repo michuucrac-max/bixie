@@ -32,9 +32,9 @@ test("The presence catalogue upgrade replaces the older three-entry database ver
 
 test("Streaming is an explicit optional rotation entry and needs a valid Twitch or YouTube URL", () => {
   assert.ok(catalogue.statuses.some(item => item.type === "Streaming"));
-  assert.match(runtime, /const configuredStreamUrl = String\\(status\\.url \\|\\| process\\.env\\.BIXIE_STREAM_URL \\|\\| ""\\)\\.trim\\(\\)/);
-  assert.match(runtime, /type: ActivityType\\.Streaming, url: configuredStreamUrl/);
-  assert.doesNotMatch(runtime, /statuses\\.push\\(/);
+  assert.ok(runtime.includes('const configuredStreamUrl = String(status.url || process.env.BIXIE_STREAM_URL || "").trim()'));
+  assert.ok(runtime.includes("type: ActivityType.Streaming, url: configuredStreamUrl"));
+  assert.ok(!runtime.includes("statuses.push("));
 });
 
 test("Discord activity text is bounded before being sent", () => {
