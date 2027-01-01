@@ -45,7 +45,7 @@ test("Bixie and Bixie Web expose their actual Git revisions in health diagnostic
 
 test("Bixie exposes its current Discord avatar through a stable public favicon endpoint", async () => {
     const index = await readFile(new URL("index.js", root), "utf8");
-    assert.ok(index.includes('app.get("/api/public-favicon"'));
+    assert.ok(index.includes('app.get("/favicon.png"'));
     assert.ok(index.includes('client.user.displayAvatarURL({ extension: "png", size: 256 })'));
     assert.ok(index.includes("res.redirect(302, faviconUrl)"));
 });
