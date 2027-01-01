@@ -19,7 +19,7 @@ function normaliseHost(value) {
 
 function hostFromForwardedHeader(value) {
     const firstHop = firstHeaderValue(value);
-    const match = firstHop.match(/(?:^|;)\\s*host=(?:"([^"]+)"|([^;,\\s]+))/i);
+    const match = firstHop.match(/(?:^|;)\s*host=(?:"([^"]+)"|([^;,\s]+))/i);
     return (match?.[1] || match?.[2] || "").trim();
 }
 
