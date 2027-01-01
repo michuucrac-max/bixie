@@ -330,3 +330,8 @@ Bixie's package metadata declares MIT; the root [LICENSE](LICENSE) file contains
 ## Proyectos relacionados y avisos legales
 
 El ecosistema se divide en repositorios y procesos separados: [Bixie Web](https://github.com/michuucrac-max/bixie-web), [Bixie Matator](https://github.com/michuucrac-max/bixie-matator), [Bixie Bridge](https://github.com/michuucrac-max/bixie-bridge) y [Bixie Commands](https://github.com/michuucrac-max/bixie-cmds). Sus responsabilidades, licencias y créditos se resumen en el [directorio de proyectos](https://bixie.go.altare.global/projects) y el [aviso legal](https://bixie.go.altare.global/legal). Bixie y Bixie Bridge usan MIT; los demás repositorios mantienen avisos de derechos reservados salvo que un archivo indique otra cosa.
+
+
+## Documentation
+
+- [Bixie Hub hosting and domain setup](docs/BIXIE_HUB.md)
