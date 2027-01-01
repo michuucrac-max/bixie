@@ -175,17 +175,18 @@ async function loadStatus() {
     try {
         if (!fs.existsSync(STATUS_PATH)) {
             console.warn("[BIXIE] No existe status.json.");
-            return { version: 14, language: "es", interval: 30000, statuses: [] };
+            return { version: 15, language: "es", interval: 30000, statuses: [] };
         }
         const data = JSON.parse(fs.readFileSync(STATUS_PATH, "utf8"));
         if (!Array.isArray(data.statuses)) throw new Error("status.json no contiene una lista válida de estados.");
         const stored = isDatabaseReady() ? await getStoredJson("status.json", null) : null;
-        if (stored && Number(stored.version) >= 14 && stored.language === "es" && Array.isArray(stored.statuses)) {
+        const requiredVersion = Math.max(15, Number(data.version) || 15);
+        if (stored && Number(stored.version) >= requiredVersion && stored.language === "es" && Array.isArray(stored.statuses)) {
             return stored;
         }
         if (isDatabaseReady()) {
             await setStoredJson("status.json", data);
-            console.log("[BIXIE][STATUS] Estados anteriores migrados al catálogo en español.");
+            console.log("[BIXIE][STATUS] Catálogo de presencia actualizado a la versión " + requiredVersion + ".");
         }
         return data;
     } catch (error) {
@@ -205,6 +206,11 @@ function startStatusRotation(client) {
 
     if (statusRotationInterval) clearInterval(statusRotationInterval);
     const statuses = Array.isArray(statusConfig.statuses) ? [...statusConfig.statuses] : [];
+    const streamUrl = String(process.env.BIXIE_STREAM_URL || "").trim();
+    const validStreamUrl = /^https:\/\/(www\.)?(twitch\.tv|youtube\.com)\//i.test(streamUrl);
+    if (validStreamUrl && !statuses.some(item => String(item?.type || "").toLowerCase() === "streaming")) {
+        statuses.push({ status: "online", type: "Streaming", text: "acompañando a la comunidad en directo", url: streamUrl });
+    }
 
     if (!statuses.length) {
         console.warn(
@@ -235,7 +241,7 @@ function startStatusRotation(client) {
             ? "Bixie · iniciando conexión"
             : !primaryStorageReady
                 ? "Bixie · sincronizando almacenamiento"
-                : configuredText;
+                : configuredText).slice(0, 128);
         const allowedStatuses = new Set(["online", "idle", "dnd", "invisible"]);
         const presenceStatus = !runtimeReady
             ? "idle"
@@ -259,7 +265,7 @@ function startStatusRotation(client) {
         } else if (activityType === ActivityType.Custom && text) {
             // Discord muestra state como globo de texto; name se conserva por el esquema de Activity.
             activities.push({
-                name: String(status?.name || "custom"),
+                name: String(status?.name || "custom").slice(0, 128),
                 type: ActivityType.Custom,
                 state: text
             });
