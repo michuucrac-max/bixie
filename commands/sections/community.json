@@ -18,8 +18,6 @@
       "invites"
     ],
     "standalone": [
-      "bump",
-      "register",
       "invites",
       "anonymous",
       "confess",
