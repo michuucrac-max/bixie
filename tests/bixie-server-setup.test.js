@@ -171,8 +171,8 @@ test("the public status reflects Discord-primary storage and the official panel 
   const entry = fs.readFileSync(new URL("../index.js", import.meta.url), "utf8");
   const setup = fs.readFileSync(new URL("../bixieServerSetup.js", import.meta.url), "utf8");
   const status = JSON.parse(fs.readFileSync(new URL("../status.json", import.meta.url), "utf8"));
-  assert.equal(status.version, 14);
-  assert.ok(status.statuses.length >= 3);
+  assert.equal(status.version, 15);
+  assert.ok(status.statuses.length >= 8);
   assert.match(entry, /const primaryStorageReady = storageStatus\.primary \? storageStatus\.ready : isPostgresReady\(\)/);
   assert.match(entry, /discordStorageReady: storageStatus\.ready/);
   assert.match(entry, /postgresSecondaryReady: isPostgresReady\(\)/);
