@@ -3016,7 +3016,7 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   placeholders:"Consulta las variables disponibles para mensajes y embeds personalizados.",
   "upload-file":"Guarda un archivo adjunto y devuelve un enlace de Discord.",
   voice:"Conecta o desconecta a Bixie de tu canal de voz.",
-  revival:"Configura los avieres que Bixie publica cuando un canal lleva tiempo sin actividad.",
+  revival:"Configura los avisos que Bixie publica cuando un canal lleva tiempo sin actividad.",
   prefix:"Cambia el prefijo de texto del servidor o restablece el valor predeterminado.",
   bump:"Configura el recordatorio automático de bump.",
   "bump-reminder":"Consulta cuándo corresponde el siguiente recordatorio de bump.",
