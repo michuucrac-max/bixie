@@ -387,12 +387,6 @@ async function authorizeFormGuild(client, session, guildId) {
   const member = await guild.members.fetch(String(session.user.id)).catch(() => null);
   return member && canManageApplications(member) ? guild : null;
 }
-function validInvite(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && (url.hostname === "discord.gg" || url.hostname === "www.discord.gg" || url.hostname === "discord.com" || url.hostname === "www.discord.com") && (url.hostname.includes("discord.gg") || url.pathname.startsWith("/invite/"));
-  } catch { return false; }
-}
 function validHttps(value) {
   if (!value) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
