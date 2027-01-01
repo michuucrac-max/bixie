@@ -25,7 +25,7 @@ import {
 import express from "express";
 import { ensureRuntimeHttpListening, runtimeHttpServer, setRuntimeHttpHandler } from "./runtimeHttpServer.js";
 import { normalizeSpanishCommandInteraction, normalizePrefixCommandName, normalizePrefixArguments } from "./spanishCommands.js";
-import { mountWebPortal, recordServerBump, recordServerMetric, recordServerRegistration, recordWebsiteVisit, flushWebMetrics } from "./controllers/webPortal.js";
+import { mountWebPortal, recordServerMetric, recordWebsiteVisit, flushWebMetrics } from "./controllers/webPortal.js";
 
 import { closeDatabase } from "./database.js";
 import { initializeCommandStats, recordCommandExecution, flushCommandStats } from "./commandStats.js";
@@ -998,20 +998,6 @@ async function dispatchBixiePrefixMessage(message) {
         await message.reply(reply).catch(() => {});
         return true;
     }
-    if (message.guild && commandName === "bump") {
-        const result = await recordServerBump(message.guild.id, message.author.id, "discord");
-        if (result.ok) {
-            await message.reply("🚀 **Bump #" + result.bumpCount + " registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.").catch(() => {});
-        } else if (result.remainingMs) {
-            await message.reply("⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.").catch(() => {});
-        } else if (result.error === "not_registered") {
-            await message.reply("🌷 Primero registra este servidor en https://bixie.go.altare.global/servers y después usa el bump.").catch(() => {});
-        } else {
-            await message.reply("Ups, no pude registrar el bump. Intenta de nuevo en un momento.").catch(() => {});
-        }
-        return true;
-    }
-
     try {
         if (message.guild) {
             const raceHandled = await handleRacePrefix(message, commandName, args);
@@ -1210,7 +1196,7 @@ client.on(
             if (serverToolsHandled) return;
             const communityMessageHandled = await handleCommunityMessage(message);
             if (communityMessageHandled) return;
-            await handleBumpMessage(message, recordServerBump);
+            await handleBumpMessage(message);
         } catch (error) {
             console.error("[BIXIE] Error en funciones de comunidad:", error);
         }
@@ -1246,19 +1232,6 @@ client.on(
                         ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
                         : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, esperá a que confirme el próximo bump.";
                 await message.reply(reply);
-                return;
-            }
-            if (prefixCommand === "bump") {
-                const result = await recordServerBump(message.guild.id, message.author.id, "discord");
-                if (result.ok) {
-                    await message.reply("🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.");
-                } else if (result.remainingMs) {
-                    await message.reply("⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
-                } else if (result.error === "not_registered") {
-                    await message.reply("🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump.");
-                } else {
-                    await message.reply("Ups, no pude registrar el bump. Intenta de nuevo en un momento.");
-                }
                 return;
             }
             const previousAfk = ["afk","back","backafk","volver"].includes(prefixCommand) ? null : clearAfkStatus(message.guild.id, message.author.id);
@@ -1527,26 +1500,7 @@ client.on(
             if (interaction.isButton() && interaction.customId === "molly_dashboard_open_embed") { await openEmbedBuilderFromDashboard(interaction); return; }
             if (interaction.isButton() && interaction.customId === "molly_dashboard_open_counters") { await openServerToolsDashboardPanel(interaction, "counters"); return; }
             if (interaction.isButton() && interaction.customId === "molly_dashboard_open_counting") { await openServerToolsDashboardPanel(interaction, "counting"); return; }
-            if (interaction.isChatInputCommand() && interaction.commandName === "register") {
-                if (!interaction.guild) {
-                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
-                    return;
-                }
-                const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.guild.ownerId === interaction.user.id;
-                if (!canManage) {
-                    await interaction.reply({ content: "Necesitas el permiso **Administrar servidor** para añadirlo a Bixie Servers.", flags: MessageFlags.Ephemeral });
-                    return;
-                }
-                const result = await recordServerRegistration(interaction.guild.id, interaction.user.id);
-                if (result.ok) {
-                    await interaction.reply({ content: result.alreadyRegistered ? "Este servidor ya estaba registrado en **Bixie Servers**. Abre el dashboard web de Bixie para personalizar su ficha." : "🌷 ¡Servidor añadido a **Bixie Servers**! Abre el dashboard web de Bixie para completar su información y personalizar la página.", flags: MessageFlags.Ephemeral });
-                } else {
-                    const message = result.error === "bot_not_in_server" ? "Bixie no está disponible en este servidor." : result.error === "database_unavailable" ? "El directorio no está disponible temporalmente. Intenta más tarde." : "No se pudo registrar el servidor. Intenta de nuevo.";
-                    await interaction.reply({ content: message, flags: MessageFlags.Ephemeral });
-                }
-                return;
-            }
-            if (interaction.isChatInputCommand() && ["bump", "recordatorio", "bump-reminder"].includes(interaction.commandName)) {
+            if (interaction.isChatInputCommand() && ["recordatorio", "bump-reminder"].includes(interaction.commandName)) {
                 if (!interaction.guild) {
                     await interaction.reply({ content: "Este comando funciona dentro de un servidor.", flags: MessageFlags.Ephemeral });
                     return;
@@ -1567,20 +1521,9 @@ client.on(
                     await interaction.reply({ content: reply, flags: MessageFlags.Ephemeral });
                     return;
                 }
-                const result = await recordServerBump(interaction.guild.id, interaction.user.id, "discord");
-                if (result.ok) {
-                    await interaction.reply({ content: "🚀 **Bump #"+result.bumpCount+" registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas." });
-                } else if (result.remainingMs) {
-                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos." });
-                } else if (result.error === "not_registered") {
-                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://bixie.go.altare.global/servers y después usa el bump." });
-                } else {
-                    await interaction.reply({ content: "Ups, no pudimos registrar el bump. Intenta de nuevo en un momento.", flags: MessageFlags.Ephemeral });
-                }
-                return;
             }
         } catch (error) {
-            console.error("[BIXIE] Error en comando bump/recordatorio:", error);
+            console.error("[BIXIE] Error en recordatorio de bump:", error);
             if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Ups, parece que hubo algunos fallos. Intenta de nuevo.", flags: MessageFlags.Ephemeral }).catch(() => {});
             return;
         }
