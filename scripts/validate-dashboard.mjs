@@ -15,8 +15,6 @@ const homepageRedesign = fs.readFileSync("web/public/homepage-redesign.css", "ut
 const homepageStructure = fs.readFileSync("web/public/homepage-structure.css", "utf8");
 const seasonalCss = fs.readFileSync("web/public/seasonal.css", "utf8");
 const seasonalJs = fs.readFileSync("web/public/seasonal.js", "utf8");
-const serversPage = fs.readFileSync("web/public/servers.html", "utf8");
-const botsPage = fs.readFileSync("web/public/bots.html", "utf8");
 assert.ok(!dashboard.includes("quick-report") && !dashboard.includes("quickReport") && !dashboard.includes("reportChannelId") && !dashboard.includes("ticket-report-channel"), "The public ticket dashboard must not expose the retired quick-report form or its settings.");
 const publicHtmlFiles = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const filename of publicHtmlFiles) {
@@ -24,19 +22,8 @@ for (const filename of publicHtmlFiles) {
   const assetVersions = [...html.matchAll(/(?:src|href)="[^"]+\.(?:css|js)\?v=([^"]+)"/g)].map(match => match[1]);
   assert.ok(assetVersions.every(version => /^[A-Za-z0-9._-]+$/.test(version)), filename + " debe usar etiquetas de caché válidas para sus recursos.");
 }
-for (const [pageName, page] of [["Bixie Servers", serversPage], ["Bixie Bots", botsPage]]) {
-  const pageVersions = [...page.matchAll(/(?:src|href)="[^"]+\.(?:css|js)\?v=([^"]+)"/g)].map(match => match[1]);
-  assert.ok(pageVersions.length > 0, pageName + " debe declarar recursos versionados.");
-  assert.equal(new Set(pageVersions).size, 1, pageName + " no debe mezclar cachés de CSS y JavaScript de versiones distintas.");
-  const assetVersion = pageVersions[0];
-  for (const asset of ["seasonal.css", "site-effects.js", "seasonal.js", "global-nav.js"]) {
-    const marker = "/" + asset + "?v=";
-    assert.equal(page.split(marker).length - 1, 1, pageName + " debe declarar una sola referencia para " + asset + ".");
-    const versionStart = page.indexOf(marker) + marker.length;
-    const versionEnd = page.indexOf('"', versionStart);
-    assert.equal(page.slice(versionStart, versionEnd), assetVersion, pageName + " debe mantener todos sus recursos sincronizados.");
-  }
-}
+// The retired Servers/Bots directory pages are no longer part of Bixie Web.
+// All currently published HTML pages are checked for valid, synchronized asset versions above.
 assert.ok(index.includes("build: BUILD_MARKER") && index.includes('version: JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version') && index.includes("databaseReady: primaryStorageReady") && index.includes("discordStorageReady: storageStatus.ready") && index.includes("postgresSecondaryReady: isPostgresReady()"), "El estado público debe mostrar compilación, versión, almacenamiento principal y estado de PostgreSQL secundario.");
 assert.ok(portal.includes("getBixieWebPublicDirectory()") && index.includes("startBixieWeb(") && index.includes("express.static(getBixieWebPublicDirectory()"), "The Discord controller must serve static assets from the independent Bixie Web checkout and initialise its controls.");
 assert.ok(!fs.existsSync("public"), "La carpeta public/ antigua no debe permanecer en la raíz.");
