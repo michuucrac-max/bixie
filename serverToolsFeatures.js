@@ -847,7 +847,7 @@ export async function reconcileServerEmojiInventory(client){
     pending.lastVerificationError=String(error?.message||error).slice(0,300);changed=true;
    }
   }
-  // Reanudar automáticamente los recureres que quedaron en cola. El ID o la
+  // Reanudar automáticamente las recuperaciones que quedaron en cola. El ID o la
   // huella se comprueban antes de crear, así un reinicio no duplica el emoji.
   for(const [hash,pending] of Object.entries({...state.pending})){
    if(!state.pending[hash]||pending?.status==="conflict"||pending?.status==="paused"||!pending?.imageUrl)continue;
