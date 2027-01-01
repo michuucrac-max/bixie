@@ -191,7 +191,7 @@ async function loadStatus() {
         return data;
     } catch (error) {
         console.error("[BIXIE] Error leyendo status.json:", error.message);
-        return { version: 14, language: "es", interval: 30000, statuses: [] };
+        return { version: 15, language: "es", interval: 30000, statuses: [] };
     }
 }
 
@@ -237,7 +237,7 @@ function startStatusRotation(client) {
             .replaceAll("{members}", String(memberCount))
             .replaceAll("{users}", String(memberCount))
             .replaceAll("{uptime}", String(Math.floor(process.uptime() / 60)));
-        const text = !client.isReady()
+        const text = (!client.isReady()
             ? "Bixie · iniciando conexión"
             : !primaryStorageReady
                 ? "Bixie · sincronizando almacenamiento"
