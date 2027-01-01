@@ -918,7 +918,7 @@ export const economySlashCommands=[
  new SlashCommandBuilder().setName("coin-leaderboard").setDescription("🏆 Consulta la clasificación económica."),
  new SlashCommandBuilder().setName("market").setDescription("🌙 Configura el canal del mercado nocturno.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand(s=>s.setName("channel").setDescription("Configura el canal de anuncios.").addChannelOption(o=>o.setName("channel").setDescription("Canal donde se publicarán los avieres.").setRequired(true))),
+  .addSubcommand(s=>s.setName("channel").setDescription("Configura el canal de anuncios.").addChannelOption(o=>o.setName("channel").setDescription("Canal donde se publicarán los avisos.").setRequired(true))),
  new SlashCommandBuilder().setName("bank").setDescription("🏦 Consulta y administra tu banco global.")
   .addSubcommand(s=>s.setName("balance").setDescription("Consulta tu billetera y banco."))
   .addSubcommand(s=>s.setName("deposit").setDescription("Deposita Bolts.").addIntegerOption(o=>o.setName("amount").setDescription("Cantidad de Bolts que quieres depositar.").setMinValue(1).setMaxValue(BANK_LIMIT).setRequired(true)))
