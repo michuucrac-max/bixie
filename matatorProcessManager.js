@@ -5,12 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getMatatorDiscordImportBridgeEnvironment } from "./controllers/matatorDiscordImportBridge.js";
 import { getMatatorRelayBridgeEnvironment } from "./controllers/matatorRelayBridge.js";
+import { BIXIE_IMAGE_ASSETS, resolveBixieImageAsset } from "./discordImageAssets.js";
 
 const BIXIE_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MATATOR_REPOSITORY = "https://github.com/michuucrac-max/bixie-matator.git";
 const MATATOR_BRANCH = "main";
 
 let matatorProcess = null;
+let matatorDiscordClient = null;
 let startPromise = null;
 let stopPromise = null;
 let reloadPromise = null;
@@ -124,6 +126,26 @@ function getMatatorHome() {
 
 function getPythonCommand() {
     return String(process.env.MATATOR_PYTHON || "python3").trim() || "python3";
+}
+
+async function getMatatorProfileBannerEnvironment(client) {
+    if (!client) return {};
+    const attachmentId = String(BIXIE_IMAGE_ASSETS.profileBanner.attachmentId);
+    try {
+        const sourceUrl = await resolveBixieImageAsset(client, "profileBanner");
+        const parsed = new URL(sourceUrl);
+        if (
+            parsed.protocol !== "https:" ||
+            parsed.hostname !== "cdn.discordapp.com" ||
+            !parsed.pathname.includes("/" + attachmentId + "/")
+        ) {
+            throw new Error("The refreshed profile banner URL did not match Bixie's saved Discord image.");
+        }
+        return { BIXIE_MATATOR_PROFILE_BANNER_URL: parsed.href };
+    } catch (error) {
+        console.warn("[BIXIE][MATATOR] Could not resolve the saved Bixie profile banner:", error?.message || error);
+        return {};
+    }
 }
 
 function checkMatatorConfiguration() {
@@ -297,7 +319,8 @@ function isRunning(child) {
     );
 }
 
-export async function startMatatorProcess({ duringReload = false } = {}) {
+export async function startMatatorProcess({ duringReload = false, discordClient = null } = {}) {
+    if (discordClient) matatorDiscordClient = discordClient;
     if (applicationShuttingDown) return { status: "shutting-down" };
     if (reloadPromise && !duringReload) return { status: "reloading" };
     if (stopPromise) return { status: "stopping" };
@@ -326,6 +349,7 @@ export async function startMatatorProcess({ duringReload = false } = {}) {
             return { status: "already-running" };
         }
 
+        const profileBannerEnvironment = await getMatatorProfileBannerEnvironment(matatorDiscordClient);
         const child = spawn(
             pythonCommand,
             ["-m", "bixie_matator"],
@@ -333,6 +357,7 @@ export async function startMatatorProcess({ duringReload = false } = {}) {
                 cwd: home,
                 env: {
                     ...process.env,
+                    ...profileBannerEnvironment,
                     // The public Bixie site proxies /matator to this private listener.
                     MATATOR_DASHBOARD_HOST: "127.0.0.1",
                     MATATOR_DASHBOARD_PORT: "10001",
@@ -451,7 +476,8 @@ export async function stopMatatorProcess({ shutdown = false, duringReload = fals
     }
 }
 
-export async function reloadMatatorProcess() {
+export async function reloadMatatorProcess({ discordClient = null } = {}) {
+    if (discordClient) matatorDiscordClient = discordClient;
     if (applicationShuttingDown) return { status: "shutting-down" };
     if (reloadPromise) return { status: "reloading" };
 
