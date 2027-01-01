@@ -30,24 +30,16 @@ import { getDonationMessages, addDonationMessage } from "../donationMessageFeatu
 
 
 const SESSION_KEY = "molly-web-sessions.json";
-const DIRECTORY_KEY = "molly-server-directory.json";
-const BOT_DIRECTORY_KEY = "molly-bot-directory.json";
 const METRICS_KEY = "molly-server-metrics.json";
 const FANARTS_KEY = "molly-fanarts.json";
 const DEVELOPER_METRICS_KEY = "molly-developer-metrics.json";
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
-const BUMP_COOLDOWN = 2 * 60 * 60 * 1000;
 let sessionCache = null;
-let directoryCache = null;
-let botDirectoryCache = null;
-let botDirectoryWrite = Promise.resolve();
 let metricsCache = null;
 let fanartsCache = null;
 let developerMetricsCache = null;
 let developerMetricsWrite = Promise.resolve();
 let sessionWrite = Promise.resolve();
-let directoryWrite = Promise.resolve();
-let portalClient = null;
 const publicFormRate = new Map();
 const webVerificationChallenges = new Map();
 const WEB_VERIFICATION_DISPLAY_MS = 5000;
@@ -104,36 +96,6 @@ async function saveSessions() {
   sessionWrite = sessionWrite.catch(() => {}).then(() => setStoredJson(SESSION_KEY, snapshot));
   await sessionWrite;
   return true;
-}
-async function loadDirectory() {
-  if (directoryCache) return directoryCache;
-  directoryCache = isDatabaseReady() ? await getStoredJson(DIRECTORY_KEY, { servers: {} }) : { servers: {} };
-  if (!directoryCache || typeof directoryCache !== "object" || !directoryCache.servers) directoryCache = { servers: {} };
-  return directoryCache;
-}
-async function saveDirectory() {
-  const snapshot = structuredClone(directoryCache || { servers: {} });
-  directoryWrite = directoryWrite.catch(() => {}).then(() => setStoredJson(DIRECTORY_KEY, snapshot));
-  return directoryWrite;
-}
-async function loadBotDirectory() {
-  if (botDirectoryCache) return botDirectoryCache;
-  botDirectoryCache = isDatabaseReady() ? await getStoredJson(BOT_DIRECTORY_KEY, { bots: {} }) : { bots: {} };
-  if (!botDirectoryCache || typeof botDirectoryCache !== "object" || !botDirectoryCache.bots) botDirectoryCache = { bots: {} };
-  return botDirectoryCache;
-}
-async function saveBotDirectory() {
-  const snapshot = structuredClone(botDirectoryCache || { bots: {} });
-  botDirectoryWrite = botDirectoryWrite.catch(() => {}).then(() => setStoredJson(BOT_DIRECTORY_KEY, snapshot));
-  return botDirectoryWrite;
-}
-function mediaKind(url) {
-  try {
-    const path = new URL(String(url || "")).pathname.toLowerCase();
-    if (/\.(mp4|webm|mov|m4v)$/.test(path)) return "video";
-    if (/\.(gif)$/.test(path)) return "gif";
-    return url ? "image" : "none";
-  } catch { return "none"; }
 }
 function cookieValue(req, name) {
   const raw = req.headers.cookie || "";
@@ -532,7 +494,6 @@ function proxyMatatorDashboard(req, res) {
 }
 
 export function mountWebPortal(app, client) {
-  portalClient = client;
   app.get(/^\/matator$/, (_req, res) => res.redirect(302, "/matator/"));
   app.use("/matator", proxyMatatorDashboard);
   app.use((req, res, next) => {
@@ -1121,9 +1082,6 @@ export function mountWebPortal(app, client) {
   app.get("/legal", (_req, res) => res.sendFile("legal.html", { root: getBixieWebPublicDirectory() }));
   app.get("/projects", (_req, res) => res.sendFile("projects.html", { root: getBixieWebPublicDirectory() }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: getBixieWebPublicDirectory() }));
-  app.get("/servers", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("servers.html", { root: getBixieWebPublicDirectory() }); });
-  app.get("/bots", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("bots.html", { root: getBixieWebPublicDirectory() }); });
-  app.get("/servers/:guildId", (req, res) => { if (!snowflake(String(req.params.guildId))) return res.redirect("/servers"); res.redirect(302, "/servers"); });
   app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: getBixieWebPublicDirectory() }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
@@ -1162,7 +1120,7 @@ export function mountWebPortal(app, client) {
     const requestedNext = String(req.query.next || "");
     const requestedVerifier=String(req.query.verifier||"");
     const verifierQuery=/^[a-f0-9]{16}$/.test(requestedVerifier)?"&verifier="+requestedVerifier:"";
-    const next=requestedNext==="babel"?"/babel":requestedNext==="donate"?"/donate":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["servers","bots","dashboard","matador"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
+    const next=requestedNext==="babel"?"/babel":requestedNext==="donate"?"/donate":requestedNext==="verify"&&snowflake(requestedServer)?"/verify?guild="+requestedServer+verifierQuery:["dashboard","matador"].includes(requestedNext)?"/"+requestedNext:snowflake(requestedServer)?"/dashboard?server="+requestedServer:"/dashboard";
     res.setHeader("Set-Cookie", [
       "bixie_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""),
       "bixie_oauth_next=" + encodeURIComponent(next) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : "")
@@ -1176,7 +1134,7 @@ export function mountWebPortal(app, client) {
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "bixie_oauth_state");
     const savedNext = cookieValue(req, "bixie_oauth_next");
-    const oauthNext=["/servers","/bots","/dashboard","/babel","/donate","/matador"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
+    const oauthNext=["/dashboard","/babel","/donate","/matador"].includes(savedNext)?savedNext:/^\/dashboard\?server=\d{17,20}$/.test(savedNext)||/^\/verify\?guild=\d{17,20}(?:&verifier=[a-f0-9]{16})?$/.test(savedNext)?savedNext:"/dashboard";
     res.append("Set-Cookie", "bixie_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     res.append("Set-Cookie", "bixie_oauth_next=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     if (error || !code || !state || !expectedState || String(state) !== expectedState) {
@@ -1324,7 +1282,6 @@ export function mountWebPortal(app, client) {
         return res.status(503).json({ error: "Bixie todavía está conectandose a Discord. Esperá unos segundos y recarga el dashboard." });
       }
       const guilds = [];
-      const directory = await loadDirectory();
       const currentManageable = [];
       for (let offset = 0; offset < visibleGuilds.length; offset += 5) {
         const batch = await Promise.all(visibleGuilds.slice(offset, offset + 5).map(async item => {
@@ -1364,8 +1321,6 @@ export function mountWebPortal(app, client) {
           canManage,
           canInvite,
           inviteUrl:!installed && canInvite?"https://discord.com/oauth2/authorize?"+inviteParams.toString():null,
-          registered:Boolean(directory.servers?.[guildId]?.verifiedAt),
-          registeredByYou:Boolean(directory.servers?.[guildId]?.verifiedAt&&String(directory.servers[guildId].registeredBy||directory.servers[guildId].ownerId||"")===userId)
         });
       }
       res.setHeader("Cache-Control", "no-store, private");
@@ -3362,227 +3317,6 @@ export function mountWebPortal(app, client) {
     return res.json({ ok: true });
   });
 
-  app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {
-    const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Para consultar el bump tienes que pertenecer a este servidor." });
-    const directory = await loadDirectory();
-    const item = directory.servers[guild.id];
-    if (!item?.verifiedAt || String(item.guildId || "") !== guild.id) {
-      return res.status(404).json({ registered: false, error: "Este servidor no está publicado en Bixie Servers." });
-    }
-    const lastBumpAt = Number(item.lastBumpAt) || 0;
-    const remainingMs = lastBumpAt ? Math.max(0, BUMP_COOLDOWN - (Date.now() - lastBumpAt)) : 0;
-    return res.json({ registered: true, bumpCount: Math.max(0,Number(item.bumpCount)||0), lastBumpAt: lastBumpAt || null, remainingMs, nextBumpAt: lastBumpAt ? lastBumpAt + BUMP_COOLDOWN : null });
-  });
-
-  app.get("/api/servers/:guildId", async (req, res) => {
-    const guildId = String(req.params.guildId);
-    if (!snowflake(guildId)) return res.status(404).json({ error: "Servidor no encontrado." });
-    const directory = await loadDirectory();
-    const item = directory.servers[guildId];
-    const guild = client.guilds.cache.get(guildId);
-    if (!item?.verifiedAt || !guild) return res.status(404).json({ error: "Este servidor no tiene una ficha pública disponible." });
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    return res.json({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 256 }) || "https://cdn.discordapp.com/embed/avatars/" + (Number(guild.id.slice(-1)) % 6) + ".png", discordBanner: guild.bannerURL?.({ size: 1024, extension: "png" }) || null, memberCount: guild.memberCount, description: item.description || "", invite: item.invite || "", website: item.website || "", banner: item.banner || item.bannerUrl || item.bannerURL || "", bannerType: mediaKind(item.banner || item.bannerUrl || item.bannerURL || ""), tags: item.tags || [], category: item.category || "community", language: item.language || "es", bumpCount: Math.max(0,Number(item.bumpCount)||0), lastBumpAt: item.lastBumpAt || null, verifiedAt: item.verifiedAt || null });
-  });
-
-  app.get("/api/servers", async (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    const directory = await loadDirectory();
-    const servers = Object.values(directory.servers).filter(item => item.verifiedAt && client.guilds.cache.has(item.guildId)).map(item => {
-      const guild = client.guilds.cache.get(item.guildId);
-      return {
-        id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }) || "https://cdn.discordapp.com/embed/avatars/" + (Number(guild.id.slice(-1)) % 6) + ".png",
-        memberCount: guild.memberCount, description: item.description,
-        invite: item.invite, tags: item.tags, category: item.category || "community", language: item.language || "es", website: item.website,
-        banner: item.banner || item.bannerUrl || item.bannerURL || "", bannerType: mediaKind(item.banner || item.bannerUrl || item.bannerURL || ""), bumpCount: Math.max(0,Number(item.bumpCount)||0), lastBumpAt: item.lastBumpAt || null, verifiedAt: item.verifiedAt || null
-      };
-    });
-    servers.sort((a, b) => Number(b.lastBumpAt || 0) - Number(a.lastBumpAt || 0));
-    res.json({ servers });
-  });
-
-  app.get("/api/bots", async (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    const directory = await loadBotDirectory();
-    const bots = Object.values(directory.bots).filter(item => item?.verifiedAt).map(item => ({
-      id: item.applicationId, name: item.name, description: item.description || "",
-      invite: item.invite || "", website: item.website || "", avatar: item.avatar || "", banner: item.banner || "",
-      registeredAt: item.verifiedAt
-    }));
-    bots.sort((a,b) => Number(b.registeredAt || 0) - Number(a.registeredAt || 0));
-    return res.json({ bots });
-  });
-
-  app.post("/api/bots/register", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const userId = String(req.mollySession.user.id);
-    const applicationId = safeText(req.body?.applicationId, 24);
-    const publicKey = safeText(req.body?.publicKey, 128).toLowerCase();
-    const name = safeText(req.body?.name, 80);
-    const description = safeMultilineText(req.body?.description, 500);
-    const invite = safeText(req.body?.invite, 250);
-    const website = safeText(req.body?.website, 250);
-    const avatar = safeText(req.body?.avatar, 500);
-    const banner = safeText(req.body?.banner, 500);
-    if (!snowflake(applicationId)) return res.status(400).json({ error: "Introduce un ID de aplicación de Discord válido." });
-    if (!/^[a-f0-9]{64}$/.test(publicKey)) return res.status(400).json({ error: "La clave pública debe contener exactamente 64 caracteres hexadecimales." });
-    if (!name) return res.status(400).json({ error: "El nombre del bot es obligatorio." });
-    if (invite && !validHttps(invite)) return res.status(400).json({ error: "El enlace de invitación debe usar HTTPS." });
-    if (!validHttps(website) || !validHttps(avatar) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
-    const directory = await loadBotDirectory();
-    const current = directory.bots[applicationId];
-    if (current?.verifiedAt && String(current.registeredBy) !== userId) return res.status(409).json({ error: "Este bot ya está publicado por otra cuenta." });
-    const duplicate = Object.values(directory.bots).find(item => item?.verifiedAt && (String(item.applicationId) === applicationId || String(item.publicKey).toLowerCase() === publicKey) && String(item.applicationId) !== applicationId);
-    if (duplicate) return res.status(409).json({ error: "Este bot o su clave pública ya están registrados." });
-    const userBot = Object.values(directory.bots).find(item => item?.verifiedAt && String(item.registeredBy) === userId && String(item.applicationId) !== applicationId);
-    if (userBot) return res.status(409).json({ error: "Cada cuenta puede publicar un solo bot en Bixie Bots." });
-    directory.bots[applicationId] = {
-      ...(current || {}), applicationId, publicKey, name, description, invite, website, avatar, banner,
-      registeredBy: current?.registeredBy || userId, verifiedAt: current?.verifiedAt || Date.now()
-    };
-    await saveBotDirectory();
-    return res.status(201).json({ ok: true, bot: { applicationId, name } });
-  });
-
-  app.post("/api/servers/register", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const guild = await authorizeGuild(client, req.mollySession, String(req.body?.guildId || ""));
-    if (!guild) return res.status(403).json({ error: "No tienes permisos para registrar ese servidor, o Bixie no está allí." });
-    const directory = await loadDirectory();
-    const userId = String(req.mollySession.user.id);
-    const current = directory.servers[guild.id] || {};
-    const alreadyRegistered = Boolean(current.verifiedAt);
-    if (alreadyRegistered && String(current.registeredBy || current.ownerId || "") !== userId) {
-      return res.status(409).json({ error: "Este servidor ya está publicado por otra cuenta." });
-    }
-    const otherListing = Object.values(directory.servers).find(item => item?.verifiedAt && String(item.registeredBy || item.ownerId || "") === userId && String(item.guildId || "") !== guild.id);
-    if (otherListing) return res.status(409).json({ error: "Cada cuenta puede publicar un solo servidor en Bixie Servers." });
-    directory.servers[guild.id] = {
-      ...current,
-      guildId: guild.id, ownerId: guild.ownerId, registeredBy: current.registeredBy || userId,
-      description: current.description || "¡Bienvenidos a nuestra comunidad!",
-      invite: current.invite || "", tags: current.tags || [], category: current.category || "community", language: current.language || "es",
-      website: current.website || "", banner: current.banner || current.bannerUrl || current.bannerURL || "",
-      bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,
-      verifiedAt: current.verifiedAt || Date.now()
-    };
-    await saveDirectory();
-    res.json({ ok: true, alreadyRegistered, server: { id: guild.id, name: guild.name } });
-  });
-
-  app.get("/api/servers/:guildId/manage", requireSession, async (req, res) => {
-    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "No tienes permisos para administrar este servidor." });
-    const directory = await loadDirectory();
-    const item = directory.servers[guild.id];
-    if (!item) return res.status(404).json({ error: "El servidor todavía no está registrado." });
-    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "La ficha pública está administrada por otra cuenta." });
-    res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner || item.bannerUrl || item.bannerURL || "", tags: item.tags || [], category: item.category || "community", language: item.language || "es" });
-  });
-
-  app.put("/api/servers/:guildId", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "No tienes permisos para editar este servidor." });
-    const directory = await loadDirectory();
-    const item = directory.servers[guild.id];
-    if (!item) return res.status(404).json({ error: "Primero registrá este servidor en el directorio." });
-    if (String(item.registeredBy || item.ownerId || "") !== String(req.mollySession.user.id)) return res.status(403).json({ error: "La ficha pública está administrada por otra cuenta." });
-    const body = req.body || {};
-    const description = safeText(body.description, 500);
-    const invite = safeText(body.invite, 250);
-    const website = safeText(body.website, 250);
-    const banner = body.banner === undefined ? (item.banner || item.bannerUrl || item.bannerURL || "") : safeText(body.banner, 500);
-    const tags = Array.isArray(body.tags) ? body.tags.slice(0, 5).map(x => safeText(x, 24)).filter(Boolean) : [];
-    const category = safeText(body.category || "community", 32).toLowerCase();
-    const language = safeText(body.language || "es", 12).toLowerCase();
-    const allowedCategories = ["community","gaming","anime","art","music","education","technology","roleplay","social","support","other"];
-    if (!allowedCategories.includes(category)) return res.status(400).json({ error: "Elige una categoría válida." });
-    if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(language)) return res.status(400).json({ error: "El idioma debe ser un código corto, por ejemplo es o en." });
-    if (invite && !validInvite(invite)) return res.status(400).json({ error: "La invitación debe ser un enlace oficial de Discord." });
-    if (!validHttps(website) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
-    if (banner && !/^https:\/\//i.test(banner)) return res.status(400).json({ error: "El banner debe usar HTTPS." });
-    item.description = description;
-    item.invite = invite;
-    item.website = website;
-    item.banner = banner;
-    item.tags = [...new Set(tags)];
-    item.category = category;
-    item.language = language;
-    await saveDirectory();
-    res.json({ ok: true });
-  });
-
-  app.post("/api/servers/:guildId/bump", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const guild = await authorizeGuildMember(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "Solo los miembros de este servidor pueden hacerle bump desde Bixie." });
-    const directory = await loadDirectory();
-    const item = directory.servers[guild.id];
-    if (!item?.verifiedAt || String(item.guildId || "") !== guild.id) {
-      return res.status(404).json({ error: "Este servidor todavía no está publicado en Bixie Servers." });
-    }
-    const result = await recordServerBump(guild.id, req.mollySession.user.id, "web");
-    if (!result.ok && result.remainingMs) return res.status(429).json({ error: "Este servidor ya recibió un bump. Puedes volver a destacarlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
-    if (!result.ok && result.error === "not_registered") return res.status(404).json({ error: "Este servidor no está publicado en Bixie Servers." });
-    if (!result.ok) return res.status(503).json({ error: "Oops, no pudimos registrar el bump. Intenta de nuevo." });
-    return res.json({ ok: true, bumpCount: result.bumpCount, lastBumpAt: result.lastBumpAt, nextBumpAt: result.nextBumpAt });
-  });
-}
-
-export async function recordServerRegistration(guildId, userId) {
-  if (!isDatabaseReady()) return { ok: false, error: "database_unavailable" };
-  if (!snowflake(String(guildId))) return { ok: false, error: "invalid_guild" };
-  const guild = portalClient?.guilds?.cache?.get(String(guildId));
-  if (!guild) return { ok: false, error: "bot_not_in_server" };
-  const directory = await loadDirectory();
-  const current = directory.servers[guild.id] || {};
-  const alreadyRegistered = Boolean(current.verifiedAt);
-  const registeringUser = String(userId || "");
-  if (alreadyRegistered && String(current.registeredBy || current.ownerId || "") !== registeringUser) return { ok: false, error: "already_registered_by_other" };
-  const otherListing = Object.values(directory.servers).find(item => item?.verifiedAt && String(item.registeredBy || item.ownerId || "") === registeringUser && String(item.guildId || "") !== guild.id);
-  if (otherListing) return { ok: false, error: "user_server_limit" };
-  directory.servers[guild.id] = {
-    ...current,
-    guildId: guild.id, ownerId: guild.ownerId,
-    description: current.description || "¡Bienvenidos a nuestra comunidad!",
-    invite: current.invite || "", tags: current.tags || [], category: current.category || "community", language: current.language || "es",
-    website: current.website || "", banner: current.banner || current.bannerUrl || current.bannerURL || "",
-    bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,
-    verifiedAt: current.verifiedAt || Date.now(),
-    registeredBy: current.registeredBy || registeringUser
-  };
-  await saveDirectory();
-  return { ok: true, alreadyRegistered, server: { id: guild.id, name: guild.name } };
 }
 
 export async function recordServerMetric(guildId, type, amount = 1) { await addMetric(guildId, type, amount); }
-
-export async function isServerRegistered(guildId) {
-  if (!isDatabaseReady() || !snowflake(String(guildId))) return false;
-  const directory = await loadDirectory();
-  const item = directory.servers[String(guildId)];
-  return Boolean(item && item.verifiedAt);
-}
-
-export async function recordServerBump(guildId, userId, source = "discord") {
-  if (!isDatabaseReady()) return { ok: false, error: "database_unavailable" };
-  if (!snowflake(String(guildId))) return { ok: false, error: "invalid_guild" };
-  const guild = portalClient?.guilds?.cache?.get(String(guildId));
-  if (!guild) return { ok: false, error: "bot_not_in_server" };
-  const directory = await loadDirectory();
-  const item = directory.servers[String(guildId)];
-  if (!item?.verifiedAt || String(item.guildId || "") !== String(guildId)) return { ok: false, error: "not_registered" };
-  const now = Date.now();
-  const last = Number(item.lastBumpAt) || 0;
-  const remainingMs = BUMP_COOLDOWN - (now - last);
-  if (remainingMs > 0) return { ok: false, remainingMs, bumpCount: Math.max(0,Number(item.bumpCount)||0), lastBumpAt: last };
-  item.lastBumpAt = now;
-  item.bumpCount = (Number(item.bumpCount) || 0) + 1;
-  item.lastBumpSource = source === "web" ? "web" : "discord";
-  item.lastBumpedBy = String(userId || "");
-  await saveDirectory();
-  await addMetric(guildId, "bumps", 1);
-  return { ok: true, bumpCount: item.bumpCount, lastBumpAt: now, nextBumpAt: now + BUMP_COOLDOWN };
-}
