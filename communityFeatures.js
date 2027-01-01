@@ -4675,85 +4675,70 @@ function fillEventText(template, guild, channel, member, roleId = null, extra = 
   });
 }
 
-export async function sendCommunityEventTest(client, guildId, event, userId) {
+export async function sendCommunityEventTest(client, guildId, event, userId, requestedChannelId = null) {
   const guild = await client.guilds.fetch(String(guildId)).catch(() => null);
   if (!guild) throw new Error("No pude acceder al servidor seleccionado.");
   const member = await guild.members.fetch(String(userId)).catch(() => null);
   if (!member) throw new Error("No pude cargar tu miembro de prueba.");
   const settings = guildSettings("guildEvents", guild.id);
 
-  const sendPrivatePreview = async (prefix, fallback, isWelcome) => {
-    const content = fillEventText(settings[prefix + "Message"] || fallback, guild, null, member);
-    const chunks = splitDiscordMessage(content);
-    const manualEmbed = buildConfiguredCommunityEmbed(settings, prefix, guild, null, member);
-    const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, prefix, fallback, guild, null, member);
-    const type = prefix.startsWith("welcome") ? "welcome" : "goodbye";
-    const embed = manualEmbed || buildDefaultCommunityEventEmbed(type, guild, member);
-    if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");
-    for (let index = 0; index < chunks.length; index++) {
-      const payload = { content: chunks[index], allowedMentions: isWelcome ? { users: [member.id] } : { parse: [] } };
-      if (index === 0) payload.embeds = [embed];
-      if (index === 0 && card) payload.files = [card];
-      await member.user.send(payload);
-    }
-  };
-
-  if (event === "welcomeDm") {
-    await sendPrivatePreview("welcomeDm", "¡Hola {member}! Esta es una vista previa privada.", true);
-    return "Vista previa privada enviada por MD.";
-  }
-  if (event === "goodbyeDm") {
-    await sendPrivatePreview("goodbyeDm", "Hasta luego, {member}. Esta es una vista previa de despedida privada.", false);
-    return "Vista previa de despedida enviada por MD.";
-  }
   if (event === "logs") {
     if (!settings.logChannelId) throw new Error("Primero configura el canal de registros.");
     const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
-    if (!channel?.isTextBased()) throw new Error("El canal de registros no está disponible.");
+    if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal de registros no está disponible.");
     await channel.send({ content: "Vista previa de registros de Bixie · " + member.user.tag + " (" + member.id + ")", allowedMentions: { parse: [] } });
-    return "Vista previa de registros enviada.";
+    return "Vista previa de registros enviada en #" + channel.name + ".";
   }
 
   const specs = {
-    welcome: { channelId: settings.welcomeChannelId, prefix: "welcome", fallback: "¡Bienvenido/a {member} a {server}! Vista previa de bienvenida." },
-    goodbye: { channelId: settings.goodbyeChannelId, prefix: "goodbye", fallback: "Hasta luego, {member}. Vista previa de despedida." },
-    boost: { channelId: settings.boostChannelId, prefix: "boost", fallback: "¡Gracias {member} por impulsar {server}! Vista previa de boost." }
+    welcome: {
+      channelId: settings.welcomeChannelId,
+      prefix: "welcome",
+      fallback: "¡Bienvenido/a {member} a {server}! Vista previa de bienvenida.",
+      label: "bienvenida"
+    },
+    welcomeDm: {
+      channelId: settings.welcomeChannelId,
+      prefix: "welcomeDm",
+      fallback: "¡Hola {member}! Esta es una vista previa de bienvenida privada.",
+      label: "bienvenida privada"
+    },
+    goodbye: {
+      channelId: settings.goodbyeChannelId,
+      prefix: "goodbye",
+      fallback: "Hasta luego, {member}. Vista previa de despedida.",
+      label: "despedida"
+    },
+    goodbyeDm: {
+      channelId: settings.goodbyeChannelId,
+      prefix: "goodbyeDm",
+      fallback: "Hasta luego, {member}. Esta es una vista previa de despedida privada.",
+      label: "despedida privada"
+    },
+    boost: {
+      channelId: settings.boostChannelId,
+      prefix: "boost",
+      fallback: "¡Gracias {member} por impulsar {server}! Vista previa de boost.",
+      label: "boost"
+    }
   };
   const spec = specs[event];
   if (!spec) throw new Error("Selecciona un evento válido.");
 
-  if (event === "welcome" || event === "goodbye") {
-    const isWelcome = event === "welcome";
-    const mode = isWelcome
-      ? (["public", "private", "both"].includes(settings.welcomeMode) ? settings.welcomeMode : "public")
-      : (["public", "private", "both"].includes(settings.goodbyeMode) ? settings.goodbyeMode : "public");
-    const results = [];
-    if (["public", "both"].includes(mode)) {
-      if (!spec.channelId) throw new Error("Primero configura el canal público de este evento.");
-      const channel = await guild.channels.fetch(spec.channelId).catch(() => null);
-      if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal configurado no está disponible en este servidor.");
-      await sendGuildEvent(channel, settings, spec.prefix, spec.fallback, guild, member, isWelcome ? [member.id] : []);
-      results.push("canal #" + channel.name);
-    }
-    if (["private", "both"].includes(mode)) {
-      const dmPrefix = isWelcome ? "welcomeDm" : "goodbyeDm";
-      const dmFallback = isWelcome
-        ? "¡Hola {member}! Esta es una vista previa privada."
-        : "Hasta luego, {member}. Esta es una vista previa de despedida privada.";
-      await sendPrivatePreview(dmPrefix, dmFallback, isWelcome);
-      results.push("mensaje directo");
-    }
-    if (!results.length) throw new Error("Selecciona una modalidad pública, privada o ambas.");
-    return "Vista previa enviada: " + results.join(" y ") + ".";
+  // A test always publishes in the event's configured server channel. Private
+  // welcome/goodbye actions reuse their event channel for previews; when that
+  // channel has not been selected yet, use the channel where the test ran.
+  const channelId = spec.channelId || requestedChannelId;
+  if (!channelId) throw new Error("No hay un canal configurado para esta prueba. Selecciona un canal en Comunidad o ejecuta la prueba desde un canal de texto.");
+  const channel = await guild.channels.fetch(String(channelId)).catch(() => null);
+  if (!channel?.isTextBased() || channel.guildId !== guild.id) {
+    throw new Error("El canal configurado para la prueba no está disponible en este servidor.");
   }
 
-  if (!spec.channelId) throw new Error("Primero configura el canal de este evento.");
-  const channel = await guild.channels.fetch(spec.channelId).catch(() => null);
-  if (!channel?.isTextBased() || channel.guildId !== guild.id) throw new Error("El canal configurado no está disponible en este servidor.");
-  await sendGuildEvent(channel, settings, spec.prefix, spec.fallback, guild, member, [member.id]);
-  return "Vista previa enviada en #" + channel.name + ".";
+  const mentions = spec.prefix.startsWith("welcome") ? [member.id] : [];
+  await sendGuildEvent(channel, settings, spec.prefix, spec.fallback, guild, member, mentions);
+  return "Vista previa de " + spec.label + " enviada en #" + channel.name + ". No se envió ningún mensaje privado.";
 }
-
 
 function queueInviteGuildTask(guildId, task) {
   const previous = inviteGuildTaskQueues.get(String(guildId)) || Promise.resolve();
@@ -7092,7 +7077,7 @@ export async function handleDashboardInteraction(interaction) {
     if (!interaction.guild || !isAdmin(interaction)) { await interaction.reply({content:"Necesitas Gestionar servidor para probar eventos.",ephemeral:true}); return true; }
     await interaction.deferReply({ephemeral:true});
     try {
-      const result = await sendCommunityEventTest(interaction.client, interaction.guild.id, interaction.commandName === "community-test" ? interaction.options.getString("event", true) : interaction.options.getString("event", true), interaction.user.id);
+      const result = await sendCommunityEventTest(interaction.client, interaction.guild.id, interaction.options.getString("event", true), interaction.user.id, interaction.channelId);
       await interaction.editReply("🧪 " + result + " Se usó tu cuenta como miembro de prueba; no se modificaron roles ni membresías.");
     } catch (error) {
       await interaction.editReply("No se pudo enviar la prueba: " + String(error.message || "Error desconocido").slice(0,500));
