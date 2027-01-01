@@ -122,10 +122,10 @@ export async function resolveDiscordAttachmentUrlById(
 ) {
   const wantedId = String(attachmentId || "").trim();
   const sourceChannelId = String(channelId || "").trim();
-  if (!/^\\d{17,20}$/.test(wantedId)) {
+  if (!/^\d{17,20}$/.test(wantedId)) {
     throw new Error("El ID del adjunto de Discord no es válido.");
   }
-  if (!/^\\d{17,20}$/.test(sourceChannelId)) {
+  if (!/^\d{17,20}$/.test(sourceChannelId)) {
     throw new Error("El ID del canal de imágenes de Discord no es válido.");
   }
 
