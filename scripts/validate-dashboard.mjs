@@ -100,7 +100,7 @@ assert.ok(home.includes('href="/dashboard"') && home.includes('href="/babel"') &
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
-assert.ok(dashboard.includes('loginButton.hidden=true;login.classList.add("hidden")') && dashboard.includes('app.classList.remove("hidden")'), "Al terminar OAuth el dashboard debe ocultar el login y mostrar el selector.");
+assert.ok(dashboard.includes('loginButton.hidden=true;login?.classList.add("hidden")') && dashboard.includes('app?.classList.remove("hidden")'), "Al terminar OAuth el dashboard debe ocultar el login y mostrar el selector sin fallar si un nodo no existe.");
 assert.ok(dashboard.includes('location.href="/auth/discord?next=dashboard"') && dashboard.includes('reconnect.href="/auth/discord?next=dashboard"'), "El login y el estado vacío deben volver al dashboard después de autorizar Discord.");
 assert.ok(dashboard.includes('className="guild-empty-state"') && dashboard.includes("guild-empty-action") && dashboard.includes("window.scrollTo(0,0)"), "El estado vacío del dashboard debe mostrar su acción dentro del panel y regresar arriba tras OAuth.");
 console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal checks passed for Bixie " + pkg.version);
