@@ -4,6 +4,18 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
+test("prefix commands dispatch before community automation and other message consumers", async () => {
+  const source = await read("index.js");
+  const dispatch = source.indexOf("if (await dispatchBixiePrefixMessage(message)) return;");
+  const community = source.indexOf("await handleCommunityAutomationMessage(message)");
+  const serverTools = source.indexOf("await handleServerToolsMessage(message)");
+  assert.ok(dispatch >= 0, "the MessageCreate listener must invoke the early prefix dispatcher");
+  assert.ok(community > dispatch, "community auto-responses must not consume prefix commands first");
+  assert.ok(serverTools > dispatch, "active server-tool sessions must not consume prefix commands first");
+  assert.match(source, /async function dispatchBixiePrefixMessage\(message\)/);
+  assert.match(source, /await handleCommand\(message, commandName, args\)/);
+});
+
 test("Discord message router reaches moderation and custom-prefix handlers", async () => {
   const source = await read("index.js");
   assert.match(source, /handleModerationPrefix\(message, commandName, args\)/);
