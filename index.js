@@ -399,7 +399,7 @@ const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
     setHeaders(res, filePath) {
         const file = path.basename(filePath);
         const isHtmlDocument = path.extname(filePath).toLowerCase() === ".html";
-        if (isHtmlDocument || ["global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "release-popup.js", "music-player.js", "site-effects.js"].includes(file)) {
+        if (isHtmlDocument || ["global-nav.js", "seasonal.css", "seasonal.js", "babel.css", "babel.js", "dashboard-shell.css", "dashboard-shell.js", "release-popup.js", "music-player.js", "site-effects.js"].includes(file)) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
             res.setHeader("Pragma", "no-cache");
             res.setHeader("Expires", "0");
