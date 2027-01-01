@@ -110,17 +110,15 @@ export async function getGuildBotProfile(guild) {
   if (!guild?.id) throw new Error("Esta función solo está disponible dentro de un servidor.");
   const [member, store] = await Promise.all([guild.members.fetchMe(), getStore()]);
   const record = guildRecord(store, guild.id);
-  const avatarHash = String(member.avatar || member.user?.avatar || "");
-  const bannerHash = String(member.banner || member.user?.banner || "");
   return {
     guildId: String(guild.id),
     guildName: String(guild.name || "Servidor"),
     botUsername: String(guild.client?.user?.globalName || guild.client?.user?.username || "Bixie"),
     nickname: String(member.nickname || ""),
     bio: record.bio,
-    avatarUrl: member.displayAvatarURL({ extension: avatarHash.startsWith("a_") ? "gif" : "png", size: 512 }),
+    avatarUrl: member.displayAvatarURL({ extension: "png", size: 512 }),
     avatarIsCustom: Boolean(member.avatar),
-    bannerUrl: member.displayBannerURL({ extension: bannerHash.startsWith("a_") ? "gif" : "png", size: 1024 }) || "",
+    bannerUrl: member.displayBannerURL({ extension: "png", size: 1024 }) || "",
     bannerIsCustom: Boolean(member.banner),
     updatedAt: record.updatedAt
   };
