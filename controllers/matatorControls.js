@@ -46,9 +46,9 @@ export async function handleMatatorControlPrefix(message, commandName, args = []
         statusMessage = await message.reply(initialText);
 
         const result = action === "start"
-            ? await startMatatorProcess()
+            ? await startMatatorProcess({ discordClient: message?.client })
             : action === "reload"
-                ? await reloadMatatorProcess()
+                ? await reloadMatatorProcess({ discordClient: message?.client })
                 : await stopMatatorProcess();
 
         const responses = {
