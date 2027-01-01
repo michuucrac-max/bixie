@@ -924,7 +924,7 @@ export function localizeSlashCommand(command) {
 }
 
 const PREFIX_COMMAND_NAMES_ES = {
-  ayuda:"help", perfil:"profile", variables:"placeholders", rango:"rank", niveles:"rank", clasificacion:"top", prefijo:"prefix", "subir-archivo":"uploadfile", archivo:"fileurl", moderacion:"mod",
+  ayuda:"help", perfil:"profile", variables:"placeholders", rango:"rank", niveles:"rank", clasificacion:"top", prefijo:"prefix", "subir-archivo":"uploadfile", archivo:"fileurl", moderacion:"mod", limpiar:"purge", "limpiar-todo":"purgeall",
   diario:"daily", saldo:"balance", inventario:"inventory", trabajo:"work", banco:"bank", fabricar:"craft", misiones:"missions", coleccion:"collection", usar:"use", razas:"race", esencia:"race", boda:"wedding", "personalizar-perfil":"profile-customize",
   minar:"mine", pescar:"fish", recolectar:"gather", tienda:"shop", comprar:"buy",
   vender:"sell", mercado:"market", "juego-palabras":"wordgame", 
@@ -949,6 +949,7 @@ const PREFIX_SUBCOMMANDS_ES = {
   "agregar-recompensa":"reward-add",
   "quitar-recompensa":"reward-remove", activar:"enable", desactivar:"disable", idioma:"language", voz:"voice", estado:"status", probar:"test", catalogo:"catalog", girar:"roll", equipar:"equip", proponer:"propose", aceptar:"accept", rechazar:"decline",
   "quitar-multiplicador":"multiplier-off",
+  limpiar:"purge", "limpiar-todo":"purgeall",
   establecer:"set",
   agregar:"add",
   eliminar:"delete",
