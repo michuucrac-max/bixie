@@ -494,9 +494,10 @@ export function mountWebPortal(app, client) {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
       "/builder", "/builder.html", "/builder.js", "/builder-studio.js",
-      "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js"
+      "/builder-studio.css", "/builder-layout.js", "/builder-extensions.js",
+      "/servers", "/bots"
     ]);
-    if (retiredPaths.has(requestPath) ||
+    if (retiredPaths.has(requestPath) || requestPath.startsWith("/servers/") || requestPath.startsWith("/bots/") ||
         requestPath.startsWith("/api/page-builder") ||
         (requestPath === "/api/public-sites" || requestPath.startsWith("/api/public-sites/")) ||
         requestPath === "/s" || requestPath.startsWith("/s/") ||
