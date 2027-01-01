@@ -439,6 +439,16 @@ async function getPublicCommands() {
     return publicCommandsCache;
 }
 
+app.get("/api/public-favicon", (_req, res) => {
+    if (!client.isReady() || !client.user) {
+        res.set("Cache-Control", "no-store");
+        return res.status(503).type("text/plain").send("Bixie avatar is not ready.");
+    }
+    const faviconUrl = client.user.displayAvatarURL({ extension: "png", size: 256 });
+    res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=86400");
+    return res.redirect(302, faviconUrl);
+});
+
 app.get("/api/public-status", async (req, res) => {
     const ready = client.isReady();
     const storageStatus = getDiscordJsonStorageStatus();
