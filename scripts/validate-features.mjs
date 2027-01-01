@@ -14,6 +14,7 @@ const { parseBirthdayDate } = await import("../birthdayDateParser.js");
 const interactions = fs.readFileSync("interactionFeatures.js", "utf8");
 const portal = fs.readFileSync("controllers/webPortal.js", "utf8");
 const dashboard = fs.readFileSync("web/public/dashboard.html", "utf8");
+const dashboardShell = fs.readFileSync("web/public/dashboard-shell.js", "utf8");
 const dashboardInput = fs.readFileSync("dashboardInput.js", "utf8");
 const verifyPage = fs.readFileSync("web/public/verify.html", "utf8");
 const avatar = fs.readFileSync("avatarFeatures.js", "utf8");
@@ -400,8 +401,9 @@ assert.ok(seasonal.includes('kind === "fish" ? random(12, 30)') && seasonal.incl
 assert.ok(!seasonal.includes("addMarineFlora") && !seasonal.includes("floraCounts") && !seasonalCss.includes(".molly-marine-flora") && !seasonalCss.includes("bixie-flora-"), "The public website must not generate or style marine plants.");
 assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The ocean background must not follow pointer movement.");
 assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") &&
-  dashboard.includes('src="https://bixie.go.altare.global/favicon.png"') &&
+  dashboardShell.includes('src="https://bixie.go.altare.global/favicon.png"') &&
   dashboard.includes('/dashboard-shell.css?v=1.0.0') &&
+  dashboard.includes('/dashboard-shell.js?v=1.0.0') &&
   !dashboard.includes("bot-art bixie-main-portrait"), "The Discord dashboard must use the current circular Bixie avatar and Matator-style shell without loading the retired sprite.");
 assert.ok(seasonal.includes("emojiSegmenter") && seasonal.includes("bixie-theme-icon") && seasonal.includes("bixie-action-label") && seasonalCss.includes(".bixie-action-button") && !seasonalCss.includes(".molly-icon-action"), "Page emoji must become transparent themed SVG icons without hiding action labels.");
 assert.ok(!/(?:font-size|letter-spacing)\s*:[^;}]*\b(?:reb|eb)\b/i.test(helpPage), "The help page must not contain malformed rem/em typography units.");
