@@ -1112,7 +1112,6 @@ const DASHBOARD_LOCALE_TEXT={
     "Bienvenidas, formularios e invitaciones": "Welcome messages, forms and invites",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA, Honeypot, automatic roles and AutoMod",
     "XP, rangos y recompensas": "XP, ranks and rewards",
-    "Registro, ficha pública y bumps": "Registration, public listing and bumps",
     "Autorreacciones y utilidades": "Auto-reactions and utilities",
     "Atención y solicitudes de miembros": "Member support and applications",
     "Monedas, tienda y actividades": "Currency, shop and activities",
@@ -2677,12 +2676,6 @@ const DASHBOARD_EXTRA_TRANSLATIONS_4={
     "XP、ランク、報酬",
     "XP、等级和奖励",
     "XP, livelli e ricompense"
-  ],
-  "Registro, ficha pública y bumps": [
-    "Listing, public profile and bumps",
-    "掲載、公開プロフィール、bump",
-    "登记、公开资料与 bump",
-    "Registrazione, profilo pubblico e bump"
   ],
   "Autorreacciones y utilidades": [
     "Auto-reactions and utilities",
