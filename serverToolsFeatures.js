@@ -223,7 +223,7 @@ const channelTemplateCommand = new SlashCommandBuilder()
  .addChannelOption(option=>option.setName("category").setDescription("Categoría que quieres editar (obligatoria si eliges Una categoría).").addChannelTypes(ChannelType.GuildCategory).setRequired(false));
 const roleTemplateCommand = new SlashCommandBuilder()
  .setName("role-template")
- .setDescription("Abre una edición por lotes sin caducidad para cambiar nombres de roles.")
+ .setDescription("Edita o elimina roles mediante una plantilla por lotes.")
  .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles);
 
 const emojiCommand = new SlashCommandBuilder()
@@ -1237,7 +1237,7 @@ if(n==="channel-template"){
   const fence=String.fromCharCode(96).repeat(3);
   for(let index=0;index<chunks.length;index++){
    messages.push(await i.channel.send({
-    content:"**Bixie · Editor de canales · "+(scope==="all"?"todo el servidor":"categoría "+categories[0].name)+" · parte "+(index+1)+"/"+chunks.length+"**\n"+fence+"text\n"+chunks[index].join("\n")+"\n"+fence
+    content:"**Bixie · Nombres de canales · parte "+(index+1)+"/"+chunks.length+"**\n**Alcance: "+(scope==="all"?"todo el servidor":"categoría "+categories[0].name)+"**\n"+fence+"text\n"+chunks[index].join("\n")+"\n"+fence
    }));
   }
   messages.push(await i.channel.send(
@@ -1735,9 +1735,12 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         session.pendingTemplateContent=submittedContent;
         session.awaitingConfirmation=true;
         const cleanup=await resetTemplateInput(session,[message]);
+        const deletionImpact=session.templateType==="role"
+         ?"Los roles eliminados se quitarán de sus miembros y de las reglas de permisos."
+         :"Los canales eliminados y su historial dejarán de estar disponibles.";
         await message.channel.send(
          "**Confirmación de eliminación**\n"+
-         "La plantilla contiene **"+deletionCount+"** eliminación(es). Esta acción es permanente y no se puede deshacer desde Bixie.\n"+
+         "La plantilla contiene **"+deletionCount+"** eliminación(es). "+deletionImpact+" Esta acción es permanente y no se puede deshacer desde Bixie.\n"+
          "Escribe **CONFIRMAR ELIMINACIONES** para continuar o **cancelar** para no aplicar ningún cambio."+
          (cleanup.failed.length?"\nNo pude borrar todos los mensajes de entrada; revisa el permiso Gestionar mensajes.":"")
         ).catch(()=>{});
