@@ -248,6 +248,10 @@ Variables disponibles: `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}
 
 Bixie rota cada 30 segundos por una colección de actividades de Discord: **Jugando**, **Escuchando**, **Viendo**, **Compitiendo** y estados personalizados con emoji. Las frases usan datos dinámicos como `{servers}`, `{members}` y `{uptime}`. El catálogo predeterminado se encuentra en `status.json` y se migra a la base principal de Discord por versión; no requiere comandos nuevos ni una configuración en Matator. Si `BIXIE_STREAM_URL` contiene una URL HTTPS válida de Twitch o YouTube, Bixie añade también una actividad **Transmitiendo** a la rotación.
 
+## Banner global del perfil de Bixie
+
+El banner global reutiliza el GIF que ya está guardado en el canal de imágenes de Discord y registrado como `profileBanner` en `discordImageAssets.js`. El proceso de branding renueva el enlace del adjunto cuando caduca y lo aplica al perfil global de la cuenta de Bixie. No se necesita un comando ni crear otra imagen; deja `BIXIE_PROFILE_BANNER_URL` sin configurar para conservar ese recurso.
+
 ## Interfaz web
 
 El sitio mantiene una presentación centrada en el texto y en el contenido, sin recuperar tarjetas decorativas para cada bloque. Los botones y controles siguen siendo visibles y utilizables, con superficies moradas oscuras, bordes discretos y estados de interacción sobrios, sin gradientes brillantes.
