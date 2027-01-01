@@ -160,15 +160,6 @@
     "description": "View when the next bump reminder is due."
   },
   {
-    "name": "register",
-    "description": "List this server in the public Bixie Servers directory.",
-    "default_member_permissions": "32"
-  },
-  {
-    "name": "bump",
-    "description": "Feature this server on Bixie Servers; this is not the DISBOARD reminder."
-  },
-  {
     "name": "profile",
     "description": "View your public profile or another person's profile and statistics.",
     "options": [
@@ -492,7 +483,7 @@
   },
   {
     "name": "server",
-    "description": "Manage server listing, visibility, bumps and server details.",
+    "description": "Manage Bixie's identity and server-specific tools.",
     "default_member_permissions": "32"
   },
   {
