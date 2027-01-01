@@ -12,12 +12,50 @@ import { collectDashboardFields } from "./dashboardInput.js";
 
 const FILE = path.resolve("./moderation-data.json");
 function loadLocal(){try{return JSON.parse(fs.readFileSync(FILE,"utf8"));}catch{return {guilds:{}};}}
+function writeLocalSnapshot(){
+ const tmp=FILE+".tmp";
+ fs.writeFileSync(tmp,JSON.stringify(store,null,2));
+ fs.renameSync(tmp,FILE);
+}
 let store = isDatabaseReady() ? (await getStoredJson("moderation-data.json",null) ?? loadLocal()) : loadLocal();
 store.guilds ||= {};
 let moderationDbLoaded = isDatabaseReady();
-async function ensureModerationStore(){if(moderationDbLoaded||!isDatabaseReady())return;const stored=await getStoredJson("moderation-data.json",null);if(stored&&typeof stored==="object"&&!Array.isArray(stored))store=stored;store.guilds ||= {};moderationDbLoaded=true;}
+async function ensureModerationStore(){
+ if(moderationDbLoaded||!isDatabaseReady())return;
+ const local=loadLocal();
+ let stored=null;
+ try{stored=await getStoredJson("moderation-data.json",null);}
+ catch(error){console.warn("[BIXIE][MODERATION] No se pudo leer el registro remoto; se conserva la copia local:",error.message);}
+ const localUpdatedAt=Number(local?.__bixieStorage?.updatedAt)||0;
+ const remoteUpdatedAt=Number(stored?.__bixieStorage?.updatedAt)||0;
+ if(stored&&typeof stored==="object"&&!Array.isArray(stored)&&remoteUpdatedAt>=localUpdatedAt){
+  store=stored;
+  store.guilds ||= {};
+  try{writeLocalSnapshot();}catch(error){console.warn("[BIXIE][MODERATION] No se pudo actualizar la copia local:",error.message);}
+ }else{
+  store=local;
+  store.guilds ||= {};
+  if(Object.keys(store.guilds).length){
+   try{await setStoredJson("moderation-data.json",store);}
+   catch(error){console.warn("[BIXIE][MODERATION] Se conserva una copia local pendiente de sincronizar:",error.message);}
+  }
+ }
+ moderationDbLoaded=true;
+}
 export async function initializeModerationStorage() { await ensureModerationStore(); return moderationDbLoaded; }
-async function save(){if(isDatabaseReady())await setStoredJson("moderation-data.json",store);const tmp=FILE+".tmp";fs.writeFileSync(tmp,JSON.stringify(store,null,2));fs.renameSync(tmp,FILE);}
+async function save(){
+ store.__bixieStorage ||= {};
+ store.__bixieStorage.updatedAt=Date.now();
+ // Persist to the host disk first. A Discord 429/outage must not discard the
+ // completed moderation action from the local recovery snapshot.
+ writeLocalSnapshot();
+ if(!isDatabaseReady())return false;
+ try{await setStoredJson("moderation-data.json",store);return true;}
+ catch(error){
+  console.warn("[BIXIE][MODERATION] Acción guardada localmente; la réplica de Discord queda pendiente:",error.message);
+  return false;
+ }
+}
 function dataFor(id){store.guilds[id] ||= {cases:[],warnings:[],logChannelId:null,nextCase:1};const d=store.guilds[id];d.cases ||= [];d.warnings ||= [];d.warnings=d.warnings.filter(item=>!item.expiresAt||Number(item.expiresAt)>Date.now());d.nextCase ||= 1;return d;}
 const cmd=new SlashCommandBuilder().setName("mod")
 .setDescription("Abre las herramientas de moderación, protección y registros del servidor.")
@@ -235,11 +273,92 @@ export async function openModerationPanel(interaction){
  await ensureModerationStore();const d=dataFor(interaction.guild.id);
  const auto=getAutoModerationDashboardSettings(interaction.guild.id);await interaction.reply({embeds:[securityPanelEmbed(interaction.guild,d,"actions",auto)],components:securityPanelRows(interaction.guild.id,interaction.user.id,"actions",auto),flags: MessageFlags.Ephemeral});return true;
 }
-export async function handleModerationPrefix(message){
- if(!message.guild)return false;
- if(!message.member?.permissions?.has(PermissionFlagsBits.ManageGuild)&&!message.member?.permissions?.has(PermissionFlagsBits.Administrator)){await message.reply("Necesitas Gestionar servidor para abrir el panel de moderación.");return true;}
- await ensureModerationStore();const d=dataFor(message.guild.id);
- const auto=getAutoModerationDashboardSettings(message.guild.id);await message.reply({embeds:[securityPanelEmbed(message.guild,d,"actions",auto)],components:securityPanelRows(message.guild.id,message.author.id,"actions",auto)});
+async function executePrefixPurge(message, action, args, guildData){
+ const purgeAll=action==="purgeall";
+ const memberPermissions=message.memberPermissions||message.member?.permissions;
+ if(!memberPermissions?.has(PermissionFlagsBits.ManageMessages)&&!memberPermissions?.has(PermissionFlagsBits.Administrator)){
+  await message.reply("Necesitas **Gestionar mensajes** para usar este comando.");
+  return true;
+ }
+ const channel=message.channel;
+ const bot=await message.guild.members.fetchMe().catch(()=>null);
+ const botPermissions=bot&&channel?.permissionsFor?.(bot);
+ if(!channel?.isTextBased?.()||!channel.messages?.fetch||
+  !botPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages])){
+  await message.reply("No puedo limpiar este canal. Comprueba que Bixie tenga **Ver canal**, **Leer el historial** y **Gestionar mensajes**.");
+  return true;
+ }
+ const amountToken=args.find(value=>/^\\d+$/.test(String(value)));
+ const amount=Number(amountToken);
+ if(!purgeAll&&(!amountToken||!Number.isInteger(amount)||amount<1||amount>1000)){
+  await message.reply("Uso: **b;purge 25** o **b;purge 25 @usuario**. La cantidad debe estar entre 1 y 1.000.");
+  return true;
+ }
+ const mentioned=message.mentions?.users?.first?.();
+ const rawTarget=args.find(value=>/^<@!?\\d{17,20}>$/.test(String(value))||/^\\d{17,20}$/.test(String(value)));
+ const rawTargetId=rawTarget?String(rawTarget).replace(/[<@!>]/g,""):"";
+ const targetId=mentioned?.id||rawTargetId||null;
+ let selected=[];
+ let scanned=0;
+ let deletedCount=0;
+ let before=null;
+ let failure=null;
+ try{
+  while(true){
+   const page=await channel.messages.fetch({limit:100,...(before?{before}:{})});
+   if(!page.size)break;
+   const messages=[...page.values()];
+   before=messages[messages.length-1]?.id||null;
+   scanned+=messages.length;
+   const matches=messages.filter(item=>item.id!==message.id&&(!targetId||item.author?.id===targetId));
+   if(purgeAll){
+    deletedCount+=await deleteMessagesRegardlessOfAge(channel,matches);
+   }else{
+    selected.push(...matches.slice(0,Math.max(0,amount-selected.length)));
+   }
+   if(!purgeAll&&selected.length>=amount)break;
+   if(messages.length<100)break;
+   if(!purgeAll&&scanned>=1000)break;
+  }
+  if(!purgeAll)deletedCount=await deleteMessagesRegardlessOfAge(channel,selected);
+ }catch(error){
+  failure=error;
+ }
+ const actionLabel=purgeAll?"Limpieza masiva de mensajes":"Limpieza de mensajes";
+ const entry=await record(
+  message.guild,
+  guildData,
+  actionLabel,
+  channel.id,
+  message.author.id,
+  "Mensajes eliminados: "+deletedCount,
+  {count:deletedCount,scanned,userId:targetId,source:"prefix",partial:Boolean(failure)}
+ );
+ const who=targetId?" del usuario <@"+targetId+">":"";
+ const limit=!purgeAll&&scanned>=1000&&selected.length<amount?" Se alcanzó el límite de 1.000 mensajes revisados.":"";
+ const partial=failure?" La limpieza se detuvo por un error; el resultado parcial quedó registrado.":"";
+ await message.reply((purgeAll?"Purge all terminado: ":"Limpieza terminada: ")+
+  "se eliminaron **"+deletedCount+"** mensajes"+who+" · Caso #"+entry.id+"."+limit+partial);
+ if(failure)console.error("[BIXIE][MODERATION][PREFIX] Purge incompleto:",failure);
+ return true;
+}
+export async function handleModerationPrefix(message, commandName="mod", args=[]){
+ const command=String(commandName||"").toLowerCase();
+ if(!["mod","purge","purgeall"].includes(command))return false;
+ if(!message.guild){await message.reply("Este comando solo funciona dentro de un servidor.");return true;}
+ await ensureModerationStore();
+ const d=dataFor(message.guild.id);
+ const action=command==="mod"?String(args[0]||"").toLowerCase():command;
+ const actionArgs=command==="mod"?args.slice(1):args;
+ if(action==="purge"||action==="purgeall")return executePrefixPurge(message,action,actionArgs,d);
+ if(command!=="mod")return false;
+ const memberPermissions=message.memberPermissions||message.member?.permissions;
+ if(!memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&!memberPermissions?.has(PermissionFlagsBits.Administrator)){
+  await message.reply("Necesitas **Gestionar servidor** para abrir el panel de moderación.");
+  return true;
+ }
+ const auto=getAutoModerationDashboardSettings(message.guild.id);
+ await message.reply({embeds:[securityPanelEmbed(message.guild,d,"actions",auto)],components:securityPanelRows(message.guild.id,message.author.id,"actions",auto)});
  return true;
 }
 export async function handleModerationComponent(i){
