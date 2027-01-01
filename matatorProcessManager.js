@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getMatatorDiscordImportBridgeEnvironment } from "./controllers/matatorDiscordImportBridge.js";
 import { getMatatorRelayBridgeEnvironment } from "./controllers/matatorRelayBridge.js";
-import { BIXIE_IMAGE_ASSETS, resolveBixieImageAsset } from "./discordImageAssets.js";
+import { BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID, resolveDiscordAttachmentUrlById } from "./discordImageAssets.js";
 
 const BIXIE_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MATATOR_REPOSITORY = "https://github.com/michuucrac-max/bixie-matator.git";
@@ -136,11 +136,11 @@ async function getMatatorProfileBannerEnvironment(client) {
 
     const attachmentId = String(BIXIE_IMAGE_ASSETS.profileBanner.attachmentId);
     try {
-        const sourceUrl = await resolveBixieImageAsset(client, "profileBanner");
-        if (sourceUrl === BIXIE_IMAGE_ASSETS.profileBanner.fallbackUrl) {
-            throw new Error("The image archive did not return a fresh Bixie banner attachment; refusing to use the expiring fallback URL.");
-        }
-
+        const sourceUrl = await resolveDiscordAttachmentUrlById(
+            client,
+            attachmentId,
+            { channelId: BIXIE_IMAGE_CHANNEL_ID, maxPages: 20 }
+        );
         const parsed = new URL(sourceUrl);
         if (
             parsed.protocol !== "https:" ||
