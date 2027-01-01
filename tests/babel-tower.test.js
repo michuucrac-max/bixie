@@ -217,7 +217,7 @@ test("Matator Babel contributions use stable pseudonymous IDs rather than raw ac
   const first = createMatatorBabelUserSnowflake("matator-user-unique-123");
   const same = createMatatorBabelUserSnowflake("matator-user-unique-123");
   const other = createMatatorBabelUserSnowflake("matator-user-other-456");
-  assert.match(first, /^\\d{18}$/);
+  assert.match(first, /^\d{18}$/);
   assert.equal(first, same);
   assert.notEqual(first, other);
   assert.notEqual(first, "matator-user-unique-123");
