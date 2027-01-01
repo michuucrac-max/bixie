@@ -10,6 +10,7 @@ import { lookup } from "node:dns/promises";
 import { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, ChannelSelectMenuBuilder, StringSelectMenuBuilder, MessageFlags } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { collectDashboardFields } from "./dashboardInput.js";
+import { buildChannelTemplateRows, buildRoleTemplateRows, countTemplateDeletionMarkers, isTemplateDeletionConfirmation, parseChannelTemplate, parseRoleTemplate } from "./serverTemplateEditors.js";
 import { toDiscordEmojiImageData } from "./emojiImageData.js";
 import { getBixieSystemEmoji } from "./emojiLibrary.js";
 const FILE=path.resolve("./server-tools-config.json");
@@ -216,9 +217,10 @@ function emojiRemovalModal(guildId,userId){
 
 const channelTemplateCommand = new SlashCommandBuilder()
  .setName("channel-template")
- .setDescription("Abre una edición por lotes sin caducidad para renombrar canales de una categoría.")
+ .setDescription("Edita o elimina canales de una categoría o de todo el servidor mediante una plantilla.")
  .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
- .addStringOption(option=>option.setName("category_id").setDescription("ID de la categoría que quieres editar.").setRequired(true));
+ .addStringOption(option=>option.setName("scope").setDescription("Elige una categoría o todos los canales del servidor.").setRequired(true).addChoices({name:"Una categoría",value:"category"},{name:"Todo el servidor",value:"all"}))
+ .addStringOption(option=>option.setName("category_id").setDescription("ID de la categoría (obligatorio si eliges Una categoría).").setRequired(false));
 const roleTemplateCommand = new SlashCommandBuilder()
  .setName("role-template")
  .setDescription("Abre una edición por lotes sin caducidad para cambiar nombres de roles.")
@@ -1207,14 +1209,25 @@ if(n==="channel-template"){
  }
  await i.deferReply({flags: MessageFlags.Ephemeral});
  try{
-  const categoryId=i.options.getString("category_id",true).trim();
-  if(!/^\d{17,20}$/.test(categoryId))throw new Error("El ID de categoría no tiene un formato válido.");
-  const category=await i.guild.channels.fetch(categoryId).catch(()=>null);
-  if(!category||category.type!==ChannelType.GuildCategory)throw new Error("No encontré una categoría con ese ID en este servidor.");
+  const scope=i.options.getString("scope",true);
+  const categoryId=(i.options.getString("category_id")||"").trim();
+  if(!["category","all"].includes(scope))throw new Error("Selecciona una categoría o todo el servidor.");
+  if(scope==="category"&&!/^\d{17,20}$/.test(categoryId))throw new Error("Selecciona el ID de la categoría que quieres editar.");
+  if(scope==="all"&&categoryId)throw new Error("Quita category_id cuando elijas editar todo el servidor.");
   await i.guild.channels.fetch();
-  const channels=[...i.guild.channels.cache.values()].filter(channel=>channel.parentId===category.id)
-   .sort((a,b)=>a.rawPosition-b.rawPosition||a.id.localeCompare(b.id));
-  const rows=["CATEGORY|"+category.id+"|"+category.name,...channels.map(channel=>"CHANNEL|"+channel.id+"|"+channel.name)];
+  const cached=[...i.guild.channels.cache.values()];
+  const categories=scope==="category"
+   ?[cached.find(channel=>channel.id===categoryId&&channel.type===ChannelType.GuildCategory)].filter(Boolean)
+   :cached.filter(channel=>channel.type===ChannelType.GuildCategory)
+     .sort((a,b)=>a.rawPosition-b.rawPosition||a.id.localeCompare(b.id));
+  if(scope==="category"&&!categories.length)throw new Error("No encontré esa categoría en este servidor.");
+  const selectedCategoryIds=new Set(categories.map(category=>category.id));
+  const channels=cached.filter(channel=>
+   channel.type!==ChannelType.GuildCategory&&channel.id!==i.channelId&&
+   (scope==="all"||selectedCategoryIds.has(channel.parentId))
+  ).sort((a,b)=>String(a.parentId||"").localeCompare(String(b.parentId||""))||a.rawPosition-b.rawPosition||a.id.localeCompare(b.id));
+  if(!categories.length&&!channels.length)throw new Error("No hay categorías ni canales que pueda incluir en la plantilla.");
+  const rows=buildChannelTemplateRows(categories,channels);
   const key=channelTemplateKey(i.guild.id,i.channelId,i.user.id);
   const previous=pendingChannelTemplates.get(key);
   if(previous)await clearChannelTemplateSession(key,previous,true);
@@ -1223,17 +1236,20 @@ if(n==="channel-template"){
   const fence=String.fromCharCode(96).repeat(3);
   for(let index=0;index<chunks.length;index++){
    messages.push(await i.channel.send({
-    content:"**Bixie · Nombres de canales · parte "+(index+1)+"/"+chunks.length+"**\n"+fence+"text\n"+chunks[index].join("\n")+"\n"+fence
+    content:"**Bixie · Editor de canales · "+(scope==="all"?"todo el servidor":"categoría "+categories[0].name)+" · parte "+(index+1)+"/"+chunks.length+"**\n"+fence+"text\n"+chunks[index].join("\n")+"\n"+fence
    }));
   }
   messages.push(await i.channel.send(
-   "**Editor de canales preparado.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
-   "Conserva las etiquetas y los IDs; cambia solo los nombres. Cuando termines, escribe **finalizar**. Escribe **cancelar** para salir. No hay caducidad."
+   "**Editor de canales preparado.** Copia la plantilla, cambia los nombres y envía los bloques en mensajes normales en este canal. No respondas a la plantilla.\n"+
+   "Conserva las etiquetas e IDs. Para eliminar un canal, sustituye solamente su nombre por **DELETE**. Las categorías se pueden renombrar, pero no se eliminan desde esta plantilla. El canal donde abriste el editor queda excluido.\n"+
+   "Cuando termines, escribe **finalizar**. Si incluiste DELETE, Bixie pedirá una segunda confirmación. Escribe **cancelar** para salir. No hay caducidad."
   ));
-  const session={guildId:i.guild.id,channelId:i.channelId,userId:i.user.id,categoryId:category.id,categoryName:category.name,
-   channels:channels.map(channel=>({id:channel.id,name:channel.name,type:channel.type})),messages,inputMessages:[],inputChunks:[]};
+  const session={guildId:i.guild.id,channelId:i.channelId,userId:i.user.id,scope,
+   categories:categories.map(category=>({id:category.id,name:category.name})),
+   channels:channels.map(channel=>({id:channel.id,name:channel.name,type:channel.type,parentId:channel.parentId||null})),
+   messages,inputMessages:[],inputChunks:[],templateType:"channel"};
   pendingChannelTemplates.set(key,session);
-  await i.editReply({content:"Plantilla publicada en varias partes si fue necesario. Envía todos los bloques en mensajes normales y escribe **finalizar** cuando termines; no necesitas responder a ningún mensaje."});
+  await i.editReply({content:"Plantilla publicada. Modo: "+(scope==="all"?"todo el servidor":"una categoría")+". Canales incluidos: "+channels.length+". Envía los bloques y escribe **finalizar**; si hay DELETE, se pedirá confirmación aparte."});
  }catch(error){
   await i.editReply({content:"No pude publicar la plantilla: "+String(error.message||"error desconocido").slice(0,1400)}).catch(()=>{});
  }
@@ -1258,7 +1274,8 @@ if(n==="role-template"){
    bot.roles.highest.comparePositionTo(role)>0
   );
   if(!roles.length)throw new Error("No hay roles editables por debajo de tu rol más alto y del rol de Bixie.");
-  const rows=roles.map((role,index)=>"ROLE|"+(index+1)+"|"+role.name);
+  const roleEntries=roles.map((role,index)=>({index:index+1,id:role.id,name:role.name}));
+  const rows=buildRoleTemplateRows(roleEntries);
   const key=roleTemplateKey(i.guild.id,i.channelId,i.user.id);
   const previous=pendingRoleTemplates.get(key);
   if(previous)await clearRoleTemplateSession(key,previous,true);
@@ -1272,12 +1289,11 @@ if(n==="role-template"){
   }
   messages.push(await i.channel.send(
    "**Editor de roles preparado.** Copia y modifica las líneas de todas las partes, y envíalas en uno o varios mensajes normales en este canal. No respondas a la plantilla.\n"+
-   "Conserva las etiquetas ROLE y sus números; cambia solo los nombres. Los roles administrados o fuera de tu jerarquía y de la de Bixie se omiten.\n"+
-   "Cuando termines, escribe **finalizar**. Escribe **cancelar** para salir. No hay caducidad."
+   "Conserva las etiquetas ROLE y sus números. Cambia el nombre o escribe **DELETE** para eliminar un rol. Los roles administrados o fuera de tu jerarquía y de la de Bixie se omiten.\n"+
+   "Cuando termines, escribe **finalizar**. Si usaste DELETE, se pedirá una segunda confirmación. Escribe **cancelar** para salir. No hay caducidad."
   ));
   const session={guildId:i.guild.id,channelId:i.channelId,userId:i.user.id,
-   roles:roles.map((role,index)=>({index:index+1,id:role.id,name:role.name})),
-   messages,inputMessages:[],inputChunks:[]};
+   roles:roleEntries,messages,inputMessages:[],inputChunks:[],templateType:"role"};
   pendingRoleTemplates.set(key,session);
   await i.editReply({content:"Plantilla de roles publicada en una o varias partes. Envía todos los bloques en mensajes normales y escribe **finalizar** al terminar; no necesitas responder a ningún mensaje."});
  }catch(error){
@@ -1672,6 +1688,24 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
      await message.channel.send("Edición cancelada. No se aplicó ningún cambio."+(cleanup.failed.length?" No pude borrar todos los mensajes; comprueba el permiso Gestionar mensajes de Bixie.":"")).catch(()=>{});
      return true;
     }
+    if(session.awaitingConfirmation){
+     if(isTemplateDeletionConfirmation(command)){
+      const submittedContent=session.pendingTemplateContent;
+      session.awaitingConfirmation=false;
+      session.processing=true;
+      await message.delete().catch(()=>{});
+      const replay=Object.create(message);
+      Object.defineProperty(replay,"content",{value:submittedContent});
+      Object.defineProperty(replay,"reference",{value:{messageId:session.messages?.[0]?.id}});
+      try{return await handleServerToolsMessage(replay,true);}
+      finally{
+       if(pendingChannelTemplates.get(key)===session||pendingRoleTemplates.get(key)===session)session.processing=false;
+      }
+     }
+     await message.delete().catch(()=>{});
+     await message.channel.send("La plantilla tiene eliminaciones pendientes. Escribe exactamente **CONFIRMAR ELIMINACIONES** para continuar o **cancelar** para descartar todo.").catch(()=>{});
+     return true;
+    }
     if(isEmojiTemplateFinalizeCommand(command)){
       if(!(session.inputMessages||[]).length){
        await message.delete().catch(()=>{});
@@ -1693,6 +1727,21 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         usedNames.add(name.toLowerCase());
         return "EMOJI|"+name;
        }).join("\n");
+      }
+      if(!emojiSession){
+       const deletionCount=countTemplateDeletionMarkers(submittedContent);
+       if(deletionCount>0){
+        session.pendingTemplateContent=submittedContent;
+        session.awaitingConfirmation=true;
+        const cleanup=await resetTemplateInput(session,[message]);
+        await message.channel.send(
+         "**Confirmación de eliminación**\n"+
+         "La plantilla contiene **"+deletionCount+"** eliminación(es). Esta acción es permanente y no se puede deshacer desde Bixie.\n"+
+         "Escribe **CONFIRMAR ELIMINACIONES** para continuar o **cancelar** para no aplicar ningún cambio."+
+         (cleanup.failed.length?"\nNo pude borrar todos los mensajes de entrada; revisa el permiso Gestionar mensajes.":"")
+        ).catch(()=>{});
+        return true;
+       }
       }
       if(emojiSession){
        session.processing=true;
@@ -1757,91 +1806,72 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
   const warning=cleanup.failed.length?"\nNo pude borrar todos los mensajes. Comprueba que Bixie conserve Gestionar mensajes en este canal.":"";
   await message.channel.send(text+warning).catch(()=>{});
  };
-      const lines=String(message.content||"").trim().split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!/^```/.test(line));
-      const parsed=new Map();
-      let categoryName=null,invalid=false;
-      for(const line of lines){
-        const match=line.match(/^(CATEGORY|CHANNEL)\|([0-9]{17,20})\|(.+)$/);
-        if(!match){invalid=true;break;}
-        const [,kind,id,rawName]=match;
-        const name=rawName.trim();
-        if(!name||name.length>100||/[\u0000-\u001f\u007f]/.test(name)){invalid=true;break;}
-        if(kind==="CATEGORY"){
-          if(id!==session.categoryId||categoryName!==null){invalid=true;break;}
-          categoryName=name;
-        }else{
-          if(parsed.has(id)){invalid=true;break;}
-          parsed.set(id,name);
-        }
-      }
-      const expectedIds=new Set(session.channels.map(channel=>channel.id));
-      if(invalid||categoryName===null||parsed.size!==expectedIds.size||[...expectedIds].some(id=>!parsed.has(id))){
-        await fail("La plantilla no coincide con la original. Conserva todas las líneas, etiquetas e IDs y cambia solamente los nombres. No se aplicó ningún cambio.");
-        return true;
-      }
+      let parsed;
+      try{parsed=parseChannelTemplate(message.content,session);}
+      catch(error){await fail(String(error?.message||"No pude validar la plantilla. No se modificó ningún canal."));return true;}
       const botMember=message.guild.members.me;
       if(!message.member?.permissions?.has(PermissionFlagsBits.ManageChannels)||!botMember?.permissions?.has(PermissionFlagsBits.ManageChannels)){
         await fail("Necesitas el permiso Administrar canales y Bixie también debe tenerlo. La plantilla sigue disponible.");
         return true;
       }
-      const category=await message.guild.channels.fetch(session.categoryId).catch(()=>null);
-      if(!category||category.type!==ChannelType.GuildCategory){
-        await fail("La categoría ya no existe. No se aplicó ningún cambio.");
-        await clearChannelTemplateSession(key,session,true);
-        return true;
-      }
       await message.guild.channels.fetch();
-      const current=[...message.guild.channels.cache.values()].filter(channel=>channel.parentId===category.id);
-      const currentById=new Map(current.map(channel=>[channel.id,channel]));
-      if(currentById.size!==session.channels.length||session.channels.some(saved=>{
-        const channel=currentById.get(saved.id);
-        return !channel||channel.type!==saved.type;
-      })){
-        await fail("Los canales de la categoría cambiaron desde que se creó la plantilla. No se aplicó ningún cambio; genera una nueva.");
+      const currentCategories=session.scope==="all"
+       ?[...message.guild.channels.cache.values()].filter(channel=>channel.type===ChannelType.GuildCategory)
+       :[...message.guild.channels.cache.values()].filter(channel=>channel.id===session.categories[0]?.id&&channel.type===ChannelType.GuildCategory);
+      const currentChannels=[...message.guild.channels.cache.values()].filter(channel=>
+       channel.type!==ChannelType.GuildCategory&&channel.id!==session.channelId&&
+       (session.scope==="all"||channel.parentId===session.categories[0]?.id)
+      );
+      const currentCategoryById=new Map(currentCategories.map(item=>[item.id,item]));
+      const currentChannelById=new Map(currentChannels.map(item=>[item.id,item]));
+      if(currentCategoryById.size!==session.categories.length||session.categories.some(saved=>!currentCategoryById.has(saved.id))||
+         currentChannelById.size!==session.channels.length||session.channels.some(saved=>{
+          const channel=currentChannelById.get(saved.id);
+          return !channel||channel.type!==saved.type||(channel.parentId||null)!==(saved.parentId||null)||channel.name!==saved.name;
+         })){
+        await fail("Las categorías o los canales cambiaron desde que se creó la plantilla. No se aplicó ningún cambio; genera otra.");
         await clearChannelTemplateSession(key,session,true);
         return true;
       }
-      const changes=session.channels.map(saved=>({channel:currentById.get(saved.id),oldName:currentById.get(saved.id).name,newName:parsed.get(saved.id)}))
-        .filter(item=>item.oldName!==item.newName);
-      const categoryOldName=category.name;
-      const categoryChanged=categoryOldName!==categoryName;
+      const deleteChanges=parsed.channelChanges.filter(item=>item.action==="delete");
+      if(deleteChanges.some(item=>item.id===session.channelId)){
+        await fail("El canal desde el que abriste el editor está protegido y no se puede eliminar con esta plantilla.");
+        return true;
+      }
+      const renameChanges=parsed.channelChanges.filter(item=>item.action==="rename")
+       .map(item=>({channel:currentChannelById.get(item.id),oldName:item.oldName,newName:item.newName}));
+      const categoryRenames=parsed.categoryChanges.map(item=>({channel:currentCategoryById.get(item.id),oldName:item.oldName,newName:item.newName}));
       const applied=[];
       try{
-        for(const change of changes){
+        for(const change of [...renameChanges,...categoryRenames]){
           await change.channel.setName(change.newName,"Aplicar plantilla temporal de Bixie");
           applied.push(change);
         }
-        if(categoryChanged)await category.setName(categoryName,"Aplicar plantilla temporal de Bixie");
       }catch(error){
         for(const change of applied.reverse())await change.channel.setName(change.oldName,"Revertir plantilla incompleta de Bixie").catch(()=>{});
         throw error;
       }
+      let deleted=0;
+      const deletionErrors=[];
+      for(const item of deleteChanges){
+        const channel=currentChannelById.get(item.id);
+        try{await channel.delete("Bixie · eliminar canal desde plantilla confirmada");deleted++;}
+        catch(error){deletionErrors.push({id:item.id,message:String(error?.message||"error desconocido")});}
+      }
       await clearChannelTemplateSession(key,session,true);
       await message.delete().catch(()=>{});
-      await message.channel.send("Plantilla aplicada a **"+categoryName+"**. Canales renombrados: **"+changes.length+"**. "+(categoryChanged?"La categoría también fue renombrada. ":"")+"Los IDs, permieres, posiciones y ubicaciones se conservaron.").catch(()=>{});
+      await message.channel.send(
+        "Plantilla aplicada. Canales renombrados: **"+renameChanges.length+"** · categorías renombradas: **"+categoryRenames.length+"** · canales eliminados: **"+deleted+"**."+
+        (deletionErrors.length?" No se pudieron eliminar "+deletionErrors.length+" canal(es); revisa los permisos de Bixie.":"")
+      ).catch(()=>{});
       return true;
-    }
     const roleKey=roleTemplateKey(message.guild.id,message.channel.id,message.author.id);
     const roleSession=pendingRoleTemplates.get(roleKey);
     if(roleSession&&roleSession.messages.some(item=>item.id===message.reference.messageId)){
       const fail=async text=>{const cleanup=await resetTemplateInput(roleSession,[message]);const warning=cleanup.failed.length?" No pude borrar todos los mensajes; comprueba el permiso Gestionar mensajes de Bixie.":"";await message.channel.send(text+warning).catch(()=>{});};
-      const lines=String(message.content||"").trim().split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!/^\x60{3}/.test(line));
-      const parsed=new Map();
-      let invalid=false;
-      for(const line of lines){
-        const match=line.match(/^ROLE\|(\d{1,3})\|(.*)$/);
-        if(!match){invalid=true;break;}
-        const index=Number(match[1]),name=match[2].trim();
-        if(!Number.isInteger(index)||index<1||index>roleSession.roles.length||parsed.has(index)||!name||name.length>100||/[\u0000-\u001f\u007f]/.test(name)){
-          invalid=true;break;
-        }
-        parsed.set(index,name);
-      }
-      const expectedIndexes=new Set(roleSession.roles.map(role=>role.index));
-      if(invalid||parsed.size!==expectedIndexes.size||[...expectedIndexes].some(index=>!parsed.has(index))){
-        await fail("La plantilla no coincide con la original. Conserva todas las líneas, las etiquetas ROLE y los números; cambia solamente los nombres. No se aplicó ningún cambio.");
-        return true;
-      }
+      let parsed;
+      try{parsed=parseRoleTemplate(message.content,roleSession);}
+      catch(error){await fail(String(error?.message||"No pude validar la plantilla de roles. No se modificó ningún rol."));return true;}
       const actor=await message.guild.members.fetch(message.author.id).catch(()=>null);
       const bot=await message.guild.members.fetchMe().catch(()=>null);
       const refreshedRoles=await message.guild.roles.fetch().catch(()=>null);
@@ -1863,8 +1893,8 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
           await clearRoleTemplateSession(roleKey,roleSession,true);
           return true;
         }
-        const newName=parsed.get(saved.index);
-        if(role.name!==newName)changes.push({role,oldName:role.name,newName});
+        const planned=parsed.find(item=>item.index===saved.index);
+        if(planned?.action==="rename")changes.push({role,oldName:role.name,newName:planned.newName});
       }
       const currentEditable=[...message.guild.roles.cache.values()]
        .filter(role=>role.id!==message.guild.id&&!role.managed)
@@ -1875,6 +1905,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         await clearRoleTemplateSession(roleKey,roleSession,true);
         return true;
       }
+      const deleteChanges=parsed.filter(item=>item.action==="delete");
       const applied=[];
       try{
         for(const change of changes){
@@ -1885,9 +1916,20 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         for(const change of applied.reverse())await change.role.setName(change.oldName,"Revertir plantilla incompleta de Bixie").catch(()=>{});
         throw error;
       }
+      let deleted=0;
+      const deletionErrors=[];
+      for(const item of deleteChanges){
+        const role=message.guild.roles.cache.get(item.id);
+        try{await role.delete("Bixie · eliminar rol desde plantilla confirmada");deleted++;}
+        catch(error){deletionErrors.push({id:item.id,message:String(error?.message||"error desconocido")});}
+      }
       await clearRoleTemplateSession(roleKey,roleSession,true);
       await message.delete().catch(()=>{});
-      await message.channel.send("Plantilla aplicada. Roles renombrados: **"+changes.length+"**. Los permieres, miembros asignados, IDs y posiciones se conservaron.").catch(()=>{});
+      await message.channel.send(
+       "Plantilla aplicada. Roles renombrados: **"+changes.length+"** · roles eliminados: **"+deleted+"**."+ 
+       (deletionErrors.length?" No se pudieron eliminar "+deletionErrors.length+" rol(es); revisa los permisos y la jerarquía de Bixie.":"")+
+       (deleted?" Los roles eliminados se retiran de sus miembros y de los permisos asociados.":"")
+      ).catch(()=>{});
       return true;
     }
   }
