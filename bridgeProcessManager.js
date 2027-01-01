@@ -14,6 +14,7 @@ const SHUTDOWN_GRACE_MS = 8_000;
 let bridgeProcess = null;
 let startPromise = null;
 let stopPromise = null;
+let restartPromise = null;
 let applicationShuttingDown = false;
 
 function isInside(parent, candidate) {
@@ -233,6 +234,7 @@ export function getBridgeProcessStatus() {
         running: isRunning(),
         preparing: Boolean(startPromise),
         stopping: Boolean(stopPromise),
+        restarting: Boolean(restartPromise),
         pid: isRunning() ? bridgeProcess.pid || null : null,
         port,
         configurationValid: !configurationError,
@@ -371,5 +373,28 @@ export async function stopBridgeProcess({ shutdown = false } = {}) {
         return await stopPromise;
     } finally {
         stopPromise = null;
+    }
+}
+
+export async function restartBridgeProcess() {
+    if (applicationShuttingDown) return { status: "shutting-down" };
+    if (restartPromise) return { status: "restarting" };
+
+    restartPromise = (async () => {
+        await stopBridgeProcess();
+        if (applicationShuttingDown) return { status: "shutting-down" };
+
+        const result = await startBridgeProcess();
+        if (result.status === "started") {
+            console.info("[BIXIE][BRIDGE] Independent web process restarted and passed its health check.");
+            return { ...result, status: "restarted" };
+        }
+        return result;
+    })();
+
+    try {
+        return await restartPromise;
+    } finally {
+        restartPromise = null;
     }
 }
