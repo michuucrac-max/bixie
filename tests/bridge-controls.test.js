@@ -47,7 +47,7 @@ test("Bridge process controls are reserved for verified Bixie developers", async
         }
     };
 
-    const handled = await handleBridgeControlPrefix(message, "iniciar", ["bridge"]);
+    const handled = await handleBridgeControlPrefix(message, "reestart", ["bridge"]);
 
     assert.equal(handled, true);
     assert.equal(replies.length, 1);
