@@ -439,7 +439,7 @@ async function getPublicCommands() {
     return publicCommandsCache;
 }
 
-app.get("/api/public-favicon", (_req, res) => {
+app.get("/favicon.png", (_req, res) => {
     if (!client.isReady() || !client.user) {
         res.set("Cache-Control", "no-store");
         return res.status(503).type("text/plain").send("Bixie avatar is not ready.");
