@@ -1942,7 +1942,7 @@ export function mountWebPortal(app, client) {
       return res.json({ ok: true, settings });
     } catch (error) {
       console.error("[BIXIE][DASHBOARD][COMMUNITY][ERROR]", { guildId: guild.id, message: error.message });
-      return res.status(500).json({ error: "Oops, no pudimos guardar eeres cambios. Intenta de nuevo." });
+      return res.status(500).json({ error: "No se pudieron guardar los cambios. Inténtalo de nuevo." });
     }
   });
 
