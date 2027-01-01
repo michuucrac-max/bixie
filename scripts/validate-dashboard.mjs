@@ -91,16 +91,9 @@ assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.cont
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The retained seasonal controller must preserve its legacy event catalogue for pages that still use it.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('rel="stylesheet" href="/site-minimal.css?v=0.61.0"') && !home.includes('href="/seasonal.css'), "The homepage must use the minimal stylesheet without seasonal background effects.");
-assert.ok(home.includes('rel="stylesheet" href="/homepage-redesign.css?v=0.62.0"') &&
-  home.includes('rel="stylesheet" href="/homepage-structure.css?v=0.62.0"') &&
-  home.includes("home-hero-grid") && home.includes('class="home-service-grid"') &&
-  home.includes('class="home-feature-grid"') && home.includes('class="home-resource-grid"'),
-  "The homepage must use the current redesigned hero, Discord status, feature and resource sections.");
-assert.ok(!home.includes('src="/seasonal.js') && home.includes('src="/global-nav.js?v=0.62.0"'), "The homepage must use the current global navigation without loading seasonal scenes.");
-assert.ok(home.includes('id="bixie-hero-avatar"') && home.includes("const profileImage=status.avatarUrl"), "The homepage hero must restore Bixie’s live profile avatar from the public status endpoint.");
-assert.ok(homepageRedesign.includes("--home-bg: #160f22") && homepageRedesign.includes("--home-accent: #c5a7ff"), "The homepage redesign must use the flat violet palette.");
-assert.ok(homepageStructure.includes("--page: #160f22") && homepageStructure.includes("--accent: #c5a7ff"), "The homepage structure must use the same flat violet design tokens.");
+assert.ok(home.includes('window.location.replace("/dashboard")') && home.includes('href="/dashboard"') &&
+  home.includes('<meta http-equiv="refresh" content="0;url=/dashboard">') && !home.includes('id="projects"'),
+  "The Bixie homepage must be a minimal entry point that opens the Discord dashboard.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
@@ -112,5 +105,9 @@ console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal 
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
 for (const name of publicHtmlPages) {
   const html = fs.readFileSync("web/public/" + name, "utf8");
+  if (name === "index.html") {
+    assert.ok(html.includes('window.location.replace("/dashboard")'), "La portada debe enviar al dashboard.");
+    continue;
+  }
   assert.ok(/\/site-minimal\.css\?v=[A-Za-z0-9._-]+/.test(html), "La página pública " + name + " debe cargar el estilo minimalista global.");
 }
