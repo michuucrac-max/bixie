@@ -130,7 +130,8 @@ async function persist() {
 
 export async function handlePrefixCommand(message,args=[]) {
   if(!message.guild)return message.reply("Este comando solo funciona dentro de un servidor.");
-  if(!message.memberPermissions?.has("ManageGuild"))return message.reply("🔒 Necesitas el permiso **Administrar servidor** para cambiar el prefijo.");
+  const permissions=message.memberPermissions||message.member?.permissions;
+  if(!permissions?.has(PermissionFlagsBits.ManageGuild)&&!permissions?.has(PermissionFlagsBits.Administrator))return message.reply("🔒 Necesitas el permiso **Administrar servidor** para cambiar el prefijo.");
   const current=getGuildPrefix(message.guild.id), requested=String(args[0]||"").trim();
   if(!requested)return message.reply(`🐾 El prefijo de este servidor es **${current}**. Usa ${current}prefix <nuevo> o ${current}prefix reset.`);
   if(["reset","default","predeterminado"].includes(requested.toLowerCase())) {
