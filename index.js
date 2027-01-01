@@ -1088,39 +1088,6 @@ async function dispatchBixiePrefixMessage(message) {
 client.on(
     Events.MessageCreate,
     async message => {
-
-        if (!message.author.bot && !message.webhookId) {
-            try { await handleDiscordBridgeMessage(message); }
-            catch (error) { console.error("[BIXIE][BRIDGE] Error retransmitiendo un mensaje de Discord:", error.message); }
-        }
-
-        if (!message.author.bot && message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
-            try { if (await handleInteractionCatalogText(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error mostrando el catálogo:", error); }
-            console.info("[BIXIE][GIF] Mensaje recibido en biblioteca:", {
-                channelId: message.channelId,
-                contentLength: String(message.content || "").length,
-                attachments: message.attachments?.size || 0
-            });
-            try { if (await handleInteractionLibraryMessage(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar eeres GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
-        }
-
-        // Active bulk-edit sessions take priority over AutoMod and other message
-        // routers so template lines, CDN links and the finalizer reach their owner.
-        if (message.guild && hasActiveServerToolsTemplateSession(message)) {
-            try { if (await handleServerToolsMessage(message)) return; }
-            catch (error) {
-                console.error("[BIXIE][TOOLS] Error procesando una plantilla activa:", error);
-                return;
-            }
-        }
-
-        if (message.guild) {
-            try { if (await handleAutoModerationMessage(message)) return; }
-            catch (error) { console.error("[BIXIE][AUTOMOD] Error procesando mensaje:", error); }
-        }
-
         // Cierre común de respuestas para comandos de texto con prefijo.
         if (!message.author.bot && !message.webhookId) {
             const prefixInput = resolveBixiePrefix(message);
@@ -1153,6 +1120,42 @@ client.on(
                     };
                 }
             }
+        }
+
+        // Prefix commands must run before moderation filters, bridge relays or message automations.
+        if (await dispatchBixiePrefixMessage(message)) return;
+
+
+        if (!message.author.bot && !message.webhookId) {
+            try { await handleDiscordBridgeMessage(message); }
+            catch (error) { console.error("[BIXIE][BRIDGE] Error retransmitiendo un mensaje de Discord:", error.message); }
+        }
+
+        if (!message.author.bot && message.channelId === BIXIE_IMAGE_CHANNEL_ID) {
+            try { if (await handleInteractionCatalogText(message)) return; }
+            catch (error) { console.error("[BIXIE][GIF] Error mostrando el catálogo:", error); }
+            console.info("[BIXIE][GIF] Mensaje recibido en biblioteca:", {
+                channelId: message.channelId,
+                contentLength: String(message.content || "").length,
+                attachments: message.attachments?.size || 0
+            });
+            try { if (await handleInteractionLibraryMessage(message)) return; }
+            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar eeres GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
+        }
+
+        // Active bulk-edit sessions take priority over AutoMod and other message
+        // routers so template lines, CDN links and the finalizer reach their owner.
+        if (message.guild && hasActiveServerToolsTemplateSession(message)) {
+            try { if (await handleServerToolsMessage(message)) return; }
+            catch (error) {
+                console.error("[BIXIE][TOOLS] Error procesando una plantilla activa:", error);
+                return;
+            }
+        }
+
+        if (message.guild) {
+            try { if (await handleAutoModerationMessage(message)) return; }
+            catch (error) { console.error("[BIXIE][AUTOMOD] Error procesando mensaje:", error); }
         }
 
         // El TTS personal se procesa antes que las automatizaciones que pueden finalizar el evento.
