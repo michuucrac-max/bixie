@@ -109,7 +109,9 @@ const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWit
 for (const name of publicHtmlPages) {
   const html = fs.readFileSync("web/public/" + name, "utf8");
   if (name === "index.html") {
-    assert.ok(html.includes('window.location.replace("/dashboard")'), "La portada debe enviar al dashboard.");
+    assert.ok(html.includes('href="/dashboard"') && html.includes('href="/babel"') && html.includes('href="/help"') &&
+      !html.includes('window.location.replace("/dashboard")') && !html.includes('http-equiv="refresh"'),
+      "La portada debe mostrar los accesos principales sin redirigir automáticamente.");
     continue;
   }
   assert.ok(/\/site-minimal\.css\?v=[A-Za-z0-9._-]+/.test(html), "La página pública " + name + " debe cargar el estilo minimalista global.");
