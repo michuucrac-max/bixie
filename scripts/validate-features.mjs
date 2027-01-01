@@ -399,7 +399,10 @@ assert.ok(oceanSceneStart >= 0 && oceanSceneCss.includes("position:absolute!impo
 assert.ok(seasonal.includes('kind === "fish" ? random(12, 30)') && seasonal.includes('kind === "surface-fish" ? random(5, 12)') && seasonal.includes('kind === "glow-fish" ? random(76, 92)') && seasonal.includes('kind === "ray" ? random(72, 90)') && seasonal.includes('addCreature("glow-fish"') && seasonal.includes("eventDepth") && seasonal.includes("event.dataset.depth") && seasonalCss.includes('.molly-underwater-fish[data-depth="abyss"]') && seasonalCss.includes('.molly-underwater-fish[data-depth="upper-water"]'), "Common fish must stay near the surface while bioluminescent fish remain in the abyss.");
 assert.ok(!seasonal.includes("addMarineFlora") && !seasonal.includes("floraCounts") && !seasonalCss.includes(".molly-marine-flora") && !seasonalCss.includes("bixie-flora-"), "The public website must not generate or style marine plants.");
 assert.ok(!/pointermove|mousemove|clientX|clientY/.test(seasonal) && !/pointermove|mousemove/.test(siteEffects), "The ocean background must not follow pointer movement.");
-assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") && homePage.includes('id="bot-avatar"') && !homePage.includes("bot-art bixie-main-portrait"), "The redesigned homepage must use the current circular Bixie avatar without loading the retired sprite.");
+assert.ok(!siteEffects.includes("initMollyCompanion") && !siteEffects.includes("/assets/molly/idle-breathing.webp") &&
+  dashboard.includes('src="https://bixie.go.altare.global/favicon.png"') &&
+  dashboard.includes('/dashboard-shell.css?v=1.0.0') &&
+  !dashboard.includes("bot-art bixie-main-portrait"), "The Discord dashboard must use the current circular Bixie avatar and Matator-style shell without loading the retired sprite.");
 assert.ok(seasonal.includes("emojiSegmenter") && seasonal.includes("bixie-theme-icon") && seasonal.includes("bixie-action-label") && seasonalCss.includes(".bixie-action-button") && !seasonalCss.includes(".molly-icon-action"), "Page emoji must become transparent themed SVG icons without hiding action labels.");
 assert.ok(!/(?:font-size|letter-spacing)\s*:[^;}]*\b(?:reb|eb)\b/i.test(helpPage), "The help page must not contain malformed rem/em typography units.");
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
@@ -412,10 +415,8 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
     return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
   }
   if (name === "index.html") {
-    return html.includes('/site-minimal.css?v=0.61.0') &&
-      html.includes('/homepage-redesign.css?v=0.62.0') &&
-      html.includes('/homepage-structure.css?v=0.62.0') &&
-      html.includes('/global-nav.js?v=0.62.0') &&
+    return html.includes('window.location.replace("/dashboard")') &&
+      html.includes('href="/dashboard"') &&
       !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
   }
   if (name === "matador-docs.html") {
