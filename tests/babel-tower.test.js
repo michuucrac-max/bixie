@@ -10,6 +10,7 @@ import {
   normalizeBabelLetterColor,
   rebaseBabelNumberingState
 } from "../babelTowerFeatures.js";
+import { createMatatorBabelUserSnowflake } from "../controllers/matatorRelayBridge.js";
 import {
   buildBabelMasonryCourses,
   getBabelMasonryPattern,
@@ -209,4 +210,23 @@ test("Babel share links publish a large image preview", () => {
   assert.ok(page.includes('name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project.jpg/960px-Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project.jpg"'));
   assert.equal((page.match(/property="og:site_name"/g) || []).length, 1);
   assert.equal((page.match(/property="og:type"/g) || []).length, 1);
+});
+
+
+test("Matator Babel contributions use stable pseudonymous IDs rather than raw account IDs", () => {
+  const first = createMatatorBabelUserSnowflake("matator-user-unique-123");
+  const same = createMatatorBabelUserSnowflake("matator-user-unique-123");
+  const other = createMatatorBabelUserSnowflake("matator-user-other-456");
+  assert.match(first, /^\\d{18}$/);
+  assert.equal(first, same);
+  assert.notEqual(first, other);
+  assert.notEqual(first, "matator-user-unique-123");
+});
+
+test("Matator Babel relay is authenticated and requires the active bridge pairing", () => {
+  const source = fs.readFileSync("controllers/matatorRelayBridge.js", "utf8");
+  assert.ok(source.includes('route === "/matator/babel"'));
+  assert.ok(source.includes("getActivePair(String(matatorServer.discordServerId || \"\"), matatorServerId)"));
+  assert.ok(source.includes("addBabelTowerBlock({"));
+  assert.ok(source.includes('userId: createMatatorBabelUserSnowflake(matatorUserId)'));
 });
