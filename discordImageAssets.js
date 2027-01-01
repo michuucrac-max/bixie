@@ -109,3 +109,64 @@ export function createDiscordAttachmentAssetResolver({
 }
 
 export const resolveBixieImageAsset = createDiscordAttachmentAssetResolver();
+/**
+ * Resolve one exact Discord attachment from the source image channel.
+ * Unlike the general asset resolver, this strict helper never returns an
+ * expiring fallback URL. It is used for profile updates that must upload the
+ * actual stored file, not a stale CDN link.
+ */
+export async function resolveDiscordAttachmentUrlById(
+  client,
+  attachmentId,
+  { channelId = BIXIE_IMAGE_CHANNEL_ID, maxPages = 20 } = {}
+) {
+  const wantedId = String(attachmentId || "").trim();
+  const sourceChannelId = String(channelId || "").trim();
+  if (!/^\\d{17,20}$/.test(wantedId)) {
+    throw new Error("El ID del adjunto de Discord no es válido.");
+  }
+  if (!/^\\d{17,20}$/.test(sourceChannelId)) {
+    throw new Error("El ID del canal de imágenes de Discord no es válido.");
+  }
+
+  const channel = client?.channels?.cache?.get?.(sourceChannelId)
+    || await client?.channels?.fetch?.(sourceChannelId);
+  if (!channel?.messages?.fetch) {
+    throw new Error("El canal original de imágenes no está disponible o Bixie no puede leer su historial.");
+  }
+
+  const pageLimit = Math.max(1, Math.min(25, Math.floor(Number(maxPages) || 20)));
+  let before = null;
+  for (let page = 0; page < pageLimit; page++) {
+    const messages = await channel.messages.fetch({
+      limit: 100,
+      ...(before ? { before } : {})
+    });
+
+    for (const message of messages.values()) {
+      for (const attachment of message.attachments?.values?.() || []) {
+        if (String(attachment.id) !== wantedId || !attachment.url) continue;
+        const parsed = new URL(String(attachment.url));
+        if (
+          parsed.protocol !== "https:" ||
+          parsed.hostname !== "cdn.discordapp.com" ||
+          !parsed.pathname.includes("/attachments/" + sourceChannelId + "/" + wantedId + "/")
+        ) {
+          throw new Error("Discord devolvió un enlace que no corresponde al adjunto guardado de Bixie.");
+        }
+        return parsed.href;
+      }
+    }
+
+    if (messages.size < 100) break;
+    const oldest = [...messages.values()].at(-1);
+    if (!oldest?.id || String(oldest.id) === before) break;
+    before = String(oldest.id);
+  }
+
+  throw new Error(
+    "No se encontró el adjunto " + wantedId + " en las últimas " + pageLimit
+    + " páginas del canal de imágenes. No se utilizará una URL de respaldo que pueda haber caducado."
+  );
+}
+
