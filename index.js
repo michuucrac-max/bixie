@@ -206,12 +206,6 @@ function startStatusRotation(client) {
 
     if (statusRotationInterval) clearInterval(statusRotationInterval);
     const statuses = Array.isArray(statusConfig.statuses) ? [...statusConfig.statuses] : [];
-    const streamUrl = String(process.env.BIXIE_STREAM_URL || "").trim();
-    const validStreamUrl = /^https:\/\/(www\.)?(twitch\.tv|youtube\.com)\//i.test(streamUrl);
-    if (validStreamUrl && !statuses.some(item => String(item?.type || "").toLowerCase() === "streaming")) {
-        statuses.push({ status: "online", type: "Streaming", text: "acompañando a la comunidad en directo", url: streamUrl });
-    }
-
     if (!statuses.length) {
         console.warn(
             "[BIXIE] ⚠️ No hay estados configurados."
