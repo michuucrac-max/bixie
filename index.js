@@ -653,7 +653,7 @@ async function ensureBixieGuildRole(guild) {
     });
     if (!roles) return false;
 
-    // Solo reutilizamos un rol Bixie sin permieres propios: no elevamos al bot
+    // Solo reutilizamos un rol Bixie sin permisos propios: no elevamos al bot
     // mediante un rol preexistente que alguien haya configurado con privilegios.
     let role = roles.find(item =>
         !item.managed &&
@@ -817,9 +817,9 @@ client.once(
             const requiredPermissions = ["ViewChannel", "ReadMessageHistory", "SendMessages"];
             const missingPermissions = requiredPermissions.filter(permission => !permissions?.has(permission));
             if (missingPermissions.length) {
-                console.warn("[BIXIE][GIF] Faltan permieres en el canal de biblioteca:", missingPermissions.join(", "));
+                console.warn("[BIXIE][GIF] Faltan permisos en el canal de biblioteca:", missingPermissions.join(", "));
             } else {
-                console.info("[BIXIE][GIF] Permieres del canal verificados.");
+                console.info("[BIXIE][GIF] Permisos del canal verificados.");
             }
             const result = await backfillInteractionLibrary(gifLibraryChannel);
             console.info("[BIXIE][GIF] Historial revisado:", result.scanned, "mensajes;", result.added, "GIF nuevos.");
@@ -1134,7 +1134,7 @@ client.on(
                 attachments: message.attachments?.size || 0
             });
             try { if (await handleInteractionLibraryMessage(message)) return; }
-            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar eeres GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
+            catch (error) { console.error("[BIXIE][GIF] Error registrando GIF de la biblioteca:", error); await message.reply("No pude guardar ese GIF. Revisa los registros de Bixie e inténtalo de nuevo.").catch(() => {}); return; }
         }
 
         // Active bulk-edit sessions take priority over AutoMod and other message
@@ -1236,7 +1236,7 @@ client.on(
                         ? "Todavía no tengo un bump confirmado para este servidor."
                         : status.remainingMs > 0
                         ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
-                        : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, esperá a que confirme el próximo bump.";
+                        : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, espera a que se confirme el próximo bump.";
                 await message.reply(reply);
                 return;
             }
@@ -1333,7 +1333,7 @@ client.on(
             if (await handleInteractionPrefix(message, commandName, args)) return;
         } catch (error) {
             console.error("[BIXIE][PREFIX] Error ejecutando interacción o gestión de roles:", error);
-            await message.reply("No pude completar ese comando. Revisa los permieres e inténtalo de nuevo.").catch(() => {});
+            await message.reply("No pude completar ese comando. Revisa los permisos e inténtalo de nuevo.").catch(() => {});
             return;
         }
         if (!message.guild) {
@@ -1523,7 +1523,7 @@ client.on(
                             ? "Todavía no tengo un bump confirmado para este servidor."
                             : status.remainingMs > 0
                             ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
-                            : "🌷 Ya corresponde el recordatorio de bump. Esperá la confirmación del servicio de bump para actualizarlo.";
+                            : "🌷 Ya corresponde el recordatorio de bump. Espera la confirmación del servicio de bump para actualizarlo.";
                     await interaction.reply({ content: reply, flags: MessageFlags.Ephemeral });
                     return;
                 }
@@ -1548,7 +1548,7 @@ client.on(
                         title: getBixieSystemEmoji("error", "🙈") + " No pude terminar esta vez",
                         description: "Algo se trabó mientras preparaba esto. Puedes volver a intentarlo; ya dejé el error registrado para revisarlo.",
                         color: BIXIE_COLORS.error,
-                        footer: "Bixie · Revisa los permieres si vuelve a pasar"
+                        footer: "Bixie · Revisa los permisos si vuelve a pasar"
                     });
                     await interaction.editReply({
                         embeds: [failed],
@@ -1615,7 +1615,7 @@ client.on(
             (customId.startsWith("molly_dash_") || customId.startsWith("molly_dashboard_") ||
              customId.startsWith("molly_security_view:") ||
              (interaction.isButton() && (customId.startsWith("molly:embed:") || customId.startsWith("molly_giveaway_join:"))));
-        // Los acceeres generales abren el dashboard al principio. Los comandos
+        // Los accesos generales abren el dashboard al principio. Los comandos
         // agrupados y las acciones con subcomandos pasan primero por su controlador
         // funcional y solo después llegan al enrutador de categorías del dashboard.
         const isDashboardCommand = isDashboardEntryCommand(interaction);
