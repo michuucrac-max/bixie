@@ -35,7 +35,7 @@ import { initializeEmbedStorage, flushEmbedStorage } from "./embedStorage.js";
 import { flushEngagementStorage } from "./engagementFeatures.js";
 import { flushCommunityStorage } from "./communityFeatures.js";
 import { initializeDatabase, isDatabaseReady, getStoredJson, setStoredJson, deleteStoredJson, recoverDeferredDiscordStoredJson, importLegacyJsonFilesToDiscord, isPostgresReady } from "./database.js";
-import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
+import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash, handlePrefixCommand } from "./prefixConfig.js";
 import { handleSocialInteraction } from "./socialFeatures.js";
 import { handleAvatarCommand, handleAvatarPrefix } from "./avatarFeatures.js";
 import fs from "fs";
@@ -112,7 +112,7 @@ import {
 import { handleTicketsInteraction, initializeTicketStorage, flushTicketStorage } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction, initializeEngagementStorage } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
-import { handleModerationSlash, handleModerationComponent, openModerationPanel, initializeModerationStorage } from "./moderationFeatures.js";
+import { handleModerationSlash, handleModerationComponent, handleModerationPrefix, openModerationPanel, initializeModerationStorage } from "./moderationFeatures.js";
 import { handleInteractionFeatureButton, handleInteractionLibraryMessage, handleInteractionCatalogText, handleInteractionPrefix, handleInteractionFeatures, interactionSlashCommands, initializeInteractionLibrary, backfillInteractionLibrary } from "./interactionFeatures.js";
 import { handleAutoModerationMessage, handleAutoModerationMemberAdd, handleAutoModerationBanChange, handleAutoModerationMemberRemove, handleAutoModerationMemberUpdate } from "./automodFeatures.js";
 import { handleServerToolsSlash, handleServerToolsPrefix, handleServerToolsMessage, hasActiveServerToolsTemplateSession, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, initializeServerToolsStorage, startServerTools, stopServerTools, openServerToolsDashboardPanel, handleServerToolsDashboardInteraction } from "./serverToolsFeatures.js";
@@ -1091,8 +1091,8 @@ client.on(
             const prefixCommand = normalizePrefixCommandName(prefixParts[0]?.toLowerCase() || "");
             if (prefixCommand) recordCommandExecution(message.guild.id, prefixCommand, "prefix");
 
-            if (["mod","automod"].includes(prefixCommand)) {
-                await message.reply("La configuración de Bixie se administra con **/ajustes-moderacion** o **/ajustes-seguridad**.").catch(()=>{});
+            if (prefixCommand === "automod") {
+                await message.reply("La moderación automática se configura desde **/ajustes-automod** o el centro **b;mod**.").catch(()=>{});
                 return;
             }
             if (prefixCommand === "bump-reminder" || prefixCommand === "recordatorio") {
@@ -1152,7 +1152,7 @@ client.on(
             const economyContent = economyPrefixInput.content.trim().split(/\s+/).filter(Boolean);
             const economyCommand = normalizePrefixCommandName((economyContent.shift() || "").toLowerCase());
             const economyArgs = normalizePrefixArguments(economyCommand, economyContent);
-            if (["prefix","prefijo"].includes(economyCommand)) { await message.reply("⚙️ Para cambiar el prefijo usa **/prefijo**."); return; }
+            // Prefix changes are dispatched later with the other canonical Bixie commands.
             try { if (await handleRacePrefix(message, economyCommand, economyArgs)) return; if (await handleEconomyPrefix(message, economyCommand, economyArgs)) return; }
             catch (error) { console.error("[BIXIE] Error en economía con prefijo:", error); await message.reply("❌ No pude completar esa acción económica.").catch(() => {}); return; }
         }
@@ -1204,6 +1204,7 @@ client.on(
         if (await handleBixieWebControlPrefix(message, commandName, args)) return;
 
         try {
+            if (await handleModerationPrefix(message, commandName, args)) return;
             if (await handleTtsPrefix(message, commandName, args)) return;
             if (await handleAvatarPrefix(message, commandName, args)) return;
             if (await handleMultiServerPrefix(message, commandName, args)) return;
@@ -1240,7 +1241,7 @@ client.on(
             return;
         }
         if (["tickets", "ticket"].includes(commandName)) { await message.reply("🎟️ Para administrar tickets ejecuta **/ajustes-tickets**."); return; }
-        if (["prefix", "prefijo"].includes(commandName)) { await message.reply("⚙️ Para administrar el prefijo ejecuta **/prefijo**."); return; }
+        if (commandName === "prefix") { await handlePrefixCommand(message, args); return; }
 
         // =====================================================
         // ⚙️ EJECUTAR COMANDO
