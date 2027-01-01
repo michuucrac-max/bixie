@@ -46,6 +46,7 @@ import { handleGitbotInstallPrefix } from "./controllers/gitbotInstallControls.j
 import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBridgeControlPrefix } from "./controllers/bridgeControls.js";
 import { mountBridgeWebProxy } from "./controllers/bridgeWebProxy.js";
+import { mountMatatorWebProxy } from "./controllers/matatorWebProxy.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopBridgeProcess } from "./bridgeProcessManager.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
@@ -331,8 +332,9 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "10mb" }));
 
-// Bixie Bridge runs in its own child process and is exposed only on its dedicated Altare hostname.
+// Dedicated child-process dashboards are routed by their own Altare hostnames.
 mountBridgeWebProxy(app);
+mountMatatorWebProxy(app);
 
 // Count public HTML page views for the private developer dashboard (no IPs or personal identifiers stored).
 app.use((req, _res, next) => {
