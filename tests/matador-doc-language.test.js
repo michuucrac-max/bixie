@@ -128,7 +128,7 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
     assert.match(matatorExamples, /Crear un rol/);
     assert.match(matatorExamples, /confirm:true/);
     assert.match(matatorExamples, /expires after ten minutes/);
-    assert.match(matatorExamples, /b;ejecutar matator/);
+    assert.doesNotMatch(matatorExamples, /b;(?:ejecutar|reload|apagar) matator/i);
     assert.match(matatorExamples, /member cannot confer official status|member calling either project official/i);
     assert.match(bridgeGuide, /standalone toolkit/i);
     assert.match(bridgeGuide, /BIXIE_BRIDGE_TARGET=matador/);
@@ -148,9 +148,8 @@ test("Matador documentation and the separate Bixie Matator reference stay in Bix
         "https://matador.bjarnos.dev/api/openapi.json",
         "http://matador.chat/i/python"
     ]) assert.ok(externalReference.includes(url), `Missing external reference: ${url}`);
-    assert.ok(bixieDoc.includes("b;ejecutar matator"));
-    assert.ok(bixieDoc.includes("b;reload matator"));
-    assert.ok(bixieDoc.includes("b;apagar matator"));
+    assert.doesNotMatch(bixieDoc, /b;(?:ejecutar|reload|apagar) matator/i);
+    assert.match(bixieDoc, /verified operator allow-list/i);
     assert.ok(bixieDoc.includes("`/import`"));
     assert.ok(bixieDoc.includes("127.0.0.1"));
     assert.ok(bixieDoc.includes("ten minutes"));
