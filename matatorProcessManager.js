@@ -129,10 +129,18 @@ function getPythonCommand() {
 }
 
 async function getMatatorProfileBannerEnvironment(client) {
-    if (!client) return {};
+    if (!client) {
+        console.warn("[BIXIE][MATATOR] Discord is not available to refresh the profile banner; Matator will keep its current banner.");
+        return {};
+    }
+
     const attachmentId = String(BIXIE_IMAGE_ASSETS.profileBanner.attachmentId);
     try {
         const sourceUrl = await resolveBixieImageAsset(client, "profileBanner");
+        if (sourceUrl === BIXIE_IMAGE_ASSETS.profileBanner.fallbackUrl) {
+            throw new Error("The image archive did not return a fresh Bixie banner attachment; refusing to use the expiring fallback URL.");
+        }
+
         const parsed = new URL(sourceUrl);
         if (
             parsed.protocol !== "https:" ||
@@ -141,9 +149,19 @@ async function getMatatorProfileBannerEnvironment(client) {
         ) {
             throw new Error("The refreshed profile banner URL did not match Bixie's saved Discord image.");
         }
+
+        const expires = parsed.searchParams.get("ex");
+        if (expires && /^[0-9a-f]+$/i.test(expires)) {
+            const expiresAt = Number.parseInt(expires, 16) * 1000;
+            if (Number.isFinite(expiresAt) && expiresAt <= Date.now() + 60_000) {
+                throw new Error("The refreshed Bixie banner attachment URL is expired or about to expire.");
+            }
+        }
+
+        console.info("[BIXIE][MATATOR] Fresh Discord banner attachment resolved for Matator.");
         return { BIXIE_MATATOR_PROFILE_BANNER_URL: parsed.href };
     } catch (error) {
-        console.warn("[BIXIE][MATATOR] Could not resolve the saved Bixie profile banner:", error?.message || error);
+        console.warn("[BIXIE][MATATOR] Could not resolve a fresh Bixie profile banner:", error?.message || error);
         return {};
     }
 }
@@ -350,25 +368,30 @@ export async function startMatatorProcess({ duringReload = false, discordClient 
         }
 
         const profileBannerEnvironment = await getMatatorProfileBannerEnvironment(matatorDiscordClient);
+        const childEnvironment = {
+            ...process.env,
+            ...profileBannerEnvironment,
+            // The public Bixie site proxies /matator to this private listener.
+            MATATOR_DASHBOARD_HOST: "127.0.0.1",
+            MATATOR_DASHBOARD_PORT: "10001",
+            ...getMatatorDiscordImportBridgeEnvironment(),
+            ...getMatatorRelayBridgeEnvironment(),
+            PYTHONPATH: [
+                dependenciesPath,
+                process.env.PYTHONPATH || ""
+            ].filter(Boolean).join(path.delimiter),
+            PYTHONUNBUFFERED: "1"
+        };
+        if (!profileBannerEnvironment.BIXIE_MATATOR_PROFILE_BANNER_URL) {
+            delete childEnvironment.BIXIE_MATATOR_PROFILE_BANNER_URL;
+        }
+
         const child = spawn(
             pythonCommand,
             ["-m", "bixie_matator"],
             {
                 cwd: home,
-                env: {
-                    ...process.env,
-                    ...profileBannerEnvironment,
-                    // The public Bixie site proxies /matator to this private listener.
-                    MATATOR_DASHBOARD_HOST: "127.0.0.1",
-                    MATATOR_DASHBOARD_PORT: "10001",
-                    ...getMatatorDiscordImportBridgeEnvironment(),
-                    ...getMatatorRelayBridgeEnvironment(),
-                    PYTHONPATH: [
-                        dependenciesPath,
-                        process.env.PYTHONPATH || ""
-                    ].filter(Boolean).join(path.delimiter),
-                    PYTHONUNBUFFERED: "1"
-                },
+                env: childEnvironment,
                 windowsHide: true,
                 stdio: ["ignore", "pipe", "pipe"]
             }
