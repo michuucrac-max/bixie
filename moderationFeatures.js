@@ -288,14 +288,14 @@ async function executePrefixPurge(message, action, args, guildData){
   await message.reply("No puedo limpiar este canal. Comprueba que Bixie tenga **Ver canal**, **Leer el historial** y **Gestionar mensajes**.");
   return true;
  }
- const amountToken=args.find(value=>/^\\d+$/.test(String(value)));
+ const amountToken=args.find(value=>/^\d+$/.test(String(value)));
  const amount=Number(amountToken);
  if(!purgeAll&&(!amountToken||!Number.isInteger(amount)||amount<1||amount>1000)){
   await message.reply("Uso: **b;purge 25** o **b;purge 25 @usuario**. La cantidad debe estar entre 1 y 1.000.");
   return true;
  }
  const mentioned=message.mentions?.users?.first?.();
- const rawTarget=args.find(value=>/^<@!?\\d{17,20}>$/.test(String(value))||/^\\d{17,20}$/.test(String(value)));
+ const rawTarget=args.find(value=>/^<@!?\d{17,20}>$/.test(String(value))||/^\d{17,20}$/.test(String(value)));
  const rawTargetId=rawTarget?String(rawTarget).replace(/[<@!>]/g,""):"";
  const targetId=mentioned?.id||rawTargetId||null;
  let selected=[];
