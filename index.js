@@ -47,6 +47,8 @@ import { handleMatatorControlPrefix } from "./controllers/matatorControls.js";
 import { handleBridgeControlPrefix } from "./controllers/bridgeControls.js";
 import { mountBridgeWebProxy } from "./controllers/bridgeWebProxy.js";
 import { mountMatatorWebProxy } from "./controllers/matatorWebProxy.js";
+import { mountBixieHubWebProxy } from "./controllers/bixieHubWebProxy.js";
+import { startBixieHub } from "./bixieHubRepositoryManager.js";
 import { handleBixieWebControlPrefix } from "./controllers/webControls.js";
 import { stopBridgeProcess } from "./bridgeProcessManager.js";
 import { stopMatatorProcess } from "./matatorProcessManager.js";
@@ -335,6 +337,7 @@ app.use(express.json({ limit: "10mb" }));
 // Dedicated child-process dashboards are routed by their own Altare hostnames.
 mountBridgeWebProxy(app);
 mountMatatorWebProxy(app);
+mountBixieHubWebProxy(app);
 
 // Count public HTML page views for the private developer dashboard (no IPs or personal identifiers stored).
 app.use((req, _res, next) => {
@@ -386,6 +389,9 @@ app.use((req, res, next) => {
 console.info("[BIXIE][BOOT] Iniciando servicios principales sin esperar la actualización de Bixie Web.");
 void startBixieWeb({ allowCachedOnError: true }).catch(error => {
     console.error("[BIXIE][WEB] Could not prepare the separate website repository:", error.message);
+});
+void startBixieHub({ allowCachedOnError: true }).catch(error => {
+    console.error("[BIXIE][HUB] Could not prepare the separate Hub repository:", error.message);
 });
 const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
     etag: true,
