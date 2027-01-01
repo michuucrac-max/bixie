@@ -1866,6 +1866,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         (deletionErrors.length?" No se pudieron eliminar "+deletionErrors.length+" canal(es); revisa los permisos de Bixie.":"")
       ).catch(()=>{});
       return true;
+    }
     const roleKey=roleTemplateKey(message.guild.id,message.channel.id,message.author.id);
     const roleSession=pendingRoleTemplates.get(roleKey);
     if(roleSession&&roleSession.messages.some(item=>item.id===message.reference.messageId)){
