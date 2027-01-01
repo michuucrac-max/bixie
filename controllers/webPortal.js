@@ -14,7 +14,7 @@ import { getWebMultiServerSettings, updateWebMultiServerSettings, publishWebSelf
 import { decodeBotProfileImageData, getGuildBotProfile, updateGuildBotProfile, resetGuildBotProfile } from "../botProfileFeatures.js";
 import { getCommandUsageSummary } from "../commandStats.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
-import { getStoredJson, setStoredJson, isDatabaseReady } from "../database.js";
+import { getStoredJson, setStoredJson, isDatabaseReady, isPostgresReady } from "../database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest, getWebAutoReactionSettings, updateWebAutoReactionSettings, getWebAllianceSettings, updateWebAllianceSettings, getWebVerificationSettings, updateWebVerificationSettings, getWebVerificationProfiles, createWebVerificationProfile, duplicateWebVerificationProfile, deleteWebVerificationProfile, createWebVerificationPanel, deleteWebVerificationPanel, publishWebVerificationPanel, publishAllWebVerificationPanels, completeWebVerification, isWebVerificationCompleted, recordWebVerificationCompletion, getVerificationCooldownRemaining, setVerificationCooldown, clearVerificationCooldown, formatVerificationMessage, refreshCommunityConfig, getWebHoneypotSettings, updateWebHoneypotSettings, refreshWebHoneypotNotice, getWebActivityRoleRules, updateWebActivityRoleRules, getWebLevelRoleRewards, updateWebLevelRoleRewards, getUniqueInviteCount } from "../communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate, getDiscordEmbedTextLength } from "../embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "../ticketFeatures.js";
@@ -84,14 +84,36 @@ function getTurnstileHostname(){
 }
 function isTurnstileConfigured(){return Boolean(getTurnstileHostname());}
 
+let sessionLoadPromise = null;
+function isWebSessionStorageAvailable() {
+  // Discord JSON storage remains primary. PostgreSQL is only a permitted fallback.
+  return isDatabaseReady() || isPostgresReady();
+}
 async function loadSessions() {
-  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para recuperar la sesión.");
-  const stored = await getStoredJson(SESSION_KEY, {});
-  sessionCache = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  return sessionCache;
+  // This process owns the web sessions. Keep the loaded snapshot in memory so
+  // each browser request does not need another round trip to Discord storage.
+  if (sessionCache !== null) return sessionCache;
+  if (sessionLoadPromise) return sessionLoadPromise;
+  if (!isWebSessionStorageAvailable()) {
+    throw new Error("El almacenamiento principal de Bixie y su respaldo no están disponibles.");
+  }
+  const operation = (async () => {
+    const stored = await getStoredJson(SESSION_KEY, {});
+    sessionCache = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    return sessionCache;
+  })();
+  sessionLoadPromise = operation;
+  try {
+    return await operation;
+  } finally {
+    if (sessionLoadPromise === operation) sessionLoadPromise = null;
+  }
 }
 async function saveSessions() {
-  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para guardar la sesión.");
+  if (!isWebSessionStorageAvailable()) {
+    throw new Error("No está disponible el almacenamiento de sesiones de Bixie. Comprueba Discord y el respaldo opcional de PostgreSQL.");
+  }
+  if (sessionCache === null) await loadSessions();
   const snapshot = structuredClone(sessionCache || {});
   sessionWrite = sessionWrite.catch(() => {}).then(() => setStoredJson(SESSION_KEY, snapshot));
   await sessionWrite;
@@ -1099,6 +1121,11 @@ export function mountWebPortal(app, client) {
       oauthConfigured,
       missingVariables: oauthMissingVariables,
       databaseReady: isDatabaseReady(),
+      primaryStorageReady: isDatabaseReady(),
+      postgresSecondaryReady: isPostgresReady(),
+      sessionStorageAvailable: isWebSessionStorageAvailable(),
+      discordGatewayReady: Boolean(client?.isReady?.()),
+      botGuildCount: Number(client?.guilds?.cache?.size || 0),
       redirectHost: oauthRedirectHost,
       publicBaseHost,
       redirectMatchesPublicBase: oauthRedirectMatchesPublicBase
@@ -1197,7 +1224,7 @@ export function mountWebPortal(app, client) {
       }
       oauthStage = "database_session_save";
       const managedGuilds = guilds.filter(userCanManageGuild).map(g => String(g.id));
-      if (!isDatabaseReady()) throw new Error("La base de datos no está disponible para guardar tu sesión. Revisa que DATABASE_URL esté configurada en Altare y que PostgreSQL esté disponible.");
+      if (!isWebSessionStorageAvailable()) throw new Error("El almacenamiento de sesiones de Bixie no está disponible. Comprueba el almacenamiento principal de Discord y, si existe, el respaldo secundario de PostgreSQL.");
       const rawSession = randomToken();
       const sessions = await loadSessions();
       sessions[hash(rawSession)] = {
