@@ -58,11 +58,13 @@ export const moderationSlashCommands=[
 ];
 
 export const purgeSlashCommands = [
- new SlashCommandBuilder().setName("purge").setDescription("Limpia una cantidad de mensajes recientes del canal actual.")
+ new SlashCommandBuilder().setName("purge").setDescription("Limpia mensajes del canal actual.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
-  .addIntegerOption(o=>o.setName("cantidad").setDescription("Cantidad de mensajes que quieres eliminar (1–1.000).").setMinValue(1).setMaxValue(1000).setRequired(true))
-  .addUserOption(o=>o.setName("usuario").setDescription("Limita la limpieza a los mensajes de este usuario.")),
- new SlashCommandBuilder().setName("purgeall").setDescription("Elimina todo el historial de mensajes del canal actual.")
+  .addSubcommand(sub=>sub.setName("messages").setDescription("Elimina hasta 1.000 mensajes recientes.")
+   .addIntegerOption(o=>o.setName("cantidad").setDescription("Cantidad de mensajes que quieres eliminar (1–1.000).").setMinValue(1).setMaxValue(1000).setRequired(true))
+   .addUserOption(o=>o.setName("usuario").setDescription("Limita la limpieza a los mensajes de este usuario.")))
+  .addSubcommand(sub=>sub.setName("all").setDescription("Elimina todo el historial disponible del canal.")),
+ new SlashCommandBuilder().setName("purgeall").setDescription("Alias de /purge all: elimina el historial del canal.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
 ].map(command=>command.toJSON());
 
@@ -479,7 +481,10 @@ export async function handleModerationSlash(i){
   await reply("Tu reporte se envió de forma privada al equipo de moderación.");
   return true;
  }
- const sub=standalonePurge?i.commandName:standaloneAutoMod?"automod":i.options.getSubcommand(),permission=requiredPerm[sub];
+ const purgeMode=standalonePurge&&i.commandName==="purge"?i.options.getSubcommand(false):null;
+ const sub=standalonePurge
+  ?(i.commandName==="purgeall"||purgeMode==="all"?"purgeall":"purge")
+  :standaloneAutoMod?"automod":i.options.getSubcommand(),permission=requiredPerm[sub];
  if(!permission||!has(i,permission)){await i.reply({content:"No tienes el permiso de Discord necesario para esta acción.",flags: MessageFlags.Ephemeral});return true;}
  const d=dataFor(i.guild.id);
  if(sub==="panel"){const auto=getAutoModerationDashboardSettings(i.guild.id);await i.reply({embeds:[securityPanelEmbed(i.guild,d,"actions",auto)],components:securityPanelRows(i.guild.id,i.user.id,"actions",auto),flags: MessageFlags.Ephemeral});return true;}
@@ -535,7 +540,7 @@ export async function handleModerationSlash(i){
    const entry=await record(i.guild,d,sub==="purgeall"?"Limpieza masiva de mensajes":"Limpieza de mensajes",channel.id,i.user.id,"Mensajes eliminados: "+deletedCount,{count:deletedCount,scanned,userId:only?.id||null});
    const who=only?" del usuario <@"+only.id+">":"";
    const limit=sub==="purgeall"?" Se revisaron "+scanned+" mensajes del historial.":(scanned>=1000&&selected.length<amount?" Se alcanzó el límite de 1.000 mensajes revisados.":"");
-   await reply((sub==="purgeall"?"Purgeall terminado: ":"Limpieza terminada: ")+"se eliminaron **"+deletedCount+"** mensajes"+who+" · Caso #"+entry.id+"."+limit);
+   await reply((sub==="purgeall"?"Purge all terminado: ":"Limpieza terminada: ")+"se eliminaron **"+deletedCount+"** mensajes+who+" · Caso #"+entry.id+"."+limit);
   }else if(sub==="slowmode"){
    const secs=i.options.getInteger("seconds",true),ch=i.options.getChannel("channel")||i.channel;await ch.setRateLimitPerUser(secs,"Moderación por "+i.user.tag);const e=await record(i.guild,d,"Modo lento · "+secs+" s",ch.id,i.user.id,"Canal #"+ch.name);await reply("Modo lento actualizado en <#"+ch.id+"> · Caso #"+e.id+".");
   }else if(sub==="lock"||sub==="unlock"){

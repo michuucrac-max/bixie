@@ -4537,8 +4537,22 @@ function buildSavedCommunityEmbed(template, guild, channel, member, roleId = nul
   if (renderedFooter) embed.setFooter({ text: renderedFooter });
   if (renderedFields.length) embed.addFields(renderedFields);
   if (template?.thumbnail) embed.setThumbnail(fillEventThumbnail(template.thumbnail, guild, channel, member, roleId));
-  if (template?.image) embed.setImage(template.image);
+  if (template?.image) embed.setImage(fillEventThumbnail(template.image, guild, channel, member, roleId));
   return embed;
+}
+function buildConfiguredCommunityEmbed(settings, prefix, guild, channel, member, roleId = null, extra = {}) {
+  const templateId = String(settings?.[prefix + "EmbedTemplateId"] || "").trim();
+  if (templateId) {
+    const template = getSavedEmbed(guild?.id, templateId);
+    if (template) {
+      const saved = buildSavedCommunityEmbed(template, guild, channel, member, roleId);
+      if (saved) return saved;
+      console.warn("[BIXIE][COMMUNITY][EMBED] La plantilla guardada supera los límites de Discord; se intentará el embed manual del evento.");
+    } else {
+      console.warn("[BIXIE][COMMUNITY][EMBED] No se encontró la plantilla " + templateId + " para " + prefix + ".");
+    }
+  }
+  return buildManualCommunityEmbed(settings, prefix, guild, channel, member, roleId, extra);
 }
 function buildSavedEmbedButtonRows(template, guildId) {
   const buttons = Array.isArray(template?.buttons) ? template.buttons.slice(0, 5) : [];
@@ -4631,7 +4645,7 @@ async function buildCommunityEventCard(settings, prefix, fallback, guild, channe
 
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const roleId = prefix === "boost" ? settings.boostRoleId : null;
-  const manualEmbed = buildManualCommunityEmbed(settings, prefix, guild, channel, member, roleId);
+  const manualEmbed = buildConfiguredCommunityEmbed(settings, prefix, guild, channel, member, roleId);
   const template = settings[prefix + "Message"] || fallback;
   const content = fillEventText(template, guild, channel, member, roleId);
   const chunks = splitDiscordMessage(content);
@@ -4671,7 +4685,7 @@ export async function sendCommunityEventTest(client, guildId, event, userId) {
   const sendPrivatePreview = async (prefix, fallback, isWelcome) => {
     const content = fillEventText(settings[prefix + "Message"] || fallback, guild, null, member);
     const chunks = splitDiscordMessage(content);
-    const manualEmbed = buildManualCommunityEmbed(settings, prefix, guild, null, member);
+    const manualEmbed = buildConfiguredCommunityEmbed(settings, prefix, guild, null, member);
     const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, prefix, fallback, guild, null, member);
     const type = prefix.startsWith("welcome") ? "welcome" : "goodbye";
     const embed = manualEmbed || buildDefaultCommunityEventEmbed(type, guild, member);
@@ -4960,7 +4974,7 @@ export async function handleGuildMemberAdd(member) {
     const replace=value=>fillEventText(value,member.guild,null,member);
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.");
     const chunks=splitDiscordMessage(content);
-    const manualEmbed = buildManualCommunityEmbed(settings, "welcomeDm", member.guild, null, member);
+    const manualEmbed = buildConfiguredCommunityEmbed(settings, "welcomeDm", member.guild, null, member);
     const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, "welcomeDm", "¡Hola {member}! Bienvenido/a a {server}.", member.guild, null, member);
     const embed = manualEmbed || buildDefaultCommunityEventEmbed("welcome", member.guild, member);
     if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");
@@ -5004,7 +5018,7 @@ export async function handleGuildMemberRemove(member) {
     const content = fillEventText(settings.goodbyeDmMessage || "Hasta luego, {member}. Gracias por haber formado parte de {server}.", member.guild, null, member).slice(0,1900);
     const payload = { content, allowedMentions: { parse: [] } };
     try {
-      const manualEmbed = buildManualCommunityEmbed(settings, "goodbyeDm", member.guild, null, member);
+      const manualEmbed = buildConfiguredCommunityEmbed(settings, "goodbyeDm", member.guild, null, member);
       const card = manualEmbed?.data?.image?.url ? null : await buildCommunityEventCard(settings, "goodbyeDm", "Hasta luego, {member}. Gracias por haber formado parte de {server}.", member.guild, null, member);
       const embed = manualEmbed || buildDefaultCommunityEventEmbed("goodbye", member.guild, member);
       if (card && !embed.data?.image?.url) embed.setImage("attachment://bixie-community-card.png");

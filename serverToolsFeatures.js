@@ -86,19 +86,27 @@ async function resetTemplateInput(session,extraMessages=[]){
  if(result.failed.length)console.warn("[BIXIE][EMOJI] No se pudieron borrar todos los mensajes de entrada:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
  return result;
 }
-function clearChannelTemplateSession(key, session, deleteMessages=false){
- if(pendingChannelTemplates.get(key)!==session)return;
+async function clearChannelTemplateSession(key, session, deleteMessages=false, extraMessages=[]){
+ if(pendingChannelTemplates.get(key)!==session)return {deleted:0,failed:[]};
  pendingChannelTemplates.delete(key);
- if(deleteMessages)for(const msg of [...(session.messages||[]),...(session.inputMessages||[])])msg.delete().catch(()=>{});
+ const targets=[...(session.messages||[]),...(session.inputMessages||[]),...(extraMessages||[])];
  session.inputMessages=[];session.inputChunks=[];
+ if(!deleteMessages)return {deleted:0,failed:[]};
+ const result=await deleteEmojiTemplateMessages(targets);
+ if(result.failed.length)console.warn("[BIXIE][CHANNEL-TEMPLATE] No se pudieron borrar todos los mensajes de creación:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
+ return result;
 }
 const pendingRoleTemplates = new Map();
 function roleTemplateKey(guildId, channelId, userId){return channelTemplateKey(guildId,channelId,userId);}
-function clearRoleTemplateSession(key, session, deleteMessages=false){
- if(pendingRoleTemplates.get(key)!==session)return;
+async function clearRoleTemplateSession(key, session, deleteMessages=false, extraMessages=[]){
+ if(pendingRoleTemplates.get(key)!==session)return {deleted:0,failed:[]};
  pendingRoleTemplates.delete(key);
- if(deleteMessages)for(const msg of [...(session.messages||[]),...(session.inputMessages||[])])msg.delete().catch(()=>{});
+ const targets=[...(session.messages||[]),...(session.inputMessages||[]),...(extraMessages||[])];
  session.inputMessages=[];session.inputChunks=[];
+ if(!deleteMessages)return {deleted:0,failed:[]};
+ const result=await deleteEmojiTemplateMessages(targets);
+ if(result.failed.length)console.warn("[BIXIE][ROLE-TEMPLATE] No se pudieron borrar todos los mensajes de creación:",result.failed.map(item=>({id:item.id,code:item.error?.code,message:item.error?.message})));
+ return result;
 }
 const pendingEmojiTemplates = new Map();
 const pendingEmojiRemovals = new Map();
@@ -114,8 +122,8 @@ async function clearEmojiTemplateSession(key,session,deleteMessages=false,extraM
  return result;
 }
 async function clearOtherTemplateSessions(key, keepMap){
- if(keepMap!==pendingChannelTemplates){const old=pendingChannelTemplates.get(key);if(old)clearChannelTemplateSession(key,old,true);}
- if(keepMap!==pendingRoleTemplates){const old=pendingRoleTemplates.get(key);if(old)clearRoleTemplateSession(key,old,true);}
+ if(keepMap!==pendingChannelTemplates){const old=pendingChannelTemplates.get(key);if(old)await clearChannelTemplateSession(key,old,true);}
+ if(keepMap!==pendingRoleTemplates){const old=pendingRoleTemplates.get(key);if(old)await clearRoleTemplateSession(key,old,true);}
  if(keepMap!==pendingEmojiTemplates){const old=pendingEmojiTemplates.get(key);if(old)await clearEmojiTemplateSession(key,old,true);}
 }
 function splitTemplateLines(lines,maxLength=1550){
@@ -1094,7 +1102,7 @@ export async function handleServerToolsDashboardInteraction(i){
     const everyone=i.guild.roles.everyone;
     const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];
     const channel=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear contador desde dashboard",permissionOverwrites});
-    c.counters.push({channelId:channel.id,type,label,roleId:role?.id||null,channelKind:kind});await refresh(i.guild);
+    c.counters.push({channelId:channel.id,type,label,roleId:role?.id||null,channelKind:kind});try{await save();}catch(error){console.warn("[BIXIE][COUNTERS] El contador se creó, pero no se pudo confirmar su persistencia:",error.message);}await refresh(i.guild);
     await i.editReply({embeds:[countersDashboardEmbed(i.guild,c)],components:countersDashboardRows(i.guild.id,i.user.id,c)}).catch(()=>{});
     await i.followUp({content:"Contador creado en <#"+channel.id+">. Puedes desvincularlo desde el panel sin borrar el canal.",flags: MessageFlags.Ephemeral}).catch(()=>{});return true;
    }
@@ -1209,7 +1217,7 @@ if(n==="channel-template"){
   const rows=["CATEGORY|"+category.id+"|"+category.name,...channels.map(channel=>"CHANNEL|"+channel.id+"|"+channel.name)];
   const key=channelTemplateKey(i.guild.id,i.channelId,i.user.id);
   const previous=pendingChannelTemplates.get(key);
-  if(previous)clearChannelTemplateSession(key,previous,true);
+  if(previous)await clearChannelTemplateSession(key,previous,true);
   await clearOtherTemplateSessions(key,pendingChannelTemplates);
   const messages=[],chunks=splitTemplateLines(rows,1500);
   const fence=String.fromCharCode(96).repeat(3);
@@ -1253,7 +1261,7 @@ if(n==="role-template"){
   const rows=roles.map((role,index)=>"ROLE|"+(index+1)+"|"+role.name);
   const key=roleTemplateKey(i.guild.id,i.channelId,i.user.id);
   const previous=pendingRoleTemplates.get(key);
-  if(previous)clearRoleTemplateSession(key,previous,true);
+  if(previous)await clearRoleTemplateSession(key,previous,true);
   await clearOtherTemplateSessions(key,pendingRoleTemplates);
   const messages=[],chunks=splitTemplateLines(rows,1500);
   const fence=String.fromCharCode(96).repeat(3);
@@ -1277,7 +1285,7 @@ if(n==="role-template"){
  }
  return true;
 }
-if(n==="counter"){const sub=i.options.getSubcommand();if(sub==="create"){const channelKind=i.options.getString("channel_type"),type=i.options.getString("type"),label=i.options.getString("label").replace(/:/g,"").trim(),role=i.options.getRole("role"),category=i.options.getChannel("category");if(!label){await i.reply({content:"Escribe una etiqueta válida para el contador.",flags: MessageFlags.Ephemeral});return true;}if(type==="role"&&!role){await i.reply({content:"Elige el rol que quieres contar.",flags: MessageFlags.Ephemeral});return true;}if(channelKind==="forum"&&!i.guild.features.includes("COMMUNITY")){await i.reply({content:"Los canales de foro solo están disponibles en servidores que tienen activada la función Comunidad.",flags: MessageFlags.Ephemeral});return true;}const channelType=channelKind==="text"?ChannelType.GuildText:channelKind==="voice"?ChannelType.GuildVoice:ChannelType.GuildForum;const everyone=i.guild.roles.everyone;const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];let ch;try{ch=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear canal contador de Bixie",permissionOverwrites});}catch(error){await i.reply({content:"No pude crear el canal. Comprueba que Bixie tenga Administrar canales y que su rol esté por encima de los permieres necesarios.",flags: MessageFlags.Ephemeral});return true;}c.counters.push({channelId:ch.id,type,label,roleId:role?.id||null,channelKind});await refresh(i.guild);await i.reply({content:"Canal contador creado: <#"+ch.id+">. Los miembros podrán verlo en la lista de canales, pero no leer su historial, enviar mensajes, conectarse ni crear publicaciones. Bixie actualizará la cifra automáticamente.",flags: MessageFlags.Ephemeral});}else if(sub==="list")await i.reply({embeds:[em("🔢 Contadores",c.counters.map(x=>"<#"+x.channelId+"> · "+x.label+":{count} · "+x.type).join("\n")||"No hay contadores.")],flags: MessageFlags.Ephemeral});else if(sub==="label"){const id=i.options.getString("channel_id"),label=i.options.getString("label").replace(/:/g,"").trim(),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}item.label=label;await refresh(i.guild);await i.reply({content:"Etiqueta actualizada. El formato conserva el número: "+label+":N.",flags: MessageFlags.Ephemeral});}else if(sub==="edit"){const id=i.options.getString("channel_id"),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}const type=i.options.getString("type"),label=i.options.getString("label"),role=i.options.getRole("role");if(type===null&&label===null&&!role){await i.reply({content:"Indica al menos un dato para cambiar: tipo, etiqueta o rol.",flags: MessageFlags.Ephemeral});return true;}const nextLabel=label===null?null:label.replace(/:/g,"").trim();if(nextLabel!==null&&!nextLabel){await i.reply({content:"La etiqueta no puede estar vacía.",flags: MessageFlags.Ephemeral});return true;}const nextType=type??(role?"role":item.type);const nextRoleId=role?.id||(nextType==="role"?item.roleId:null);if(nextType==="role"&&!nextRoleId){await i.reply({content:"Selecciona el rol que quieres contar cuando cambies el contador a ese tipo.",flags: MessageFlags.Ephemeral});return true;}item.type=nextType;if(nextLabel!==null)item.label=nextLabel;item.roleId=nextType==="role"?nextRoleId:null;await refresh(i.guild);await i.reply({content:"Contador actualizado. Bixie aplicó los nuevos criterios y actualizó el canal.",flags: MessageFlags.Ephemeral});}else{const id=i.options.getString("channel_id");c.counters=c.counters.filter(x=>x.channelId!==id);await save();await i.reply({content:"Contador eliminado.",flags: MessageFlags.Ephemeral});}}
+if(n==="counter"){const sub=i.options.getSubcommand();if(sub==="create"){const channelKind=i.options.getString("channel_type"),type=i.options.getString("type"),label=i.options.getString("label").replace(/:/g,"").trim(),role=i.options.getRole("role"),category=i.options.getChannel("category");if(!label){await i.reply({content:"Escribe una etiqueta válida para el contador.",flags: MessageFlags.Ephemeral});return true;}if(type==="role"&&!role){await i.reply({content:"Elige el rol que quieres contar.",flags: MessageFlags.Ephemeral});return true;}if(channelKind==="forum"&&!i.guild.features.includes("COMMUNITY")){await i.reply({content:"Los canales de foro solo están disponibles en servidores que tienen activada la función Comunidad.",flags: MessageFlags.Ephemeral});return true;}const channelType=channelKind==="text"?ChannelType.GuildText:channelKind==="voice"?ChannelType.GuildVoice:ChannelType.GuildForum;const everyone=i.guild.roles.everyone;const permissionOverwrites=[{id:everyone.id,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.SendMessagesInThreads,PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.CreatePrivateThreads,PermissionFlagsBits.Connect]}];let ch;try{ch=await i.guild.channels.create({name:(label+":0").slice(0,100),type:channelType,parent:category?.id??null,reason:"Crear canal contador de Bixie",permissionOverwrites});}catch(error){await i.reply({content:"No pude crear el canal. Comprueba que Bixie tenga Administrar canales y que su rol esté por encima de los permieres necesarios.",flags: MessageFlags.Ephemeral});return true;}c.counters.push({channelId:ch.id,type,label,roleId:role?.id||null,channelKind});try{await save();}catch(error){console.warn("[BIXIE][COUNTERS] El contador se creó, pero no se pudo confirmar su persistencia:",error.message);}await refresh(i.guild);await i.reply({content:"Canal contador creado: <#"+ch.id+">. Los miembros podrán verlo en la lista de canales, pero no leer su historial, enviar mensajes, conectarse ni crear publicaciones. Bixie actualizará la cifra automáticamente.",flags: MessageFlags.Ephemeral});}else if(sub==="list")await i.reply({embeds:[em("🔢 Contadores",c.counters.map(x=>"<#"+x.channelId+"> · "+x.label+":{count} · "+x.type).join("\n")||"No hay contadores.")],flags: MessageFlags.Ephemeral});else if(sub==="label"){const id=i.options.getString("channel_id"),label=i.options.getString("label").replace(/:/g,"").trim(),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}item.label=label;await refresh(i.guild);await i.reply({content:"Etiqueta actualizada. El formato conserva el número: "+label+":N.",flags: MessageFlags.Ephemeral});}else if(sub==="edit"){const id=i.options.getString("channel_id"),item=c.counters.find(x=>x.channelId===id);if(!item){await i.reply({content:"No encontré ese contador.",flags: MessageFlags.Ephemeral});return true;}const type=i.options.getString("type"),label=i.options.getString("label"),role=i.options.getRole("role");if(type===null&&label===null&&!role){await i.reply({content:"Indica al menos un dato para cambiar: tipo, etiqueta o rol.",flags: MessageFlags.Ephemeral});return true;}const nextLabel=label===null?null:label.replace(/:/g,"").trim();if(nextLabel!==null&&!nextLabel){await i.reply({content:"La etiqueta no puede estar vacía.",flags: MessageFlags.Ephemeral});return true;}const nextType=type??(role?"role":item.type);const nextRoleId=role?.id||(nextType==="role"?item.roleId:null);if(nextType==="role"&&!nextRoleId){await i.reply({content:"Selecciona el rol que quieres contar cuando cambies el contador a ese tipo.",flags: MessageFlags.Ephemeral});return true;}item.type=nextType;if(nextLabel!==null)item.label=nextLabel;item.roleId=nextType==="role"?nextRoleId:null;await refresh(i.guild);await i.reply({content:"Contador actualizado. Bixie aplicó los nuevos criterios y actualizó el canal.",flags: MessageFlags.Ephemeral});}else{const id=i.options.getString("channel_id");c.counters=c.counters.filter(x=>x.channelId!==id);await save();await i.reply({content:"Contador eliminado.",flags: MessageFlags.Ephemeral});}}
 else if(n==="counting"){if(i.options.getSubcommand()==="configure"){c.counting={channelId:i.options.getChannel("channel").id,next:i.options.getInteger("start_number")||1,lastUserId:null};await save();await i.reply({content:"Conteo configurado. El próximo resultado debe ser "+c.counting.next+". Acepta sumas, restas, multiplicaciones, divisiones, potencias y raíces.",flags: MessageFlags.Ephemeral});}else await i.reply({embeds:[em("🔢 Conteo","Canal: "+(c.counting?"<#"+c.counting.channelId+">":"Sin configurar")+"\nSiguiente: "+(c.counting?.next||1))],flags: MessageFlags.Ephemeral});}
 else if(n==="automessage"){if(i.options.getSubcommand()==="desactivar"){delete c.automessages.welcome;await save();await i.reply({content:"Bienvenida automática desactivada.",flags: MessageFlags.Ephemeral});}else{const ch=i.options.getChannel("channel"),image=i.options.getString("image");if(image){try{const url=new URL(image);if(url.protocol!=="https:")throw new Error();}catch{await i.reply({content:"La imagen del embed debe tener una URL HTTPS válida.",flags: MessageFlags.Ephemeral});return true;}}c.automessages.welcome={channelId:ch.id,message:i.options.getString("message")||"¡Bienvenido/a, {user}! Ya somos {members}.",title:i.options.getString("title"),description:i.options.getString("description"),color:(i.options.getString("color")||"E8A8D8").replace(/^#/,""),image};await save();await i.reply({content:"Bienvenida guardada. Placeholders: {user}, {username}, {server}, {members}. Puede incluir título, descripción, color e imagen en el embed.",flags: MessageFlags.Ephemeral});}}
 else{await i.guild.members.fetch().catch(()=>{});const g=i.guild,h=g.members.cache.filter(m=>!m.user.bot).size;await i.reply({embeds:[em("📊 Estado del servidor · "+g.name,"Miembros: "+g.memberCount+"\nPersonas: "+h+" · Bots: "+(g.memberCount-h)+"\nCanales: "+g.channels.cache.size+" · Roles: "+g.roles.cache.size+"\nBoosts: "+g.premiumSubscriptionCount+" · Nivel: "+g.premiumTier+"\nCreado: <t:"+Math.floor(g.createdTimestamp/1000)+":D>")],flags: MessageFlags.Ephemeral});}return true;}
@@ -1654,13 +1662,13 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
    // continue through the regular message router.
    if(shouldCaptureServerToolsTemplateSession(session)){
     const command=String(message.content||"").trim().toLocaleLowerCase("es");
-    const clear=emojiSession
-     ?(extra=[])=>clearEmojiTemplateSession(key,session,true,extra)
+    const clear=async(extra=[])=>emojiSession
+     ?await clearEmojiTemplateSession(key,session,true,extra)
      :channelSession
-      ?()=>clearChannelTemplateSession(key,session,true)
-      :()=>clearRoleTemplateSession(key,session,true);
+      ?await clearChannelTemplateSession(key,session,true,extra)
+      :await clearRoleTemplateSession(key,session,true,extra);
     if(isEmojiTemplateCancelCommand(command)){
-     const cleanup=emojiSession?await clear([message]):(clear(),{failed:[]});
+     const cleanup=await clear([message]);
      await message.channel.send("Edición cancelada. No se aplicó ningún cambio."+(cleanup.failed.length?" No pude borrar todos los mensajes; comprueba el permiso Gestionar mensajes de Bixie.":"")).catch(()=>{});
      return true;
     }
@@ -1779,7 +1787,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
       const category=await message.guild.channels.fetch(session.categoryId).catch(()=>null);
       if(!category||category.type!==ChannelType.GuildCategory){
         await fail("La categoría ya no existe. No se aplicó ningún cambio.");
-        clearChannelTemplateSession(key,session,true);
+        await clearChannelTemplateSession(key,session,true);
         return true;
       }
       await message.guild.channels.fetch();
@@ -1790,7 +1798,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         return !channel||channel.type!==saved.type;
       })){
         await fail("Los canales de la categoría cambiaron desde que se creó la plantilla. No se aplicó ningún cambio; genera una nueva.");
-        clearChannelTemplateSession(key,session,true);
+        await clearChannelTemplateSession(key,session,true);
         return true;
       }
       const changes=session.channels.map(saved=>({channel:currentById.get(saved.id),oldName:currentById.get(saved.id).name,newName:parsed.get(saved.id)}))
@@ -1808,7 +1816,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         for(const change of applied.reverse())await change.channel.setName(change.oldName,"Revertir plantilla incompleta de Bixie").catch(()=>{});
         throw error;
       }
-      clearChannelTemplateSession(key,session,true);
+      await clearChannelTemplateSession(key,session,true);
       await message.delete().catch(()=>{});
       await message.channel.send("Plantilla aplicada a **"+categoryName+"**. Canales renombrados: **"+changes.length+"**. "+(categoryChanged?"La categoría también fue renombrada. ":"")+"Los IDs, permieres, posiciones y ubicaciones se conservaron.").catch(()=>{});
       return true;
@@ -1816,7 +1824,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
     const roleKey=roleTemplateKey(message.guild.id,message.channel.id,message.author.id);
     const roleSession=pendingRoleTemplates.get(roleKey);
     if(roleSession&&roleSession.messages.some(item=>item.id===message.reference.messageId)){
-      const fail=async text=>{await resetTemplateInput(roleSession);await message.channel.send(text).catch(()=>{});};
+      const fail=async text=>{const cleanup=await resetTemplateInput(roleSession,[message]);const warning=cleanup.failed.length?" No pude borrar todos los mensajes; comprueba el permiso Gestionar mensajes de Bixie.":"";await message.channel.send(text+warning).catch(()=>{});};
       const lines=String(message.content||"").trim().split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!/^\x60{3}/.test(line));
       const parsed=new Map();
       let invalid=false;
@@ -1847,12 +1855,12 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         const role=message.guild.roles.cache.get(saved.id);
         if(!role||role.managed||role.name!==saved.name){
           await fail("Los roles cambiaron desde que se creó la plantilla. No se aplicó ningún cambio; ejecuta /role-template para generar una nueva.");
-          clearRoleTemplateSession(roleKey,roleSession,true);
+          await clearRoleTemplateSession(roleKey,roleSession,true);
           return true;
         }
         if((actor.id!==message.guild.ownerId&&actor.roles.highest.comparePositionTo(role)<=0)||bot.roles.highest.comparePositionTo(role)<=0){
           await fail("La jerarquía de roles cambió y ya no permite modificar todos los roles de esta plantilla. No se aplicó ningún cambio.");
-          clearRoleTemplateSession(roleKey,roleSession,true);
+          await clearRoleTemplateSession(roleKey,roleSession,true);
           return true;
         }
         const newName=parsed.get(saved.index);
@@ -1864,7 +1872,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
        .sort((a,b)=>b.position-a.position||a.id.localeCompare(b.id));
       if(currentEditable.length!==roleSession.roles.length||currentEditable.some((role,index)=>role.id!==roleSession.roles[index].id)){
         await fail("La lista de roles editables cambió desde que se creó la plantilla. No se aplicó ningún cambio; genera otra con /role-template.");
-        clearRoleTemplateSession(roleKey,roleSession,true);
+        await clearRoleTemplateSession(roleKey,roleSession,true);
         return true;
       }
       const applied=[];
@@ -1877,7 +1885,7 @@ export async function handleServerToolsMessage(message, skipTemplateCapture=fals
         for(const change of applied.reverse())await change.role.setName(change.oldName,"Revertir plantilla incompleta de Bixie").catch(()=>{});
         throw error;
       }
-      clearRoleTemplateSession(roleKey,roleSession,true);
+      await clearRoleTemplateSession(roleKey,roleSession,true);
       await message.delete().catch(()=>{});
       await message.channel.send("Plantilla aplicada. Roles renombrados: **"+changes.length+"**. Los permieres, miembros asignados, IDs y posiciones se conservaron.").catch(()=>{});
       return true;
