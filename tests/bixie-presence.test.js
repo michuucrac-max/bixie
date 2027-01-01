@@ -13,7 +13,7 @@ test("Bixie rotates the full set of Discord activity styles", () => {
   assert.ok(catalogue.statuses.length >= 8, "The default rotation should include more than the old three entries.");
 
   const configuredTypes = new Set(catalogue.statuses.map(item => item.type));
-  for (const type of ["Playing", "Listening", "Watching", "Competing", "Custom"]) {
+  for (const type of ["Playing", "Listening", "Watching", "Competing", "Custom", "Streaming"]) {
     assert.ok(configuredTypes.has(type), "Missing Discord activity type: " + type);
     assert.ok(Object.hasOwn(ActivityType, type), "discord.js does not expose ActivityType." + type);
   }
@@ -32,7 +32,7 @@ test("The presence catalogue upgrade replaces the older three-entry database ver
 
 test("A supported Twitch or YouTube URL adds Streaming without replacing other activities", () => {
   assert.match(runtime, /const validStreamUrl = \//);
-  assert.match(runtime, /statuses\.push\(\{ status: "online", type: "Streaming"/);
+  assert.doesNotMatch(runtime, /statuses\.push\(/);
   assert.match(runtime, /type: ActivityType\.Streaming, url: configuredStreamUrl/);
 });
 
