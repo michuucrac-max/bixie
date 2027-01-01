@@ -93,9 +93,10 @@ assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.cont
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The retained seasonal controller must preserve its legacy event catalogue for pages that still use it.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('window.location.replace("/dashboard")') && home.includes('href="/dashboard"') &&
-  home.includes('<meta http-equiv="refresh" content="0;url=/dashboard">') && !home.includes('id="projects"'),
-  "The Bixie homepage must be a minimal entry point that opens the Discord dashboard.");
+assert.ok(home.includes('href="/dashboard"') && home.includes('href="/babel"') && home.includes('href="/help"') &&
+  home.includes('href="/projects"') && !home.includes('window.location.replace("/dashboard")') &&
+  !home.includes('http-equiv="refresh"') && !home.includes('id="projects"'),
+  "La portada de Bixie debe ofrecer acceso al dashboard y a las demás secciones sin redirigir automáticamente.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
