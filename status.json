@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "language": "es",
   "interval": 30000,
   "statuses": [
@@ -10,13 +10,48 @@
     },
     {
       "status": "online",
+      "type": "Playing",
+      "text": "explorando el océano de Bixie"
+    },
+    {
+      "status": "online",
       "type": "Listening",
-      "text": "/help · Centro de ayuda de Bixie"
+      "text": "las ideas de la comunidad · /help"
     },
     {
       "status": "online",
       "type": "Watching",
-      "text": "Activa hace {uptime} min · Bixie"
+      "text": "las nuevas aventuras de la comunidad"
+    },
+    {
+      "status": "online",
+      "type": "Competing",
+      "text": "por una comunidad más bonita"
+    },
+    {
+      "status": "online",
+      "type": "Custom",
+      "text": "🌊 nadando entre {members} personitas"
+    },
+    {
+      "status": "online",
+      "type": "Playing",
+      "text": "creando nuevas aventuras"
+    },
+    {
+      "status": "online",
+      "type": "Listening",
+      "text": "a quienes hacen crecer Bixie"
+    },
+    {
+      "status": "online",
+      "type": "Custom",
+      "text": "💜 siempre cerca de tu comunidad"
+    },
+    {
+      "status": "online",
+      "type": "Watching",
+      "text": "Bixie está activa hace {uptime} min"
     }
   ]
 }
