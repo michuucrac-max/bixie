@@ -14,8 +14,8 @@ test("prefix commands dispatch before filters and community automation", async (
   assert.ok(dispatch > listener && dispatch < autoMod, "prefix dispatch must run before AutoMod");
   assert.ok(dispatch < bridge, "prefix commands must not be relayed as ordinary chat messages");
   assert.ok(dispatch < community, "community automations must not consume prefix commands first");
-  assert.match(source, /async function dispatchBixiePrefixMessage\\(message\\)/);
-  assert.match(source, /await handleCommand\\(message, commandName, args\\)/);
+  assert.match(source, /async function dispatchBixiePrefixMessage\(message\)/);
+  assert.match(source, /await handleCommand\(message, commandName, args\)/);
 });
 
 test("Discord message router reaches moderation and custom-prefix handlers", async () => {
