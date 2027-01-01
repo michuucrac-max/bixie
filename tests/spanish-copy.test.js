@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const paths = [
     "index.js",
     "communityFeatures.js",
+    "economyFeatures.js",
     "serverToolsFeatures.js",
     "multiServerFeatures.js",
     "socialFeatures.js",
@@ -12,7 +13,7 @@ const paths = [
 ];
 
 test("Spanish user-facing copy does not contain the recurring spelling defects", async () => {
-    const defectPattern = /\b(?:permieres|acceeres|eeres|suceeres|recureres|ueres)\b/i;
+    const defectPattern = /\b(?:permieres|acceeres|eeres|suceeres|recureres|ueres|erespechan)\b/i;
     for (const path of paths) {
         const source = await readFile(new URL("../" + path, import.meta.url), "utf8");
         assert.doesNotMatch(source, defectPattern, path + " contains a known Spanish spelling defect.");
