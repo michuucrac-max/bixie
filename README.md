@@ -246,7 +246,7 @@ Variables disponibles: `{user}`, `{username}`, `{reason}`, `{server}`, `{avatar}
 
 ## Presencia automática
 
-Bixie rota cada 30 segundos por una colección de actividades de Discord: **Jugando**, **Escuchando**, **Viendo**, **Compitiendo** y estados personalizados con emoji. Las frases usan datos dinámicos como `{servers}`, `{members}` y `{uptime}`. El catálogo predeterminado se encuentra en `status.json` y se migra a la base principal de Discord por versión; no requiere comandos nuevos ni una configuración en Matator. Si `BIXIE_STREAM_URL` contiene una URL HTTPS válida de Twitch o YouTube, Bixie añade también una actividad **Transmitiendo** a la rotación.
+Bixie rota cada 30 segundos por once entradas de actividad en `status.json`: **Jugando**, **Escuchando**, **Viendo**, **Compitiendo**, estados personalizados con emoji y una entrada opcional de **Transmitiendo**. Las frases usan datos dinámicos como `{servers}`, `{members}` y `{uptime}`. La entrada Transmitiendo solo puede mostrarse cuando `BIXIE_STREAM_URL` contiene una URL HTTPS válida de Twitch o YouTube; sin ella, Bixie muestra una actividad de escucha de respaldo. El catálogo versionado se guarda en el almacenamiento principal de Discord y no requiere comandos nuevos ni configuración en Matator.
 
 ## Banner global del perfil de Bixie
 
