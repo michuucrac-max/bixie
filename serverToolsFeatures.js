@@ -220,7 +220,7 @@ const channelTemplateCommand = new SlashCommandBuilder()
  .setDescription("Edita o elimina canales de una categoría o de todo el servidor mediante una plantilla.")
  .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
  .addStringOption(option=>option.setName("scope").setDescription("Elige una categoría o todos los canales del servidor.").setRequired(true).addChoices({name:"Una categoría",value:"category"},{name:"Todo el servidor",value:"all"}))
- .addStringOption(option=>option.setName("category_id").setDescription("ID de la categoría (obligatorio si eliges Una categoría).").setRequired(false));
+ .addChannelOption(option=>option.setName("category").setDescription("Categoría que quieres editar (obligatoria si eliges Una categoría).").addChannelTypes(ChannelType.GuildCategory).setRequired(false));
 const roleTemplateCommand = new SlashCommandBuilder()
  .setName("role-template")
  .setDescription("Abre una edición por lotes sin caducidad para cambiar nombres de roles.")
@@ -1210,10 +1210,11 @@ if(n==="channel-template"){
  await i.deferReply({flags: MessageFlags.Ephemeral});
  try{
   const scope=i.options.getString("scope",true);
-  const categoryId=(i.options.getString("category_id")||"").trim();
+  const selectedCategory=i.options.getChannel("category");
+  const categoryId=selectedCategory?.id||"";
   if(!["category","all"].includes(scope))throw new Error("Selecciona una categoría o todo el servidor.");
   if(scope==="category"&&!/^\d{17,20}$/.test(categoryId))throw new Error("Selecciona el ID de la categoría que quieres editar.");
-  if(scope==="all"&&categoryId)throw new Error("Quita category_id cuando elijas editar todo el servidor.");
+  if(scope==="all"&&selectedCategory)throw new Error("Quita la categoría cuando elijas editar todo el servidor.");
   await i.guild.channels.fetch();
   const cached=[...i.guild.channels.cache.values()];
   const categories=scope==="category"
