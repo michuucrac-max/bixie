@@ -950,6 +950,138 @@ function resolveBixiePrefix(message) {
     return null;
 }
 
+// Route prefix commands before automatic-reply, community and template listeners.
+// A configured auto-response or an active message workflow must never consume a command.
+async function dispatchBixiePrefixMessage(message) {
+    if (!message || message.author?.bot || message.webhookId) return false;
+    const prefixInput = resolveBixiePrefix(message);
+    if (!prefixInput) return false;
+
+    const parts = String(prefixInput.content || "").trim().split(/\\s+/).filter(Boolean);
+    const commandName = normalizePrefixCommandName(parts.shift()?.toLowerCase() || "");
+    const args = normalizePrefixArguments(commandName, parts);
+    if (!commandName) {
+        await message.reply("Escribe un comando después del prefijo. Usa **b;help** para ver la guía.").catch(() => {});
+        return true;
+    }
+
+    recordCommandExecution(message.guild?.id || null, commandName, "prefix");
+    if (message.guild) {
+        try {
+            recordServerMetric(message.guild.id, "messages").catch(error => console.error("[BIXIE] Error registrando estadística de mensajes:", error));
+            recordEngagement(message.guild.id, message.author.id, "message");
+            recordEngagement(message.guild.id, message.author.id, "command");
+            const xp = grantMessageXp(message);
+            if (xp?.leveledUp) {
+                await sendRankupMessage(message.guild, message.member || await message.guild.members.fetch(message.author.id), xp);
+            }
+        } catch (error) {
+            console.error("[BIXIE][PREFIX] Error registrando actividad del comando:", error);
+        }
+    }
+
+    if (message.guild && commandName === "automod") {
+        await message.reply("La moderación automática se configura desde **/ajustes-automod** o el centro **b;mod**.").catch(() => {});
+        return true;
+    }
+    if (message.guild && (commandName === "bump-reminder" || commandName === "recordatorio")) {
+        const status = getBumpReminderStatus(message.guild.id);
+        const reply = !status.enabled
+            ? "Los recordatorios de bump están desactivados."
+            : !status.lastBumpAt
+                ? "Todavía no tengo un bump confirmado para este servidor."
+                : status.remainingMs > 0
+                    ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
+                    : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, espera a que confirme el próximo bump.";
+        await message.reply(reply).catch(() => {});
+        return true;
+    }
+    if (message.guild && commandName === "bump") {
+        const result = await recordServerBump(message.guild.id, message.author.id, "discord");
+        if (result.ok) {
+            await message.reply("🚀 **Bump #" + result.bumpCount + " registrado.** Tu servidor quedó destacado en **Bixie Servers**. Próximo bump disponible en 2 horas.").catch(() => {});
+        } else if (result.remainingMs) {
+            await message.reply("⏳ Este servidor ya hizo bump. Puedes volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.").catch(() => {});
+        } else if (result.error === "not_registered") {
+            await message.reply("🌷 Primero registra este servidor en https://bixie.go.altare.global/servers y después usa el bump.").catch(() => {});
+        } else {
+            await message.reply("Ups, no pude registrar el bump. Intenta de nuevo en un momento.").catch(() => {});
+        }
+        return true;
+    }
+
+    try {
+        if (message.guild) {
+            const raceHandled = await handleRacePrefix(message, commandName, args);
+            if (raceHandled) return true;
+            const economyHandled = await handleEconomyPrefix(message, commandName, args);
+            if (economyHandled) return true;
+        } else {
+            if (await handleRacePrefix(message, commandName, args)) return true;
+            if (await handleEconomyPrefix(message, commandName, args)) return true;
+        }
+
+        if (await handleGitbotInstallPrefix(message, commandName, args, {
+            client,
+            registerDashboard,
+            applyExternalCommandsCatalog
+        })) return true;
+
+        const controlTarget = String(args[0] || "").trim().toLowerCase();
+        if (["web", "website"].includes(controlTarget) &&
+            await handleBixieWebControlPrefix(message, commandName, args)) return true;
+        if (await handleCommandsControlPrefix(message, commandName, args, {
+            client,
+            registerDashboard,
+            applyExternalCommandsCatalog
+        })) return true;
+        if (await handleBridgeControlPrefix(message, commandName, args)) return true;
+        if (await handleMatatorControlPrefix(message, commandName, args)) return true;
+        if (await handleBixieWebControlPrefix(message, commandName, args)) return true;
+
+        if (await handleModerationPrefix(message, commandName, args)) return true;
+        if (await handleTtsPrefix(message, commandName, args)) return true;
+        if (await handleAvatarPrefix(message, commandName, args)) return true;
+        if (await handleMultiServerPrefix(message, commandName, args)) return true;
+        if (await handleEmojiLibraryPrefix(client, message, commandName, args)) return true;
+        if (await handleServerToolsPrefix(message, commandName, args)) return true;
+        if (await handleInteractionPrefix(message, commandName, args)) return true;
+    } catch (error) {
+        console.error("[BIXIE][PREFIX] Error ejecutando un comando especializado:", error);
+        await message.reply("No pude completar ese comando. Revisa los permisos y vuelve a intentarlo.").catch(() => {});
+        return true;
+    }
+
+    if (!message.guild) {
+        const dmSafeCommands = new Set([
+            "help", "ayuda", "profile", "perfil", "tip", "thought", "consejo",
+            "fileurl", "upload", "uploadfile", "imageurl", "imagen", "img",
+            "placeholders", "placeholder", "variables", "social", "profile-customize", "afk-embed"
+        ]);
+        if (!dmSafeCommands.has(commandName)) {
+            await message.reply("En mensajes directos están disponibles ayuda, perfil, actividades económicas y razas. Usa b;ayuda para empezar.").catch(() => {});
+            return true;
+        }
+    }
+
+    if (message.guild && ["tickets", "ticket"].includes(commandName)) {
+        await message.reply("🎟️ Para administrar tickets ejecuta **/ajustes-tickets**.").catch(() => {});
+        return true;
+    }
+    if (commandName === "prefix") {
+        await handlePrefixCommand(message, args);
+        return true;
+    }
+
+    try {
+        await handleCommand(message, commandName, args);
+    } catch (error) {
+        console.error("[BIXIE][PREFIX] Error ejecutando comando:", error);
+        await message.reply("No pude completar ese comando. Usa **b;help** para consultar la guía.").catch(() => {});
+    }
+    return true;
+}
+
 // 💬 MENSAJES CON PREFIJO
 // =========================================================
 
@@ -1058,6 +1190,10 @@ client.on(
             try { recordExternalInteraction(message); }
             catch (error) { console.error("[BIXIE] Error registrando interacción externa:", error); }
         }
+
+        // Commands get priority over auto-replies and other message consumers.
+        // This prevents prefix invocations from being swallowed by community workflows.
+        if (await dispatchBixiePrefixMessage(message)) return;
 
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
