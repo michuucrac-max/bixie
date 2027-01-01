@@ -3570,7 +3570,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Experiencia y niveles",value:"xp",description:"XP, rangos y recompensas"},
         {label:"Entretenimiento",value:"entertainment",description:"Mensajes anónimos, museo y respuestas automáticas"},
         {label:"Tickets y soporte",value:"tickets",description:"Paneles, categorías, registros y solicitudes"},
-        {label:"Servidor y perfil",value:"server",description:"Perfil de Bixie, canales y salas de voz"}
+        {label:"Servidor y perfil",value:"server",description:"Perfil de Bixie, canales y salas de voz"},
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
