@@ -49,6 +49,8 @@ assert.ok(dashboard.includes("d.error||friendly"), "La interfaz debe conservar e
 assert.ok(portal.includes("guild.members.fetch({ user: userId, force: true })"), "El acceso del dashboard debe revalidar el miembro.");
 assert.ok(portal.includes('app.get("/api/auth/status"') && portal.includes("missingVariables: oauthMissingVariables") && portal.includes("redirectMatchesPublicBase") && portal.includes("databaseReady: isDatabaseReady()"), "OAuth debe exponer un diagnóstico público que no revele secretos.");
 assert.ok(dashboard.includes("database_session_save") && dashboard.includes("token_exchange") && dashboard.includes("state_error"), "El dashboard debe explicar los fallos de inicio de sesión por etapa.");
+assert.ok(dashboard.includes('href="https://bixiehub.go.altare.global"') && dashboard.includes("dashboard-shell.css?v=1.0.0") && dashboard.includes("dashboard-shell.js?v=1.0.0"), "El dashboard debe mostrar el nuevo estilo lateral y un acceso directo a Bixie Hub.");
+assert.ok(nav.includes('if (currentPath === "/dashboard") return;'), "La navegación global no debe reemplazar el encabezado propio del dashboard.");
 assert.ok(portal.includes('scope: "identify guilds guilds.join"'), "OAuth debe permitir consultar los servidores del usuario.");
 assert.ok(portal.includes("guilds: guilds.map(g =>"), "La sesión debe conservar todos los servidores del usuario.");
 assert.ok(portal.includes("userCanInviteGuild(item)"), "La API debe distinguir permisos para invitar bots.");
