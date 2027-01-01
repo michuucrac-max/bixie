@@ -1108,7 +1108,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "Community features",
     "Sistema de tickets": "Ticket system",
     "Selecciona una categoría": "Choose a category",
-    "Panel principal y acceeres básicos": "Main panel and quick access",
+    "Panel principal y accesos básicos": "Main panel and quick access",
     "Bienvenidas, formularios e invitaciones": "Welcome messages, forms and invites",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA, Honeypot, automatic roles and AutoMod",
     "XP, rangos y recompensas": "XP, ranks and rewards",
@@ -1303,7 +1303,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "コミュニティ機能",
     "Sistema de tickets": "チケットシステム",
     "Selecciona una categoría": "カテゴリーを選択",
-    "Panel principal y acceeres básicos": "メインパネルと基本メニュー",
+    "Panel principal y accesos básicos": "メインパネルと基本メニュー",
     "Bienvenidas, formularios e invitaciones": "ウェルカム、フォーム、招待",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA、Honeypot、自動ロール、AutoMod",
     "XP, rangos y recompensas": "XP、ランク、報酬",
@@ -1498,7 +1498,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "社区功能",
     "Sistema de tickets": "工单系统",
     "Selecciona una categoría": "选择类别",
-    "Panel principal y acceeres básicos": "主面板与快捷入口",
+    "Panel principal y accesos básicos": "主面板与快捷入口",
     "Bienvenidas, formularios e invitaciones": "欢迎消息、表单和邀请",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA、Honeypot、自动身份组和 AutoMod",
     "XP, rangos y recompensas": "经验、等级和奖励",
@@ -1693,7 +1693,7 @@ const DASHBOARD_LOCALE_TEXT={
     "Funciones de comunidad": "Funzioni della community",
     "Sistema de tickets": "Sistema ticket",
     "Selecciona una categoría": "Scegli una categoria",
-    "Panel principal y acceeres básicos": "Pannello principale e accessi rapidi",
+    "Panel principal y accesos básicos": "Pannello principale e accessi rapidi",
     "Bienvenidas, formularios e invitaciones": "Messaggi di benvenuto, moduli e inviti",
     "CAPTCHA, Honeypot, roles automáticos y AutoMod": "CAPTCHA, Honeypot, ruoli automatici e AutoMod",
     "XP, rangos y recompensas": "XP, livelli e ricompense",
@@ -2653,7 +2653,7 @@ for(const [source,translations] of Object.entries(DASHBOARD_EXTRA_TRANSLATIONS_3
  DASHBOARD_LOCALE_TEXT["it-IT"][source]=translations[3];
 }
 const DASHBOARD_EXTRA_TRANSLATIONS_4={
-  "Panel principal y acceeres básicos": [
+  "Panel principal y accesos básicos": [
     "Main dashboard and quick access",
     "メインダッシュボードとクイックアクセス",
     "主控制面板和快捷入口",
@@ -2908,7 +2908,7 @@ function dashboardDirectCommandSummary(guildId, commandNames = []) {
   }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "es"));
   if (!entries.length) return "";
   return "\n\n**Comandos individuales más utilizados**\n" + entries.slice(0, 5)
-    .map(item => "/" + item.label + " · " + item.count.toLocaleString("es-CO") + " ueres")
+    .map(item => "/" + item.label + " · " + item.count.toLocaleString("es-CO") + " usos")
     .join(" · ");
 }
 
@@ -2922,7 +2922,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol para quien impulsa: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"sin configurar")+"\n**Registros:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Funciones de comunidad:** bienvenida pública o privada, despedida, anuncio y rol de boost, registros, alianzas, invitaciones, formularios y sorteos.\n**Comandos directos:** /apply · /invites · /alliances · /giveaway start · /giveaway end · /community test"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); const enabled=r?.enabled===true; return "**Sistema de niveles:** **"+(enabled?"Activado":"Desactivado")+"** · "+(enabled?"XP en curso":"No se acumula XP")+"\nPuedes activarlo o pausarlo con el control de esta sección; los niveles y recompensas guardados se conservan.\n**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
     security: ["Seguridad y moderación", (() => { const v=config.verification?.[guildId]||{}, trap=config.security?.[guildId]||{}, autoModLog=trap.autoModLogChannelId; return "Administra CAPTCHA y los roles que forman parte de la verificación, además de Honeypot y protección automática. Los autoroles generales se administran por separado en Roles.\n\n**Centro de seguridad y moderación**\nAbre esta herramienta para gestionar medidas de protección, anti-raid, acciones de moderación y expedientes.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nBixie también puede registrar las reglas nativas configuradas en Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **"+(v.enabled?"Activada":"Desactivada")+"** · Canal: "+(v.channelId?"<#"+v.channelId+">":"Sin configurar")+"\nMétodo: **"+({code:"Código privado",math:"Operación matemática",buttons:"Desafío con botones",web_wait:"Verificación web por espera",web_sequence:"Verificación web por secuencia",web_turnstile:"Cloudflare Turnstile"}[v.challengeStyle]||"Código privado")+"** · Vigencia: **"+(v.expiresSeconds||300)+" s** · Intentos: **"+(v.maxAttempts||5)+"**\nRol verificado: "+(v.roleId?"<@&"+v.roleId+">":"sin configurar")+" · Temporal: "+(v.temporaryRoleId?"<@&"+v.temporaryRoleId+">":"sin configurar")+" · Final: "+(v.finalRoleId?"<@&"+v.finalRoleId+">":"sin configurar")+" · Retirar al verificar: "+(v.removeOnVerifyRoleId?"<@&"+v.removeOnVerifyRoleId+">":"ninguno"); })()],
-    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permieres y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
+    roles: ["Roles", (() => { const tag=config.serverTagRoles?.[guildId], activity=config.activityRoleRules?.[guildId]||[], reactions=config.interactionRoles?.[guildId]||[], nicknameRules=config.roleNicknameFormats?.[guildId]||[]; return "Administra las asignaciones de roles del servidor desde una sola sección.\n\n**Autoroles:** selecciona hasta cinco roles que Bixie asigna automáticamente cuando una persona entra.\n**Roles permanentes:** Bixie guarda y restaura los roles configurados cuando el miembro regresa.\n**Rol por etiqueta:** "+(tag?"<@&"+tag+">":"sin configurar")+"\n**Reglas de actividad:** "+activity.length+" · **Roles por reacción:** "+reactions.length+"\n**Formatos de apodo:** "+nicknameRules.length+" roles configurados\n**Entregas programadas:** usa /role-schedule add para asignar un rol en una fecha a todo el servidor o a un miembro específico. DD-MM se repite cada año; YYYY-MM-DD se ejecuta una vez.\n\nTambién puedes asignar o retirar roles manualmente respetando permisos y jerarquías. CAPTCHA mantiene sus propios roles dentro de Seguridad."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     tools: ["Herramientas", "Diseña embeds, crea botones independientes con acciones de roles o enlaces y cuestionarios nativos; también administra contadores, juego de conteo, autorreacciones y utilidades."],
     economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
@@ -3038,7 +3038,7 @@ const DASHBOARD_OPTION_DESCRIPTIONS = {
   boost:"Activa una mejora temporal para tus actividades.",
   fish:"Inicia una sesión de pesca y recoge sus resultados.",
   mine:"Inicia una expedición minera.",
-  gather:"Recoge recureres en el bosque.",
+  gather:"Recoge recursos en el bosque.",
   wordgame:"Resuelve un desafío de palabras.",
   archery:"Participa en un desafío de tiro a objetivos dentro del juego.",
   race:"Participa en las carreras y consulta tu progreso.",
@@ -3563,7 +3563,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
         {label:"Herramientas",value:"tools",description:"Embeds, botones independientes, cuestionarios, contadores y utilidades"},
         {label:"Economía",value:"economy",description:"Mercado, Bolts y actividades"},
         {label:"Comandos frecuentes",value:"commands",description:"Activar o desactivar los comandos más utilizados"},
-        {label:"Más comandos",value:"commands2",description:"Utilidades y acceeres independientes"},
+        {label:"Más comandos",value:"commands2",description:"Utilidades y accesos independientes"},
         {label:"Economía · comandos",value:"commands3",description:"Actividades, tienda, banco y vivienda"}
       ])
   )];
@@ -3625,7 +3625,7 @@ function dashboardRowsBase(guildId = null, category = "general", target = "welco
       .addOptions([
         {label:"Bump y recordatorios",value:"bump",description:"Configura los recordatorios del servicio externo de bump"},
         {label:"Perfil de Bixie en este servidor",value:"bot_profile",description:"Cambia el nombre, descripción e imagen que Bixie usa aquí"},
-        {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permieres personalizados"},
+        {label:"Crear canal",value:"create_channel",description:"Crea canales públicos o privados con permisos personalizados"},
         {label:"Salas de voz temporales",value:"temporary_voice",description:"Publica el panel en el chat de un canal de voz"}
       ]));
     return [...categorySelect, serverActions];
@@ -4380,10 +4380,10 @@ async function publishHoneypotNotice(guild, settings) {
   if (!channel?.isTextBased()) return;
   const action = settings.trapAction || "ban";
   const warning = action === "ban"
-    ? "Cualquier miembro sin permieres de moderación que escriba en el canal señuelo será baneado automáticamente."
+    ? "Cualquier miembro sin permisos de moderación que escriba en el canal señuelo será baneado automáticamente."
     : action === "timeout"
-      ? "Cualquier miembro sin permieres de moderación que escriba en el canal señuelo recibirá una restricción temporal."
-      : "Los mensajes de miembros sin permieres de moderación enviados al canal señuelo serán eliminados automáticamente.";
+      ? "Cualquier miembro sin permisos de moderación que escriba en el canal señuelo recibirá una restricción temporal."
+      : "Los mensajes de miembros sin permisos de moderación enviados al canal señuelo serán eliminados automáticamente.";
   const mode = settings.trapNoticeMode === "message" ? "message" : "embed";
   let payload;
   if (mode === "message") {
@@ -5672,7 +5672,7 @@ async function handleAllianceSubmission(message) {
     await message.reply("La invitación de **"+name+"** se detectó y la información pública disponible quedó registrada.").catch(()=>{});
   }catch(error){
     console.error("[BIXIE][ALLIANCE][PUBLISH]",error);
-    await message.reply("La alianza se guardó, pero Bixie no pudo publicarla. Revisa los permieres del canal de destino.").catch(()=>{});
+    await message.reply("La alianza se guardó, pero Bixie no pudo publicarla. Revisa los permisos del canal de destino.").catch(()=>{});
   }
   return true;
 }
@@ -6063,7 +6063,7 @@ export async function handleVerificationInteraction(interaction) {
         embeds: [buildBixieProgressEmbed({
           title: "Preparando la verificación",
           description: "Estoy dejando listo el acceso al servidor. Voy revisando cada parte contigo.",
-          steps: ["Revisar roles y permieres", "Guardar los ajustes", "Publicar el panel", "Confirmar la publicación"],
+          steps: ["Revisar roles y permisos", "Guardar los ajustes", "Publicar el panel", "Confirmar la publicación"],
           currentStep
         })],
         allowedMentions: { parse: [] }
@@ -6159,10 +6159,10 @@ export async function handleVerificationInteraction(interaction) {
         console.error("[BIXIE][VERIFICATION] No se pudo publicar el panel:", error);
         const failed = buildBixieEmbed({
           title: getBixieSystemEmoji("warning", "⚠️") + " Casi está listo",
-          description: "Guardé la configuración, pero no pude publicar el panel. Revisa los permieres del canal y vuelve a intentarlo desde **Dashboard → Seguridad → CAPTCHA y verificación**.",
+          description: "Guardé la configuración, pero no pude publicar el panel. Revisa los permisos del canal y vuelve a intentarlo desde **Dashboard → Seguridad → CAPTCHA y verificación**.",
           color: BIXIE_COLORS.warning,
           category: "verification",
-          footer: "Bixie · Revisa los permieres del canal"
+          footer: "Bixie · Revisa los permisos del canal"
         });
         await interaction.editReply({ content: "", embeds: [failed], components: [], allowedMentions: { parse: [] } });
       }
@@ -6849,7 +6849,7 @@ export async function handleDashboardInteraction(interaction) {
         } catch (error) {
           await sent?.delete().catch(() => {});
           console.error("[BIXIE][GIVEAWAY] No se pudo publicar el sorteo:", error);
-          await interaction.editReply({content:"No pude publicar el sorteo. Comprueba los permieres del canal y vuelve a intentarlo."}).catch(() => {});
+          await interaction.editReply({content:"No pude publicar el sorteo. Comprueba los permisos del canal y vuelve a intentarlo."}).catch(() => {});
         }
         return true;
       }
@@ -7075,7 +7075,7 @@ export async function handleDashboardInteraction(interaction) {
       const member = await interaction.guild?.members?.fetch(interaction.user.id).catch(() => null);
       const botMember = interaction.guild?.members?.me;
       if (!role || !member || role.managed || role.id === interaction.guild.id || !botMember || role.position >= botMember.roles.highest.position || !botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
-        await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permieres suficientes.", ephemeral: true });
+        await interaction.reply({ content: "No se pudo asignar el rol. Puede que ya no exista o que Bixie no tenga permisos suficientes.", ephemeral: true });
       } else if (member.roles.cache.has(role.id)) {
         await interaction.reply({ content: "Ya tienes el rol **" + role.name + "**.", ephemeral: true });
       } else {
@@ -7321,7 +7321,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.followUp({content:"Rol por reacción creado correctamente en "+channel+" para "+role+".",ephemeral:true}).catch(()=>{});
     }catch(error){
       console.error("[BIXIE][REACTION-ROLES] No se pudo crear la regla:",error);
-      await interaction.followUp({content:"No pude encontrar el mensaje o agregar esa reacción. Verifica el ID, el emoji y los permieres de Bixie.",ephemeral:true}).catch(()=>{});
+      await interaction.followUp({content:"No pude encontrar el mensaje o agregar esa reacción. Verifica el ID, el emoji y los permisos de Bixie.",ephemeral:true}).catch(()=>{});
     }
     return true;
   }
@@ -7411,7 +7411,7 @@ export async function handleDashboardInteraction(interaction) {
   if ((interaction.isButton() && interaction.customId === "molly_dash_rankup_level_embed") ||
       (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_rankup_action" && interaction.values?.[0] === "level_embed")) {
     if (!interaction.guild || !isAdmin(interaction)) {
-      await interaction.reply({ content: "Necesitas permieres de administración para configurar embeds de nivel.", ephemeral: true });
+      await interaction.reply({ content: "Necesitas permisos de administración para configurar embeds de nivel.", ephemeral: true });
       return true;
     }
     await interaction.deferUpdate().catch(() => {});
@@ -7527,7 +7527,7 @@ export async function handleDashboardInteraction(interaction) {
     const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
     const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
     if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||(!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=(actor?.roles.highest.position||0))){
-      await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permieres y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
+      await interaction.reply({content:"Ese rol no se puede asignar. Comprueba los permisos y la jerarquía de Bixie y de tu cuenta.",ephemeral:true});
       return true;
     }
     guildSettings("guildEvents",interaction.guild.id).boostRoleId=role.id;
@@ -8308,7 +8308,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const actor=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
       if(!role||role.managed||role.id===interaction.guild.id||!bot?.permissions.has(PermissionFlagsBits.ManageRoles)||role.position>=bot.roles.highest.position||
         (!actor?.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
-        await interaction.reply({content:"Ese rol no existe o no se puede administrar por permieres o jerarquía.",ephemeral:true});return true;
+        await interaction.reply({content:"Ese rol no existe o no se puede administrar por permisos o jerarquía.",ephemeral:true});return true;
       }
     }
     config.activityRoleRules ||= {};
@@ -8368,7 +8368,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
       const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
       if(!role||role.managed||role.id===interaction.guild.id||role.position>=bot.roles.highest.position||
         (!actor.permissions.has(PermissionFlagsBits.Administrator)&&interaction.guild.ownerId!==interaction.user.id&&role.position>=actor.roles.highest.position)){
-        await interaction.followUp({content:"Uno de los roles no se puede gestionar por permieres, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
+        await interaction.followUp({content:"Uno de los roles no se puede gestionar por permisos, integración o jerarquía. No se guardaron los cambios.",ephemeral:true});
         return true;
       }
       selectedRoles.push(role);
@@ -8453,7 +8453,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         if(!roleIds.length)missing.push("al menos un rol de verificación");
         const bot=interaction.guild.members.me||await interaction.guild.members.fetchMe().catch(()=>null);
         if(!bot?.permissions.has(PermissionFlagsBits.ManageRoles))missing.push("el permiso Gestionar roles de Bixie");
-        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permieres para ver, enviar mensajes e insertar enlaces en el canal");
+        if(channel&&bot&&!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))missing.push("permisos para ver, enviar mensajes e insertar enlaces en el canal");
         for(const roleId of roleIds){
           const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
           if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){
@@ -8646,7 +8646,7 @@ if(interaction.isButton()&&interaction.customId.startsWith("molly_dash_captcha_p
         const channel=await guild.channels.fetch(values.channel.trim()).catch(()=>null);
         if(!channel?.messages){await interaction.followUp({content:"No encontré un canal válido con ese ID.",ephemeral:true}).catch(()=>{});return true;}
         const messages=await channel.messages.fetch({limit:100}).catch(()=>null);
-        if(!messages){await interaction.followUp({content:"No pude leer ese canal. Revisa permieres.",ephemeral:true}).catch(()=>{});return true;}
+        if(!messages){await interaction.followUp({content:"No pude leer ese canal. Revisa permisos.",ephemeral:true}).catch(()=>{});return true;}
         const imports=new Map();
         for(const oldMessage of messages.values()){
           if(!oldMessage.author.bot)continue;
@@ -9081,7 +9081,7 @@ export async function handleInteractionRoleReaction(reaction,user,add) {
   if(!member || !role || role.managed || role.id===message.guild.id || !botMember ||
      !botMember.permissions.has(PermissionFlagsBits.ManageRoles) ||
      role.position>=botMember.roles.highest.position) {
-    console.warn("[BIXIE][REACTION-ROLES] Regla omitida por miembro, rol, permieres o jerarquía inválidos.",{guildId:message.guild.id,messageId:message.id,roleId:rule.roleId});
+    console.warn("[BIXIE][REACTION-ROLES] Regla omitida por miembro, rol, permisos o jerarquía inválidos.",{guildId:message.guild.id,messageId:message.id,roleId:rule.roleId});
     return false;
   }
   if (rule.managedBy === "bixie-official-setup" && role.permissions.bitfield !== 0n) {
