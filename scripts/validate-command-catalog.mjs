@@ -37,6 +37,7 @@ assert.ok(mainRouter.includes("startCommandsProcess()") &&
   mainRouter.includes("applyExternalCommandsCatalog(commandsWorker.catalog)") &&
   mainRouter.includes("stopCommandsProcess({ shutdown: true })"), "Bixie debe iniciar, cargar y detener el worker independiente.");
 const communityFeatures = fs.readFileSync("communityFeatures.js", "utf8");
+const botProfileFeatures = fs.readFileSync("botProfileFeatures.js", "utf8");
 const requiredSections = ["community","security","roles","xp","tickets","server","tools","economy","social","personal"];
 assert.deepEqual(COMMAND_SECTIONS.map(section => section.id), requiredSections, "El manifiesto debe conservar el orden de secciones definido.");
 const dashboardCategories = ["community","security","roles","experience","tickets","server","tools","economy"];
@@ -61,6 +62,9 @@ for (const command of ["help","embed","report","rankup","work","shop","avatar","
   assert.ok(CORE_STANDALONE_COMMAND_NAMES.has(command), "Debe conservarse el comando activo " + command);
 }
 assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has("set") && !DASHBOARD_ROUTED_COMMANDS.has("set"), "El comando retirado /set no debe figurar en los catálogos activos.");
+assert.ok(communityFeatures.includes("...botProfileSlashCommands") && botProfileFeatures.includes('name: "botprofile"'), "/botprofile debe publicar la definición del módulo de perfiles.");
+assert.ok(botProfileFeatures.includes('name: "banner"') && botProfileFeatures.includes("guild.members.editMe(options)"), "/botprofile debe permitir actualizar el banner mediante el endpoint de miembro actual del servidor.");
+assert.ok(botProfileFeatures.includes('extension: bannerHash.startsWith("a_") ? "gif" : "png"'), "La vista previa del perfil debe conservar banners GIF animados.");
 assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has("emoji-delete"), "La eliminación debe vivir dentro de /emoji, no como comando independiente.");
 assert.ok(!CORE_STANDALONE_COMMAND_NAMES.has("emoji-library") && !CORE_STANDALONE_COMMAND_NAMES.has("emojis"), "Los comandos antiguos de la biblioteca deben estar retirados.");
 const temporaryVoiceSection = COMMAND_SECTIONS.find(section => section.id === "server");
