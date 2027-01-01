@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDiscordAttachmentAssetResolver, BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID } from "../discordImageAssets.js";
+import {
+  createDiscordAttachmentAssetResolver,
+  resolveDiscordAttachmentUrlById,
+  BIXIE_IMAGE_ASSETS,
+  BIXIE_IMAGE_CHANNEL_ID
+} from "../discordImageAssets.js";
 
 test("Bixie bump and honeypot image assets use the newly supplied attachments", () => {
   assert.equal(BIXIE_IMAGE_CHANNEL_ID, "1578097808995782769");
@@ -47,6 +52,56 @@ test("Discord image asset resolver falls back safely when an attachment is unava
   const client = { channels: { cache: new Map([["channel", channel]]) } };
   const resolve = createDiscordAttachmentAssetResolver({ channelId: "channel", assets, cacheTtlMs: 60_000, maxPages: 1 });
   assert.equal(await resolve(client, "honey"), "https://fallback.invalid/honey.png");
+});
+
+test("strict Discord attachment lookup paginates and returns the exact fresh banner URL", async () => {
+  const attachmentId = BIXIE_IMAGE_ASSETS.profileBanner.attachmentId;
+  const channelId = BIXIE_IMAGE_CHANNEL_ID;
+  const firstPage = new Map();
+  for (let id = 200; id >= 101; id--) {
+    firstPage.set(String(id), { id: String(id), attachments: new Map() });
+  }
+  const freshUrl = "https://cdn.discordapp.com/attachments/" + channelId + "/" + attachmentId + "/banner.gif?ex=fresh";
+  const secondPage = new Map([[
+    "100",
+    {
+      id: "100",
+      attachments: new Map([[attachmentId, { id: attachmentId, url: freshUrl }]])
+    }
+  ]]);
+  const calls = [];
+  const channel = {
+    messages: {
+      fetch: async options => {
+        calls.push(options);
+        return calls.length === 1 ? firstPage : secondPage;
+      }
+    }
+  };
+  const client = { channels: { cache: new Map([[channelId, channel]]) } };
+
+  assert.equal(
+    await resolveDiscordAttachmentUrlById(client, attachmentId, { channelId, maxPages: 2 }),
+    freshUrl
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].limit, 100);
+  assert.equal(calls[1].before, "101");
+});
+
+test("strict Discord attachment lookup refuses to use a fallback when the exact file is missing", async () => {
+  const channelId = BIXIE_IMAGE_CHANNEL_ID;
+  const channel = { messages: { fetch: async () => new Map() } };
+  const client = { channels: { cache: new Map([[channelId, channel]]) } };
+
+  await assert.rejects(
+    resolveDiscordAttachmentUrlById(
+      client,
+      BIXIE_IMAGE_ASSETS.profileBanner.attachmentId,
+      { channelId, maxPages: 1 }
+    ),
+    /No se encontró el adjunto/
+  );
 });
 
 test("Discord image asset resolver preserves a fallback if the source channel is inaccessible", async () => {
