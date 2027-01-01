@@ -6,6 +6,10 @@ Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, role
 
 El catálogo Slash de Bixie se mantiene en [bixie-cmds](https://github.com/michuucrac-max/bixie-cmds) y se actualiza con un worker separado. Después del primer despliegue de esta integración, los desarrolladores pueden usar `b;reload commands` para traer el catálogo desde `main` y sincronizar comandos sin reiniciar la sesión Discord ni los procesos de voz o Matator. Consulta `commands/README.md` para el ciclo completo.
 
+## Perfil de Bixie por servidor
+
+Usa `/botprofile panel` o **Dashboard → Servidor → Perfil de Bixie** para configurar un apodo, avatar, banner (también GIF) y biografía exclusivos de un servidor. `/botprofile edit` acepta archivos adjuntos y `/botprofile reset` devuelve ese servidor a la identidad global. La guía está en [Bixie Web · BOT_PROFILE.md](https://github.com/michuucrac-max/bixie-web/blob/main/docs/BOT_PROFILE.md). Esta función pertenece al runtime y al catálogo de Discord; no usa el perfil ni el almacenamiento de Matator.
+
 ## Documentación de Matador
 
 La referencia comunitaria e independiente sobre Matador está publicada en [/matador](https://bixie.go.altare.global/matador). No es documentación oficial, ni está publicada, respaldada o mantenida por Matador. El bot Bixie para Matador se mantiene en un repositorio y proceso independientes; Discord solo incluye controles de inicio, recarga y apagado para ese proceso.
