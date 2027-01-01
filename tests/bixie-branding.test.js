@@ -1,4 +1,5 @@
 import test from "node:test";
+import fs from "node:fs";
 import { BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID } from "../discordImageAssets.js";
 import assert from "node:assert/strict";
 import {
@@ -24,6 +25,12 @@ test("The global profile banner reuses the existing Discord image-library attach
   assert.equal(BIXIE_IMAGE_ASSETS.profileBanner.attachmentId, "1586470292425806035");
   assert.match(BIXIE_IMAGE_ASSETS.profileBanner.fallbackUrl, /Storyboard_de_pesca_submarina_animada\.gif/);
   assert.match(getBixieBrandingSource("banner", {}), /Storyboard_de_pesca_submarina_animada\.gif/);
+
+  const branding = fs.readFileSync("bixieBranding.js", "utf8");
+  const runtime = fs.readFileSync("index.js", "utf8");
+  assert.ok(branding.includes('name === "avatar" ? "profileAvatar" : "profileBanner"'));
+  assert.ok(branding.includes("client.user.setBanner(buffer)"));
+  assert.ok(runtime.includes("applyGlobalBixieBranding(readyClient)"));
 });
 
 test("Bixie branding defaults use the supplied Discord CDN GIFs and allow environment overrides", () => {
