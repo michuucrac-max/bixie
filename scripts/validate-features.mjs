@@ -354,15 +354,15 @@ assert.ok(races.includes("export async function awardRaceEssence(userId,amount)"
 assert.ok(economy.includes("if([\"work\",\"mine\",\"fish\",\"gather\",\"archery\",\"crime\"].includes(s.type)"), "Essence drops must be limited to completed work and eligible activities.");
 assert.ok(economy.includes("s.jobId=jobId"), "Work sessions must retain the job that created them.");
 assert.ok(economy.includes("u.job.id!==s.jobId"), "Work sessions must be cancelled when the user's active job changes.");
-assert.equal(statusConfig.version, 14, "The status catalogue must replace older persisted rotations.");
+assert.equal(statusConfig.version, 15, "The status catalogue must replace older persisted rotations.");
 assert.equal(statusConfig.interval, 30000, "The Bixie presence refresh must run every 30 seconds.");
-assert.equal(statusConfig.statuses.length, 3, "The file catalogue must contain three factual Spanish activity rotations.");
+assert.ok(statusConfig.statuses.length >= 10, "The presence catalogue must include an expanded activity rotation.");
 assert.ok(statusConfig.statuses.every(item => item.status === "online"), "Normal presence rotations should indicate online only when runtime health is confirmed.");
 assert.ok(statusConfig.statuses.some(item => item.text.includes("{servers}") && item.text.includes("{members}")), "Presence must use live server and member counters.");
 assert.ok(statusConfig.statuses.some(item => item.text.includes("{uptime}")), "Presence must expose real process uptime.");
-assert.ok(index.includes('Number(stored.version) >= 14'), "The DB loader must migrate older persisted presence catalogues.");
+assert.ok(index.includes("const requiredVersion = Math.max(15, Number(data.version) || 15)") && index.includes("Number(stored.version) >= requiredVersion"), "The DB loader must migrate older persisted presence catalogues.");
 assert.ok(index.includes("const primaryStorageReady = storageStatus.primary ? storageStatus.ready : isPostgresReady()"), "Presence health must follow the configured primary storage.");
-assert.ok(index.includes('const configuredStreamUrl = String(status.url || process.env.BIXIE_STREAM_URL || "").trim()') && !index.includes("statuses.splice("), "Streaming should only be shown when an activity explicitly requests it, not injected from a URL alone.");
+assert.ok(statusConfig.statuses.some(item => item.type === "Streaming") && index.includes('const configuredStreamUrl = String(status.url || process.env.BIXIE_STREAM_URL || "").trim()') && !index.includes("statuses.push("), "Streaming must remain an explicit presence entry and only use a supported configured URL.");
 assert.ok(!index.includes("statuses.splice("), "No streaming activity may be injected without an explicitly configured live activity.");
 
 const verificationPage = fs.readFileSync("web/public/verify.html", "utf8");
