@@ -16,8 +16,24 @@ test("Bridge prefix controls resolve to start, stop and status actions", () => {
     assert.equal(resolveBridgeControlAction("stop"), "stop");
     assert.equal(resolveBridgeControlAction("estado"), "status");
     assert.equal(resolveBridgeControlAction("status"), "status");
-    assert.equal(resolveBridgeControlAction("reload"), null);
+    assert.equal(resolveBridgeControlAction("restart"), "restart");
+    assert.equal(resolveBridgeControlAction("reestart"), "restart");
+    assert.equal(resolveBridgeControlAction("reiniciar"), "restart");
+    assert.equal(resolveBridgeControlAction("recargar"), "restart");
+    assert.equal(resolveBridgeControlAction("reload"), "restart");
     assert.equal(resolveBridgeControlAction(""), null);
+});
+
+test("Bridge restart performs a stop before starting and checking the replacement process", async () => {
+    const source = await readFile(new URL("../bridgeProcessManager.js", import.meta.url), "utf8");
+    const restartStart = source.indexOf("export async function restartBridgeProcess()");
+    const stopCall = source.indexOf("await stopBridgeProcess();", restartStart);
+    const startCall = source.indexOf("await startBridgeProcess()", restartStart);
+    const healthCheck = source.indexOf("waitForBridgeReady(child, port)", startCall);
+    assert.notEqual(restartStart, -1);
+    assert.ok(stopCall > restartStart);
+    assert.ok(startCall > stopCall);
+    assert.ok(healthCheck > startCall);
 });
 
 test("Bridge process controls are reserved for verified Bixie developers", async () => {
