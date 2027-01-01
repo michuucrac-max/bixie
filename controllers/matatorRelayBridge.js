@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { getStoredJson, setStoredJson } from "../database.js";
 import { parseDiscordInviteUrl } from "./matatorDiscordImportBridge.js";
+import { addBabelTowerBlock } from "../babelTowerFeatures.js";
 
 const STORAGE_KEY = "bixie-matator-relay.json";
 const MAX_REQUEST_BYTES = 16 * 1024;
@@ -283,6 +284,59 @@ async function handleMatatorMessage(payload) {
     return { ok: true, delivered: true };
 }
 
+
+export function createMatatorBabelUserSnowflake(matatorUserId) {
+    const userId = String(matatorUserId || "").trim();
+    if (!ID_PATTERN.test(userId)) {
+        throw Object.assign(new Error("Matator user ID is invalid."), { statusCode: 400 });
+    }
+    const digest = createHash("sha256")
+        .update("bixie-matator-babel:v1:" + userId)
+        .digest("hex")
+        .slice(0, 16);
+    const pseudonymousId = 100000000000000000n + (BigInt("0x" + digest) % 800000000000000000n);
+    return pseudonymousId.toString();
+}
+
+async function handleMatatorBabelContribution(payload) {
+    const matatorServerId = cleanId(payload.matator_server_id, "Matator server ID");
+    const matatorUserId = cleanId(payload.user_id, "Matator user ID");
+    const matatorServer = state.matatorServers[matatorServerId];
+    if (!matatorServer) {
+        throw Object.assign(new Error("Matator server is not registered with Bixie Relay."), { statusCode: 403 });
+    }
+    if (!getActivePair(String(matatorServer.discordServerId || ""), matatorServerId)) {
+        throw Object.assign(new Error("Complete the Discord side of /bridge before adding a Babel Tower block."), { statusCode: 409 });
+    }
+    const message = String(payload.message || "").trim();
+    if (!message || message.length > 180) {
+        throw Object.assign(new Error("The Babel Tower message must contain 1 to 180 characters."), { statusCode: 400 });
+    }
+    const userSnowflake = createMatatorBabelUserSnowflake(matatorUserId);
+    const result = await addBabelTowerBlock({
+        userId: userSnowflake,
+        username: safeText(payload.username || "Matator member", 80),
+        message,
+        shape: payload.shape,
+        color: payload.color
+    });
+    const baseUrl = String(process.env.PUBLIC_BASE_URL || "https://bixie.go.altare.global").replace(/\/+$/, "");
+    if (!result?.ok) {
+        return {
+            ok: false,
+            error: result?.error || "not_added",
+            remaining_ms: Math.max(0, Number(result?.remainingMs) || 0),
+            page_url: baseUrl + "/babel"
+        };
+    }
+    return {
+        ok: true,
+        block_number: Number(result.block?.number) || null,
+        total_blocks: Number(result.totalBlocks) || null,
+        page_url: baseUrl + "/babel"
+    };
+}
+
 async function handleRequest(request, response) {
     const parsedUrl = new URL(request.url || "/", "http://127.0.0.1");
     const route = parsedUrl.pathname;
@@ -311,6 +365,12 @@ async function handleRequest(request, response) {
         if (request.method === "POST" && route === "/matator/message") {
             const payload = await readJson(request);
             sendJson(response, 200, await handleMatatorMessage(payload));
+            return;
+        }
+        if (request.method === "POST" && route === "/matator/babel") {
+            const payload = await readJson(request);
+            const result = await handleMatatorBabelContribution(payload);
+            sendJson(response, 200, result);
             return;
         }
         if (request.method === "GET" && route === "/outbox") {
