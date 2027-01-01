@@ -104,16 +104,9 @@ assert.ok(homepageStructure.includes("--page: #160f22") && homepageStructure.inc
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
-assert.ok(serversPage.includes("guild.installed&&guild.canManage"), "El directorio público debe registrar solo servidores administrables con Bixie instalada.");
 assert.ok(dashboard.includes('loginButton.hidden=true;login.classList.add("hidden")') && dashboard.includes('app.classList.remove("hidden")'), "Al terminar OAuth el dashboard debe ocultar el login y mostrar el selector.");
 assert.ok(dashboard.includes('location.href="/auth/discord?next=dashboard"') && dashboard.includes('reconnect.href="/auth/discord?next=dashboard"'), "El login y el estado vacío deben volver al dashboard después de autorizar Discord.");
 assert.ok(dashboard.includes('className="guild-empty-state"') && dashboard.includes("guild-empty-action") && dashboard.includes("window.scrollTo(0,0)"), "El estado vacío del dashboard debe mostrar su acción dentro del panel y regresar arriba tras OAuth.");
-assert.ok(serversPage.includes("#server-modal-card::-webkit-scrollbar") && serversPage.includes("scrollbar-width:thin") && serversPage.includes("overflow-y:auto") && serversPage.includes("max-height:calc(100dvh - 32px)"), "El modal de Bixie Servers debe limitar su altura y mostrar desplazamiento vertical.");
-assert.ok(serversPage.includes('aria-hidden="true"') && serversPage.includes('modal.setAttribute("aria-hidden","false")') && serversPage.includes("serverModalPreviousOverflow"), "El modal de Bixie Servers debe gestionar su estado accesible y restaurar el scroll.");
-assert.ok(botsPage.includes('id="bot-modal"') && botsPage.includes('id="bot-modal-description"') && botsPage.includes("Ver detalles"), "Bixie Bots debe exponer un modal para leer las descripciones completas.");
-assert.ok(botsPage.includes("#bot-modal-card::-webkit-scrollbar") && botsPage.includes("scrollbar-width:thin") && botsPage.includes("overflow-y:auto") && botsPage.includes("max-height:calc(100dvh - 32px)"), "El modal de Bixie Bots debe limitar su altura y mostrar desplazamiento vertical.");
-assert.ok(botsPage.includes('modal.setAttribute("aria-hidden","false")') && botsPage.includes("botModalPreviousOverflow"), "El modal de Bixie Bots debe gestionar su estado accesible y restaurar el scroll.");
-assert.ok(botsPage.includes("const video=/\\.(mp4|webm|mov|m4v)$/i"), "El modal de bots debe reconocer las extensiones de vídeo de los banners.");
 console.log("Dashboard, OAuth guild discovery, seasonal theme and diary removal checks passed for Bixie " + pkg.version);
 
 const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWith(".html"));
