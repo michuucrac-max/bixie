@@ -294,7 +294,7 @@ export function createMatatorBabelUserSnowflake(matatorUserId) {
         .update("bixie-matator-babel:v1:" + userId)
         .digest("hex")
         .slice(0, 16);
-    const pseudonymousId = 100000000000000000n + (BigInt("0x" + digest) % 800000000000000000n);
+    const pseudonymousId = 90000000000000000000n + (BigInt("0x" + digest) % 900000000000000000n);
     return pseudonymousId.toString();
 }
 
