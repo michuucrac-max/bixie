@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { access, mkdir, rename, rm } from "node:fs/promises";
+import { access, cp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,6 +122,60 @@ function getMatatorHome() {
     }
 
     return home;
+}
+
+export function getMatatorStateHome() {
+    const configured = String(process.env.BIXIE_MATATOR_STATE_HOME || "").trim();
+    const home = path.resolve(
+        configured || path.join(BIXIE_ROOT, ".matator-data")
+    );
+    const repositoryHome = getMatatorHome();
+
+    if (isInside(repositoryHome, home) || isInside(home, repositoryHome)) {
+        throw new Error(
+            "BIXIE_MATATOR_STATE_HOME must be separate from the Matator repository checkout."
+        );
+    }
+
+    return home;
+}
+
+export async function migrateMatatorState(repositoryHome, stateHome) {
+    const sourceState = path.join(path.resolve(repositoryHome), ".state");
+    const destinationState = path.join(path.resolve(stateHome), ".state");
+    const marker = path.join(path.resolve(stateHome), ".legacy-matator-state-migrated-v1");
+
+    if (path.resolve(sourceState) === path.resolve(destinationState)) return false;
+    if (await pathExists(marker)) return false;
+
+    await mkdir(path.resolve(stateHome), { recursive: true });
+    let migrated = false;
+    if (await pathExists(sourceState)) {
+        await mkdir(destinationState, { recursive: true });
+        // Copy only missing files: an existing persistent value always wins.
+        // Keep the old .state folder intact as a rollback snapshot.
+        await cp(sourceState, destinationState, {
+            recursive: true,
+            force: false,
+            errorOnExist: false
+        });
+        migrated = true;
+    }
+
+    const temporaryMarker = marker + ".tmp";
+    await rm(temporaryMarker, { force: true });
+    await writeFile(
+        temporaryMarker,
+        JSON.stringify({
+            version: 1,
+            migrated,
+            source: sourceState,
+            migratedAt: new Date().toISOString()
+        }, null, 2),
+        "utf8"
+    );
+    await rename(temporaryMarker, marker);
+    return migrated;
 }
 
 function getPythonCommand() {
@@ -359,11 +413,16 @@ export async function startMatatorProcess({ duringReload = false, discordClient 
 
     startPromise = (async () => {
         const home = getMatatorHome();
+        const stateHome = getMatatorStateHome();
         const pythonCommand = getPythonCommand();
 
         await checkPython(pythonCommand);
         await prepareRepository(home);
         const dependenciesPath = await prepareDependencies(home, pythonCommand);
+        const migratedLegacyState = await migrateMatatorState(home, stateHome);
+        console.info("[BIXIE][MATATOR] Persistent per-server data directory is ready.", {
+            migratedLegacyState
+        });
 
         if (applicationShuttingDown) return { status: "shutting-down" };
 
@@ -374,6 +433,11 @@ export async function startMatatorProcess({ duringReload = false, discordClient 
         const profileBannerEnvironment = await getMatatorProfileBannerEnvironment(matatorDiscordClient);
         const childEnvironment = {
             ...process.env,
+            // Python modules store all Matator .state files beneath MATATOR_HOME.
+            // Keep the source checkout in /tmp, but persist runtime data on Altare's
+            // Bixie storage volume (or an explicitly configured state path).
+            MATATOR_HOME: stateHome,
+            BIXIE_MATATOR_STATE_HOME: stateHome,
             ...profileBannerEnvironment,
             // The public Bixie site proxies /matator to this private listener.
             MATATOR_DASHBOARD_HOST: "127.0.0.1",
