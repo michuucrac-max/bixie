@@ -337,6 +337,10 @@ function isRunning(child) {
     );
 }
 
+export function isMatatorProcessRunning() {
+    return isRunning(matatorProcess);
+}
+
 export async function startMatatorProcess({ duringReload = false, discordClient = null } = {}) {
     if (discordClient) matatorDiscordClient = discordClient;
     if (applicationShuttingDown) return { status: "shutting-down" };
