@@ -29,11 +29,12 @@ test("Bridge restart performs a stop before starting and checking the replacemen
     const restartStart = source.indexOf("export async function restartBridgeProcess()");
     const stopCall = source.indexOf("await stopBridgeProcess();", restartStart);
     const startCall = source.indexOf("await startBridgeProcess()", restartStart);
-    const healthCheck = source.indexOf("waitForBridgeReady(child, port)", startCall);
+    const startFunction = source.indexOf("export async function startBridgeProcess()");
+    const healthCheck = source.indexOf("await waitForBridgeReady(child, port)", startFunction);
     assert.notEqual(restartStart, -1);
     assert.ok(stopCall > restartStart);
     assert.ok(startCall > stopCall);
-    assert.ok(healthCheck > startCall);
+    assert.ok(healthCheck > startFunction && healthCheck < restartStart);
 });
 
 test("Bridge process controls are reserved for verified Bixie developers", async () => {
