@@ -20,7 +20,7 @@ import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { resolveBixieEmojiText, getBixieSystemEmoji } from "./emojiLibrary.js";
 import { buildBixieEmbed, buildBixieProgressEmbed, BIXIE_COLORS, buildBixieFooterPayload } from "./bixiePresentation.js";
 import { BIXIE_IMAGE_ASSETS, resolveBixieImageAsset } from "./discordImageAssets.js";
-import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName } from "./roleNicknameTemplate.js";
+import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName, isAfkDecoratedRoleNickname } from "./roleNicknameTemplate.js";
 import { moderationSlashCommands, purgeSlashCommands } from "./moderationFeatures.js";
 import { interactionSlashCommands } from "./interactionFeatures.js";
 import { ttsSlashCommands } from "./ttsFeatures.js";
@@ -5164,6 +5164,11 @@ async function applyRoleNicknameFormat(oldMember, newMember, { force = false, pe
   config.roleNicknameSources[guildId] ||= {};
   const sources = config.roleNicknameSources[guildId];
   const saved = sources[newMember.id] || null;
+  if (saved && isAfkDecoratedRoleNickname(newMember.nickname, saved.lastAppliedNickname)) {
+    // AFK is a temporary prefix over the last formatted nickname. Keep the
+    // unformatted base and last applied value untouched until the member returns.
+    return { updated: false, ignoredAfkNickname: true };
+  }
   const accountNameChanged = Boolean(oldMember) && (
     String(oldMember.user?.globalName ?? "") !== String(newMember.user?.globalName ?? "") ||
     String(oldMember.user?.username ?? "") !== String(newMember.user?.username ?? "")
