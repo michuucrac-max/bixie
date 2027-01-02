@@ -478,23 +478,30 @@ export function mountWebPortal(app, client) {
       return res.redirect(302, hubOrigin + "/docs/?doc=bixie-projects");
     }
 
-    if (requestPath === "/matador") {
-      const legacyDocs = {
-        guide: "matador-guide",
-        sdk: "matador-sdk",
-        setup: "matador-setup",
-        bixie: "matador-bixie",
-        examples: "matador-platform-examples",
-        bridge: "matator-bridge",
-        reference: "matador-api"
-      };
-      const requestedDoc = String(req.query?.doc || "").trim().toLowerCase();
-      const destinationDoc = legacyDocs[requestedDoc];
+    const legacyMatadorDocs = {
+      guide: "matador-guide",
+      sdk: "matador-sdk",
+      setup: "matador-setup",
+      bixie: "matador-bixie",
+      examples: "matador-platform-examples",
+      bridge: "matator-bridge",
+      reference: "matador-api",
+      node: "matador-node",
+      python: "matador-python"
+    };
+    const legacySourcePrefix = "/matador-docs/source/";
+    if (["/matador", "/matador-docs", "/matador-docs.html"].includes(requestPath) ||
+        requestPath.startsWith(legacySourcePrefix)) {
+      const sourceName = requestPath.startsWith(legacySourcePrefix)
+        ? requestPath.slice(legacySourcePrefix.length).split("/")[0]
+        : "";
+      const requestedDoc = String(req.query?.doc || sourceName || "").trim().toLowerCase();
+      const destinationDoc = legacyMatadorDocs[requestedDoc];
       res.setHeader("Cache-Control", "no-store");
       return res.redirect(302, hubOrigin + "/docs/" + (destinationDoc ? "?doc=" + encodeURIComponent(destinationDoc) : ""));
     }
 
-    if (requestPath.startsWith("/matador-docs/source/") || hubEntryPaths.has(requestPath)) {
+    if (hubEntryPaths.has(requestPath)) {
       const docsDestination = ["/help", "/help.html", "/info", "/info.html", "/docs",
         "/matador", "/matador-docs", "/matador-docs.html", "/bridge-docs"].includes(requestPath) ||
         requestPath.startsWith("/matador-docs/source/");
