@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName } from "../roleNicknameTemplate.js";
+import { inspectRoleNicknameTemplate, roleNicknameTemplateError, resolveRoleNicknameBaseName, isAfkDecoratedRoleNickname } from "../roleNicknameTemplate.js";
 
 test("role nickname templates accept normal Unicode emoji and placeholders", () => {
   assert.deepEqual(inspectRoleNicknameTemplate("✨ {user} · VIP"), {
@@ -202,4 +202,35 @@ test("a member's manual server nickname change becomes the new {user} base", () 
     baseNameType: "guild",
     manualChange: true
   });
+});
+
+
+test("AFK-prefixed role nicknames are treated as a temporary decoration, not as a new base name", () => {
+  const saved = {
+    baseNickname: null,
+    baseName: "lamb",
+    baseNameType: "user",
+    lastAppliedNickname: "lamb(texto)"
+  };
+
+  assert.equal(isAfkDecoratedRoleNickname("[AFK] lamb(texto)", saved.lastAppliedNickname), true);
+  assert.deepEqual(resolveRoleNicknameBaseName({
+    currentNickname: "lamb(texto)",
+    displayName: "lamb(texto)",
+    globalName: "lamb",
+    username: "lamb",
+    saved
+  }), {
+    baseNickname: null,
+    baseName: "lamb",
+    baseNameType: "user",
+    manualChange: false
+  });
+});
+
+test("AFK nickname detection accepts Bixie's 26-character truncation but rejects unrelated manual names", () => {
+  const longApplied = "01234567890123456789012345678901";
+  assert.equal(isAfkDecoratedRoleNickname("[AFK] " + longApplied.slice(0, 26), longApplied), true);
+  assert.equal(isAfkDecoratedRoleNickname("[AFK] New nickname", longApplied), false);
+  assert.equal(isAfkDecoratedRoleNickname("AFK " + longApplied, longApplied), false);
 });
