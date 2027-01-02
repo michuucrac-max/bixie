@@ -27,9 +27,11 @@ Los enlaces de verificación y cuestionarios se generan desde cada comunidad. No
 
 Estas rutas antiguas se conservan como accesos de compatibilidad y llevan al portal o a su biblioteca de documentación:
 
+- /: portada anterior de Bixie; redirige a la página principal de Hub.
 - /help, /help.html, /info, /info.html, /docs: documentación central del Hub.
 - /projects: portal Hub; /projects.html abre directamente la ficha de proyectos y licencias.
 - /matador, /matador-docs, /matador-docs.html, /bridge-docs: documentación alojada en Hub.
+- /matador-docs/source/:document: alias de las antiguas referencias Matator; dirige a la biblioteca documental de Hub.
 - /community, /social, /economy, /preferences: rutas antiguas sin página independiente vigente; regresan al punto de entrada del ecosistema.
 
 El dominio del Hub es https://bixiehub.go.altare.global/. No crea sesiones, no almacena configuraciones y no sustituye la autenticación de los servicios de destino.
