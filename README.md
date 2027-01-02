@@ -1,14 +1,38 @@
 # Bixie
 
-Bixie es un bot de Discord para comunidades: reúne moderación, seguridad, roles, bienvenida, soporte, automatizaciones, voz temporal, herramientas y un dashboard web en español. Discord es el almacenamiento principal de sus configuraciones; cada módulo mantiene sus propios permisos y controles.
+Bixie es un bot de Discord para comunidades. Reúne seguridad, moderación, comunidad, roles, experiencia, tickets, herramientas, economía, voz y funciones personales. Su dashboard web utiliza las APIs del proceso Discord y la presentación del repositorio independiente Bixie Web.
+
+## Mapa del ecosistema
+
+| Servicio | Responsabilidad | Acceso |
+| --- | --- | --- |
+| Bixie Discord | Bot, Gateway, controladores, OAuth y almacenamiento principal. | https://bixie.go.altare.global/dashboard |
+| Bixie Web | Páginas públicas, estilos, scripts de navegador y la interfaz del dashboard. | Servido por el dominio Bixie. |
+| Bixie Hub | Portal de entrada y biblioteca documental. No inicia sesión ni guarda datos. | https://bixiehub.go.altare.global/ |
+| Bixie Matator | Bot y dashboard independientes para Matator. | https://bixiematator.go.altare.global |
+| Bixie Bridge | Workspace y toolkit independiente para inspección y preparación de migraciones. | https://bixie-bridge.go.altare.global |
+| Bixie Commands | Catálogo externo de los comandos Discord. | https://github.com/michuucrac-max/bixie-cmds |
+
+La raíz pública del dominio Bixie dirige a Hub. El dashboard Discord se mantiene en la ruta /dashboard. Babel, perfiles, fanarts, apoyo, verificación y cuestionarios siguen siendo páginas Bixie Web con APIs gestionadas por Bixie Discord.
+
+## Documentación
+
+- [Guía funcional de Bixie Discord](docs/DISCORD_BOT.md)
+- [Páginas públicas y rutas](docs/WEB_PAGES.md)
+- [Arquitectura operativa y despliegue](docs/OPERATIONS.md)
+- [Portal Bixie Hub](docs/BIXIE_HUB.md)
+- [Catálogo local de respaldo](commands/README.md)
+- [Historial de versiones](https://github.com/michuucrac-max/bixie/releases)
 
 ## Catálogo de comandos independiente
 
-El catálogo Slash de Bixie se mantiene en [bixie-cmds](https://github.com/michuucrac-max/bixie-cmds) y se actualiza con un worker separado. Después del primer despliegue de esta integración, los desarrolladores pueden usar `b;reload commands` para traer el catálogo desde `main` y sincronizar comandos sin reiniciar la sesión Discord ni los procesos de voz o Matator. Consulta `commands/README.md` para el ciclo completo.
+El catálogo Slash principal se mantiene en Bixie Commands y se actualiza mediante un worker separado. El proceso principal conserva la conexión Gateway y los controladores funcionales. Los desarrolladores verificados pueden usar b;reload commands para traer el catálogo desde main, validarlo y sincronizar las definiciones sin reiniciar la sesión Discord ni los procesos de voz o Matator.
 
-## Documentación de Matador
+Los comandos Discord y los comandos Matator no comparten catálogo, registro, IDs ni almacenamiento. Consulta commands/README.md y el README de Bixie Commands para el ciclo completo.
 
-La referencia comunitaria e independiente sobre Matador está publicada en [/matador](https://bixie.go.altare.global/matador). No es documentación oficial, ni está publicada, respaldada o mantenida por Matador. El bot Bixie para Matador se mantiene en un repositorio y proceso independientes; Discord solo incluye controles de inicio, recarga y apagado para ese proceso.
+## Almacenamiento
+
+Discord es el almacenamiento principal de Bixie. PostgreSQL puede actuar como almacenamiento secundario o caché, pero no sustituye el origen de verdad. La persistencia de Matator y Bridge es independiente y pertenece a sus propios procesos.
 
 **Versión actual: 0.59.0**
 
