@@ -93,12 +93,21 @@ assert.ok(seasonalJs.includes('const isBabelPage = document.body?.classList.cont
 assert.ok(seasonalCss.includes("body:not(.babel-page)") && seasonalCss.includes("display:none!important"), "El fondo y los efectos decorativos deben limitarse a las páginas normales, sin alterar la Torre de Babel.");
 assert.ok(seasonalJs.includes("scheduleOceanEvent") && seasonalJs.includes('const kinds = ["whale", "school", "deep-ray", "dolphins", "turtle"]'), "The retained seasonal controller must preserve its legacy event catalogue for pages that still use it.");
 assert.ok(seasonalCss.includes(".molly-underwater-jellyfish") && seasonalCss.includes(".molly-ocean-event"), "Los estilos anteriores deben permanecer disponibles, ocultos en páginas normales.");
-assert.ok(home.includes('href="/dashboard"') && home.includes('href="/babel"') && home.includes('href="/help"') &&
-  home.includes('href="/projects"') && !home.includes('window.location.replace("/dashboard")') &&
-  !home.includes('http-equiv="refresh"') && !home.includes('id="projects"'),
-  "La portada de Bixie debe ofrecer acceso al dashboard y a las demás secciones sin redirigir automáticamente.");
+assert.ok(home.includes("https://bixiehub.go.altare.global/") &&
+  home.includes("window.location.replace") && home.includes('http-equiv="refresh"') &&
+  home.includes('rel="canonical"'),
+  "La antigua portada de Bixie debe dirigir al portal central Bixie Hub.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
+assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") &&
+  portal.includes('requestPath === "/matator"') && portal.includes("hubEntryPaths.has(requestPath)") &&
+  portal.includes("retiredHubApiPrefixes") && portal.includes("status(410)"),
+  "Las rutas heredadas de páginas y APIs públicas deben apuntar a Hub o responder 410; Matator debe usar su propio host.");
+assert.ok(index.includes("mountWebPortal(app, client);") &&
+  index.indexOf("mountWebPortal(app, client);") < index.indexOf("const bixieWebStatic = express.static"),
+  "Las rutas y redirecciones de servicios deben registrarse antes de los archivos estáticos.");
+assert.ok(index.includes('res.redirect(302, "https://bixiehub.go.altare.global/")'),
+  "La raíz pública del host de Bixie debe abrir Bixie Hub.");
 assert.ok(!home.includes("molly-diary") && !home.includes("mollyDiary") && !home.includes("mollyMemoryFragments"), "La portada no debe incluir el diario ni sus fragmentos.");
 assert.ok(dashboard.includes('loginButton.hidden=true;login?.classList.add("hidden")') && dashboard.includes('app?.classList.remove("hidden")'), "Al terminar OAuth el dashboard debe ocultar el login y mostrar el selector sin fallar si un nodo no existe.");
 assert.ok(dashboard.includes('location.href="/auth/discord?next=dashboard"') && dashboard.includes('reconnect.href="/auth/discord?next=dashboard"'), "El login y el estado vacío deben volver al dashboard después de autorizar Discord.");
@@ -109,9 +118,10 @@ const publicHtmlPages = fs.readdirSync("web/public").filter(name => name.endsWit
 for (const name of publicHtmlPages) {
   const html = fs.readFileSync("web/public/" + name, "utf8");
   if (name === "index.html") {
-    assert.ok(html.includes('href="/dashboard"') && html.includes('href="/babel"') && html.includes('href="/help"') &&
-      !html.includes('window.location.replace("/dashboard")') && !html.includes('http-equiv="refresh"'),
-      "La portada debe mostrar los accesos principales sin redirigir automáticamente.");
+    assert.ok(html.includes("https://bixiehub.go.altare.global/") &&
+      html.includes("window.location.replace") && html.includes('http-equiv="refresh"') &&
+      html.includes('rel="canonical"'),
+      "La portada antigua debe enviar al portal central Bixie Hub.");
     continue;
   }
   assert.ok(/\/site-minimal\.css\?v=[A-Za-z0-9._-]+/.test(html), "La página pública " + name + " debe cargar el estilo minimalista global.");
