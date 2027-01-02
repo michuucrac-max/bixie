@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getMatatorDiscordImportBridgeEnvironment } from "./controllers/matatorDiscordImportBridge.js";
 import { getMatatorRelayBridgeEnvironment } from "./controllers/matatorRelayBridge.js";
+import { getBixieDeveloperIds } from "./bixieDevelopers.js";
 import { BIXIE_IMAGE_ASSETS, BIXIE_IMAGE_CHANNEL_ID, resolveDiscordAttachmentUrlById } from "./discordImageAssets.js";
 
 const BIXIE_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -433,6 +434,9 @@ export async function startMatatorProcess({ duringReload = false, discordClient 
         const profileBannerEnvironment = await getMatatorProfileBannerEnvironment(matatorDiscordClient);
         const childEnvironment = {
             ...process.env,
+            MATATOR_PLUGIN_ADMIN_IDS: String(
+                process.env.MATATOR_PLUGIN_ADMIN_IDS || getBixieDeveloperIds().join(",")
+            ).trim(),
             // Python modules store all Matator .state files beneath MATATOR_HOME.
             // Keep the source checkout in /tmp, but persist runtime data on Altare's
             // Bixie storage volume (or an explicitly configured state path).
