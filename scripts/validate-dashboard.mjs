@@ -99,10 +99,10 @@ assert.ok(home.includes("https://bixiehub.go.altare.global/") &&
   "La antigua portada de Bixie debe dirigir al portal central Bixie Hub.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
-assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") &&
-  portal.includes('requestPath === "/matator"') && portal.includes("hubEntryPaths.has(requestPath)") &&
-  portal.includes("retiredHubApiPrefixes") && portal.includes("status(410)"),
-  "Las rutas heredadas de páginas y APIs públicas deben apuntar a Hub o responder 410; Matator debe usar su propio host.");
+assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") && portal.includes("const bridgeOrigin") &&
+  portal.includes('requestPath === "/matator"') && portal.includes('requestPath === "/bridge"') &&
+  portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("retiredHubApiPrefixes") && portal.includes("status(410)"),
+  "Las rutas heredadas deben apuntar al Hub o al host independiente de Matator/Bridge, o responder 410.");
 assert.ok(index.includes("mountWebPortal(app, client);") &&
   index.indexOf("mountWebPortal(app, client);") < index.indexOf("const bixieWebStatic = express.static"),
   "Las rutas y redirecciones de servicios deben registrarse antes de los archivos estáticos.");
