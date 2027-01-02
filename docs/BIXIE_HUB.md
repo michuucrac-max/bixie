@@ -1,26 +1,49 @@
 # Bixie Hub
 
-Bixie Hub is the central entry page for the separate Bixie services.
+Bixie Hub es el portal central de entrada y documentación del ecosistema Bixie.
 
-## Public address
+## Dirección pública
 
-`https://bixiehub.go.altare.global`
+https://bixiehub.go.altare.global/
 
-The Bixie Node.js runtime checks out `michuucrac-max/bixiehub` from the `main` branch during startup and serves its `public/` directory on the Hub hostname. The default checkout location is `/tmp/bixie-hub`.
+El runtime de Bixie comprueba el repositorio michuucrac-max/bixiehub en main y sirve su carpeta public/ cuando la petición llega al Host de Hub. La ruta de checkout predeterminada es /tmp/bixie-hub.
 
-## Altare configuration
+## Accesos del Hub
 
-Add `bixiehub.go.altare.global` as an additional public domain on the **existing Bixie Node.js service**. Do not create a separate process or expose an internal port for Hub; the main Bixie HTTP server routes requests by the public Host header.
+El portal enlaza a:
 
-Optional settings:
+- Dashboard de Bixie Discord: https://bixie.go.altare.global/dashboard
+- Torre de Babel: https://bixie.go.altare.global/babel
+- Perfil propio: https://bixie.go.altare.global/my-profile
+- Fanarts: https://bixie.go.altare.global/fanarts
+- Apoyo voluntario: https://bixie.go.altare.global/donate
+- Dashboard de Bixie Matator: https://bixiematator.go.altare.global
+- Workspace de Bixie Bridge: https://bixie-bridge.go.altare.global
+- Biblioteca documental: https://bixiehub.go.altare.global/docs/
 
-- `BIXIE_HUB_PUBLIC_HOST=bixiehub.go.altare.global`
-- `BIXIE_HUB_HOME=/tmp/bixie-hub`
+Los enlaces de verificación y formularios se generan en cada servidor y contienen sus identificadores. No deben sustituirse por enlaces genéricos que omitan dichos datos.
 
-The defaults already match the public hostname and the standard temporary checkout directory. After adding the domain, restart the existing Bixie service so it pulls and serves the Hub repository.
+## Configuración de Altare
 
-## Service boundaries
+Añade bixiehub.go.altare.global como dominio público adicional en el servicio Node.js existente de Bixie. No crees otro proceso ni publiques un puerto interno para Hub: el servidor HTTP principal enruta las peticiones según el Host.
 
-Hub is only a static entry point. It does not sign users in, proxy Discord API requests, or store settings. Bixie Discord, Matator and Bridge retain their own authentication, permissions, APIs, data and command systems.
+Variables opcionales:
 
-Do not expose Matator's `127.0.0.1:10001` or Bridge's `127.0.0.1:10002` ports publicly; their existing host routing remains independent.
+- BIXIE_HUB_PUBLIC_HOST=bixiehub.go.altare.global
+- BIXIE_HUB_HOME=/tmp/bixie-hub
+
+Después de añadir el dominio, reinicia el servicio Bixie para que obtenga el repositorio Hub y sirva su contenido.
+
+## Sin inicio de sesión
+
+Hub es una página estática de entrada y documentación. No inicia sesión, no solicita credenciales, no crea cookies de sesión, no almacena preferencias ni configura servidores. Cuando un destino necesita autenticación, el usuario inicia sesión dentro de ese servicio.
+
+## Límites de servicio
+
+Bixie Discord, Matator y Bridge conservan sus propios sistemas de autenticación, permisos, APIs, datos y catálogos de comandos. Hub no realiza proxy de solicitudes de Discord ni aloja sus bases de datos.
+
+No expongas directamente los puertos privados 127.0.0.1:10001 de Matator ni 127.0.0.1:10002 de Bridge. Su acceso público se mantiene mediante sus dominios independientes y el enrutamiento por Host.
+
+## Documentación
+
+La biblioteca central se encuentra en /docs/. Las fuentes originales permanecen en los repositorios propietarios; Hub contiene copias estáticas para facilitar la consulta conjunta. Al actualizar una fuente, actualiza también su copia alojada y el catálogo docs.js.
