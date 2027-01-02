@@ -478,6 +478,22 @@ export function mountWebPortal(app, client) {
       return res.redirect(302, hubOrigin + "/docs/?doc=bixie-projects");
     }
 
+    if (requestPath === "/matador") {
+      const legacyDocs = {
+        guide: "matador-guide",
+        sdk: "matador-sdk",
+        setup: "matador-setup",
+        bixie: "matador-bixie",
+        examples: "matador-platform-examples",
+        bridge: "matator-bridge",
+        reference: "matador-api"
+      };
+      const requestedDoc = String(req.query?.doc || "").trim().toLowerCase();
+      const destinationDoc = legacyDocs[requestedDoc];
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, hubOrigin + "/docs/" + (destinationDoc ? "?doc=" + encodeURIComponent(destinationDoc) : ""));
+    }
+
     if (requestPath.startsWith("/matador-docs/source/") || hubEntryPaths.has(requestPath)) {
       const docsDestination = ["/help", "/help.html", "/info", "/info.html", "/docs",
         "/matador", "/matador-docs", "/matador-docs.html", "/bridge-docs"].includes(requestPath) ||
