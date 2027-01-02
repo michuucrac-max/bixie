@@ -102,6 +102,10 @@ assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"
 assert.ok(portal.includes('"/help.html"') && portal.includes('"/info.html"') &&
   portal.includes('"/matador-docs.html"') && portal.includes('requestPath === "/projects.html"'),
   "Direct legacy HTML filenames must redirect to Hub as well as extensionless aliases.");
+assert.ok(portal.includes("legacyMatadorDocs") && portal.includes('requestPath === "/matador"') === false &&
+  portal.includes('"/matador-docs.html"') && portal.includes("legacySourcePrefix") &&
+  portal.includes('examples: "matador-platform-examples"'),
+  "Old Matator documentation paths must preserve their document selection when sent to Hub.");
 assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") && portal.includes("const bridgeOrigin") &&
   portal.includes('requestPath === "/matator"') && portal.includes('requestPath === "/bridge"') &&
   portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("status(410)"),
