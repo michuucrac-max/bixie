@@ -1258,12 +1258,17 @@ export function mountWebPortal(app, client) {
       try {
         const freshUser = await client.users.fetch(String(session.user.id), { force: true });
         session.user = publicUser(freshUser);
-        if (sessionCache && session.key && sessionCache[session.key]) {
-          sessionCache[session.key].user = session.user;
-          await saveSessions();
-        }
       } catch (refreshError) {
       }
+      // Renew valid browser sessions on dashboard boot, including sessions
+      // created before the 30-day lifetime was introduced.
+      session.expiresAt = Date.now() + SESSION_TTL;
+      if (sessionCache && session.key && sessionCache[session.key]) {
+        sessionCache[session.key].user = session.user;
+        sessionCache[session.key].expiresAt = session.expiresAt;
+        await saveSessions();
+      }
+      setSessionCookie(res, session.token, secureRequest(req));
       return res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
     } catch (error) {
       console.error("[BIXIE][AUTH][ME][ERROR]", { name: error.name, message: error.message, databaseReady: isDatabaseReady() });
