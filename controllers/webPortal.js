@@ -510,8 +510,55 @@ function proxyMatatorDashboard(req, res) {
 }
 
 export function mountWebPortal(app, client) {
-  app.get(/^\/matator$/, (_req, res) => res.redirect(302, "/matator/"));
-  app.use("/matator", proxyMatatorDashboard);
+  // Bixie Web owns the Discord dashboard and its bot APIs only.
+  // The public portal/docs live on Hub; Matator uses its own hostname.
+  // Keep legacy URLs useful without serving the retired pages from Bixie.
+  const hubOrigin = String(process.env.BIXIE_HUB_URL || "https://bixiehub.go.altare.global").replace(/\/+$/, "");
+  const matatorOrigin = String(process.env.MATATOR_PUBLIC_URL || "https://bixiematator.go.altare.global").replace(/\/+$/, "");
+  const hubEntryPaths = new Set([
+    "/help", "/info", "/projects", "/donate", "/fanarts", "/babel",
+    "/community", "/social", "/economy", "/my-profile", "/preferences",
+    "/matador", "/matador-docs"
+  ]);
+  const retiredHubApiPrefixes = [
+    "/api/babel", "/api/donate", "/api/social", "/api/profiles",
+    "/api/races", "/api/community", "/api/fanarts"
+  ];
+
+  app.use((req, res, next) => {
+    const requestPath = String(req.path || "/").toLowerCase().replace(/\/+$/, "") || "/";
+
+    if (requestPath === "/matator" || requestPath.startsWith("/matator/")) {
+      const suffix = String(req.originalUrl || "").replace(/^\/matator/i, "") || "/";
+      const safeSuffix = suffix.startsWith("/") && !suffix.startsWith("//")
+        ? suffix
+        : suffix.startsWith("?") ? "/" + suffix : "/";
+      return res.redirect(302, new URL(safeSuffix, matatorOrigin).toString());
+    }
+
+    if (requestPath.startsWith("/matador-docs/source/") || hubEntryPaths.has(requestPath)) {
+      const docsDestination = requestPath === "/help" || requestPath === "/info" ||
+        requestPath === "/matador" || requestPath === "/matador-docs" ||
+        requestPath.startsWith("/matador-docs/source/");
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, hubOrigin + (docsDestination ? "/docs/" : "/"));
+    }
+
+    if (requestPath === "/profile" || /^\/profile\/\d{17,20}$/.test(requestPath)) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, hubOrigin + "/");
+    }
+
+    if (retiredHubApiPrefixes.some(prefix => requestPath === prefix || requestPath.startsWith(prefix + "/"))) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(410).json({
+        error: "Esta API de páginas públicas fue retirada de Bixie.",
+        hub: hubOrigin
+      });
+    }
+
+    return next();
+  });
   app.use((req, res, next) => {
     const requestPath = String(req.path || "").toLowerCase().replace(/\/+$/, "") || "/";
     const retiredPaths = new Set([
