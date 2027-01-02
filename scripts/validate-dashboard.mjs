@@ -99,6 +99,9 @@ assert.ok(home.includes("https://bixiehub.go.altare.global/") &&
   "La antigua portada de Bixie debe dirigir al portal central Bixie Hub.");
 assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), "La navegación no debe imponer el tema cósmico minimalista.");
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
+assert.ok(portal.includes('"/help.html"') && portal.includes('"/info.html"') &&
+  portal.includes('"/matador-docs.html"') && portal.includes('requestPath === "/projects.html"'),
+  "Direct legacy HTML filenames must redirect to Hub as well as extensionless aliases.");
 assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") && portal.includes("const bridgeOrigin") &&
   portal.includes('requestPath === "/matator"') && portal.includes('requestPath === "/bridge"') &&
   portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("status(410)"),
