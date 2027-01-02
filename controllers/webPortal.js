@@ -449,8 +449,9 @@ export function mountWebPortal(app, client) {
   // These public Bixie pages and their APIs still belong to Bixie Web.
   // Only retired landing/help paths are redirected into the static Hub.
   const hubEntryPaths = new Set([
-    "/help", "/info", "/projects", "/community", "/social", "/economy",
-    "/preferences", "/matador", "/matador-docs", "/bridge-docs", "/docs"
+    "/help", "/help.html", "/info", "/info.html", "/projects", "/community",
+    "/social", "/economy", "/preferences", "/matador", "/matador-docs",
+    "/matador-docs.html", "/bridge-docs", "/docs"
   ]);
 
   app.use((req, res, next) => {
@@ -472,9 +473,14 @@ export function mountWebPortal(app, client) {
       return res.redirect(302, new URL(safeSuffix, bridgeOrigin).toString());
     }
 
+    if (requestPath === "/projects.html") {
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, hubOrigin + "/docs/?doc=bixie-projects");
+    }
+
     if (requestPath.startsWith("/matador-docs/source/") || hubEntryPaths.has(requestPath)) {
-      const docsDestination = requestPath === "/help" || requestPath === "/info" || requestPath === "/docs" ||
-        requestPath === "/matador" || requestPath === "/matador-docs" || requestPath === "/bridge-docs" ||
+      const docsDestination = ["/help", "/help.html", "/info", "/info.html", "/docs",
+        "/matador", "/matador-docs", "/matador-docs.html", "/bridge-docs"].includes(requestPath) ||
         requestPath.startsWith("/matador-docs/source/");
       res.setHeader("Cache-Control", "no-store");
       return res.redirect(302, hubOrigin + (docsDestination ? "/docs/" : "/"));
