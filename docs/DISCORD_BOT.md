@@ -25,7 +25,7 @@ Controles de desarrollador del catálogo:
 | b;apagar commands | Detiene solo el worker; conserva en memoria el último catálogo válido. |
 | b;estado commands | Consulta el estado y la versión activa. |
 
-El worker no abre otra sesión Gateway. La conexión de Discord, los eventos y los controladores funcionales siguen perteneciendo al proceso principal de Bixie. Consulta [la guía del catálogo](../commands/README.md) y [el esquema externo](https://github.com/michuucrac-max/bixie-cmds).
+El worker no abre otra sesión Gateway. La conexión de Discord, los eventos y los controladores funcionales siguen perteneciendo al proceso principal de Bixie. Consulta [la guía del catálogo](https://github.com/michuucrac-max/bixie/blob/main/commands/README.md) y [el esquema externo](https://github.com/michuucrac-max/bixie-cmds).
 
 ## Secciones del catálogo
 
@@ -73,7 +73,7 @@ Las pantallas administrativas actuales son:
 15. Autorreacciones.
 16. Canales y contenido.
 
-El panel también incluye selector de servidores, buscador de herramientas, accesos recientes y enlace a Bixie Hub. Consulta [Bixie Web: páginas y rutas](../../bixie-web/docs/PUBLIC_PAGES.md) para distinguir las páginas web de sus APIs.
+El panel también incluye selector de servidores, buscador de herramientas, accesos recientes y enlace a Bixie Hub. Consulta [Bixie Web: páginas y rutas](https://github.com/michuucrac-max/bixie-web/blob/main/docs/PUBLIC_PAGES.md) para distinguir las páginas web de sus APIs.
 
 ## Funciones principales
 
