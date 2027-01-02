@@ -446,15 +446,12 @@ export function mountWebPortal(app, client) {
   const hubOrigin = String(process.env.BIXIE_HUB_URL || "https://bixiehub.go.altare.global").replace(/\/+$/, "");
   const matatorOrigin = String(process.env.MATATOR_PUBLIC_URL || "https://bixiematator.go.altare.global").replace(/\/+$/, "");
   const bridgeOrigin = String(process.env.BIXIE_BRIDGE_URL || "https://bixie-bridge.go.altare.global").replace(/\/+$/, "");
+  // These public Bixie pages and their APIs still belong to Bixie Web.
+  // Only retired landing/help paths are redirected into the static Hub.
   const hubEntryPaths = new Set([
-    "/help", "/info", "/projects", "/donate", "/fanarts", "/babel",
-    "/community", "/social", "/economy", "/my-profile", "/preferences",
-    "/matador", "/matador-docs", "/bridge-docs", "/docs"
+    "/help", "/info", "/projects", "/community", "/social", "/economy",
+    "/preferences", "/matador", "/matador-docs", "/bridge-docs", "/docs"
   ]);
-  const retiredHubApiPrefixes = [
-    "/api/babel", "/api/donate", "/api/social", "/api/profiles",
-    "/api/races", "/api/community", "/api/fanarts"
-  ];
 
   app.use((req, res, next) => {
     const requestPath = String(req.path || "/").toLowerCase().replace(/\/+$/, "") || "/";
@@ -481,19 +478,6 @@ export function mountWebPortal(app, client) {
         requestPath.startsWith("/matador-docs/source/");
       res.setHeader("Cache-Control", "no-store");
       return res.redirect(302, hubOrigin + (docsDestination ? "/docs/" : "/"));
-    }
-
-    if (requestPath === "/profile" || /^\/profile\/\d{17,20}$/.test(requestPath)) {
-      res.setHeader("Cache-Control", "no-store");
-      return res.redirect(302, hubOrigin + "/");
-    }
-
-    if (retiredHubApiPrefixes.some(prefix => requestPath === prefix || requestPath.startsWith(prefix + "/"))) {
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(410).json({
-        error: "Esta API de páginas públicas fue retirada de Bixie.",
-        hub: hubOrigin
-      });
     }
 
     return next();
