@@ -106,9 +106,13 @@ assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOr
   portal.includes('requestPath === "/matator"') && portal.includes('requestPath === "/bridge"') &&
   portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("status(410)"),
   "Las rutas de páginas retiradas deben apuntar al Hub; Matator y Bridge deben conservar sus hosts independientes.");
-assert.ok(!portal.includes('"/babel"') && !portal.includes('"/donate"') && !portal.includes('"/fanarts"') &&
-  !portal.includes('"/my-profile"') && !portal.includes("retiredHubApiPrefixes"),
-  "Las páginas públicas activas y sus APIs no deben quedar atrapadas por redirecciones ni respuestas 410.");
+const hubRouteStart = portal.indexOf("const hubEntryPaths");
+const hubRouteEnd = portal.indexOf("app.use((req, res, next) =>", hubRouteStart);
+const hubRouteBlock = hubRouteStart >= 0 && hubRouteEnd > hubRouteStart ? portal.slice(hubRouteStart, hubRouteEnd) : "";
+assert.ok(hubRouteBlock && !hubRouteBlock.includes('"/babel"') && !hubRouteBlock.includes('"/donate"') &&
+  !hubRouteBlock.includes('"/fanarts"') && !hubRouteBlock.includes('"/my-profile"') &&
+  !portal.includes("retiredHubApiPrefixes"),
+  "Las páginas públicas activas y sus APIs no deben formar parte del conjunto de redirecciones retiradas.");
 assert.ok(portal.includes('app.get("/babel"') && portal.includes('app.get("/my-profile"') &&
   portal.includes('app.get("/profile/:userId"') && portal.includes('app.get("/api/babel/status"') &&
   portal.includes('app.get("/api/donate/messages"') && portal.includes('app.get("/api/fanarts"'),
