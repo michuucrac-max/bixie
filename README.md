@@ -17,6 +17,7 @@ La raíz pública del dominio Bixie dirige a Hub. El dashboard Discord se mantie
 
 ## Documentación
 
+- [Índice de documentación](docs/README.md)
 - [Guía funcional de Bixie Discord](docs/DISCORD_BOT.md)
 - [Páginas públicas y rutas](docs/WEB_PAGES.md)
 - [Arquitectura operativa y despliegue](docs/OPERATIONS.md)
