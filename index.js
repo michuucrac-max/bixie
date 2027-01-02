@@ -408,6 +408,9 @@ app.get("/", (req, res, next) => {
     return res.redirect(302, "https://bixiehub.go.altare.global/");
 });
 
+// Register route ownership before static files so retired paths cannot bypass redirects.
+mountWebPortal(app, client);
+
 const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
     etag: true,
     maxAge: "1h",
@@ -425,7 +428,6 @@ app.use((req, res, next) => {
     if (!isBixieWebEnabled()) return next();
     return bixieWebStatic(req, res, next);
 });
-mountWebPortal(app, client);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
 let publicCommandsCache = [];
