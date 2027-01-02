@@ -417,13 +417,10 @@ assert.ok(publicHtmlPages.length > 0 && publicHtmlPages.every(name => {
     return Boolean(cssVersion && jsVersion && cssVersion === jsVersion);
   }
   if (name === "index.html") {
-    return html.includes('href="/dashboard"') &&
-      html.includes('href="/babel"') &&
-      html.includes('href="/help"') &&
-      html.includes('href="/projects"') &&
-      !html.includes('window.location.replace("/dashboard")') &&
-      !html.includes('http-equiv="refresh"') &&
-      !html.includes('/seasonal.css') && !html.includes('/seasonal.js');
+    return html.includes("https://bixiehub.go.altare.global/") &&
+      html.includes("window.location.replace") &&
+      html.includes('http-equiv="refresh"') &&
+      html.includes('rel="canonical"');
   }
   if (name === "matador-docs.html") {
     return html.includes('/site-minimal.css?v=0.62.0') &&
