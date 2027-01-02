@@ -445,10 +445,11 @@ export function mountWebPortal(app, client) {
   // Keep legacy URLs useful without serving the retired pages from Bixie.
   const hubOrigin = String(process.env.BIXIE_HUB_URL || "https://bixiehub.go.altare.global").replace(/\/+$/, "");
   const matatorOrigin = String(process.env.MATATOR_PUBLIC_URL || "https://bixiematator.go.altare.global").replace(/\/+$/, "");
+  const bridgeOrigin = String(process.env.BIXIE_BRIDGE_URL || "https://bixie-bridge.go.altare.global").replace(/\/+$/, "");
   const hubEntryPaths = new Set([
     "/help", "/info", "/projects", "/donate", "/fanarts", "/babel",
     "/community", "/social", "/economy", "/my-profile", "/preferences",
-    "/matador", "/matador-docs"
+    "/matador", "/matador-docs", "/bridge-docs", "/docs"
   ]);
   const retiredHubApiPrefixes = [
     "/api/babel", "/api/donate", "/api/social", "/api/profiles",
@@ -466,9 +467,17 @@ export function mountWebPortal(app, client) {
       return res.redirect(302, new URL(safeSuffix, matatorOrigin).toString());
     }
 
+    if (requestPath === "/bridge" || requestPath.startsWith("/bridge/")) {
+      const suffix = String(req.originalUrl || "").replace(/^\/bridge/i, "") || "/";
+      const safeSuffix = suffix.startsWith("/") && !suffix.startsWith("//")
+        ? suffix
+        : suffix.startsWith("?") ? "/" + suffix : "/";
+      return res.redirect(302, new URL(safeSuffix, bridgeOrigin).toString());
+    }
+
     if (requestPath.startsWith("/matador-docs/source/") || hubEntryPaths.has(requestPath)) {
-      const docsDestination = requestPath === "/help" || requestPath === "/info" ||
-        requestPath === "/matador" || requestPath === "/matador-docs" ||
+      const docsDestination = requestPath === "/help" || requestPath === "/info" || requestPath === "/docs" ||
+        requestPath === "/matador" || requestPath === "/matador-docs" || requestPath === "/bridge-docs" ||
         requestPath.startsWith("/matador-docs/source/");
       res.setHeader("Cache-Control", "no-store");
       return res.redirect(302, hubOrigin + (docsDestination ? "/docs/" : "/"));
