@@ -393,6 +393,21 @@ void startBixieWeb({ allowCachedOnError: true }).catch(error => {
 void startBixieHub({ allowCachedOnError: true }).catch(error => {
     console.error("[BIXIE][HUB] Could not prepare the separate Hub repository:", error.message);
 });
+// Bixie Hub is the public entry point. Keep the Discord dashboard on its
+// own /dashboard route; do not serve the old Bixie landing page at the root.
+const bixiePrimaryWebHost = (() => {
+    try {
+        return new URL(process.env.PUBLIC_BASE_URL || process.env.DISCORD_REDIRECT_URL || "https://bixie.go.altare.global").hostname.toLowerCase();
+    } catch {
+        return "bixie.go.altare.global";
+    }
+})();
+app.get("/", (req, res, next) => {
+    if (String(req.hostname || "").toLowerCase() !== bixiePrimaryWebHost) return next();
+    res.setHeader("Cache-Control", "no-store");
+    return res.redirect(302, "https://bixiehub.go.altare.global/");
+});
+
 const bixieWebStatic = express.static(getBixieWebPublicDirectory(), {
     etag: true,
     maxAge: "1h",
