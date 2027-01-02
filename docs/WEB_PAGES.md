@@ -31,6 +31,8 @@ Estas rutas antiguas se conservan como accesos de compatibilidad y llevan al por
 - /help, /help.html, /info, /info.html, /docs: documentación central del Hub.
 - /projects: portal Hub; /projects.html abre directamente la ficha de proyectos y licencias.
 - /matador, /matador-docs, /matador-docs.html, /bridge-docs: documentación alojada en Hub.
+- /matador?doc=... y /matador-docs?doc=...: conservan el documento seleccionado y lo abren en la ficha equivalente de Hub.
+- /matador-docs/source/:document: resuelve las antiguas referencias de fuente (guía, SDK, setup, ejemplos, Bixie, Bridge y código) hacia su ficha correspondiente en Hub.
 - /matador-docs/source/:document: alias de las antiguas referencias Matator; dirige a la biblioteca documental de Hub.
 - /community, /social, /economy, /preferences: rutas antiguas sin página independiente vigente; regresan al punto de entrada del ecosistema.
 
