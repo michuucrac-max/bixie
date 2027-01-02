@@ -113,7 +113,7 @@ export function isAfkDecoratedRoleNickname(currentNickname, lastAppliedNickname)
   const applied = String(lastAppliedNickname ?? "");
   if (!current || !applied) return false;
 
-  const match = current.match(/^\\[AFK\\]\\s+(.+)$/i);
+  const match = current.match(/^\[AFK\]\s+(.+)$/i);
   if (!match) return false;
 
   const decoratedName = match[1];
