@@ -101,8 +101,15 @@ assert.ok(!nav.includes("molly-minimal.css") && !nav.includes("cosmic-sky.js"), 
 assert.ok(!nav.includes("recordDiarySecretClick") && !nav.includes("molly_diary"), "La navegación no debe conservar los secretos del diario.");
 assert.ok(portal.includes("const hubOrigin") && portal.includes("const matatorOrigin") && portal.includes("const bridgeOrigin") &&
   portal.includes('requestPath === "/matator"') && portal.includes('requestPath === "/bridge"') &&
-  portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("retiredHubApiPrefixes") && portal.includes("status(410)"),
-  "Las rutas heredadas deben apuntar al Hub o al host independiente de Matator/Bridge, o responder 410.");
+  portal.includes("hubEntryPaths.has(requestPath)") && portal.includes("status(410)"),
+  "Las rutas de páginas retiradas deben apuntar al Hub; Matator y Bridge deben conservar sus hosts independientes.");
+assert.ok(!portal.includes('"/babel"') && !portal.includes('"/donate"') && !portal.includes('"/fanarts"') &&
+  !portal.includes('"/my-profile"') && !portal.includes("retiredHubApiPrefixes"),
+  "Las páginas públicas activas y sus APIs no deben quedar atrapadas por redirecciones ni respuestas 410.");
+assert.ok(portal.includes('app.get("/babel"') && portal.includes('app.get("/my-profile"') &&
+  portal.includes('app.get("/profile/:userId"') && portal.includes('app.get("/api/babel/status"') &&
+  portal.includes('app.get("/api/donate/messages"') && portal.includes('app.get("/api/fanarts"'),
+  "Las rutas activas de Babel, perfil, donaciones y fanarts deben seguir registradas.");
 assert.ok(index.includes("mountWebPortal(app, client);") &&
   index.indexOf("mountWebPortal(app, client);") < index.indexOf("const bixieWebStatic = express.static"),
   "Las rutas y redirecciones de servicios deben registrarse antes de los archivos estáticos.");
